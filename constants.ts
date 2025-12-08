@@ -1,10 +1,10 @@
 import { Plant, ProductionUnit, SampleDefinition, AnalysisParameter, ParameterTemplate, Shift, Operator, SubUnit } from './types';
 
 // Supabase Configuration
-// Note: In a production app, the Service Role key should NEVER be used in the client.
-// We are using the ANON key provided.
-export const SUPABASE_URL = 'https://hbdpqdqtmgvcefrlrgki.supabase.co';
-export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhiZHBxZHF0bWd2Y2VmcmxyZ2tpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ5Mjc4MjMsImV4cCI6MjA4MDUwMzgyM30.TqxGZoebMduUPrkGttFM0cqGLCiGwoYp_qGX-TrZByM';
+// Read from environment (Vite requires VITE_ prefix). Do not hardcode secrets here.
+const env = typeof import.meta !== 'undefined' ? import.meta.env : process.env;
+export const SUPABASE_URL = env?.VITE_SUPABASE_URL || '';
+export const SUPABASE_ANON_KEY = env?.VITE_SUPABASE_ANON_KEY || '';
 
 // Common Cement Formulas (Bogue & Moduli)
 // Using simplified JS-compatible syntax
