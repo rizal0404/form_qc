@@ -1,0 +1,5 @@
+{
+  "name": "CemLab QC",
+  "description": "Quality Control Data Entry System for Cement Manufacturing. Features sample scheduling, real-time chemical parameter calculation (LSF, SM, C3S), and Supabase integration.",
+  "requestFramePermissions": []
+}

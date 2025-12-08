@@ -1,0 +1,352 @@
+
+
+import React, { useState, useEffect } from 'react';
+import { FileDown, RefreshCw, Factory, ChevronRight, User, Briefcase, Layers } from 'lucide-react';
+import { AnalysisRecord, Plant, ProductionUnit, SampleDefinition, AnalysisParameter, SubUnit } from '../types';
+import { AnalysisModal } from '../components/AnalysisModal';
+import { api } from '../services/api'; // Changed import
+import { Sidebar } from '../components/Sidebar';
+import { DataEntryView } from '../components/dashboard/DataEntryView';
+import { TrendsView } from '../components/dashboard/TrendsView';
+
+export const Dashboard: React.FC = () => {
+  // Application Data State
+  const [plants, setPlants] = useState<Plant[]>([]);
+  const [units, setUnits] = useState<ProductionUnit[]>([]);
+  const [subUnits, setSubUnits] = useState<SubUnit[]>([]);
+  const [samples, setSamples] = useState<SampleDefinition[]>([]);
+  const [parameters, setParameters] = useState<AnalysisParameter[]>([]);
+  const [records, setRecords] = useState<AnalysisRecord[]>([]);
+
+  // UI State
+  const [selectedPlantId, setSelectedPlantId] = useState<string>('');
+  const [viewMode, setViewMode] = useState<'entry' | 'trends'>('entry');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingRecord, setEditingRecord] = useState<AnalysisRecord | null>(null);
+  const [editingSampleDef, setEditingSampleDef] = useState<SampleDefinition | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [animateIn, setAnimateIn] = useState(false);
+  
+  // Session State (Sticky Operator/Shift)
+  const [activeSession, setActiveSession] = useState<{operator: string, shift: string}>({ operator: '', shift: '' });
+
+  // Initial Data Fetch
+  useEffect(() => {
+    fetchMetadata();
+    setAnimateIn(true);
+    
+    // Load Sticky Session from LocalStorage
+    const savedOp = localStorage.getItem('cemlab_operator');
+    const savedShift = localStorage.getItem('cemlab_shift');
+    if (savedOp || savedShift) {
+        setActiveSession({ operator: savedOp || '', shift: savedShift || '' });
+    }
+  }, []);
+
+  // Fetch Records when Plant changes or periodically
+  useEffect(() => {
+    if (selectedPlantId) {
+      fetchRecords();
+    }
+  }, [selectedPlantId, samples]);
+  
+  const fetchMetadata = async () => {
+    setLoading(true);
+    try {
+      // Parallel fetch using the new API layer
+      const [pData, uData, suData, sData, pmData] = await Promise.all([
+          api.plants.getAll(),
+          api.units.getAll(),
+          api.subUnits.getAll(),
+          api.samples.getAll(),
+          api.parameters.getAll()
+      ]);
+
+      if (pData) {
+          setPlants(pData);
+          if (pData.length > 0 && !selectedPlantId) setSelectedPlantId(pData[0].id);
+      }
+      if (uData) setUnits(uData);
+      if (suData) setSubUnits(suData);
+      if (sData) setSamples(sData);
+      if (pmData) setParameters(pmData);
+
+    } catch (error) {
+      console.error('Error fetching metadata:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchRecords = async () => {
+    if (!selectedPlantId) return;
+    
+    const plantUnitIds = units.filter(u => u.plant_id === selectedPlantId).map(u => u.id);
+    const plantSubUnitIds = subUnits.filter(su => plantUnitIds.includes(su.unit_id)).map(su => su.id);
+    const plantSampleIds = samples
+        .filter(s => plantSubUnitIds.includes(s.sub_unit_id) && s.is_active !== false) // Filter inactive
+        .map(s => s.id);
+
+    if (plantSampleIds.length === 0) {
+        setRecords([]);
+        return;
+    }
+
+    try {
+        const data = await api.records.getRecent(plantSampleIds, 1); // Get 1 day of records
+        setRecords(data || []);
+    } catch (error) {
+        console.error('Error fetching records:', error);
+    }
+  };
+
+  const currentUnits = units.filter(u => u.plant_id === selectedPlantId);
+
+  const handleSlotClick = (record: AnalysisRecord, sampleDef: SampleDefinition) => {
+    setEditingRecord(record);
+    setEditingSampleDef(sampleDef);
+    setIsModalOpen(true);
+  };
+
+  const handleUpdateSession = (operator: string, shift: string) => {
+      setActiveSession({ operator, shift });
+      localStorage.setItem('cemlab_operator', operator);
+      localStorage.setItem('cemlab_shift', shift);
+  };
+
+  const handleSaveRecord = async (updatedRecord: AnalysisRecord) => {
+    // Optimistic Update
+    setRecords(prev => {
+        const exists = prev.find(r => r.id === updatedRecord.id);
+        if (exists) {
+            return prev.map(r => r.id === updatedRecord.id ? updatedRecord : r);
+        }
+        return [updatedRecord, ...prev];
+    });
+
+    try {
+        const savedData = await api.records.save(updatedRecord);
+        if (savedData) {
+             setRecords(prev => prev.map(r => r.id === updatedRecord.id ? savedData : r));
+        }
+    } catch (e) {
+        console.error("Save failed", e);
+        alert("Failed to save record to database.");
+        // In a real app, you would revert the optimistic update here
+    }
+  };
+
+  const handleExport = () => {
+    const csvContent = "data:text/csv;charset=utf-8," 
+      + "Time,Sample,Status,Values\n"
+      + records.map(r => {
+          const sampleName = samples.find(s => s.id === r.sample_definition_id)?.name;
+          return `${r.scheduled_time},${sampleName},${r.status},"${JSON.stringify(r.values).replace(/"/g, '""')}"`;
+      }).join("\n");
+      
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "cemlab_export.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+  
+  const scrollToSubUnit = (subUnitId: string) => {
+      const element = document.getElementById(`subunit-${subUnitId}`);
+      if (element) {
+        const headerOffset = 100;
+        const elementPosition = element.getBoundingClientRect().top;
+        const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+        
+        const container = document.querySelector('main > div.overflow-y-auto');
+        if (container) {
+            container.scrollTo({
+                top: element.offsetTop - 24,
+                behavior: 'smooth'
+            });
+        }
+      }
+  };
+
+  const getCurrentShiftName = () => {
+      const h = new Date().getHours();
+      if (h >= 7 && h < 15) return 'Morning';
+      if (h >= 15 && h < 23) return 'Evening';
+      return 'Night';
+  }
+
+  const navigateTo = (hash: string) => {
+      window.location.hash = hash;
+  };
+
+  return (
+    <div className="flex h-screen bg-[#F8FAFC] font-sans text-slate-800 overflow-hidden selection:bg-blue-200">
+      
+      <Sidebar currentHash="" onNavigate={navigateTo}>
+          <div className="px-4 mb-2 mt-4 text-xs font-bold text-slate-600 uppercase tracking-widest">Plants</div>
+          {plants.length === 0 && !loading && <div className="text-xs text-gray-500 px-4">No plants.</div>}
+          {plants.map(plant => {
+             const isActive = selectedPlantId === plant.id;
+             const plantUnits = units.filter(u => u.plant_id === plant.id);
+
+             return (
+              <div key={plant.id} className="mb-1">
+                <button 
+                    onClick={() => setSelectedPlantId(plant.id)}
+                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 group
+                    ${isActive 
+                        ? 'bg-slate-800 text-white shadow-lg' 
+                        : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                    }`}
+                >
+                    <Factory size={20} className={`transition-transform duration-300 ${isActive ? 'scale-110 text-blue-400' : 'group-hover:scale-110'}`} />
+                    <span className="font-medium text-sm tracking-wide">{plant.name}</span>
+                </button>
+                {isActive && plantUnits.length > 0 && (
+                   <div className="mt-1 ml-4 pl-3 border-l border-slate-700/50 space-y-0.5 animate-fade-in-up">
+                      {plantUnits.map(unit => {
+                        const unitSubUnits = subUnits.filter(su => su.unit_id === unit.id);
+                        return (
+                          <div key={unit.id}>
+                            <div className="flex items-center gap-2 px-3 py-1.5 text-slate-500 font-bold text-xs uppercase tracking-wider">
+                              <Layers size={12} />
+                              <span>{unit.name}</span>
+                            </div>
+                            <div className="space-y-0.5 ml-3 pl-3 border-l border-slate-700/50">
+                              {unitSubUnits.map(subUnit => (
+                                <button
+                                  key={subUnit.id}
+                                  onClick={() => scrollToSubUnit(subUnit.id)}
+                                  className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400 hover:text-blue-300 hover:bg-slate-800/50 transition-all text-sm group"
+                                >
+                                  <div className="w-1.5 h-1.5 rounded-full bg-slate-600 group-hover:bg-blue-400 transition-colors" />
+                                  <span className="truncate">{subUnit.name}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )
+                      })}
+                   </div>
+                )}
+              </div>
+             );
+          })}
+      </Sidebar>
+
+      <main className="flex-1 flex flex-col min-w-0 relative">
+        <div className="absolute top-0 left-0 w-full h-64 bg-gradient-to-b from-blue-50 to-transparent pointer-events-none" />
+
+        <header className="px-8 py-6 flex items-center justify-between relative z-10">
+          <div className="flex items-center gap-4">
+             <div className="md:hidden w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+                <Factory size={20} />
+             </div>
+
+             <div>
+               <div className="flex items-center gap-2 text-slate-400 text-sm font-medium mb-1">
+                 <span>Plants</span>
+                 <ChevronRight size={14} />
+                 <span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">
+                     {loading ? 'Loading...' : (plants.find(p => p.id === selectedPlantId)?.name || 'Select Plant')}
+                 </span>
+               </div>
+               <h2 className="text-2xl font-bold text-slate-800">Dashboard Overview</h2>
+             </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="hidden sm:flex bg-white rounded-xl p-1 shadow-sm border border-slate-200 mr-2 items-center px-3 gap-3">
+                 <div className="flex items-center gap-2 text-sm font-medium text-slate-600 border-r border-slate-200 pr-3">
+                    <User size={16} className={activeSession.operator ? 'text-emerald-500' : 'text-slate-400'}/>
+                    {activeSession.operator || <span className="italic text-slate-400">No Operator</span>}
+                 </div>
+                 <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
+                    <Briefcase size={16} className={activeSession.shift ? 'text-blue-500' : 'text-slate-400'}/>
+                    {activeSession.shift || <span className="italic text-slate-400">No Shift</span>}
+                 </div>
+                 {!activeSession.operator && (
+                     <span className="text-[10px] text-amber-500 bg-amber-50 px-2 py-1 rounded-full font-bold ml-1 animate-pulse">
+                         Select in Form
+                     </span>
+                 )}
+            </div>
+
+            <div className="hidden sm:flex bg-white rounded-xl p-1 shadow-sm border border-slate-200">
+               <button 
+                  onClick={() => setViewMode('entry')}
+                  className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${viewMode === 'entry' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-500 hover:text-slate-800'}`}
+               >
+                   Data Entry
+               </button>
+               <button 
+                  onClick={() => setViewMode('trends')}
+                  className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${viewMode === 'trends' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-500 hover:text-slate-800'}`}
+               >
+                   Trends
+               </button>
+            </div>
+            <button onClick={() => fetchRecords()} className="w-10 h-10 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all">
+               <RefreshCw size={18} />
+            </button>
+            <button onClick={handleExport} className="w-10 h-10 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all">
+              <FileDown size={18} />
+            </button>
+          </div>
+        </header>
+
+        <div className="flex-1 overflow-y-auto px-8 pb-12 relative z-10 scroll-smooth">
+          <div className={`transition-all duration-700 transform ${animateIn ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
+            
+             {plants.length === 0 && !loading && (
+                 <div className="text-center mt-20 p-10 bg-white/60 backdrop-blur rounded-3xl border border-dashed border-slate-300">
+                    <h3 className="text-xl font-bold text-slate-700">Database is Empty</h3>
+                    <p className="text-slate-500 mt-2 mb-6">Go to Configuration to seed initial data.</p>
+                    <button onClick={() => window.location.hash='#config'} className="px-6 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/30">
+                        Go to Configuration
+                    </button>
+                 </div>
+             )}
+
+             {viewMode === 'trends' ? (
+                 <TrendsView 
+                    units={currentUnits}
+                    subUnits={subUnits}
+                    samples={samples}
+                    parameters={parameters}
+                    records={records}
+                 />
+             ) : (
+                <DataEntryView 
+                    units={currentUnits}
+                    subUnits={subUnits}
+                    samples={samples}
+                    parameters={parameters}
+                    records={records}
+                    onSlotClick={handleSlotClick}
+                    getCurrentShiftName={getCurrentShiftName}
+                />
+             )}
+
+          </div>
+        </div>
+      </main>
+
+      {isModalOpen && (
+        <AnalysisModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          record={editingRecord}
+          sampleDef={editingSampleDef}
+          parameters={editingSampleDef ? parameters.filter(p => p.sample_definition_id === editingSampleDef.id).sort((a,b) => a.order_index - b.order_index) : []}
+          onSave={handleSaveRecord}
+          defaultOperator={activeSession.operator}
+          defaultShift={activeSession.shift}
+          onSessionUpdate={handleUpdateSession}
+        />
+      )}
+    </div>
+  );
+};

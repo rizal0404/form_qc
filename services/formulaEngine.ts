@@ -1,0 +1,83 @@
+import { AnalysisParameter } from '../types';
+
+export const calculateValues = (
+  // Renamed from 'values' to 'context' to reflect combined quality + production data
+  context: Record<string, number | string>, 
+  parameters: AnalysisParameter[]
+): Record<string, number> => {
+  const calculated: Record<string, number | string> = { ...context };
+  
+  // Standard list of variables likely to be used in cement formulas.
+  // Providing these ensures the function execution context has them defined (as 0) 
+  // even if the user hasn't entered a value yet, preventing ReferenceErrors.
+  const standardVars = [
+    'SiO2', 'Al2O3', 'Fe2O3', 'CaO', 'MgO', 'SO3', 
+    'K2O', 'Na2O', 'Cl', 'FCaO', 'R90', 'LOI', 
+    'Temp', 'LW', 'Insol', 'IR',
+    // Add calculated fields that might be dependencies for others (e.g. C2S depends on C3S)
+    'LSF', 'SM', 'AM', 'C3S', 'C2S', 'C3A', 'C4AF', 'NAEQ', 'LP',
+    // Add potential production variables
+    'TON_SEMEN', 'TON_KLINKER', 'KLINKER_PCT', 'GYPSUM_PCT'
+  ];
+
+  // Filter only calculated parameters and sort by order_index to handle dependencies
+  const calculatedParams = parameters
+    .filter(p => p.is_calculated && p.formula)
+    .sort((a, b) => a.order_index - b.order_index);
+
+  calculatedParams.forEach(param => {
+    try {
+      if (!param.formula) return;
+
+      // Construct arguments: all current values + standard vars (defaults to 0)
+      // We use a Set to avoid duplicates if a standard var is already in context
+      const allKeys = new Set([...Object.keys(calculated), ...standardVars]);
+      const keysArray = Array.from(allKeys);
+      
+      // Map values, defaulting to 0 for undefined/NaN
+      const valuesArray = keysArray.map(k => {
+          let val = calculated[k];
+          
+          // Robust parsing: if value is a string (e.g. "22.5"), parse it.
+          if (typeof val === 'string') {
+              val = parseFloat(val);
+          }
+
+          return (typeof val === 'number' && isFinite(val)) ? val : 0;
+      });
+
+      // Simple sanitization to prevent syntax errors if formula is bad
+      const formula = param.formula.trim();
+      if (!formula) return;
+
+      // Create function with strict mode
+      const func = new Function(...keysArray, `"use strict"; return (${formula});`);
+      
+      const result = func(...valuesArray);
+      
+      if (typeof result === 'number' && isFinite(result)) {
+        // Round to 2 decimal places
+        calculated[param.code] = parseFloat(result.toFixed(2));
+      } else {
+        calculated[param.code] = 0;
+      }
+    } catch (e) {
+      // In case of syntax error or other issues, default to 0
+      // console.warn(`Calculation error for ${param.name}:`, e);
+      calculated[param.code] = 0;
+    }
+  });
+
+  // Return only numbers as the output contract implies calculated values are numbers
+  const result: Record<string, number> = {};
+  Object.keys(calculated).forEach(key => {
+      const val = calculated[key];
+      if (typeof val === 'number') {
+          result[key] = val;
+      } else {
+          result[key] = parseFloat(val as string) || 0;
+      }
+  });
+  
+  return result;
+};
