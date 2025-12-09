@@ -32,6 +32,7 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [sampleCategories, setSampleCategories] = useState<SampleCategoryDefinition[]>([]);
   const [productTypes, setProductTypes] = useState<ProductType[]>([]);
   const [googleSettings, setGoogleSettings] = useState<GoogleSettings | null>(null);
+  const [sessionEmail, setSessionEmail] = useState<string>('');
   
   // FIX: Moved showMessage and fetchData before useEffect hooks that use them.
   // Wrapped in useCallback to stabilize the functions for dependency arrays.
@@ -84,6 +85,12 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   
   // NEW: Listener for Google OAuth callback
   useEffect(() => {
+    // Get initial session
+    supabase.auth.getSession().then(({ data }) => {
+      const email = data.session?.user?.email;
+      if (email) setSessionEmail(email);
+    });
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       // This event fires after the user is redirected back from Google
       if (event === 'SIGNED_IN' && session?.provider_refresh_token) {
@@ -98,6 +105,12 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         } catch (error: any) {
           showMessage('error', 'Failed to save Google connection: ' + error.message);
         }
+      }
+      // Track current signed-in user for UI
+      if (session?.user?.email) {
+        setSessionEmail(session.user.email);
+      } else {
+        setSessionEmail('');
       }
     });
 
@@ -133,12 +146,24 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                         <p className="text-xs text-gray-500">Manage Factory Structure and Quality Standards</p>
                     </div>
                 </div>
-                {message && (
-                    <div className={`px-4 py-2 rounded text-sm flex items-center gap-2 animate-fade-in-up ${message.type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                        {message.type === 'success' ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
-                        {message.text}
-                    </div>
-                )}
+                <div className="flex items-center gap-3">
+                    {sessionEmail ? (
+                        <div className="px-3 py-2 bg-white border border-gray-200 rounded-md text-xs text-gray-600 flex items-center gap-2 shadow-sm">
+                            <span className="w-2 h-2 rounded-full bg-green-500"></span>
+                            Signed in as <span className="font-semibold text-gray-800">{sessionEmail}</span>
+                        </div>
+                    ) : (
+                        <div className="px-3 py-2 bg-amber-50 border border-amber-200 rounded-md text-xs text-amber-700 flex items-center gap-2 shadow-sm">
+                            <AlertCircle size={14} /> Not signed in
+                        </div>
+                    )}
+                    {message && (
+                        <div className={`px-4 py-2 rounded text-sm flex items-center gap-2 animate-fade-in-up ${message.type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                            {message.type === 'success' ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
+                            {message.text}
+                        </div>
+                    )}
+                </div>
             </div>
 
             <div className="flex flex-1 overflow-hidden">
@@ -217,7 +242,8 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                       <System 
                         googleSettings={googleSettings}
                         onRefresh={fetchData} 
-                        showMessage={showMessage} 
+                        showMessage={showMessage}
+                        sessionEmail={sessionEmail}
                       />
                     )}
                 </div>

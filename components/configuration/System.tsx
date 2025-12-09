@@ -10,9 +10,10 @@ interface Props {
   googleSettings: GoogleSettings | null;
   onRefresh: () => void;
   showMessage: (type: 'success' | 'error', text: string) => void;
+  sessionEmail?: string;
 }
 
-export const System: React.FC<Props> = ({ googleSettings, onRefresh, showMessage }) => {
+export const System: React.FC<Props> = ({ googleSettings, onRefresh, showMessage, sessionEmail }) => {
   const [retentionDays, setRetentionDays] = useState<number>(30);
   const [archivingLogs, setArchivingLogs] = useState<ArchivingLog[]>([]);
   const [runningArchiver, setRunningArchiver] = useState(false);
@@ -249,6 +250,15 @@ export const System: React.FC<Props> = ({ googleSettings, onRefresh, showMessage
           <Sheet size={20} className="text-green-600" /> Google Sheets Integration
         </h3>
         <div className="bg-white border rounded-lg p-6 max-w-2xl space-y-6">
+            {/* Active session info */}
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 flex items-center gap-3 text-sm text-gray-600">
+                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: sessionEmail ? '#10b981' : '#f59e0b' }}></div>
+                {sessionEmail ? (
+                    <span>Active Supabase session: <strong>{sessionEmail}</strong></span>
+                ) : (
+                    <span>No active session detected. Please sign in before connecting Google.</span>
+                )}
+            </div>
             {/* Step 1: Folder ID */}
             <div className="flex gap-4 items-start">
                 <div className="flex-none w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold ring-4 ring-white">1</div>
