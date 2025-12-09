@@ -236,16 +236,16 @@ export const systemService = {
         if (error) throw error;
     },
     saveGoogleToken: async (refreshToken: string) => {
-        // Ensure the edge function receives a valid auth header
+        // Ensure we pass access token and email explicitly to the edge function
         const { data: sessionData } = await supabase.auth.getSession();
         const accessToken = sessionData.session?.access_token;
-        if (!accessToken) {
+        const email = sessionData.session?.user?.email;
+        if (!accessToken || !email) {
             throw new Error('No active session. Please sign in before connecting Google.');
         }
 
         const { error } = await supabase.functions.invoke('set-google-token', {
-            body: { refreshToken },
-            headers: { Authorization: `Bearer ${accessToken}` }
+            body: { refreshToken, accessToken, email }
         });
         if (error) throw error;
     },

@@ -17,29 +17,29 @@ serve(async (req) => {
   }
 
   try {
-    // 1. Create a Supabase client with the user's auth header to verify the user
+    // 1. Parse body (include refreshToken, accessToken, and email as fallback)
+    const { refreshToken, accessToken, email } = await req.json();
+    if (!refreshToken) throw new Error("Refresh token not provided in the request body.");
+    if (!accessToken) throw new Error("Access token missing. Please sign in and try again.");
+
+    // 2. Create a Supabase client with the provided access token to verify the user
     const userClient = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_ANON_KEY')!,
-      { global: { headers: { Authorization: req.headers.get('Authorization')! } } }
+      { global: { headers: { Authorization: `Bearer ${accessToken}` } } }
     );
 
-    // 2. Get user data to ensure the request is from an authenticated user
     const { data: { user }, error: userError } = await userClient.auth.getUser();
     if (userError) throw userError;
     if (!user) throw new Error("User not found.");
 
-    // 3. Get the refresh token from the request body
-    const { refreshToken } = await req.json();
-    if (!refreshToken) throw new Error("Refresh token not provided in the request body.");
-
-    // 4. Create an admin client to bypass RLS and write to app_settings
+    // 3. Create an admin client to bypass RLS and write to app_settings
     const adminClient = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     );
 
-    // 5. Prepare the settings to be saved
+    // 4. Prepare the settings to be saved
     const settingsToSave = [
       { 
         key: 'google_refresh_token', 
@@ -48,12 +48,12 @@ serve(async (req) => {
       },
       { 
         key: 'google_auth_email', 
-        value: user.email,
+        value: email || user.email,
         description: 'Email of the Google account connected for exports.'
       }
     ];
 
-    // 6. Upsert settings into the database
+    // 5. Upsert settings into the database
     const { error: upsertError } = await adminClient.from('app_settings').upsert(settingsToSave);
     if (upsertError) throw upsertError;
 
