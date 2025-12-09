@@ -51,16 +51,38 @@ export const System: React.FC<Props> = ({ googleSettings, onRefresh, showMessage
     }
   };
 
+  // FIX 5: Enhanced folder ID validation helper
+  const isValidGoogleFolderId = (id: string): { valid: boolean; error?: string } => {
+    if (!id || id.trim().length === 0) {
+        return { valid: false, error: 'Folder ID cannot be empty' };
+    }
+    
+    // Google Drive folder IDs are 33 characters of alphanumeric, dashes, and underscores
+    if (!/^[a-zA-Z0-9_-]{20,}$/.test(id.trim())) {
+        return { 
+            valid: false, 
+            error: 'Folder ID must be at least 20 characters and contain only letters, numbers, dashes, and underscores' 
+        };
+    }
+    
+    return { valid: true };
+  };
+
   const handleSaveGoogleSettings = async () => {
-      if (!folderId || folderId.length < 10) {
-        showMessage('error', 'Please enter a valid Google Drive Folder ID.');
+      const validation = isValidGoogleFolderId(folderId);
+      
+      if (!validation.valid) {
+        showMessage('error', validation.error!);
         return;
       }
+      
       try {
-          await api.system.updateGoogleFolderId(folderId);
-          showMessage('success', 'Google Drive Folder ID saved.');
-          onRefresh(); // Refresh to update saved status
-      } catch (e: any) { showMessage('error', e.message); }
+          await api.system.updateGoogleFolderId(folderId.trim());
+          showMessage('success', 'Google Drive Folder ID saved. You can now connect your account.');
+          onRefresh();
+      } catch (e: any) { 
+        showMessage('error', e.message); 
+      }
   };
   
   const handleDisconnectGoogle = async () => {

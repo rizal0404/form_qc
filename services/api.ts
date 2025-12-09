@@ -236,18 +236,55 @@ export const systemService = {
         if (error) throw error;
     },
     saveGoogleToken: async (refreshToken: string) => {
-        // Ensure we pass access token and email explicitly to the edge function
-        const { data: sessionData } = await supabase.auth.getSession();
-        const accessToken = sessionData.session?.access_token;
-        const email = sessionData.session?.user?.email;
-        if (!accessToken || !email) {
-            throw new Error('No active session. Please sign in before connecting Google.');
-        }
+        try {
+            // FIX 1: Add retry logic for session retrieval (with timeout protection)
+            let sessionData;
+            let retries = 0;
+            while (!sessionData?.session && retries < 3) {
+                const result = await supabase.auth.getSession();
+                sessionData = result.data;
+                if (!sessionData?.session) {
+                    await new Promise(r => setTimeout(r, 500)); // Wait 500ms before retry
+                    retries++;
+                }
+            }
+            
+            if (!sessionData?.session) {
+                throw new Error('Session not found. Please try signing in again.');
+            }
 
-        const { error } = await supabase.functions.invoke('set-google-token', {
-            body: { refreshToken, accessToken, email }
-        });
-        if (error) throw error;
+            const accessToken = sessionData.session.access_token;
+            const email = sessionData.session.user?.email;
+            
+            if (!accessToken) {
+                throw new Error('Access token not found. Please refresh the page and try again.');
+            }
+            
+            if (!email) {
+                throw new Error('User email not found in session.');
+            }
+
+            // FIX 1: Validate refresh token format (basic check)
+            if (!refreshToken || refreshToken.length < 50) {
+                throw new Error('Invalid refresh token received from Google. Please try reconnecting.');
+            }
+
+            const { data, error } = await supabase.functions.invoke('set-google-token', {
+                body: { refreshToken, accessToken, email }
+            });
+            
+            if (error) {
+                // More specific error messages
+                const message = (data as any)?.error || error.message || 'Unknown error';
+                if (message.includes('User not found')) {
+                    throw new Error('Your session has expired. Please sign in again.');
+                }
+                throw new Error(message);
+            }
+        } catch (error: any) {
+            console.error('Token save error:', error);
+            throw new Error(error.message || 'Failed to save Google connection.');
+        }
     },
     disconnectGoogleAccount: async () => {
         const { error } = await supabase.from('app_settings').delete().in('key', ['google_refresh_token', 'google_auth_email']);

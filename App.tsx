@@ -6,6 +6,7 @@ import { Login } from './pages/Login';
 import { Configuration } from './pages/Configuration';
 import { Report } from './pages/Report';
 import { api } from './services/api';
+import { supabase } from './services/supabaseClient';
 
 // --- DEVELOPMENT CONFIG ---
 // Set to true to skip the Login screen and go straight to Dashboard
@@ -17,6 +18,38 @@ const App = () => {
 
   // Simple Router based on Hash
   const [currentHash, setCurrentHash] = useState(window.location.hash);
+
+  // FIX: Handle double-hash OAuth callback (#config#access_token=...) so Supabase can set session and save tokens.
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!hash.startsWith('#config#')) return;
+
+    const normalized = '#' + hash.slice(1).replace('config#', '');
+    const params = new URLSearchParams(normalized.slice(1));
+    const accessToken = params.get('access_token') || undefined;
+    const refreshToken = params.get('refresh_token') || undefined;
+    const providerRefreshToken = params.get('provider_refresh_token') || undefined;
+
+    (async () => {
+      try {
+        if (accessToken && refreshToken) {
+          const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+          if (error) {
+            console.error('Failed to set session from OAuth hash:', error);
+            return;
+          }
+        }
+
+        if (providerRefreshToken) {
+          await api.system.saveGoogleToken(providerRefreshToken);
+        }
+      } catch (err) {
+        console.error('OAuth hash processing failed:', err);
+      } finally {
+        window.history.replaceState(null, '', window.location.pathname + '#config');
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     // 1. Setup Hash Listener (Always needed for routing)

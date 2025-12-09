@@ -83,30 +83,61 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     fetchData();
   }, [fetchData]);
   
-  // NEW: Listener for Google OAuth callback
+  // FIX 2: Enhanced OAuth callback listener with fallback mechanisms
   useEffect(() => {
+    let isSubscribed = true;
+    
+    // Helper to validate Google connection was successful
+    const validateGoogleConnection = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return false;
+        
+        // Check if we have a stored refresh token
+        const settings = await api.system.getGoogleSettings();
+        return settings.connected;
+      } catch (error) {
+        console.error('Google connection validation failed:', error);
+        return false;
+      }
+    };
+
     // Get initial session
     supabase.auth.getSession().then(({ data }) => {
-      const email = data.session?.user?.email;
-      if (email) setSessionEmail(email);
+      if (isSubscribed) {
+        const email = data.session?.user?.email;
+        if (email) setSessionEmail(email);
+      }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      // This event fires after the user is redirected back from Google
+      if (!isSubscribed) return;
+      
+      // Case 1: Standard OAuth flow (user just signed in with Google)
       if (event === 'SIGNED_IN' && session?.provider_refresh_token) {
         try {
           await api.system.saveGoogleToken(session.provider_refresh_token);
           showMessage('success', 'Google Account connected successfully!');
-          // Clean the URL hash to remove tokens
           window.history.replaceState(null, '', window.location.pathname + '#config');
-          // Refresh the UI to show the "Connected" status
-          // FIX: Changed onRefresh to fetchData, as onRefresh was not defined.
-          fetchData();
+          setTimeout(() => fetchData(), 500);
         } catch (error: any) {
-          showMessage('error', 'Failed to save Google connection: ' + error.message);
+          showMessage('error', `Failed to save Google connection: ${error.message}`);
+        }
+      } 
+      // Case 2: User was already signed in, check if token was saved
+      else if (event === 'SIGNED_IN' && window.location.hash === '#config') {
+        // FIX 2: Verify if Google connection was successful
+        const isConnected = await validateGoogleConnection();
+        if (!isConnected && session?.user?.email) {
+          const settings = await api.system.getGoogleSettings();
+          if (!settings.connected) {
+            console.warn('OAuth completed but token not saved. This may be a system issue.');
+            showMessage('error', 'Google connection may not be fully set up. Please try again.');
+          }
         }
       }
-      // Track current signed-in user for UI
+      
+      // Track session
       if (session?.user?.email) {
         setSessionEmail(session.user.email);
       } else {
@@ -115,9 +146,9 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     });
 
     return () => {
+      isSubscribed = false;
       subscription?.unsubscribe();
     };
-  // FIX: Updated dependency array to use defined and stable functions.
   }, [fetchData, showMessage]);
 
   const TabButton = ({ isActive, onClick, icon: Icon, label }: any) => (
