@@ -1,5 +1,6 @@
+
 import React, { useState } from 'react';
-import { Clock, Users, Plus, Trash2, Tag, Box } from 'lucide-react';
+import { Clock, Users, Plus, Trash2, Tag, Box, Edit2, X } from 'lucide-react';
 import { api } from '../../services/api';
 import { Shift, Operator, SampleCategoryDefinition, ProductType } from '../../types';
 
@@ -19,8 +20,9 @@ const ManagementList: React.FC<{
     icon: React.ElementType;
     items: { id: string, name: string }[];
     onAdd: (name: string) => Promise<any>;
-    onDelete: (id: string) => Promise<void>;
-}> = ({ title, icon: Icon, items, onAdd, onDelete }) => {
+    onEdit: (item: {id: string, name: string}) => void;
+    onDeleteRequest: (id: string) => void;
+}> = ({ title, icon: Icon, items, onAdd, onEdit, onDeleteRequest }) => {
     const [name, setName] = useState('');
 
     const handleAdd = async () => {
@@ -45,9 +47,12 @@ const ManagementList: React.FC<{
                 </div>
                 <ul className="divide-y max-h-48 overflow-y-auto">
                     {items.map(item => (
-                        <li key={item.id} className="p-3 flex justify-between items-center text-sm hover:bg-gray-50">
+                        <li key={item.id} className="p-3 flex justify-between items-center text-sm hover:bg-gray-50 group">
                             <span>{item.name}</span>
-                            <button onClick={() => onDelete(item.id)} className="text-gray-400 hover:text-red-500"><Trash2 size={16} /></button>
+                            <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button onClick={() => onEdit(item)} className="text-gray-400 hover:text-blue-500"><Edit2 size={16} /></button>
+                                <button onClick={() => onDeleteRequest(item.id)} className="text-gray-400 hover:text-red-500"><Trash2 size={16} /></button>
+                            </div>
                         </li>
                     ))}
                     {items.length === 0 && <li className="p-4 text-center text-gray-400 text-xs italic">No items defined.</li>}
@@ -63,7 +68,16 @@ export const Organization: React.FC<Props> = ({
 }) => {
   const [newShift, setNewShift] = useState<Partial<Shift>>({ name: '', code: '', start_time: '07:00', end_time: '15:00' });
   const [newOperator, setNewOperator] = useState<Partial<Operator>>({ name: '', employee_code: '', is_active: true });
-  const [deleteId, setDeleteId] = useState<{ type: 'shifts' | 'operators', id: string } | null>(null);
+  
+  // State for Delete Confirmation
+  const [deleteData, setDeleteData] = useState<{ type: 'shifts' | 'operators' | 'categories' | 'product_types', id: string } | null>(null);
+
+  // State for Editing
+  const [editModal, setEditModal] = useState<{
+      isOpen: boolean;
+      type: 'shift' | 'operator' | 'category' | 'product_type';
+      data: any;
+  }>({ isOpen: false, type: 'shift', data: null });
 
   const handleAddShift = async () => {
     if (!newShift.name || !newShift.code) return;
@@ -91,62 +105,71 @@ export const Organization: React.FC<Props> = ({
     }
   };
 
-  // FIX: Replaced incorrect error handling with a try-catch block
-  // The API service throws an error on failure, so we must catch it.
-  const handleUpdateOperator = async (id: string, updates: Partial<Operator>) => {
+  const handleToggleOperatorStatus = async (id: string, currentStatus: boolean) => {
     try {
-      await api.org.updateOperator(id, updates);
+      await api.org.updateOperator(id, { is_active: !currentStatus });
       onRefresh();
     } catch (error: any) {
       showMessage('error', error.message);
     }
   };
 
-  // FIX: Replaced incorrect error handling with a try-catch block.
-  // The API service returns void on success and throws an error on failure.
   const confirmDelete = async () => {
-    if (!deleteId) return;
+    if (!deleteData) return;
     try {
-      await (deleteId.type === 'shifts' ? api.org.deleteShift(deleteId.id) : api.org.deleteOperator(deleteId.id));
+      if (deleteData.type === 'shifts') await api.org.deleteShift(deleteData.id);
+      if (deleteData.type === 'operators') await api.org.deleteOperator(deleteData.id);
+      if (deleteData.type === 'categories') await api.org.deleteSampleCategory(deleteData.id);
+      if (deleteData.type === 'product_types') await api.org.deleteProductType(deleteData.id);
+
       showMessage('success', 'Item deleted');
+      
+      // Update local state for simpler lists to feel snappier, then refresh all
+      if (deleteData.type === 'categories') setSampleCategories(prev => prev.filter(c => c.id !== deleteData.id));
+      if (deleteData.type === 'product_types') setProductTypes(prev => prev.filter(p => p.id !== deleteData.id));
+      
       onRefresh();
     } catch (error: any) {
       showMessage('error', error.message);
     }
-    setDeleteId(null);
+    setDeleteData(null);
   };
   
-  // Handlers for new sections
+  const handleSaveEdit = async () => {
+      const { type, data } = editModal;
+      try {
+          if (type === 'shift') await api.org.updateShift(data.id, data);
+          if (type === 'operator') await api.org.updateOperator(data.id, data);
+          if (type === 'category') await api.org.updateSampleCategory(data.id, data.name);
+          if (type === 'product_type') await api.org.updateProductType(data.id, data.name);
+          
+          showMessage('success', 'Item updated successfully');
+          onRefresh();
+          setEditModal({ ...editModal, isOpen: false });
+      } catch (e: any) {
+          showMessage('error', `Update failed: ${e.message}`);
+      }
+  };
+
+  const openEdit = (type: 'shift' | 'operator' | 'category' | 'product_type', item: any) => {
+      setEditModal({ isOpen: true, type, data: { ...item } });
+  };
+  
+  // Handlers for ManagementList Add
   const handleAddCategory = async (name: string) => {
-    try {
-        const data = await api.org.createSampleCategory(name);
-        if (data) setSampleCategories(prev => [...prev, data].sort((a,b) => a.name.localeCompare(b.name)));
-    } catch (e: any) { showMessage('error', e.message); }
-  };
-  
-  const handleDeleteCategory = async (id: string) => {
-    setSampleCategories(prev => prev.filter(c => c.id !== id));
-    try {
-      await api.org.deleteSampleCategory(id);
-    } catch (e: any) { showMessage('error', e.message); onRefresh(); }
+    const data = await api.org.createSampleCategory(name);
+    if (data) setSampleCategories(prev => [...prev, data].sort((a,b) => a.name.localeCompare(b.name)));
+    return data;
   };
   
   const handleAddProductType = async (name: string) => {
-    try {
-        const data = await api.org.createProductType(name);
-        if (data) setProductTypes(prev => [...prev, data].sort((a,b) => a.name.localeCompare(b.name)));
-    } catch (e: any) { showMessage('error', e.message); }
-  };
-
-  const handleDeleteProductType = async (id: string) => {
-    setProductTypes(prev => prev.filter(pt => pt.id !== id));
-    try {
-      await api.org.deleteProductType(id);
-    } catch (e: any) { showMessage('error', e.message); onRefresh(); }
+    const data = await api.org.createProductType(name);
+    if (data) setProductTypes(prev => [...prev, data].sort((a,b) => a.name.localeCompare(b.name)));
+    return data;
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 relative">
       <div className="space-y-8">
           {/* Shifts Section */}
           <div>
@@ -172,12 +195,15 @@ export const Organization: React.FC<Props> = ({
                 </thead>
                 <tbody className="divide-y">
                   {shifts.map(s => (
-                    <tr key={s.id} className="hover:bg-gray-50">
+                    <tr key={s.id} className="hover:bg-gray-50 group">
                       <td className="p-3 font-mono text-xs">{s.code}</td>
                       <td className="p-3 font-medium">{s.name}</td>
                       <td className="p-3 text-gray-500">{s.start_time} - {s.end_time}</td>
                       <td className="p-3 text-right">
-                        <button onClick={() => setDeleteId({ type: 'shifts', id: s.id })} className="text-gray-400 hover:text-red-500"><Trash2 size={16} /></button>
+                        <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onClick={() => openEdit('shift', s)} className="text-gray-400 hover:text-blue-500"><Edit2 size={16} /></button>
+                            <button onClick={() => setDeleteData({ type: 'shifts', id: s.id })} className="text-gray-400 hover:text-red-500"><Trash2 size={16} /></button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -208,19 +234,22 @@ export const Organization: React.FC<Props> = ({
                 </thead>
                 <tbody className="divide-y">
                   {operators.map(op => (
-                    <tr key={op.id} className="hover:bg-gray-50">
+                    <tr key={op.id} className="hover:bg-gray-50 group">
                       <td className="p-3 font-mono text-xs">{op.employee_code}</td>
                       <td className="p-3 font-medium">{op.name}</td>
                       <td className="p-3">
                         <button
-                          onClick={() => handleUpdateOperator(op.id, { is_active: !op.is_active })}
+                          onClick={() => handleToggleOperatorStatus(op.id, op.is_active)}
                           className={`text-xs px-2 py-1 rounded-full border ${op.is_active ? 'bg-green-50 border-green-200 text-green-700' : 'bg-gray-100 border-gray-200 text-gray-500'}`}
                         >
                           {op.is_active ? 'Active' : 'Inactive'}
                         </button>
                       </td>
                       <td className="p-3 text-right">
-                        <button onClick={() => setDeleteId({ type: 'operators', id: op.id })} className="text-gray-400 hover:text-red-500"><Trash2 size={16} /></button>
+                        <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onClick={() => openEdit('operator', op)} className="text-gray-400 hover:text-blue-500"><Edit2 size={16} /></button>
+                            <button onClick={() => setDeleteData({ type: 'operators', id: op.id })} className="text-gray-400 hover:text-red-500"><Trash2 size={16} /></button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -231,21 +260,98 @@ export const Organization: React.FC<Props> = ({
           </div>
       </div>
       <div className="space-y-8">
-          <ManagementList title="Sample Categories" icon={Tag} items={sampleCategories} onAdd={handleAddCategory} onDelete={handleDeleteCategory} />
-          <ManagementList title="Cement Product Types" icon={Box} items={productTypes} onAdd={handleAddProductType} onDelete={handleDeleteProductType} />
+          <ManagementList 
+            title="Sample Categories" 
+            icon={Tag} 
+            items={sampleCategories} 
+            onAdd={handleAddCategory} 
+            onEdit={(item) => openEdit('category', item)}
+            onDeleteRequest={(id) => setDeleteData({ type: 'categories', id })} 
+          />
+          <ManagementList 
+            title="Cement Product Types" 
+            icon={Box} 
+            items={productTypes} 
+            onAdd={handleAddProductType} 
+            onEdit={(item) => openEdit('product_type', item)}
+            onDeleteRequest={(id) => setDeleteData({ type: 'product_types', id })} 
+          />
       </div>
 
-      {deleteId && (
+      {/* Delete Confirmation Modal */}
+      {deleteData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-[1px]">
-          <div className="bg-white rounded-lg shadow-xl p-6 w-96 border border-gray-200">
+          <div className="bg-white rounded-lg shadow-xl p-6 w-96 border border-gray-200 animate-zoom-in">
             <h3 className="text-lg font-bold text-red-600 mb-2">Confirm Deletion</h3>
             <p className="text-gray-600 text-sm mb-6">Are you sure you want to delete this item? This action cannot be undone.</p>
             <div className="flex justify-end gap-3">
-              <button onClick={() => setDeleteId(null)} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md text-sm font-medium">Cancel</button>
+              <button onClick={() => setDeleteData(null)} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md text-sm font-medium">Cancel</button>
               <button onClick={confirmDelete} className="px-4 py-2 bg-red-600 text-white hover:bg-red-700 rounded-md text-sm font-medium">Delete</button>
             </div>
           </div>
         </div>
+      )}
+
+      {/* Edit Modal */}
+      {editModal.isOpen && editModal.data && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-[1px]">
+            <div className="bg-white rounded-lg shadow-xl p-6 w-96 border border-gray-200 animate-zoom-in">
+              <div className="flex justify-between items-center mb-4">
+                  <h3 className="text-lg font-bold text-gray-800">Edit Item</h3>
+                  <button onClick={() => setEditModal({...editModal, isOpen: false})}><X size={18} className="text-gray-400 hover:text-gray-600"/></button>
+              </div>
+              
+              <div className="space-y-4 mb-6">
+                  {editModal.type === 'shift' && (
+                      <>
+                        <div>
+                            <label className="block text-xs font-bold text-gray-500 mb-1">Code</label>
+                            <input className="w-full border p-2 rounded outline-none focus:ring-1 focus:ring-blue-500" value={editModal.data.code} onChange={e => setEditModal({...editModal, data: {...editModal.data, code: e.target.value}})} />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-gray-500 mb-1">Shift Name</label>
+                            <input className="w-full border p-2 rounded outline-none focus:ring-1 focus:ring-blue-500" value={editModal.data.name} onChange={e => setEditModal({...editModal, data: {...editModal.data, name: e.target.value}})} />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 mb-1">Start Time</label>
+                                <input type="time" className="w-full border p-2 rounded outline-none focus:ring-1 focus:ring-blue-500" value={editModal.data.start_time} onChange={e => setEditModal({...editModal, data: {...editModal.data, start_time: e.target.value}})} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 mb-1">End Time</label>
+                                <input type="time" className="w-full border p-2 rounded outline-none focus:ring-1 focus:ring-blue-500" value={editModal.data.end_time} onChange={e => setEditModal({...editModal, data: {...editModal.data, end_time: e.target.value}})} />
+                            </div>
+                        </div>
+                      </>
+                  )}
+
+                  {editModal.type === 'operator' && (
+                      <>
+                        <div>
+                            <label className="block text-xs font-bold text-gray-500 mb-1">Employee ID</label>
+                            <input className="w-full border p-2 rounded outline-none focus:ring-1 focus:ring-blue-500" value={editModal.data.employee_code || ''} onChange={e => setEditModal({...editModal, data: {...editModal.data, employee_code: e.target.value}})} />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-gray-500 mb-1">Full Name</label>
+                            <input className="w-full border p-2 rounded outline-none focus:ring-1 focus:ring-blue-500" value={editModal.data.name} onChange={e => setEditModal({...editModal, data: {...editModal.data, name: e.target.value}})} />
+                        </div>
+                      </>
+                  )}
+
+                  {(editModal.type === 'category' || editModal.type === 'product_type') && (
+                      <div>
+                        <label className="block text-xs font-bold text-gray-500 mb-1">Name</label>
+                        <input className="w-full border p-2 rounded outline-none focus:ring-1 focus:ring-blue-500" value={editModal.data.name} onChange={e => setEditModal({...editModal, data: {...editModal.data, name: e.target.value}})} autoFocus/>
+                      </div>
+                  )}
+              </div>
+
+              <div className="flex justify-end gap-3">
+                <button onClick={() => setEditModal({...editModal, isOpen: false})} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md text-sm font-medium">Cancel</button>
+                <button onClick={handleSaveEdit} className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-md text-sm font-medium">Save Changes</button>
+              </div>
+            </div>
+          </div>
       )}
     </div>
   );

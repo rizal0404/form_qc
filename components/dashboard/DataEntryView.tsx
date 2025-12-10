@@ -1,8 +1,7 @@
 
-
-import React from 'react';
-import { Calendar, Clock as ClockIcon, Factory, Plus, Layers } from 'lucide-react';
-import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord } from '../../types';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Calendar, Clock as ClockIcon, Factory, Layers, Search, Filter, Box } from 'lucide-react';
+import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, Shift } from '../../types';
 import { SampleSlotCard } from '../SampleSlotCard';
 
 interface Props {
@@ -13,141 +12,296 @@ interface Props {
   records: AnalysisRecord[];
   onSlotClick: (record: AnalysisRecord, sample: SampleDefinition) => void;
   getCurrentShiftName: () => string;
+  shifts: Shift[];
 }
 
-export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, parameters, records, onSlotClick, getCurrentShiftName }) => {
-    
-  const getDisplaySlots = (sample: SampleDefinition) => {
+export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, parameters, records, onSlotClick, getCurrentShiftName, shifts }) => {
+  const [filterDate, setFilterDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [filterShift, setFilterShift] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [subUnitFilters, setSubUnitFilters] = useState<Record<string, string>>({});
+
+  // Set default shift on load
+  useEffect(() => {
+      if (shifts.length > 0 && !filterShift) {
+          const current = getCurrentShiftName();
+          // Try to match the name first, else default to first
+          const match = shifts.find(s => s.name === current) || shifts[0];
+          setFilterShift(match.id);
+      }
+  }, [shifts]);
+
+  const generateShiftSlots = (sample: SampleDefinition) => {
+    const activeShift = shifts.find(s => s.id === filterShift);
+    if (!activeShift || !activeShift.start_time || !activeShift.end_time) return [];
+
     const slots: AnalysisRecord[] = [];
     const interval = sample.schedule_interval_hours || 1;
-    const now = new Date();
     
-    const sampleRecords = records.filter(r => r.sample_definition_id === sample.id);
+    // Construct Date Objects for Start and End of Shift
+    const [startH, startM] = activeShift.start_time.split(':').map(Number);
+    const [endH, endM] = activeShift.end_time.split(':').map(Number);
 
-    for (let i = 0; i < 6; i++) {
-        const slotTime = new Date(now);
-        slotTime.setHours(now.getHours() - (i * interval));
-        slotTime.setMinutes(0);
-        slotTime.setSeconds(0);
-        slotTime.setMilliseconds(0);
+    const shiftStart = new Date(filterDate);
+    shiftStart.setHours(startH, startM, 0, 0);
+
+    const shiftEnd = new Date(filterDate);
+    // Handle shift crossing midnight (e.g., 23:00 - 07:00)
+    // If End Hour < Start Hour, end date is next day
+    if (endH < startH || (endH === startH && endM < startM)) {
+        shiftEnd.setDate(shiftEnd.getDate() + 1);
+    }
+    shiftEnd.setHours(endH, endM, 0, 0);
+
+    // Get existing records for this sample in this window
+    const sampleRecords = records.filter(r => {
+        if (r.sample_definition_id !== sample.id) return false;
+        const rTime = new Date(r.scheduled_time).getTime();
+        return rTime >= shiftStart.getTime() && rTime < shiftEnd.getTime(); // < End time (exclusive)
+    });
+
+    // Generate slots
+    let currentSlot = new Date(shiftStart);
+    
+    // Check if we are viewing the current day
+    const now = new Date();
+    const isViewingToday = filterDate === now.toISOString().split('T')[0];
+
+    while (currentSlot.getTime() < shiftEnd.getTime()) {
+        // Logic to hide future slots if viewing today
+        // If the slot time is greater than 'now', we stop generating slots for this shift view.
+        if (isViewingToday && currentSlot.getTime() > now.getTime()) {
+            break;
+        }
+
+        const slotTimeStr = currentSlot.toISOString();
         
+        // Find if record exists near this slot (tolerance 10 mins)
         const existing = sampleRecords.find(r => {
-            const rTime = new Date(r.scheduled_time);
-            return Math.abs(rTime.getTime() - slotTime.getTime()) < 5 * 60 * 1000;
+            const rTime = new Date(r.scheduled_time).getTime();
+            return Math.abs(rTime - currentSlot.getTime()) < 10 * 60 * 1000; 
         });
 
         if (existing) {
             slots.push(existing);
         } else {
             slots.push({
-                id: `phantom-${sample.id}-${slotTime.getTime()}`,
+                id: `phantom-${sample.id}-${currentSlot.getTime()}`,
                 sample_definition_id: sample.id,
-                scheduled_time: slotTime.toISOString(),
+                scheduled_time: slotTimeStr,
                 status: 'scheduled',
-                shift: '', 
+                shift: activeShift.name, 
                 values: {}
             });
         }
+
+        // Increment
+        currentSlot.setHours(currentSlot.getHours() + interval);
     }
-    return slots.sort((a, b) => new Date(b.scheduled_time).getTime() - new Date(a.scheduled_time).getTime());
+
+    return slots.sort((a, b) => new Date(a.scheduled_time).getTime() - new Date(b.scheduled_time).getTime());
   };
 
+  const filteredData = useMemo(() => {
+      const lowerQuery = searchQuery.toLowerCase();
+      
+      return units.map(unit => {
+          // Filter SubUnits
+          const matchingSubUnits = subUnits.filter(su => su.unit_id === unit.id).map(su => {
+              // Filter Samples
+              const matchingSamples = samples.filter(s => s.sub_unit_id === su.id && s.is_active !== false).filter(s => {
+                  // Search Match Logic: Unit Name OR SubUnit Name OR Sample Name
+                  if (!lowerQuery) return true;
+                  return s.name.toLowerCase().includes(lowerQuery) || 
+                         su.name.toLowerCase().includes(lowerQuery) || 
+                         unit.name.toLowerCase().includes(lowerQuery);
+              });
+              
+              return { ...su, samples: matchingSamples };
+          }).filter(su => su.samples.length > 0);
+
+          return { ...unit, subUnits: matchingSubUnits };
+      }).filter(u => u.subUnits.length > 0);
+  }, [units, subUnits, samples, searchQuery]);
+
+  const activeShiftName = shifts.find(s => s.id === filterShift)?.name || '-';
+
   return (
-    <div className="space-y-8">
-        {units.map(unit => {
-            const unitSubUnits = subUnits.filter(su => su.unit_id === unit.id);
-            if (unitSubUnits.length === 0) return null;
-
-            return (
-              <div key={unit.id}>
-                <h2 className="text-xl font-bold text-slate-800 flex items-center gap-3 mb-4">
-                    <div className="w-2.5 h-8 rounded-full bg-blue-500" />
-                    {unit.name}
-                </h2>
-                <div className="space-y-8 pl-6 border-l-2 border-slate-200 ml-4">
-                  {unitSubUnits.map(subUnit => {
-                    const subUnitSamples = samples.filter(s => s.sub_unit_id === subUnit.id && s.is_active !== false);
-                    if (subUnitSamples.length === 0) return null;
-
-                    return (
-                         <div id={`subunit-${subUnit.id}`} key={subUnit.id} className="bg-white/60 backdrop-blur-sm rounded-3xl border border-slate-200/60 p-6 shadow-xl shadow-slate-200/40 scroll-mt-24">
-                            <div className="flex items-center justify-between mb-6">
-                                <h3 className="text-lg font-bold text-slate-700 flex items-center gap-2">
-                                  <Layers size={16} className="text-slate-400" />
-                                  {subUnit.name}
-                                </h3>
-                                <span className="text-xs font-semibold text-slate-400 bg-slate-100 px-3 py-1 rounded-full">{subUnitSamples.length} Sample Types</span>
-                            </div>
-                            
-                            {subUnitSamples.map(sample => {
-                                const slots = getDisplaySlots(sample);
-                                const now = new Date();
-                                const sampleParams = parameters.filter(p => p.sample_definition_id === sample.id);
-                                const displayParams = sampleParams.filter(p => p.is_displayed_on_card).sort((a,b) => a.order_index - b.order_index);
-
-                                return (
-                                    <div key={sample.id} className="mb-8 last:mb-0 animate-fade-in-up">
-                                        <div className="flex items-center gap-3 mb-4">
-                                            <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shadow-sm">
-                                                <Factory size={16} />
-                                            </div>
-                                            <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wide">{sample.name}</h4>
-                                            <div className="h-px bg-slate-200 flex-1 ml-4" />
-                                        </div>
-                                        
-                                        <div className="flex gap-4 overflow-x-auto pb-8 pt-2 px-2 scrollbar-hide -mx-2">
-                                            {/* Info Card - Start of Row */}
-                                            <div className="flex-shrink-0 w-28 rounded-xl bg-slate-100 border border-slate-200/60 p-3 flex flex-col justify-center gap-2">
-                                                <div>
-                                                    <div className="flex items-center gap-1.5 text-slate-400 mb-1">
-                                                        <Calendar size={12} />
-                                                        <span className="text-[10px] font-bold uppercase tracking-wider">Date</span>
-                                                    </div>
-                                                    <div className="text-sm font-bold text-slate-700">{now.toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}</div>
-                                                </div>
-                                                <div className="w-full h-px bg-slate-200" />
-                                                <div>
-                                                    <div className="flex items-center gap-1.5 text-slate-400 mb-1">
-                                                        <ClockIcon size={12} />
-                                                        <span className="text-[10px] font-bold uppercase tracking-wider">Shift</span>
-                                                    </div>
-                                                    <div className="text-sm font-bold text-slate-700">{getCurrentShiftName()}</div>
-                                                </div>
-                                            </div>
-
-                                            {slots.map(record => {
-                                                const recDate = new Date(record.scheduled_time);
-                                                const isCurrent = recDate.getHours() === now.getHours() && 
-                                                                recDate.toDateString() === now.toDateString();
-                                                return (
-                                                    <SampleSlotCard 
-                                                        key={record.id} 
-                                                        record={record} 
-                                                        sampleDef={sample} 
-                                                        onClick={() => onSlotClick(record, sample)}
-                                                        isCurrent={isCurrent}
-                                                        displayParameters={displayParams}
-                                                    />
-                                                );
-                                            })}
-                                            {/* Future Slot Placeholder */}
-                                            <div className="flex-shrink-0 w-28 p-4 rounded-xl border border-dashed border-slate-200 flex flex-col items-center justify-center gap-2 opacity-40 hover:opacity-100 transition-opacity cursor-pointer hover:bg-slate-50">
-                                                <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
-                                                    <Plus size={16} />
-                                                </div>
-                                                <span className="text-[10px] font-semibold text-slate-400">Next Slot</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                         </div>
-                    );
-                  })}
+    <div className="space-y-6">
+        {/* Header Filter Bar */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col md:flex-row gap-4 items-center justify-between sticky top-0 z-20">
+            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                <div className="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                    <Calendar size={16} className="text-slate-400" />
+                    <input 
+                        type="date" 
+                        value={filterDate} 
+                        onChange={(e) => setFilterDate(e.target.value)} 
+                        className="bg-transparent text-sm font-semibold text-slate-700 outline-none"
+                    />
                 </div>
-              </div>
-            );
-        })}
+                <div className="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                    <ClockIcon size={16} className="text-slate-400" />
+                    <select 
+                        value={filterShift} 
+                        onChange={(e) => setFilterShift(e.target.value)} 
+                        className="bg-transparent text-sm font-semibold text-slate-700 outline-none cursor-pointer min-w-[100px]"
+                    >
+                        {shifts.map(s => <option key={s.id} value={s.id}>{s.name} Shift</option>)}
+                    </select>
+                </div>
+                <div className="text-xs text-slate-400 font-medium px-2 hidden sm:block">
+                    Showing slots for {activeShiftName} ({filterDate})
+                </div>
+            </div>
+
+            <div className="relative w-full md:w-64">
+                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input 
+                    type="text" 
+                    placeholder="Search Unit, Sample..." 
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
+                />
+            </div>
+        </div>
+
+        {/* Data Grid */}
+        {filteredData.length === 0 ? (
+            <div className="text-center py-20 bg-white/50 rounded-3xl border border-dashed border-slate-200">
+                <Filter size={48} className="mx-auto text-slate-200 mb-4" />
+                <p className="text-slate-400 font-medium">No samples match your filter or search.</p>
+            </div>
+        ) : (
+            <div className="space-y-8">
+                {filteredData.map(unit => (
+                <div key={unit.id}>
+                    <h2 className="text-xl font-bold text-slate-800 flex items-center gap-3 mb-4">
+                        <div className="w-2.5 h-8 rounded-full bg-blue-500 shadow-sm shadow-blue-200" />
+                        {unit.name}
+                    </h2>
+                    <div className="space-y-8 pl-4 md:pl-6 border-l-2 border-slate-200 ml-1 md:ml-4">
+                    {unit.subUnits.map(subUnit => {
+                            // Logic to extract unique product types for this sub-unit
+                            const productTypes = Array.from(new Set(
+                                subUnit.samples
+                                    .filter(s => s.product_type)
+                                    .map(s => s.product_type!)
+                            )).sort();
+                            
+                            const activeFilter = subUnitFilters[subUnit.id] || 'ALL';
+
+                            // Filter samples based on toggle
+                            const displayedSamples = subUnit.samples.filter(s => {
+                                if (activeFilter === 'ALL') return true;
+                                // If sample has a specific product type, filter by it
+                                if (s.product_type && s.product_type !== activeFilter) return false;
+                                return true;
+                            });
+
+                            return (
+                                <div id={`subunit-${subUnit.id}`} key={subUnit.id} className="bg-white/80 backdrop-blur-sm rounded-3xl border border-slate-200/60 p-6 shadow-xl shadow-slate-200/40 scroll-mt-32 hover:shadow-2xl hover:shadow-slate-200/60 transition-shadow duration-500">
+                                    <div className="flex items-center justify-between mb-6">
+                                        <h3 className="text-lg font-bold text-slate-700 flex items-center gap-2">
+                                        <Layers size={18} className="text-slate-400" />
+                                        {subUnit.name}
+                                        </h3>
+                                        <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-3 py-1.5 rounded-full uppercase tracking-wider">{subUnit.samples.length} Streams</span>
+                                    </div>
+                                    
+                                    {/* Product Type Toggles */}
+                                    {productTypes.length > 0 && (
+                                        <div className="flex items-center gap-2 mb-6 bg-slate-50/80 p-1.5 rounded-lg border border-slate-100 w-fit">
+                                            <div className="flex items-center gap-1.5 px-2 text-slate-400">
+                                                <Box size={14} />
+                                                <span className="text-[10px] font-bold uppercase tracking-wider">Product:</span>
+                                            </div>
+                                            <div className="flex gap-1">
+                                                <button
+                                                    onClick={() => setSubUnitFilters(prev => ({ ...prev, [subUnit.id]: 'ALL' }))}
+                                                    className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all ${
+                                                        activeFilter === 'ALL'
+                                                            ? 'bg-slate-800 text-white shadow-sm'
+                                                            : 'text-slate-500 hover:bg-slate-200 hover:text-slate-700'
+                                                    }`}
+                                                >
+                                                    All
+                                                </button>
+                                                {productTypes.map(type => (
+                                                     <button
+                                                        key={type}
+                                                        onClick={() => setSubUnitFilters(prev => ({ ...prev, [subUnit.id]: type }))}
+                                                        className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all ${
+                                                            activeFilter === type
+                                                                ? 'bg-blue-600 text-white shadow-sm'
+                                                                : 'text-slate-500 hover:bg-slate-200 hover:text-slate-700'
+                                                        }`}
+                                                    >
+                                                        {type}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {displayedSamples.map(sample => {
+                                        // Generate Slots based on filtered Shift/Date
+                                        const slots = generateShiftSlots(sample);
+                                        const now = new Date();
+                                        const sampleParams = parameters.filter(p => p.sample_definition_id === sample.id);
+                                        const displayParams = sampleParams.filter(p => p.is_displayed_on_card).sort((a,b) => a.order_index - b.order_index);
+
+                                        return (
+                                            <div key={sample.id} className="mb-8 last:mb-0 animate-fade-in-up">
+                                                <div className="flex items-center gap-3 mb-4">
+                                                    <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shadow-sm border border-blue-100">
+                                                        <Factory size={14} />
+                                                    </div>
+                                                    <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wide">{sample.name}</h4>
+                                                    <div className="h-px bg-slate-100 flex-1 ml-4" />
+                                                </div>
+                                                
+                                                <div className="flex gap-4 overflow-x-auto pb-6 pt-2 px-2 -mx-2 snap-x">
+                                                    {slots.map(record => {
+                                                        const recDate = new Date(record.scheduled_time);
+                                                        const isCurrent = recDate.getHours() === now.getHours() && 
+                                                                        recDate.toDateString() === now.toDateString();
+                                                        return (
+                                                            <div key={record.id} className="snap-start">
+                                                                <SampleSlotCard 
+                                                                    record={record} 
+                                                                    sampleDef={sample} 
+                                                                    onClick={() => onSlotClick(record, sample)}
+                                                                    isCurrent={isCurrent}
+                                                                    displayParameters={displayParams}
+                                                                />
+                                                            </div>
+                                                        );
+                                                    })}
+                                                    
+                                                    {slots.length === 0 && (
+                                                        <div className="flex-1 flex items-center justify-center text-slate-400 text-xs italic py-4">
+                                                            No scheduled slots for this shift configuration.
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                    {displayedSamples.length === 0 && (
+                                        <div className="p-4 text-center text-slate-400 italic bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                                            No samples match the selected product type.
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                    })}
+                    </div>
+                </div>
+                ))}
+            </div>
+        )}
     </div>
   );
 };

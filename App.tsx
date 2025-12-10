@@ -6,6 +6,7 @@ import { Login } from './pages/Login';
 import { Configuration } from './pages/Configuration';
 import { Report } from './pages/Report';
 import { api } from './services/api';
+import { UserProfile } from './types';
 import { supabase } from './services/supabaseClient';
 
 // --- DEVELOPMENT CONFIG ---
@@ -13,43 +14,17 @@ import { supabase } from './services/supabaseClient';
 const DEV_BYPASS_AUTH = false; 
 
 const App = () => {
-  const [session, setSession] = useState(null);
+  const [session, setSession] = useState<any>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Simple Router based on Hash
   const [currentHash, setCurrentHash] = useState(window.location.hash);
 
-  // FIX: Handle double-hash OAuth callback (#config#access_token=...) so Supabase can set session and save tokens.
-  useEffect(() => {
-    const hash = window.location.hash;
-    if (!hash.startsWith('#config#')) return;
-
-    const normalized = '#' + hash.slice(1).replace('config#', '');
-    const params = new URLSearchParams(normalized.slice(1));
-    const accessToken = params.get('access_token') || undefined;
-    const refreshToken = params.get('refresh_token') || undefined;
-    const providerRefreshToken = params.get('provider_refresh_token') || undefined;
-
-    (async () => {
-      try {
-        if (accessToken && refreshToken) {
-          const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-          if (error) {
-            console.error('Failed to set session from OAuth hash:', error);
-            return;
-          }
-        }
-
-        if (providerRefreshToken) {
-          await api.system.saveGoogleToken(providerRefreshToken);
-        }
-      } catch (err) {
-        console.error('OAuth hash processing failed:', err);
-      } finally {
-        window.history.replaceState(null, '', window.location.pathname + '#config');
-      }
-    })();
-  }, []);
+  const fetchProfile = async (userId: string) => {
+    const profile = await api.auth.getUserProfile(userId);
+    setUserProfile(profile);
+  };
 
   useEffect(() => {
     // 1. Setup Hash Listener (Always needed for routing)
@@ -62,24 +37,30 @@ const App = () => {
     if (DEV_BYPASS_AUTH) {
         console.log("🚧 Auth Bypassed for Development");
         // Create a mock session object
-        setSession({ 
-            user: { 
-                id: 'dev-user-id', 
-                email: 'developer@cemlab.com',
-                aud: 'authenticated'
-            } 
-        } as any);
+        const mockUser = { id: 'dev-user-id', email: 'developer@cemlab.com', aud: 'authenticated' };
+        setSession({ user: mockUser } as any);
+        setUserProfile({ id: 'dev-user-id', role: 'admin', full_name: 'Dev Admin' });
         setLoading(false);
     } else {
         // Real Supabase Auth
         api.auth.getSession().then(({ data: { session } }) => {
             setSession(session as any);
-            setLoading(false);
+            if (session?.user) {
+              fetchProfile(session.user.id).then(() => setLoading(false));
+            } else {
+              setLoading(false);
+            }
         });
 
         const { data } = api.auth.onAuthStateChange((_event, session) => {
             setSession(session as any);
-            setLoading(false);
+            if (session?.user) {
+              setLoading(true); // Show loader while fetching profile
+              fetchProfile(session.user.id).then(() => setLoading(false));
+            } else {
+              setUserProfile(null);
+              setLoading(false);
+            }
         });
         authSubscription = data.subscription;
     }
@@ -91,21 +72,57 @@ const App = () => {
     };
   }, []);
 
-  if (loading) return <div className="h-screen flex items-center justify-center text-cement-500">Loading CemLab...</div>;
+  // 3. Realtime Profile Updates
+  // This ensures that if an Admin updates the role in Supabase, the user sees it immediately
+  useEffect(() => {
+    if (!session?.user) return;
+
+    const channel = supabase
+      .channel('profile_updates')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'user_profiles',
+          filter: `id=eq.${session.user.id}`,
+        },
+        (payload) => {
+          console.log('Profile updated realtime:', payload.new);
+          setUserProfile(payload.new as UserProfile);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [session]);
+
+  if (loading) return <div className="h-screen flex items-center justify-center text-cement-500 font-medium">Loading CemLab...</div>;
 
   if (!session && !DEV_BYPASS_AUTH) {
     return <Login />;
   }
 
+  // --- Role Based Routing ---
+
   if (currentHash === '#config') {
-      return <Configuration onBack={() => window.location.hash = ''} />;
+      // Only Admin can access configuration
+      if (userProfile?.role === 'admin') {
+          return <Configuration onBack={() => window.location.hash = ''} />;
+      } else {
+          // Redirect unauthorized users back to dashboard
+          window.location.hash = '';
+          return null; 
+      }
   }
   
   if (currentHash === '#report') {
-      return <Report />;
+      return <Report userProfile={userProfile} />;
   }
 
-  return <Dashboard />;
+  return <Dashboard userProfile={userProfile} />;
 };
 
 export default App;

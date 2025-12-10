@@ -1,22 +1,24 @@
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { 
   Database, ArrowLeft, Factory, 
-  Settings2, AlertCircle, CheckCircle, FlaskConical, Users, Archive, Library
+  Settings2, AlertCircle, CheckCircle, FlaskConical, Users, Archive, Library, UserCog
 } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import { 
   Plant, ProductionUnit, SampleDefinition, AnalysisParameter, ParameterTemplate, 
-  Shift, Operator, SubUnit, SampleCategoryDefinition, ProductType, GoogleSettings 
+  Shift, Operator, SubUnit, SampleCategoryDefinition, ProductType, GoogleSettings, ExportLog, TimeSettings 
 } from '../types';
 import { Organization } from '../components/configuration/Organization';
 import { System } from '../components/configuration/System';
 import { StructureAndSamples } from '../components/configuration/StructureAndSamples';
 import { Parameters } from '../components/configuration/Parameters';
 import { ParameterLibrary } from '../components/configuration/Parameter_Library';
+import { UserManagement } from '../components/configuration/UserManagement';
 import { api } from '../services/api';
 
 export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const [activeTab, setActiveTab] = useState<'structure' | 'samples' | 'parameters' | 'library' | 'organization' | 'archiving'>('structure');
+  const [activeTab, setActiveTab] = useState<'structure' | 'samples' | 'parameters' | 'library' | 'organization' | 'archiving' | 'users'>('structure');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
 
@@ -32,10 +34,9 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [sampleCategories, setSampleCategories] = useState<SampleCategoryDefinition[]>([]);
   const [productTypes, setProductTypes] = useState<ProductType[]>([]);
   const [googleSettings, setGoogleSettings] = useState<GoogleSettings | null>(null);
-  const [sessionEmail, setSessionEmail] = useState<string>('');
+  const [exportLogs, setExportLogs] = useState<ExportLog[]>([]);
+  const [timeSettings, setTimeSettings] = useState<TimeSettings | null>(null);
   
-  // FIX: Moved showMessage and fetchData before useEffect hooks that use them.
-  // Wrapped in useCallback to stabilize the functions for dependency arrays.
   const showMessage = useCallback((type: 'success' | 'error', text: string) => {
     setMessage({ type, text });
     setTimeout(() => setMessage(null), 3000);
@@ -45,7 +46,7 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     setLoading(true);
     try {
         const [
-            p, u, su, s, pm, t, sh, op, sc, pt, gs
+            p, u, su, s, pm, t, sh, op, sc, pt, gs, el, ts
         ] = await Promise.all([
             api.plants.getAll(),
             api.units.getAll(),
@@ -57,7 +58,9 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             api.org.getOperators(),
             api.org.getSampleCategories(),
             api.org.getProductTypes(),
-            api.system.getGoogleSettings()
+            api.system.getGoogleSettings(),
+            api.system.getExportLogs(),
+            api.system.getTimeSettings()
         ]);
 
         setPlants(p || []);
@@ -71,9 +74,11 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         setSampleCategories(sc || []);
         setProductTypes(pt || []);
         setGoogleSettings(gs);
+        setExportLogs(el || []);
+        setTimeSettings(ts);
     } catch (error) {
         console.error("Failed to fetch configuration data:", error);
-        showMessage('error', 'Could not load all configuration data.');
+        showMessage('error', 'Could not load all configuration data. Ensure you have admin permissions.');
     } finally {
         setLoading(false);
     }
@@ -83,70 +88,21 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     fetchData();
   }, [fetchData]);
   
-  // FIX 2: Enhanced OAuth callback listener with fallback mechanisms
   useEffect(() => {
-    let isSubscribed = true;
-    
-    // Helper to validate Google connection was successful
-    const validateGoogleConnection = async () => {
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return false;
-        
-        // Check if we have a stored refresh token
-        const settings = await api.system.getGoogleSettings();
-        return settings.connected;
-      } catch (error) {
-        console.error('Google connection validation failed:', error);
-        return false;
-      }
-    };
-
-    // Get initial session
-    supabase.auth.getSession().then(({ data }) => {
-      if (isSubscribed) {
-        const email = data.session?.user?.email;
-        if (email) setSessionEmail(email);
-      }
-    });
-
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (!isSubscribed) return;
-      
-      // Case 1: Standard OAuth flow (user just signed in with Google)
       if (event === 'SIGNED_IN' && session?.provider_refresh_token) {
         try {
           await api.system.saveGoogleToken(session.provider_refresh_token);
           showMessage('success', 'Google Account connected successfully!');
           window.history.replaceState(null, '', window.location.pathname + '#config');
-          setTimeout(() => fetchData(), 500);
+          fetchData();
         } catch (error: any) {
-          showMessage('error', `Failed to save Google connection: ${error.message}`);
+          showMessage('error', 'Failed to save Google connection: ' + error.message);
         }
-      } 
-      // Case 2: User was already signed in, check if token was saved
-      else if (event === 'SIGNED_IN' && window.location.hash === '#config') {
-        // FIX 2: Verify if Google connection was successful
-        const isConnected = await validateGoogleConnection();
-        if (!isConnected && session?.user?.email) {
-          const settings = await api.system.getGoogleSettings();
-          if (!settings.connected) {
-            console.warn('OAuth completed but token not saved. This may be a system issue.');
-            showMessage('error', 'Google connection may not be fully set up. Please try again.');
-          }
-        }
-      }
-      
-      // Track session
-      if (session?.user?.email) {
-        setSessionEmail(session.user.email);
-      } else {
-        setSessionEmail('');
       }
     });
 
     return () => {
-      isSubscribed = false;
       subscription?.unsubscribe();
     };
   }, [fetchData, showMessage]);
@@ -177,24 +133,12 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                         <p className="text-xs text-gray-500">Manage Factory Structure and Quality Standards</p>
                     </div>
                 </div>
-                <div className="flex items-center gap-3">
-                    {sessionEmail ? (
-                        <div className="px-3 py-2 bg-white border border-gray-200 rounded-md text-xs text-gray-600 flex items-center gap-2 shadow-sm">
-                            <span className="w-2 h-2 rounded-full bg-green-500"></span>
-                            Signed in as <span className="font-semibold text-gray-800">{sessionEmail}</span>
-                        </div>
-                    ) : (
-                        <div className="px-3 py-2 bg-amber-50 border border-amber-200 rounded-md text-xs text-amber-700 flex items-center gap-2 shadow-sm">
-                            <AlertCircle size={14} /> Not signed in
-                        </div>
-                    )}
-                    {message && (
-                        <div className={`px-4 py-2 rounded text-sm flex items-center gap-2 animate-fade-in-up ${message.type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                            {message.type === 'success' ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
-                            {message.text}
-                        </div>
-                    )}
-                </div>
+                {message && (
+                    <div className={`px-4 py-2 rounded text-sm flex items-center gap-2 animate-fade-in-up ${message.type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                        {message.type === 'success' ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
+                        {message.text}
+                    </div>
+                )}
             </div>
 
             <div className="flex flex-1 overflow-hidden">
@@ -212,6 +156,7 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                     <div className="border-t border-gray-200 my-2 pt-2"></div>
                     <div className="px-2 text-xs font-bold text-gray-400 uppercase mb-1">General</div>
                     <TabButton isActive={activeTab === 'organization'} onClick={() => setActiveTab('organization')} icon={Users} label="Organization" />
+                    <TabButton isActive={activeTab === 'users'} onClick={() => setActiveTab('users')} icon={UserCog} label="User Management" />
                     <TabButton isActive={activeTab === 'archiving'} onClick={() => setActiveTab('archiving')} icon={Archive} label="System & Data" />
                 </div>
 
@@ -268,13 +213,21 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                         showMessage={showMessage} 
                       />
                     )}
+
+                    {!loading && activeTab === 'users' && (
+                      <UserManagement 
+                        onRefresh={fetchData} 
+                        showMessage={showMessage} 
+                      />
+                    )}
                     
                     {!loading && activeTab === 'archiving' && (
                       <System 
                         googleSettings={googleSettings}
+                        exportLogs={exportLogs}
+                        timeSettings={timeSettings}
                         onRefresh={fetchData} 
-                        showMessage={showMessage}
-                        sessionEmail={sessionEmail}
+                        showMessage={showMessage} 
                       />
                     )}
                 </div>

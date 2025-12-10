@@ -1,7 +1,12 @@
+
 import React, { useState, useEffect, useMemo } from 'react';
-import { Plus, Trash2, Edit2, Library, Save } from 'lucide-react';
+import { 
+  Plus, Trash2, Edit2, Library, Save, ChevronRight, ChevronDown, 
+  Search, Folder, FolderOpen, FlaskConical, Atom, Calculator, FileText, 
+  Activity, Layers
+} from 'lucide-react';
 import { api } from '../../services/api';
-import { ParameterTemplate, ParameterTemplateCategory } from '../../types';
+import { ParameterTemplate } from '../../types';
 
 interface Props {
   templates: ParameterTemplate[];
@@ -9,11 +14,41 @@ interface Props {
   showMessage: (type: 'success' | 'error', text: string) => void;
 }
 
-const TEMPLATE_CATEGORIES: ParameterTemplateCategory[] = ['XRF', 'Manual', 'Production', 'Calculated'];
+const MAIN_CATEGORIES = ['QC', 'QA', 'RawMaterial', 'Production', 'Fuel', 'Other'];
+const SUB_CATEGORIES = ['XRF', 'WetAnalysis', 'Physics', 'Calculated', 'Manual', 'Visual', 'Other'];
+
+// Icon helper
+const getCategoryIcon = (subCat: string) => {
+    switch(subCat) {
+        case 'XRF': return <Atom size={14} className="text-purple-500"/>;
+        case 'WetAnalysis': return <FlaskConical size={14} className="text-cyan-500"/>;
+        case 'Physics': return <Activity size={14} className="text-orange-500"/>;
+        case 'Calculated': return <Calculator size={14} className="text-blue-500"/>;
+        default: return <FileText size={14} className="text-slate-400"/>;
+    }
+};
 
 export const ParameterLibrary: React.FC<Props> = ({ templates, onRefresh, showMessage }) => {
-  const [form, setForm] = useState<Partial<ParameterTemplate>>({ name: '', code: '', unit: '', category: 'Manual', is_calculated: false });
+  const [form, setForm] = useState<Partial<ParameterTemplate>>({ 
+      name: '', code: '', unit: '', 
+      main_category: 'QC', category: 'Manual', 
+      is_calculated: false, formula: '' 
+  });
   const [editingTemplate, setEditingTemplate] = useState<Partial<ParameterTemplate> | null>(null);
+  
+  // UI State
+  const [searchTerm, setSearchTerm] = useState('');
+  const [expandedMain, setExpandedMain] = useState<Set<string>>(new Set(['QC']));
+  const [expandedSub, setExpandedSub] = useState<Set<string>>(new Set());
+
+  // Initialization & Auto-expand on search
+  useEffect(() => {
+      if (searchTerm) {
+          // Expand all if searching
+          setExpandedMain(new Set(MAIN_CATEGORIES));
+          setExpandedSub(new Set(templates.map(t => `${t.main_category || 'QC'}-${t.category || 'Manual'}`)));
+      }
+  }, [searchTerm, templates]);
 
   useEffect(() => {
     if (editingTemplate) {
@@ -31,7 +66,11 @@ export const ParameterLibrary: React.FC<Props> = ({ templates, onRefresh, showMe
   }, [form.is_calculated]);
 
   const resetForm = () => {
-    setForm({ name: '', code: '', unit: '', category: 'Manual', is_calculated: false, formula: '' });
+    setForm({ 
+        name: '', code: '', unit: '', 
+        main_category: 'QC', category: 'Manual', 
+        is_calculated: false, formula: '' 
+    });
     setEditingTemplate(null);
   };
 
@@ -57,7 +96,7 @@ export const ParameterLibrary: React.FC<Props> = ({ templates, onRefresh, showMe
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this template from the library?")) return;
+    if (!window.confirm("Are you sure you want to delete this template?")) return;
     try {
       await api.templates.delete(id);
       showMessage('success', 'Template deleted');
@@ -70,86 +109,276 @@ export const ParameterLibrary: React.FC<Props> = ({ templates, onRefresh, showMe
     }
   };
 
-  const groupedTemplates = useMemo(() => {
-    const groups: Record<ParameterTemplateCategory, ParameterTemplate[]> = { 'XRF': [], 'Manual': [], 'Production': [], 'Calculated': [] };
-    templates.forEach(t => {
-      const category = t.category || 'Manual';
-      if (!groups[category]) {
-        groups[category] = [];
-      }
-      groups[category].push(t);
-    });
-    return groups;
-  }, [templates]);
+  // Grouping Logic
+  const groupedData = useMemo(() => {
+      const filtered = templates.filter(t => 
+          t.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+          t.code.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+
+      const map = new Map<string, Map<string, ParameterTemplate[]>>();
+
+      filtered.forEach(t => {
+          const main = t.main_category || 'QC';
+          const sub = t.category || 'Manual';
+
+          if (!map.has(main)) map.set(main, new Map());
+          if (!map.get(main)!.has(sub)) map.get(main)!.set(sub, []);
+          
+          map.get(main)!.get(sub)!.push(t);
+      });
+
+      return map;
+  }, [templates, searchTerm]);
+
+  const toggleMain = (cat: string) => {
+      const next = new Set(expandedMain);
+      if (next.has(cat)) next.delete(cat);
+      else next.add(cat);
+      setExpandedMain(next);
+  };
+
+  const toggleSub = (key: string) => {
+      const next = new Set(expandedSub);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      setExpandedSub(next);
+  };
 
   return (
-    <div className="flex h-full gap-8 animate-fade-in-up">
-      {/* List Panel */}
-      <div className="w-2/3 border rounded-lg bg-white overflow-y-auto">
-        <div className="p-4 space-y-4">
-          {TEMPLATE_CATEGORIES.map(cat => (
-            <div key={cat}>
-              <h4 className="font-bold text-sm text-gray-500 uppercase tracking-wider mb-2 px-2">{cat}</h4>
-              <div className="space-y-1">
-                {groupedTemplates[cat]?.map(t => (
-                  <div key={t.id} className={`flex items-center p-2 rounded-md hover:bg-gray-100 ${editingTemplate?.id === t.id && 'bg-blue-50 ring-1 ring-blue-200'}`}>
-                    <div className="flex-1 font-medium">{t.name} <span className="text-xs font-mono text-gray-400 ml-1">({t.code})</span></div>
-                    <div className="w-16 text-xs text-center text-gray-500">{t.unit}</div>
-                    <div className="flex gap-2 ml-4">
-                      <button onClick={() => setEditingTemplate(t)} className="text-gray-400 hover:text-blue-600"><Edit2 size={14} /></button>
-                      <button onClick={() => handleDelete(t.id)} className="text-gray-400 hover:text-red-600"><Trash2 size={14} /></button>
-                    </div>
+    <div className="flex h-full gap-6 animate-fade-in-up">
+      {/* LEFT: Tree Navigation */}
+      <div className="w-1/3 flex flex-col gap-4 min-w-[300px]">
+          {/* Search Bar */}
+          <div className="relative">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input 
+                  className="w-full bg-white border border-slate-200 pl-9 pr-4 py-2.5 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none shadow-sm transition-all"
+                  placeholder="Search parameter..."
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
+              />
+          </div>
+
+          {/* Tree View */}
+          <div className="flex-1 bg-white border border-slate-200 rounded-xl overflow-y-auto shadow-sm p-2">
+              {groupedData.size === 0 && (
+                  <div className="p-8 text-center text-slate-400 italic text-sm">
+                      No parameters found. <br/> Create a new one to start.
                   </div>
-                ))}
-                {(!groupedTemplates[cat] || groupedTemplates[cat].length === 0) && <div className="text-xs text-gray-400 italic px-2 py-2">No templates in this category.</div>}
-              </div>
-            </div>
-          ))}
-        </div>
+              )}
+
+              {Array.from(groupedData.keys()).sort().map(mainCat => {
+                  const isMainOpen = expandedMain.has(mainCat);
+                  const subCategories = groupedData.get(mainCat)!;
+
+                  return (
+                      <div key={mainCat} className="mb-1">
+                          <button 
+                              onClick={() => toggleMain(mainCat)}
+                              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-50 transition-colors text-slate-700 font-bold text-sm"
+                          >
+                              {isMainOpen ? <ChevronDown size={16} className="text-slate-400"/> : <ChevronRight size={16} className="text-slate-400"/>}
+                              <Layers size={16} className="text-blue-600"/>
+                              {mainCat}
+                              <span className="ml-auto text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">
+                                  {Array.from(subCategories.values()).reduce((a, b) => a + b.length, 0)}
+                              </span>
+                          </button>
+
+                          {isMainOpen && (
+                              <div className="ml-4 pl-2 border-l border-slate-100 mt-1 space-y-1">
+                                  {Array.from(subCategories.keys()).sort().map(subCat => {
+                                      const key = `${mainCat}-${subCat}`;
+                                      const isSubOpen = expandedSub.has(key);
+                                      const items = subCategories.get(subCat)!;
+
+                                      return (
+                                          <div key={key}>
+                                              <button 
+                                                  onClick={() => toggleSub(key)}
+                                                  className="w-full flex items-center gap-2 px-3 py-1.5 rounded-md hover:bg-slate-50 transition-colors text-slate-600 text-xs font-medium"
+                                              >
+                                                  {isSubOpen ? <FolderOpen size={14} className="text-amber-400"/> : <Folder size={14} className="text-amber-400"/>}
+                                                  {subCat}
+                                                  <span className="ml-auto text-[10px] text-slate-400">{items.length}</span>
+                                              </button>
+
+                                              {isSubOpen && (
+                                                  <div className="ml-5 mt-1 space-y-0.5">
+                                                      {items.map(t => (
+                                                          <div 
+                                                              key={t.id}
+                                                              onClick={() => setEditingTemplate(t)}
+                                                              className={`
+                                                                  group flex items-center gap-2 px-3 py-2 rounded-md cursor-pointer transition-all border
+                                                                  ${editingTemplate?.id === t.id 
+                                                                    ? 'bg-blue-50 border-blue-200 shadow-sm' 
+                                                                    : 'bg-transparent border-transparent hover:bg-slate-50 hover:border-slate-100'}
+                                                              `}
+                                                          >
+                                                              {getCategoryIcon(subCat)}
+                                                              <div className="flex-1 min-w-0">
+                                                                  <div className={`text-xs font-semibold truncate ${editingTemplate?.id === t.id ? 'text-blue-700' : 'text-slate-700'}`}>{t.name}</div>
+                                                                  <div className="text-[10px] text-slate-400 font-mono truncate">{t.code}</div>
+                                                              </div>
+                                                              <button 
+                                                                  onClick={(e) => { e.stopPropagation(); handleDelete(t.id); }}
+                                                                  className="opacity-0 group-hover:opacity-100 p-1 hover:bg-white hover:text-red-500 rounded transition-all text-slate-400"
+                                                              >
+                                                                  <Trash2 size={12} />
+                                                              </button>
+                                                          </div>
+                                                      ))}
+                                                  </div>
+                                              )}
+                                          </div>
+                                      );
+                                  })}
+                              </div>
+                          )}
+                      </div>
+                  );
+              })}
+          </div>
       </div>
 
-      {/* Form Panel */}
-      <div className="w-1/3 flex-shrink-0">
-        <div className="p-6 bg-white border rounded-lg sticky top-8">
-            <h4 className="font-bold text-gray-800 mb-4 text-lg">{editingTemplate ? 'Edit Template' : 'Add New Template'}</h4>
-            <div className="space-y-4">
-                <div>
-                    <label className="text-xs font-medium text-gray-600">Name</label>
-                    <input className="w-full border p-2 rounded mt-1" placeholder="e.g. Silicon Dioxide" value={form.name || ''} onChange={e => setForm({...form, name: e.target.value})} />
-                </div>
-                <div>
-                    <label className="text-xs font-medium text-gray-600">Code (Unique Variable)</label>
-                    <input className="w-full border p-2 rounded mt-1 font-mono" placeholder="e.g. SiO2" value={form.code || ''} onChange={e => setForm({...form, code: e.target.value})} />
-                </div>
-                <div>
-                    <label className="text-xs font-medium text-gray-600">Unit</label>
-                    <input className="w-full border p-2 rounded mt-1" placeholder="e.g. %" value={form.unit || ''} onChange={e => setForm({...form, unit: e.target.value})} />
-                </div>
-                <div>
-                    <label className="text-xs font-medium text-gray-600">Category</label>
-                    <select className="w-full border p-2 rounded mt-1 bg-white" value={form.category} disabled={!!form.is_calculated} onChange={e => setForm({...form, category: e.target.value as any})}>
-                        {TEMPLATE_CATEGORIES.filter(c => c !== 'Calculated').map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                </div>
-                <div className="flex items-center pt-2">
-                    <input type="checkbox" id="is_calc_lib" className="mr-2 h-4 w-4" checked={!!form.is_calculated} onChange={e => setForm({...form, is_calculated: e.target.checked})} />
-                    <label htmlFor="is_calc_lib" className="text-sm font-medium">Is Calculated?</label>
-                </div>
-                {form.is_calculated && (
-                    <div>
-                        <label className="text-xs font-medium text-gray-600">Formula</label>
-                        <textarea className="w-full border p-2 rounded mt-1 font-mono text-xs" rows={3} placeholder="e.g. (CaO * 100) / (2.8*SiO2)" value={form.formula || ''} onChange={e => setForm({...form, formula: e.target.value})} />
-                    </div>
-                )}
-            </div>
-             <div className="flex gap-2 mt-6 border-t pt-4">
-                {editingTemplate && <button onClick={resetForm} className="flex-1 py-2 text-sm rounded hover:bg-gray-100 font-medium">Cancel Edit</button>}
-                <button onClick={handleSave} className="flex-1 bg-cement-800 text-white py-2 rounded hover:bg-cement-900 font-medium flex items-center justify-center gap-2">
-                    <Save size={16}/> {editingTemplate ? 'Update Template' : 'Add to Library'}
-                </button>
-            </div>
-        </div>
+      {/* RIGHT: Editor Panel */}
+      <div className="flex-1 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col">
+          <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+              <div>
+                  <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                      <Library size={20} className="text-cement-600"/>
+                      {editingTemplate ? 'Edit Parameter' : 'New Parameter'}
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">Define standardization logic for analysis parameters.</p>
+              </div>
+              {editingTemplate && (
+                  <button onClick={resetForm} className="text-xs bg-white border px-3 py-1.5 rounded hover:bg-slate-50 text-slate-600 font-medium">
+                      Cancel / Create New
+                  </button>
+              )}
+          </div>
+
+          <div className="p-6 flex-1 overflow-y-auto space-y-6">
+              {/* Classification */}
+              <section>
+                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 border-b pb-2">Classification</h4>
+                  <div className="grid grid-cols-2 gap-6">
+                      <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-1">Department (Main Category)</label>
+                          <select 
+                              className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-blue-500/20 outline-none text-sm transition-all"
+                              value={form.main_category || 'QC'} 
+                              onChange={e => setForm({...form, main_category: e.target.value})}
+                          >
+                              {MAIN_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                          </select>
+                      </div>
+                      <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-1">Method (Sub Category)</label>
+                          <select 
+                              className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-blue-500/20 outline-none text-sm transition-all disabled:bg-slate-50 disabled:text-slate-400"
+                              value={form.category || 'Manual'} 
+                              onChange={e => setForm({...form, category: e.target.value})}
+                              disabled={!!form.is_calculated}
+                          >
+                              {SUB_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                          </select>
+                      </div>
+                  </div>
+              </section>
+
+              {/* Basic Info */}
+              <section>
+                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 border-b pb-2">Identification</h4>
+                  <div className="grid grid-cols-2 gap-6">
+                      <div className="col-span-2">
+                          <label className="block text-sm font-medium text-slate-700 mb-1">Parameter Name</label>
+                          <input 
+                              className="w-full border border-slate-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500/20 outline-none text-sm"
+                              placeholder="e.g. Silicon Dioxide"
+                              value={form.name || ''} 
+                              onChange={e => setForm({...form, name: e.target.value})}
+                          />
+                      </div>
+                      <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-1">Unique Code</label>
+                          <input 
+                              className="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none text-sm"
+                              placeholder="e.g. SiO2"
+                              value={form.code || ''} 
+                              onChange={e => setForm({...form, code: e.target.value})}
+                          />
+                          <p className="text-[10px] text-slate-400 mt-1">Used in formulas. No spaces.</p>
+                      </div>
+                      <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-1">Unit</label>
+                          <input 
+                              className="w-full border border-slate-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500/20 outline-none text-sm"
+                              placeholder="e.g. % or kg/L"
+                              value={form.unit || ''} 
+                              onChange={e => setForm({...form, unit: e.target.value})}
+                          />
+                      </div>
+                  </div>
+              </section>
+
+              {/* Logic */}
+              <section>
+                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 border-b pb-2">Logic & Calculation</h4>
+                  
+                  <label className="flex items-center gap-3 p-3 border border-slate-200 rounded-lg cursor-pointer hover:bg-slate-50 transition-colors mb-4">
+                      <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${form.is_calculated ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-300'}`}>
+                          {form.is_calculated && <CheckIcon size={12} strokeWidth={4} />}
+                      </div>
+                      <input 
+                          type="checkbox" 
+                          className="hidden"
+                          checked={!!form.is_calculated} 
+                          onChange={e => setForm({...form, is_calculated: e.target.checked})} 
+                      />
+                      <div>
+                          <span className="block text-sm font-bold text-slate-700">Calculated Parameter</span>
+                          <span className="block text-xs text-slate-500">Value is derived from other parameters via formula.</span>
+                      </div>
+                  </label>
+
+                  {form.is_calculated && (
+                      <div className="animate-fade-in-up">
+                          <label className="block text-sm font-medium text-slate-700 mb-1">JavaScript Formula</label>
+                          <textarea 
+                              className="w-full border border-blue-200 bg-blue-50/30 rounded-lg px-3 py-3 font-mono text-sm text-slate-700 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none"
+                              rows={3} 
+                              placeholder="e.g. (CaO * 100) / (2.8 * SiO2 + 1.2 * Al2O3 + 0.65 * Fe2O3)"
+                              value={form.formula || ''} 
+                              onChange={e => setForm({...form, formula: e.target.value})}
+                          />
+                          <p className="text-[10px] text-slate-500 mt-2 flex items-center gap-1">
+                              <Activity size={10}/> Use parameter <strong>Codes</strong> as variables. Math functions supported.
+                          </p>
+                      </div>
+                  )}
+              </section>
+          </div>
+
+          <div className="p-4 border-t border-slate-100 bg-gray-50 flex justify-end">
+              <button 
+                  onClick={handleSave} 
+                  className="bg-cement-800 text-white px-6 py-2.5 rounded-lg font-bold shadow-lg shadow-slate-200 hover:bg-cement-900 transition-all active:scale-95 flex items-center gap-2"
+              >
+                  <Save size={18}/>
+                  {editingTemplate ? 'Update Parameter' : 'Create Parameter'}
+              </button>
+          </div>
       </div>
     </div>
   );
 };
+
+// Helper Icon
+const CheckIcon = ({ size, strokeWidth }: any) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+);

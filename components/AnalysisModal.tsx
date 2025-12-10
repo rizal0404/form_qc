@@ -1,8 +1,7 @@
 
-
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { X, Save, Activity, CheckCircle2, Clock, FlaskConical, AlertCircle, BarChart3 } from 'lucide-react';
-import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator } from '../types';
+import { X, Save, Activity, CheckCircle2, Clock, FlaskConical, AlertCircle, BarChart3, Lock, ShieldCheck, FileEdit } from 'lucide-react';
+import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator, UserRole } from '../types';
 import { calculateValues } from '../services/formulaEngine';
 import { api } from '../services/api';
 
@@ -16,6 +15,9 @@ interface Props {
   defaultOperator?: string;
   defaultShift?: string;
   onSessionUpdate?: (operator: string, shift: string) => void;
+  // NEW Props for RBAC
+  userRole?: UserRole;
+  userFullName?: string;
 }
 
 // Updated ChemicalInput to handle Refs and Events
@@ -58,7 +60,7 @@ const ChemicalInput = React.forwardRef<HTMLInputElement, ChemicalInputProps>(
             placeholder={placeholder}
             className={`w-full bg-slate-50 border font-semibold rounded-xl px-4 py-3 
             focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-200
-            placeholder:text-slate-300
+            placeholder:text-slate-300 disabled:opacity-70 disabled:cursor-not-allowed
             ${isInvalid ? 'border-red-300 text-red-600 bg-red-50 focus:ring-red-200' : 'border-slate-200 text-slate-800 hover:border-slate-300'}
             `}
           />
@@ -147,12 +149,16 @@ const getShiftForTime = (date: Date, shifts: Shift[]) => {
   });
 };
 
-export const AnalysisModal: React.FC<Props> = ({ isOpen, onClose, record, sampleDef, parameters, onSave, defaultOperator, defaultShift, onSessionUpdate }) => {
+export const AnalysisModal: React.FC<Props> = ({ 
+  isOpen, onClose, record, sampleDef, parameters, onSave, 
+  defaultOperator, defaultShift, onSessionUpdate, userRole, userFullName 
+}) => {
   // State is now split to handle different data types
   const [qualityValues, setQualityValues] = useState<Record<string, number | string>>({});
   const [productionValues, setProductionValues] = useState<Record<string, number | string>>({});
 
   const [status, setStatus] = useState<string>('scheduled');
+  const [initialRecordStatus, setInitialRecordStatus] = useState<string>('scheduled'); // Track original status from DB
   const [operator, setOperator] = useState('');
   const [shift, setShift] = useState('');
   const [notes, setNotes] = useState('');
@@ -162,6 +168,14 @@ export const AnalysisModal: React.FC<Props> = ({ isOpen, onClose, record, sample
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [operators, setOperators] = useState<Operator[]>([]);
 
+  // RBAC Flags
+  const isGuest = userRole === 'guest';
+  const isOperatorRole = userRole === 'operator';
+  
+  // LOGIC: Inputs are locked if status is validated OR if user is guest.
+  // HOWEVER: Status dropdown remains active to allow changing FROM validated TO revision.
+  const isInputLocked = isGuest || (status === 'validated');
+  
   // Refs for keyboard navigation
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -193,12 +207,21 @@ export const AnalysisModal: React.FC<Props> = ({ isOpen, onClose, record, sample
           initialStatus = 'partial';
       }
       
+      setInitialRecordStatus(initialStatus);
       setStatus(initialStatus);
-      setOperator(record.operator || defaultOperator || '');
+
+      // Operator Logic
+      let targetOperator = record.operator || defaultOperator || '';
+      if (isOperatorRole && userFullName) {
+          if (!record.operator) {
+            targetOperator = userFullName;
+          }
+      }
+      setOperator(targetOperator);
       setShift(record.shift || defaultShift || '');
       setNotes(record.notes || '');
     }
-  }, [isOpen, record, defaultOperator, defaultShift]);
+  }, [isOpen, record, defaultOperator, defaultShift, isOperatorRole, userFullName]);
 
   // Auto-Assign Shift Effect
   useEffect(() => {
@@ -210,39 +233,41 @@ export const AnalysisModal: React.FC<Props> = ({ isOpen, onClose, record, sample
     }
   }, [isOpen, record, shifts, defaultShift, shift]);
 
-  // --- AUTOMATIC STATUS LOGIC ---
+  // --- AUTOMATIC STATUS LOGIC (COMPLETED vs VALIDATED) ---
   useEffect(() => {
-      if (status === 'stopped') return;
+      // Don't auto-update if stopped, validated, or guest
+      if (isGuest || status === 'stopped' || status === 'validated') return;
+      
       const manualQualityParams = parameters.filter(p => p.parameter_type === 'quality' && !p.is_calculated);
       if (manualQualityParams.length === 0) return;
 
       const hasAnyValue = manualQualityParams.some(p => qualityValues[p.code] !== undefined && qualityValues[p.code] !== '');
       
       if (!hasAnyValue) {
-          if (status !== 'scheduled') setStatus('scheduled');
+          if (status !== 'scheduled' && status !== 'revision') setStatus('scheduled');
           return;
       }
 
       const allFilled = manualQualityParams.every(p => qualityValues[p.code] !== undefined && qualityValues[p.code] !== '');
+      // Valid check (inside Min/Max)
       const allValid = manualQualityParams.every(p => {
          const valStr = qualityValues[p.code];
          if (valStr === undefined || valStr === '') return false;
-         
          const val = parseFloat(valStr as string);
          if (isNaN(val)) return false;
-         
          const minOk = p.min_valid === undefined || p.min_valid === null || val >= p.min_valid;
          const maxOk = p.max_valid === undefined || p.max_valid === null || val <= p.max_valid;
-         
          return minOk && maxOk;
       });
 
       if (allFilled && allValid) {
-          if (status !== 'validated') setStatus('validated');
+          // AUTO-DETECT: If everything is filled and valid, move to 'completed'
+          // We DO NOT auto-move to 'validated'. That is a manual approval step.
+          if (status !== 'completed' && status !== 'revision') setStatus('completed');
       } else {
-          if (status !== 'partial') setStatus('partial');
+          if (status !== 'partial' && status !== 'revision') setStatus('partial');
       }
-  }, [qualityValues, parameters, status]);
+  }, [qualityValues, parameters, status, isGuest]);
 
   // Real-time calculation
   useEffect(() => {
@@ -328,6 +353,20 @@ export const AnalysisModal: React.FC<Props> = ({ isOpen, onClose, record, sample
   };
 
   const handleSave = () => {
+    // REVISION VALIDATION LOGIC
+    // If record was previously Validated, and we are saving it (either as Revision or any other status)
+    // we MUST require a note.
+    if (initialRecordStatus === 'validated' && !notes.trim()) {
+        alert("Because this record was previously validated, you must provide a reason in the 'Notes' field for any changes.");
+        return;
+    }
+
+    // If changing status TO revision, notes are required
+    if (status === 'revision' && !notes.trim()) {
+         alert("Please provide a reason for the revision in the 'Notes' field.");
+         return;
+    }
+
     setAnimate(false);
     
     // Parse all to numbers before saving
@@ -362,6 +401,21 @@ export const AnalysisModal: React.FC<Props> = ({ isOpen, onClose, record, sample
       setTimeout(onClose, 300);
   }
 
+  const renderOperatorInput = () => {
+      if (isOperatorRole && userFullName) {
+          return (
+             <input disabled className="w-full bg-slate-100 border border-slate-200 text-slate-500 rounded-xl px-3 py-2.5 text-sm font-medium cursor-not-allowed" value={operator} />
+          );
+      }
+      return (
+        <select disabled={isInputLocked} value={operator} onChange={(e) => setOperator(e.target.value)} className={`w-full border rounded-xl px-3 py-2.5 text-sm font-medium outline-none ${!operator && 'border-amber-300 bg-amber-50'} disabled:bg-slate-100 disabled:text-slate-500`}>
+            <option value="">Select</option>
+            {operators.map(op => <option key={op.id} value={op.name}>{op.name}</option>)}
+            {operator && !operators.find(o => o.name === operator) && <option value={operator}>{operator}</option>}
+        </select>
+      );
+  };
+
   return (
     <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 transition-colors duration-500 ${animate ? 'bg-slate-900/40 backdrop-blur-sm' : 'bg-transparent pointer-events-none'}`}>
       
@@ -373,6 +427,8 @@ export const AnalysisModal: React.FC<Props> = ({ isOpen, onClose, record, sample
                 <div className="flex justify-between items-start">
                     <div>
                         <h2 className="text-2xl font-bold text-slate-800 leading-tight">{sampleDef.name} <br/><span className="text-slate-400 font-medium text-lg">{sampleDef.category}</span></h2>
+                        {isGuest && <div className="inline-flex items-center gap-1 mt-2 px-2 py-1 bg-amber-50 border border-amber-200 rounded text-xs font-bold text-amber-600"><Lock size={10} /> Read Only (Guest)</div>}
+                        {!isGuest && status === 'validated' && <div className="inline-flex items-center gap-1 mt-2 px-2 py-1 bg-purple-50 border border-purple-200 rounded text-xs font-bold text-purple-600"><Lock size={10} /> Record Locked</div>}
                     </div>
                     <button onClick={handleClose} className="md:hidden p-2 bg-white rounded-full shadow-sm text-slate-400"><X size={20} /></button>
                 </div>
@@ -386,42 +442,63 @@ export const AnalysisModal: React.FC<Props> = ({ isOpen, onClose, record, sample
                 <div className="space-y-4">
                     <div>
                         <label className="text-xs font-bold text-slate-500 mb-1.5 block">Status</label>
-                        <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full bg-white border border-slate-200 text-slate-700 rounded-xl px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-500/20 outline-none transition-shadow">
+                        {/* Status dropdown is active unless user is Guest. Allows changing FROM validated. */}
+                        <select 
+                            disabled={isGuest} 
+                            value={status} 
+                            onChange={(e) => setStatus(e.target.value)} 
+                            className={`w-full bg-white border border-slate-200 text-slate-700 rounded-xl px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-500/20 outline-none transition-shadow disabled:bg-slate-100 disabled:text-slate-500
+                                ${status === 'validated' ? 'border-emerald-500 ring-2 ring-emerald-500/20' : ''}
+                                ${status === 'completed' ? 'border-blue-500 ring-2 ring-blue-500/20' : ''}
+                                ${status === 'revision' ? 'border-amber-500 ring-2 ring-amber-500/20' : ''}
+                            `}
+                        >
                             <option value="scheduled">Scheduled</option>
                             <option value="partial">Partially Analyzed</option>
-                            <option value="validated">Validated (Complete)</option>
+                            <option value="completed">Completed (Wait Approval)</option>
+                            <option value="validated">Validated (Final & Locked)</option>
+                            <option value="revision">Revision (Edit Mode)</option>
                             <option value="stopped">Plant Stop / No Sample</option>
                         </select>
-                        {status === 'partial' && <p className="text-[10px] text-blue-500 mt-1 ml-1 flex items-center gap-1"><Activity size={10}/> Auto-detected: Analysis in progress</p>}
-                        {status === 'validated' && <p className="text-[10px] text-emerald-500 mt-1 ml-1 flex items-center gap-1"><CheckCircle2 size={10}/> Auto-detected: Data valid & complete</p>}
+                        
+                        {/* Helper Text based on status */}
+                        {status === 'partial' && <p className="text-[10px] text-amber-600 mt-1 ml-1 flex items-center gap-1"><Activity size={10}/> Analysis in progress</p>}
+                        {status === 'completed' && <p className="text-[10px] text-blue-600 mt-1 ml-1 flex items-center gap-1"><CheckCircle2 size={10}/> Data complete. Ready for validation.</p>}
+                        {status === 'validated' && <p className="text-[10px] text-emerald-600 mt-1 ml-1 flex items-center gap-1"><ShieldCheck size={10}/> Record approved & locked.</p>}
+                        {status === 'revision' && <p className="text-[10px] text-amber-600 mt-1 ml-1 flex items-center gap-1"><FileEdit size={10}/> Unlocked for editing. Note required.</p>}
+
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
                             <label className="text-xs font-bold text-slate-500 mb-1.5 block">Shift</label>
-                            <select value={shift} onChange={(e) => setShift(e.target.value)} className={`w-full border rounded-xl px-3 py-2.5 text-sm font-medium outline-none ${!shift && 'border-amber-300 bg-amber-50 animate-pulse'}`}>
+                            <select disabled={isInputLocked} value={shift} onChange={(e) => setShift(e.target.value)} className={`w-full border rounded-xl px-3 py-2.5 text-sm font-medium outline-none ${!shift && 'border-amber-300 bg-amber-50'} disabled:bg-slate-100 disabled:text-slate-500`}>
                                 <option value="">Select</option>
                                 {shifts.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
                             </select>
                         </div>
                         <div>
                             <label className="text-xs font-bold text-slate-500 mb-1.5 block">Operator</label>
-                            <select value={operator} onChange={(e) => setOperator(e.target.value)} className={`w-full border rounded-xl px-3 py-2.5 text-sm font-medium outline-none ${!operator && 'border-amber-300 bg-amber-50 animate-pulse'}`}>
-                                <option value="">Select</option>
-                                {operators.map(op => <option key={op.id} value={op.name}>{op.name}</option>)}
-                            </select>
+                            {renderOperatorInput()}
                         </div>
                     </div>
                     <div>
-                        <label className="text-xs font-bold text-slate-500 mb-1.5 block">Notes</label>
-                        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm text-slate-600 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none h-24" placeholder="Add observations..."></textarea>
+                        <label className="text-xs font-bold text-slate-500 mb-1.5 flex justify-between">
+                            Notes
+                            {(status === 'revision' || initialRecordStatus === 'validated') && <span className="text-red-500 text-[10px] uppercase">* Required for Revision</span>}
+                        </label>
+                        <textarea disabled={isInputLocked && status !== 'revision'} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm text-slate-600 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none h-24 disabled:bg-slate-100" placeholder="Add observations or reason for revision..."></textarea>
                     </div>
                 </div>
                 <div className="mt-auto pt-4 flex items-center justify-end gap-3">
                     <button onClick={handleClose} className="px-4 py-2 rounded-lg text-slate-500 font-semibold hover:bg-slate-100 transition-colors text-sm">Cancel</button>
-                    <button onClick={handleSave} className={`px-6 py-2.5 rounded-xl text-white font-semibold shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-2 ${status === 'validated' ? 'bg-emerald-600 shadow-emerald-500/20' : 'bg-slate-900 shadow-slate-900/20'}`}>
-                        <Save size={18} />
-                        <span>{status === 'validated' ? 'Save Validated Record' : 'Save Record'}</span>
-                    </button>
+                    {!isGuest && (
+                      <button onClick={handleSave} className={`px-6 py-2.5 rounded-xl text-white font-semibold shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-2 ${status === 'validated' ? 'bg-emerald-600 shadow-emerald-500/20' : status === 'revision' ? 'bg-amber-600 shadow-amber-500/20' : 'bg-slate-900 shadow-slate-900/20'}`}>
+                          <Save size={18} />
+                          <span>
+                            {status === 'validated' ? 'Confirm Validation' : status === 'revision' ? 'Save Revision' : 'Save Record'}
+                          </span>
+                      </button>
+                    )}
                 </div>
             </div>
             <div className="w-full md:w-2/3 p-6 md:p-8 flex flex-col relative overflow-y-auto bg-white">
@@ -430,10 +507,11 @@ export const AnalysisModal: React.FC<Props> = ({ isOpen, onClose, record, sample
                 {/* --- Quality Inputs --- */}
                 <div className="mb-6">
                     <h3 className="text-lg font-bold text-slate-800 mb-1 flex items-center gap-2"><FlaskConical size={16} className="text-blue-500"/> Quality Analysis Inputs</h3>
+                    {isInputLocked && <p className="text-xs text-amber-500 flex items-center gap-1 mt-1"><Lock size={12}/> Inputs locked because status is Validated. Change status to Revision to edit.</p>}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6 pb-4">
                     {manualQualityParams.map((param, index) => (
-                        <ChemicalInput key={param.id} ref={(el: HTMLInputElement | null) => { inputRefs.current[index] = el }} label={`${param.name} (${param.unit})`} value={qualityValues[param.code] ?? ''} onChange={(v: string) => handleInputChange(param.code, v, 'quality')} onKeyDown={(e) => handleInputKeyDown(e, index, inputRefs)} onPaste={(e) => handleInputPaste(e, index, manualQualityParams, setQualityValues)} placeholder={`e.g. 10.0`} min={param.min_valid} max={param.max_valid} disabled={status === 'stopped'} />
+                        <ChemicalInput key={param.id} ref={(el: HTMLInputElement | null) => { inputRefs.current[index] = el }} label={`${param.name} (${param.unit})`} value={qualityValues[param.code] ?? ''} onChange={(v: string) => handleInputChange(param.code, v, 'quality')} onKeyDown={(e) => handleInputKeyDown(e, index, inputRefs)} onPaste={(e) => handleInputPaste(e, index, manualQualityParams, setQualityValues)} placeholder={`e.g. 10.0`} min={param.min_valid} max={param.max_valid} disabled={isInputLocked || status === 'stopped'} />
                     ))}
                     {manualQualityParams.length === 0 && <div className="col-span-2 text-center py-10 text-slate-300 italic border border-dashed border-slate-200 rounded-xl">No manual quality inputs configured.</div>}
                 </div>
@@ -446,7 +524,7 @@ export const AnalysisModal: React.FC<Props> = ({ isOpen, onClose, record, sample
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6 pb-4">
                         {manualProdParams.map((param, index) => (
-                            <ChemicalInput key={param.id} label={`${param.name} (${param.unit})`} value={productionValues[param.code] ?? ''} onChange={(v: string) => handleInputChange(param.code, v, 'production')} onKeyDown={() => {}} onPaste={() => {}} placeholder={`e.g. 150`} disabled={status === 'stopped'} />
+                            <ChemicalInput key={param.id} label={`${param.name} (${param.unit})`} value={productionValues[param.code] ?? ''} onChange={(v: string) => handleInputChange(param.code, v, 'production')} onKeyDown={() => {}} onPaste={() => {}} placeholder={`e.g. 150`} disabled={isInputLocked || status === 'stopped'} />
                         ))}
                     </div>
                   </>

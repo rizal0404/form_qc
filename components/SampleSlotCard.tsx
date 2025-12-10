@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { AnalysisRecord, SampleDefinition, AnalysisParameter } from '../types';
-import { Clock, CheckCircle2, Ban, TestTube } from 'lucide-react';
+import { Clock, CheckCircle2, Ban, TestTube, Check, ShieldCheck, FileEdit } from 'lucide-react';
 
 interface Props {
   record: AnalysisRecord;
@@ -15,13 +15,18 @@ export const SampleSlotCard: React.FC<Props> = ({ record, sampleDef, onClick, is
   const time = new Date(record.scheduled_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   
   // Status Logic
-  const isValidated = record.status === 'validated';
-  const isPartial = record.status === 'partial' || (record.status as string) === 'analyzed' || (record.status as string) === 'collected'; // Backward compat
-  const isIssue = record.status === 'stopped';
+  const status = record.status as string;
+  const isValidated = status === 'validated';
+  const isCompleted = status === 'completed';
+  const isRevision = status === 'revision';
+  const isPartial = status === 'partial' || status === 'analyzed' || status === 'collected';
+  const isIssue = status === 'stopped';
   
   // Helper for Status Icon
-  const StatusIcon = ({ status }: { status: string }) => {
-    if (isValidated) return <CheckCircle2 size={16} className="text-emerald-500" />;
+  const StatusIcon = () => {
+    if (isValidated) return <ShieldCheck size={16} className="text-emerald-500" />;
+    if (isCompleted) return <CheckCircle2 size={16} className="text-blue-500" />;
+    if (isRevision) return <FileEdit size={16} className="text-amber-600" />;
     if (isPartial) return <TestTube size={16} className="text-amber-500" />;
     if (isIssue) return <Ban size={16} className="text-rose-500" />;
     return <Clock size={16} className="text-slate-300" />;
@@ -40,9 +45,7 @@ export const SampleSlotCard: React.FC<Props> = ({ record, sampleDef, onClick, is
     // Green: Inside Range
     if (minOk && maxOk) return 'text-emerald-600';
 
-    // Orange: Outside Range but within 10% margin
-    // Red: Outside Range > 10%
-    
+    // Check Severity
     let isSevere = false;
     
     // Check Lower Bound Severity
@@ -60,14 +63,14 @@ export const SampleSlotCard: React.FC<Props> = ({ record, sampleDef, onClick, is
     return isSevere ? 'text-red-600 font-bold' : 'text-amber-500 font-bold';
   };
 
-  // Define styles for inner container
-  const containerStyles = isValidated
-    ? 'bg-white border-emerald-100 shadow-sm hover:shadow-emerald-500/10' 
-    : isPartial
-    ? 'bg-white border-amber-300 shadow-sm hover:shadow-amber-500/10'
-    : isIssue
-    ? 'bg-white border-rose-100 shadow-sm hover:shadow-rose-500/10'
-    : 'bg-slate-50 border-slate-200 hover:bg-white hover:border-blue-200';
+  // Define styles for inner container based on status
+  let containerStyles = 'bg-slate-50 border-slate-200 hover:bg-white hover:border-blue-200'; // Default
+  
+  if (isValidated) containerStyles = 'bg-white border-emerald-200 shadow-sm hover:shadow-emerald-500/10';
+  else if (isCompleted) containerStyles = 'bg-white border-blue-300 shadow-sm hover:shadow-blue-500/10';
+  else if (isRevision) containerStyles = 'bg-white border-amber-400 shadow-sm hover:shadow-amber-500/10 border-dashed';
+  else if (isPartial) containerStyles = 'bg-white border-amber-200 shadow-sm hover:shadow-amber-500/10';
+  else if (isIssue) containerStyles = 'bg-white border-rose-100 shadow-sm hover:shadow-rose-500/10';
 
   const renderContent = () => {
       if (isIssue) {
@@ -89,7 +92,6 @@ export const SampleSlotCard: React.FC<Props> = ({ record, sampleDef, onClick, is
                max: p.max_valid
            })).filter(item => item.val !== undefined) as any;
       } else {
-          // Fallback logic (Limits unknown in this context)
            const targetParams = ['LSF', 'SM', 'AM', 'C3S', 'FCaO', 'R90', 'LW'];
            const availableParams = targetParams.filter(k => record.values && record.values[k] !== undefined);
            const keysToShow = availableParams.length > 0 ? availableParams.slice(0, 3) : [];
@@ -98,7 +100,7 @@ export const SampleSlotCard: React.FC<Props> = ({ record, sampleDef, onClick, is
       
       const hasData = displayItems.length > 0;
 
-      if (!hasData && !isPartial) {
+      if (!hasData && !isPartial && !isCompleted && !isValidated && !isRevision) {
           return (
              <div className="flex-1 flex flex-col items-center justify-center">
                  <span className="text-[10px] text-slate-300 italic">Scheduled</span>
@@ -159,7 +161,7 @@ export const SampleSlotCard: React.FC<Props> = ({ record, sampleDef, onClick, is
         
         <div className="flex justify-between items-center mb-1 relative z-10">
           <span className={`text-[10px] font-bold ${isCurrent ? 'text-blue-600' : 'text-slate-400'}`}>{time}</span>
-          <StatusIcon status={record.status} />
+          <StatusIcon />
         </div>
 
         <div className="relative z-10 flex-1 flex flex-col justify-center">

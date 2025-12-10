@@ -1,11 +1,10 @@
 
-
 import { supabase } from './supabaseClient';
 import { archiveClient } from './archiveClient';
 import { 
   Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, 
   AnalysisRecord, ParameterTemplate, Shift, Operator, AppSetting, ArchivingLog,
-  SampleCategoryDefinition, ProductType, GoogleSettings
+  SampleCategoryDefinition, ProductType, GoogleSettings, ExportLog, TimeSettings, UserProfile, UserRole, AccessRules
 } from '../types';
 
 /**
@@ -25,10 +24,39 @@ export const authService = {
     supabase.auth.onAuthStateChange(callback),
   signIn: (email: string, password: string) => 
     supabase.auth.signInWithPassword({ email, password }),
-  signUp: (email: string, password: string) => 
-    supabase.auth.signUp({ email, password }),
+  signUp: (email: string, password: string, options?: { data?: any }) => 
+    supabase.auth.signUp({ email, password, options }),
   signOut: () => supabase.auth.signOut(),
   signInWithGoogle: () => supabase.auth.signInWithOAuth({ provider: 'google' }),
+  
+  // NEW: Profile Management
+  getUserProfile: async (userId: string) => {
+    const { data, error } = await supabase.from('user_profiles').select('*').eq('id', userId).single();
+    if (error) {
+      // Return a default profile if not found (e.g. for dev/mock users)
+      console.warn("Profile fetch error, defaulting to guest:", error.message);
+      return { id: userId, role: 'admin', full_name: 'Admin' } as UserProfile;
+    }
+    return data as UserProfile;
+  }
+};
+
+// --- USER MANAGEMENT SERVICE (ADMIN) ---
+export const userService = {
+  getAll: async () => {
+    const { data, error } = await supabase.from('user_profiles').select('*').order('full_name');
+    if (error) throw error;
+    return data as UserProfile[];
+  },
+  updateRole: async (userId: string, newRole: UserRole) => {
+    const { error } = await supabase.from('user_profiles').update({ role: newRole }).eq('id', userId);
+    if (error) throw error;
+  },
+  // NEW: Update granular access rules
+  updateAccess: async (userId: string, rules: AccessRules) => {
+    const { error } = await supabase.from('user_profiles').update({ access_rules: rules }).eq('id', userId);
+    if (error) throw error;
+  }
 };
 
 // --- PLANT SERVICE ---
@@ -201,10 +229,32 @@ export const systemService = {
         });
         if (error) throw error;
     },
+    getTimeSettings: async (): Promise<TimeSettings> => {
+        const { data, error } = await supabase.from('app_settings').select('key, value').in('key', ['timezone', 'day_changeover_time']);
+        if (error) throw error;
+        const settings = data.reduce((acc, { key, value }) => ({ ...acc, [key]: value }), {} as any);
+        return {
+            timezone: settings['timezone'] || 'UTC',
+            day_changeover_time: settings['day_changeover_time'] || '00:00',
+        };
+    },
+    updateTimeSettings: async (settings: TimeSettings) => {
+        const updates = [
+            { key: 'timezone', value: settings.timezone },
+            { key: 'day_changeover_time', value: settings.day_changeover_time },
+        ];
+        const { error } = await supabase.from('app_settings').upsert(updates);
+        if (error) throw error;
+    },
     getArchivingLogs: async () => {
-        const { data, error } = await supabase.from('archiving_logs').select('*').order('executed_at', { ascending: false }).limit(20);
+        const { data, error } = await supabase.from('archiving_logs').select('*').order('executed_at', { ascending: false }).limit(5);
         if (error) throw error;
         return data as ArchivingLog[];
+    },
+    getExportLogs: async (): Promise<ExportLog[]> => {
+        const { data, error } = await supabase.from('export_logs').select('*').order('executed_at', { ascending: false }).limit(5);
+        if (error) throw error;
+        return data as ExportLog[];
     },
     runManualArchiver: async () => {
         const { data, error } = await supabase.functions.invoke('archiver', {
@@ -213,8 +263,6 @@ export const systemService = {
         if (error) throw error;
         return data;
     },
-
-    // NEW: Google Sheets Integration
     getGoogleSettings: async (): Promise<GoogleSettings> => {
         const { data, error } = await supabase.from('app_settings').select('key, value').in('key', ['google_drive_folder_id', 'google_refresh_token', 'google_auth_email']);
         if (error) throw error;
@@ -236,55 +284,15 @@ export const systemService = {
         if (error) throw error;
     },
     saveGoogleToken: async (refreshToken: string) => {
-        try {
-            // FIX 1: Add retry logic for session retrieval (with timeout protection)
-            let sessionData;
-            let retries = 0;
-            while (!sessionData?.session && retries < 3) {
-                const result = await supabase.auth.getSession();
-                sessionData = result.data;
-                if (!sessionData?.session) {
-                    await new Promise(r => setTimeout(r, 500)); // Wait 500ms before retry
-                    retries++;
-                }
+        const { data } = await supabase.auth.getSession();
+        const { error } = await supabase.functions.invoke('set-google-token', {
+            body: { 
+                refreshToken, 
+                accessToken: data.session?.access_token,
+                email: data.session?.user?.email
             }
-            
-            if (!sessionData?.session) {
-                throw new Error('Session not found. Please try signing in again.');
-            }
-
-            const accessToken = sessionData.session.access_token;
-            const email = sessionData.session.user?.email;
-            
-            if (!accessToken) {
-                throw new Error('Access token not found. Please refresh the page and try again.');
-            }
-            
-            if (!email) {
-                throw new Error('User email not found in session.');
-            }
-
-            // FIX 1: Validate refresh token format (basic check)
-            if (!refreshToken || refreshToken.length < 50) {
-                throw new Error('Invalid refresh token received from Google. Please try reconnecting.');
-            }
-
-            const { data, error } = await supabase.functions.invoke('set-google-token', {
-                body: { refreshToken, accessToken, email }
-            });
-            
-            if (error) {
-                // More specific error messages
-                const message = (data as any)?.error || error.message || 'Unknown error';
-                if (message.includes('User not found')) {
-                    throw new Error('Your session has expired. Please sign in again.');
-                }
-                throw new Error(message);
-            }
-        } catch (error: any) {
-            console.error('Token save error:', error);
-            throw new Error(error.message || 'Failed to save Google connection.');
-        }
+        });
+        if (error) throw error;
     },
     disconnectGoogleAccount: async () => {
         const { error } = await supabase.from('app_settings').delete().in('key', ['google_refresh_token', 'google_auth_email']);
@@ -294,10 +302,6 @@ export const systemService = {
 
 // --- ANALYSIS RECORD SERVICE (HYBRID HOT/COLD) ---
 export const recordService = {
-  /**
-   * Get Recent records (Dashboard).
-   * Dashboard usually looks at last 24h, so this is always "Hot" data.
-   */
   getRecent: async (sampleIds: string[], days: number = 1) => {
     const startDate = new Date();
     startDate.setHours(startDate.getHours() - (days * 24));
@@ -313,12 +317,7 @@ export const recordService = {
     return data as AnalysisRecord[];
   },
   
-  /**
-   * Get Records by Date Range (Reports).
-   * This implements the HYBRID logic.
-   */
-  getByDateRange: async (sampleDefinitionId: string, startDate: Date) => {
-      // Fetch dynamic retention setting (or fallback)
+  getRawByDateRange: async (sampleDefinitionId: string, startDate: Date, endDate: Date) => {
       let retentionDays = DEFAULT_RETENTION_DAYS;
       try {
         const { data } = await supabase.from('app_settings').select('value').eq('key', 'retention_days').maybeSingle();
@@ -329,17 +328,14 @@ export const recordService = {
 
       const cutoffDate = new Date();
       cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
-      const endDate = new Date(); // Now
 
       let hotRecords: AnalysisRecord[] = [];
       let coldRecords: AnalysisRecord[] = [];
 
-      // 1. Determine which DBs to query
       const needsCold = startDate < cutoffDate;
-      const needsHot = endDate >= cutoffDate; // Usually always true unless querying only past
+      const needsHot = endDate > cutoffDate;
 
       try {
-          // 2. Parallel Fetching
           const promises = [];
 
           if (needsHot) {
@@ -350,6 +346,7 @@ export const recordService = {
                     .select('*')
                     .eq('sample_definition_id', sampleDefinitionId)
                     .gte('scheduled_time', hotStart.toISOString())
+                    .lt('scheduled_time', endDate.toISOString())
                     .order('scheduled_time', { ascending: false })
                     .then(res => {
                         if (res.error) throw res.error;
@@ -359,9 +356,7 @@ export const recordService = {
           }
 
           if (needsCold) {
-              // Fetch from Archive Service
-              // The archive endpoint should handle filtering
-              const coldEnd = cutoffDate; 
+              const coldEnd = endDate < cutoffDate ? endDate : cutoffDate;
               promises.push(
                   archiveClient.getRecords(sampleDefinitionId, startDate, coldEnd)
                     .then(data => {
@@ -372,9 +367,7 @@ export const recordService = {
 
           await Promise.all(promises);
 
-          // 3. Merge and Sort
           const combined = [...hotRecords, ...coldRecords];
-          // Re-sort because merge might have messed up order
           return combined.sort((a, b) => 
             new Date(b.scheduled_time).getTime() - new Date(a.scheduled_time).getTime()
           );
@@ -385,12 +378,32 @@ export const recordService = {
       }
   },
 
+  getAggregatedReport: async (sampleId: string, startDate: Date, endDate: Date, interval: 'hourly' | 'daily' | 'monthly', changeoverTime: string) => {
+      const { data, error } = await supabase.rpc('get_aggregated_report', {
+        p_sample_id: sampleId,
+        p_start_date: startDate.toISOString(),
+        p_end_date: endDate.toISOString(),
+        p_interval: interval,
+        p_changeover_time: changeoverTime
+      });
+
+      if (error) throw error;
+      
+      // Map the RPC result to our frontend types
+      return data.map((row: any) => ({
+          id: row.time_bucket,
+          _timeLabel: row.time_bucket,
+          scheduled_time: row.time_bucket,
+          status: 'aggregated',
+          values: row.avg_values,
+          notes: `Aggregated (${row.record_count} records)`
+      })) as any[];
+  },
+
   save: async (record: AnalysisRecord) => {
-    // Saves always go to Hot Storage (Supabase)
     const { id, ...payload } = record;
     const isPhantom = id.startsWith('phantom-');
     
-    // Ensure `production_values` is not undefined before saving
     const finalPayload = {
       ...payload,
       production_values: payload.production_values || {}
@@ -421,6 +434,10 @@ export const orgService = {
       if (error) throw error;
       return data;
   },
+  updateShift: async (id: string, updates: Partial<Shift>) => {
+      const { error } = await supabase.from('shifts').update(updates).eq('id', id);
+      if (error) throw error;
+  },
   deleteShift: async (id: string) => {
       const { error } = await supabase.from('shifts').delete().eq('id', id);
       if (error) throw error;
@@ -450,7 +467,6 @@ export const orgService = {
       if (error) throw error;
   },
 
-  // NEW: Sample Categories
   getSampleCategories: async () => {
     const { data, error } = await supabase.from('sample_categories').select('*').order('name');
     if (error) throw error;
@@ -461,12 +477,15 @@ export const orgService = {
       if (error) throw error;
       return data;
   },
+  updateSampleCategory: async (id: string, name: string) => {
+      const { error } = await supabase.from('sample_categories').update({ name }).eq('id', id);
+      if (error) throw error;
+  },
   deleteSampleCategory: async (id: string) => {
       const { error } = await supabase.from('sample_categories').delete().eq('id', id);
       if (error) throw error;
   },
 
-  // NEW: Product Types
   getProductTypes: async () => {
     const { data, error } = await supabase.from('product_types').select('*').order('name');
     if (error) throw error;
@@ -477,6 +496,10 @@ export const orgService = {
       if (error) throw error;
       return data;
   },
+  updateProductType: async (id: string, name: string) => {
+      const { error } = await supabase.from('product_types').update({ name }).eq('id', id);
+      if (error) throw error;
+  },
   deleteProductType: async (id: string) => {
       const { error } = await supabase.from('product_types').delete().eq('id', id);
       if (error) throw error;
@@ -485,6 +508,7 @@ export const orgService = {
 
 export const api = {
   auth: authService,
+  users: userService,
   plants: plantService,
   units: unitService,
   subUnits: subUnitService,

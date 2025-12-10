@@ -1,7 +1,8 @@
+
 import React, { useState, useEffect, useMemo } from 'react';
-import { Plus, Trash2, Import, LayoutTemplate, Calculator } from 'lucide-react';
+import { Plus, Trash2, Import, LayoutTemplate, Calculator, AlertCircle, Check, ArrowRight } from 'lucide-react';
 import { api } from '../../services/api';
-import { SampleDefinition, ProductionUnit, SubUnit, AnalysisParameter, ParameterTemplate, Plant, ParameterTemplateCategory } from '../../types';
+import { SampleDefinition, ProductionUnit, SubUnit, AnalysisParameter, ParameterTemplate, Plant } from '../../types';
 
 interface Props {
   plants: Plant[];
@@ -14,8 +15,6 @@ interface Props {
   onRefresh: () => void;
   showMessage: (type: 'success' | 'error', text: string) => void;
 }
-
-const TEMPLATE_CATEGORIES: ParameterTemplateCategory[] = ['XRF', 'Manual', 'Production', 'Calculated'];
 
 export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, parameters, setParameters, templates, onRefresh, showMessage }) => {
   // Filters
@@ -131,6 +130,12 @@ export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, 
 
     const maxOrder = localParams.reduce((max, p) => Math.max(max, p.order_index || 0), 0);
 
+    // Determine type based on category
+    let pType: 'quality' | 'production_input' | 'production_calculated' = 'quality';
+    if (template.main_category === 'Production') {
+        pType = template.is_calculated ? 'production_calculated' : 'production_input';
+    }
+
     const newParamData: Partial<AnalysisParameter> = {
         sample_definition_id: selectedSampleId,
         name: template.name,
@@ -139,7 +144,7 @@ export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, 
         is_calculated: template.is_calculated || template.category === 'Calculated',
         formula: template.formula,
         order_index: maxOrder + 1,
-        parameter_type: template.category === 'Production' ? 'production_input' : 'quality',
+        parameter_type: pType,
     };
 
     try {
@@ -189,155 +194,284 @@ export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, 
     setImportSourceSampleId('');
   };
   
+  // Group Templates by Main Category for the Dropdown
   const groupedTemplates = useMemo(() => {
     const groups: Record<string, ParameterTemplate[]> = {};
     templates.forEach(t => {
-        const category = t.category || 'Manual';
-        if (!groups[category]) groups[category] = [];
-        groups[category].push(t);
+        const main = t.main_category || 'Other';
+        if (!groups[main]) groups[main] = [];
+        groups[main].push(t);
     });
     return groups;
   }, [templates]);
 
+  const sortedMainCategories = useMemo(() => Object.keys(groupedTemplates).sort(), [groupedTemplates]);
+
   const getParamBgColor = (type: string) => {
     switch (type) {
-      case 'production_input': return 'bg-green-50/70 border-green-200';
-      case 'production_calculated': return 'bg-teal-50/70 border-teal-200';
-      default: return 'bg-white border-gray-200';
+      case 'production_input': return 'bg-emerald-50/50 border-emerald-100 hover:border-emerald-200';
+      case 'production_calculated': return 'bg-cyan-50/50 border-cyan-100 hover:border-cyan-200';
+      default: return 'bg-white border-gray-100 hover:border-blue-200';
     }
   };
 
   const getSampleLabel = (sample: SampleDefinition) => {
       const subUnit = subUnits.find(su => su.id === sample.sub_unit_id);
       const unit = subUnit ? units.find(u => u.id === subUnit.unit_id) : undefined;
-      const plant = unit ? plants.find(p => p.id === unit.plant_id) : undefined;
-      return `${sample.name} (${plant?.name} / ${unit?.name} / ${subUnit?.name})`;
+      return `${sample.name} (${unit?.name || 'Unknown Unit'})`;
   };
 
   return (
-    <div className="h-full flex flex-col">
-        {/* Toolbar */}
-        <div className="flex-shrink-0 mb-6 space-y-4">
-            {/* Filter Bar */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <label className="block text-xs font-bold text-gray-500 mb-1">Filter by Plant</label>
-                    <select 
-                        className="w-full border p-2 rounded bg-white" 
-                        value={selectedPlantIdFilter} 
-                        onChange={handlePlantFilterChange}
-                    >
-                        {plants.map(p => (
-                            <option key={p.id} value={p.id}>{p.name}</option>
-                        ))}
-                    </select>
-                </div>
-                <div>
-                    <label className="block text-xs font-bold text-gray-500 mb-1">Filter by Unit</label>
-                    <select 
-                        className="w-full border p-2 rounded bg-white" 
-                        value={selectedUnitIdFilter} 
-                        onChange={handleUnitFilterChange}
-                        disabled={!selectedPlantIdFilter}
-                    >
-                        <option value="">-- All Units in Plant --</option>
-                        {filteredUnits.map(u => (
-                            <option key={u.id} value={u.id}>{u.name}</option>
-                        ))}
-                    </select>
-                </div>
+    <div className="h-full flex flex-col bg-slate-50/50">
+        {/* Top Filters */}
+        <div className="bg-white border-b border-gray-200 px-6 py-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Filter by Plant</label>
+                <select 
+                    className="w-full border border-gray-200 p-2.5 rounded-lg bg-gray-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-medium transition-all" 
+                    value={selectedPlantIdFilter} 
+                    onChange={handlePlantFilterChange}
+                >
+                    {plants.map(p => (
+                        <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                </select>
             </div>
+            <div>
+                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Filter by Unit</label>
+                <select 
+                    className="w-full border border-gray-200 p-2.5 rounded-lg bg-gray-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-medium transition-all" 
+                    value={selectedUnitIdFilter} 
+                    onChange={handleUnitFilterChange}
+                    disabled={!selectedPlantIdFilter}
+                >
+                    <option value="">-- All Units in Plant --</option>
+                    {filteredUnits.map(u => (
+                        <option key={u.id} value={u.id}>{u.name}</option>
+                    ))}
+                </select>
+            </div>
+        </div>
         
-            {/* Selection & Actions */}
-            <div className="flex gap-4 items-end">
-                <div className="flex-1">
-                    <label className="block text-xs font-bold text-gray-500 mb-1">Select Sample Definition</label>
-                    <select 
-                        className="w-full border p-2 rounded bg-white" 
-                        value={selectedSampleId} 
-                        onChange={e => setSelectedSampleId(e.target.value)}
-                        disabled={!selectedPlantIdFilter}
-                    >
-                        <option value="">-- Select Sample --</option>
-                        {filteredSamples.map(s => (
-                            <option key={s.id} value={s.id}>
-                                {getSampleLabel(s)}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-                {selectedSampleId && (
-                    <div className="flex-[2] flex gap-4 p-3 bg-gray-50 rounded-lg border">
-                        <div className="flex-1">
-                        <label className="block text-xs text-gray-500 mb-1">Add from Library</label>
+        {/* Sample Selection */}
+        <div className="px-6 py-4">
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Select Sample Definition</label>
+            <select 
+                className="w-full md:max-w-md border border-gray-200 p-3 rounded-xl bg-white shadow-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-bold text-slate-700 transition-all" 
+                value={selectedSampleId} 
+                onChange={e => setSelectedSampleId(e.target.value)}
+                disabled={!selectedPlantIdFilter}
+            >
+                <option value="">-- Select Sample to Configure --</option>
+                {filteredSamples.map(s => (
+                    <option key={s.id} value={s.id}>
+                        {getSampleLabel(s)}
+                    </option>
+                ))}
+            </select>
+        </div>
+
+        {selectedSampleId ? (
+            <div className="flex-1 flex flex-col min-h-0 px-6 pb-6 gap-4">
+                {/* Actions Bar */}
+                <div className="flex flex-col md:flex-row gap-4 bg-white p-4 rounded-xl border border-gray-200 shadow-sm items-end md:items-center">
+                    {/* Add From Library */}
+                    <div className="flex-1 w-full md:w-auto">
+                        <label className="block text-xs font-bold text-gray-400 mb-1.5 uppercase">Add from Library</label>
                         <div className="flex gap-2">
+                            <div className="relative flex-1">
                                 <select 
-                                    className="flex-1 border p-2 rounded text-sm w-0 bg-white"
+                                    className="w-full border border-gray-200 p-2 rounded-lg text-sm bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none pr-8"
                                     value={selectedTemplateId}
                                     onChange={(e) => setSelectedTemplateId(e.target.value)}
                                 >
-                                    <option value="">-- Select --</option>
-                                    {TEMPLATE_CATEGORIES.map(cat => (
-                                        <optgroup key={cat} label={cat}>
-                                            {groupedTemplates[cat]?.map(t => (
-                                                <option key={t.id} value={t.id}>{t.name} ({t.code})</option>
+                                    <option value="">-- Select Template --</option>
+                                    {sortedMainCategories.map(main => (
+                                        <optgroup key={main} label={main}>
+                                            {groupedTemplates[main].sort((a,b) => a.name.localeCompare(b.name)).map(t => (
+                                                <option key={t.id} value={t.id}>
+                                                    {t.category !== 'Manual' ? `[${t.category}] ` : ''}{t.name} ({t.code})
+                                                </option>
                                             ))}
                                         </optgroup>
                                     ))}
                                 </select>
-                                <button onClick={handleAssignFromLibrary} disabled={!selectedTemplateId} className="bg-cement-800 text-white px-3 py-2 rounded flex items-center gap-2 disabled:opacity-50 text-sm">
-                                    <Plus size={14} /> Add
-                                </button>
+                                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+                                    <ArrowRight size={14} className="rotate-90" />
+                                </div>
+                            </div>
+                            <button 
+                                onClick={handleAssignFromLibrary} 
+                                disabled={!selectedTemplateId} 
+                                className="bg-cement-800 text-white px-4 py-2 rounded-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-cement-900 transition-colors text-sm font-medium shadow-sm"
+                            >
+                                <Plus size={16} /> Add
+                            </button>
                         </div>
-                        </div>
-                        <div className="w-px bg-gray-200"></div>
-                        <div className="flex-1">
-                            <label className="block text-xs text-gray-500 mb-1">Copy All from Another</label>
-                            <div className="flex gap-2">
-                                <select className="flex-1 border p-2 rounded text-sm w-0 bg-white" value={importSourceSampleId} onChange={(e) => setImportSourceSampleId(e.target.value)}>
-                                    <option value="">-- Select Source --</option>
+                    </div>
+
+                    <div className="hidden md:block w-px h-10 bg-gray-200 mx-2"></div>
+
+                    {/* Import */}
+                    <div className="flex-1 w-full md:w-auto">
+                        <label className="block text-xs font-bold text-gray-400 mb-1.5 uppercase">Copy All from Another</label>
+                        <div className="flex gap-2">
+                            <div className="relative flex-1">
+                                <select 
+                                    className="w-full border border-gray-200 p-2 rounded-lg text-sm bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none pr-8" 
+                                    value={importSourceSampleId} 
+                                    onChange={(e) => setImportSourceSampleId(e.target.value)}
+                                >
+                                    <option value="">-- Select Source Sample --</option>
                                     {samples.filter(s => s.id !== selectedSampleId).map(s => (
                                         <option key={s.id} value={s.id}>{getSampleLabel(s)}</option>
                                     ))}
                                 </select>
-                                <button onClick={handleImportParameters} disabled={!importSourceSampleId} className="bg-white border text-gray-700 px-3 py-2 rounded hover:bg-gray-100 flex items-center gap-2 text-sm disabled:opacity-50">
-                                    <Import size={14} /> Import
-                                </button>
+                                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+                                    <ArrowRight size={14} className="rotate-90" />
+                                </div>
                             </div>
+                            <button 
+                                onClick={handleImportParameters} 
+                                disabled={!importSourceSampleId} 
+                                className="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-50 flex items-center gap-2 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
+                            >
+                                <Import size={16} /> Import
+                            </button>
                         </div>
                     </div>
-                )}
-            </div>
-        </div>
-
-        {/* Parameter List */}
-        <div className="flex-1 overflow-y-auto pr-2">
-            {selectedSampleId ? (
-                <div className="space-y-2">
-                    <div className="grid grid-cols-12 gap-2 text-xs font-bold text-gray-500 px-3 uppercase sticky top-0 bg-gray-50/80 py-2 backdrop-blur-sm z-10">
-                        <div className="col-span-1">Order</div>
-                        <div className="col-span-2">Name & Code</div>
-                        <div className="col-span-1">Unit</div>
-                        <div className="col-span-2">Type</div>
-                        <div className="col-span-1">Card?</div>
-                        <div className="col-span-4">Formula / MinMax</div>
-                        <div className="text-right">Action</div>
-                    </div>
-                    {localParams.map(param => (
-                        <div key={param.id} className={`grid grid-cols-12 gap-2 items-center p-2 rounded border ${getParamBgColor(param.parameter_type)}`}>
-                            <div className="col-span-1"><input type="number" className="w-full border rounded p-1 text-center" value={param.order_index} onChange={(e) => handleParameterChange(param.id, { order_index: parseInt(e.target.value) })} onBlur={() => handleUpdateParameter(param.id, {order_index: param.order_index})} /></div>
-                            <div className="col-span-2"><input className="w-full font-bold text-sm bg-transparent outline-none" value={param.name} onChange={(e) => handleParameterChange(param.id, { name: e.target.value })} onBlur={() => handleUpdateParameter(param.id, {name: param.name})} /><div className="text-[10px] text-gray-400 font-mono">{param.code}</div></div>
-                            <div className="col-span-1"><input className="w-full border rounded p-1 text-center" value={param.unit} onChange={(e) => handleParameterChange(param.id, { unit: e.target.value })} onBlur={() => handleUpdateParameter(param.id, {unit: param.unit})}/></div>
-                            <div className="col-span-2"><select value={param.parameter_type || 'quality'} onChange={(e) => { const newType = e.target.value as any; const updates = { parameter_type: newType, is_calculated: newType === 'production_calculated' }; handleParameterChange(param.id, updates); handleUpdateParameter(param.id, updates); }} className="w-full border rounded p-1 text-xs bg-white"><option value="quality">Quality</option><option value="production_input">Production Input</option><option value="production_calculated">Production Calc</option></select></div>
-                            <div className="col-span-1 flex justify-center"><button onClick={() => { const newValue = !param.is_displayed_on_card; handleParameterChange(param.id, {is_displayed_on_card: newValue}); handleUpdateParameter(param.id, {is_displayed_on_card: newValue}); }} className={`p-1.5 rounded ${param.is_displayed_on_card ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-400'}`}><LayoutTemplate size={16} /></button></div>
-                            <div className="col-span-4">{param.is_calculated ? (<div className="relative"><Calculator size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-blue-500" /><input className="w-full border border-blue-300 rounded p-1 pl-6 text-xs font-mono" value={param.formula || ''} placeholder="Formula..." onChange={(e) => handleParameterChange(param.id, { formula: e.target.value })} onBlur={() => handleUpdateParameter(param.id, {formula: param.formula})}/></div>) : (<div className="flex gap-1"><input className="w-1/2 border rounded p-1 text-xs" placeholder="Min" type="number" step="0.1" value={param.min_valid ?? ''} onChange={(e) => handleParameterChange(param.id, { min_valid: e.target.value ? parseFloat(e.target.value) : undefined })} onBlur={() => handleUpdateParameter(param.id, {min_valid: param.min_valid})} /><input className="w-1/2 border rounded p-1 text-xs" placeholder="Max" type="number" step="0.1" value={param.max_valid ?? ''} onChange={(e) => handleParameterChange(param.id, { max_valid: e.target.value ? parseFloat(e.target.value) : undefined })} onBlur={() => handleUpdateParameter(param.id, {max_valid: param.max_valid})} /></div>)}</div>
-                            <div className="text-right"><button onClick={() => handleDeleteParameter(param.id)} className="text-gray-400 hover:text-red-500"><Trash2 size={16} /></button></div>
-                        </div>
-                    ))}
-                    {localParams.length === 0 && <div className="p-8 text-center text-gray-400 border border-dashed rounded bg-gray-50">No parameters defined for this sample.</div>}
                 </div>
-            ) : <div className="text-center p-12 bg-gray-50 border border-dashed rounded text-gray-400">Select a Sample to configure its parameters.</div>}
-        </div>
+
+                {/* Parameters Table */}
+                <div className="flex-1 bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden flex flex-col">
+                    <div className="grid grid-cols-12 gap-4 bg-gray-50 border-b border-gray-200 px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                        <div className="col-span-1 text-center">Order</div>
+                        <div className="col-span-3">Name & Code</div>
+                        <div className="col-span-1 text-center">Unit</div>
+                        <div className="col-span-2">Type</div>
+                        <div className="col-span-1 text-center">Card?</div>
+                        <div className="col-span-3">Formula / MinMax</div>
+                        <div className="col-span-1 text-right">Action</div>
+                    </div>
+                    
+                    <div className="overflow-y-auto flex-1 p-2 space-y-1 bg-slate-50/30">
+                        {localParams.map(param => (
+                            <div key={param.id} className={`grid grid-cols-12 gap-4 items-center p-3 rounded-lg border transition-all hover:shadow-md ${getParamBgColor(param.parameter_type)}`}>
+                                <div className="col-span-1">
+                                    <input 
+                                        type="number" 
+                                        className="w-full border border-gray-200 rounded p-1.5 text-center bg-white/80 focus:ring-2 focus:ring-blue-500/20 outline-none text-sm font-mono" 
+                                        value={param.order_index} 
+                                        onChange={(e) => handleParameterChange(param.id, { order_index: parseInt(e.target.value) })} 
+                                        onBlur={() => handleUpdateParameter(param.id, {order_index: param.order_index})} 
+                                    />
+                                </div>
+                                <div className="col-span-3">
+                                    <input 
+                                        className="w-full font-bold text-sm bg-transparent outline-none focus:bg-white/50 rounded px-1 -ml-1 text-slate-700" 
+                                        value={param.name} 
+                                        onChange={(e) => handleParameterChange(param.id, { name: e.target.value })} 
+                                        onBlur={() => handleUpdateParameter(param.id, {name: param.name})} 
+                                    />
+                                    <div className="text-[10px] text-gray-400 font-mono mt-0.5 px-1">{param.code}</div>
+                                </div>
+                                <div className="col-span-1">
+                                    <input 
+                                        className="w-full border border-gray-200 rounded p-1.5 text-center bg-white/80 focus:ring-2 focus:ring-blue-500/20 outline-none text-sm" 
+                                        value={param.unit} 
+                                        onChange={(e) => handleParameterChange(param.id, { unit: e.target.value })} 
+                                        onBlur={() => handleUpdateParameter(param.id, {unit: param.unit})}
+                                    />
+                                </div>
+                                <div className="col-span-2">
+                                    <select 
+                                        value={param.parameter_type || 'quality'} 
+                                        onChange={(e) => { 
+                                            const newType = e.target.value as any; 
+                                            const updates = { parameter_type: newType, is_calculated: newType === 'production_calculated' }; 
+                                            handleParameterChange(param.id, updates); 
+                                            handleUpdateParameter(param.id, updates); 
+                                        }} 
+                                        className="w-full border border-gray-200 rounded p-1.5 text-xs bg-white/80 focus:ring-2 focus:ring-blue-500/20 outline-none font-medium text-slate-600"
+                                    >
+                                        <option value="quality">Quality</option>
+                                        <option value="production_input">Production Input</option>
+                                        <option value="production_calculated">Production Calc</option>
+                                    </select>
+                                </div>
+                                <div className="col-span-1 flex justify-center">
+                                    <button 
+                                        onClick={() => { const newValue = !param.is_displayed_on_card; handleParameterChange(param.id, {is_displayed_on_card: newValue}); handleUpdateParameter(param.id, {is_displayed_on_card: newValue}); }} 
+                                        className={`p-2 rounded-lg transition-colors ${param.is_displayed_on_card ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-400 hover:bg-gray-200'}`}
+                                        title="Show on Dashboard Card"
+                                    >
+                                        <LayoutTemplate size={16} />
+                                    </button>
+                                </div>
+                                <div className="col-span-3">
+                                    {param.is_calculated ? (
+                                        <div className="relative group">
+                                            <Calculator size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-blue-500" />
+                                            <input 
+                                                className="w-full border border-blue-200 rounded p-1.5 pl-7 text-xs font-mono bg-blue-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none text-slate-600 truncate group-hover:bg-white transition-colors" 
+                                                value={param.formula || ''} 
+                                                placeholder="Formula..." 
+                                                onChange={(e) => handleParameterChange(param.id, { formula: e.target.value })} 
+                                                onBlur={() => handleUpdateParameter(param.id, {formula: param.formula})}
+                                                title={param.formula}
+                                            />
+                                        </div>
+                                    ) : (
+                                        <div className="flex gap-2">
+                                            <input 
+                                                className="w-1/2 border border-gray-200 rounded p-1.5 text-xs bg-white/80 focus:ring-2 focus:ring-blue-500/20 outline-none" 
+                                                placeholder="Min" 
+                                                type="number" 
+                                                step="0.1" 
+                                                value={param.min_valid ?? ''} 
+                                                onChange={(e) => handleParameterChange(param.id, { min_valid: e.target.value ? parseFloat(e.target.value) : undefined })} 
+                                                onBlur={() => handleUpdateParameter(param.id, {min_valid: param.min_valid})} 
+                                            />
+                                            <input 
+                                                className="w-1/2 border border-gray-200 rounded p-1.5 text-xs bg-white/80 focus:ring-2 focus:ring-blue-500/20 outline-none" 
+                                                placeholder="Max" 
+                                                type="number" 
+                                                step="0.1" 
+                                                value={param.max_valid ?? ''} 
+                                                onChange={(e) => handleParameterChange(param.id, { max_valid: e.target.value ? parseFloat(e.target.value) : undefined })} 
+                                                onBlur={() => handleUpdateParameter(param.id, {max_valid: param.max_valid})} 
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="col-span-1 text-right">
+                                    <button 
+                                        onClick={() => handleDeleteParameter(param.id)} 
+                                        className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                    >
+                                        <Trash2 size={16} />
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                        
+                        {localParams.length === 0 && (
+                            <div className="flex flex-col items-center justify-center py-16 text-gray-400 bg-white border border-dashed border-gray-200 rounded-lg m-2">
+                                <AlertCircle size={32} className="mb-2 opacity-50" />
+                                <p className="text-sm font-medium">No parameters defined for this sample.</p>
+                                <p className="text-xs mt-1">Add from library or copy from another sample.</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        ) : (
+            <div className="flex-1 flex flex-col items-center justify-center text-gray-400">
+                <LayoutTemplate size={48} className="mb-4 opacity-20" />
+                <p className="font-medium">No Sample Selected</p>
+                <p className="text-sm mt-1">Please select a Plant, Unit, and Sample Definition above to configure parameters.</p>
+            </div>
+        )}
     </div>
   );
 };

@@ -1,12 +1,16 @@
 
+
+
 import React, { useState, useEffect } from 'react';
 import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
+import { UserProfile } from '../types';
 
 interface SidebarProps {
   currentHash?: string;
   onNavigate: (hash: string) => void;
   children?: React.ReactNode;
+  userProfile?: UserProfile | null;
 }
 
 const SidebarItem = ({ icon: Icon, label, active, onClick }: any) => (
@@ -39,7 +43,7 @@ const StatusIndicator = ({ label, isOnline, icon: Icon, color }: { label: string
     </div>
 );
 
-export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, children }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, children, userProfile }) => {
   const [supabaseStatus, setSupabaseStatus] = useState(true);
   
   // Neon Status is inferred via proxy/logic, or assumed online if App is working, 
@@ -71,6 +75,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, 
             CemLab<span className="text-blue-400 font-light">QC</span>
           </h1>
           <p className="text-xs text-slate-500 mt-2 ml-10">v2.1 Analytics</p>
+          {userProfile && (
+            <div className="mt-4 px-3 py-2 bg-slate-800/50 rounded-lg border border-slate-700/50 flex items-center justify-between">
+              <div className="flex flex-col">
+                <span className="text-[10px] uppercase text-slate-500 font-bold">Role</span>
+                <span className={`text-xs font-bold ${userProfile.role === 'admin' ? 'text-purple-400' : userProfile.role === 'operator' ? 'text-emerald-400' : 'text-amber-400'}`}>
+                  {userProfile.role.toUpperCase()}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
 
         <nav className="flex-1 px-4 space-y-1 overflow-y-auto scrollbar-hide">
@@ -94,12 +108,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, 
         {/* System & Status Footer */}
         <div className="mt-auto bg-[#0B1120] border-t border-slate-800 pb-4">
            <div className="px-6 py-4">
-               <SidebarItem 
-                icon={Settings} 
-                label="Configuration" 
-                active={currentHash === '#config'}
-                onClick={() => onNavigate('#config')} 
-               />
+               {userProfile?.role === 'admin' && (
+                 <SidebarItem 
+                  icon={Settings} 
+                  label="Configuration" 
+                  active={currentHash === '#config'}
+                  onClick={() => onNavigate('#config')} 
+                 />
+               )}
                <SidebarItem icon={LogOut} label="Sign Out" onClick={() => supabase.auth.signOut()} />
            </div>
 

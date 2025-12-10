@@ -1,15 +1,18 @@
 
-
 import React, { useState, useEffect } from 'react';
 import { FileDown, RefreshCw, Factory, ChevronRight, User, Briefcase, Layers } from 'lucide-react';
-import { AnalysisRecord, Plant, ProductionUnit, SampleDefinition, AnalysisParameter, SubUnit } from '../types';
+import { AnalysisRecord, Plant, ProductionUnit, SampleDefinition, AnalysisParameter, SubUnit, UserProfile, Shift } from '../types';
 import { AnalysisModal } from '../components/AnalysisModal';
-import { api } from '../services/api'; // Changed import
+import { api } from '../services/api'; 
 import { Sidebar } from '../components/Sidebar';
 import { DataEntryView } from '../components/dashboard/DataEntryView';
 import { TrendsView } from '../components/dashboard/TrendsView';
 
-export const Dashboard: React.FC = () => {
+interface DashboardProps {
+  userProfile: UserProfile | null;
+}
+
+export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
   // Application Data State
   const [plants, setPlants] = useState<Plant[]>([]);
   const [units, setUnits] = useState<ProductionUnit[]>([]);
@@ -17,6 +20,7 @@ export const Dashboard: React.FC = () => {
   const [samples, setSamples] = useState<SampleDefinition[]>([]);
   const [parameters, setParameters] = useState<AnalysisParameter[]>([]);
   const [records, setRecords] = useState<AnalysisRecord[]>([]);
+  const [shifts, setShifts] = useState<Shift[]>([]); 
 
   // UI State
   const [selectedPlantId, setSelectedPlantId] = useState<string>('');
@@ -27,6 +31,9 @@ export const Dashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [animateIn, setAnimateIn] = useState(false);
   
+  // Trend State
+  const [trendRange, setTrendRange] = useState<number>(1); // Default 1 day
+
   // Session State (Sticky Operator/Shift)
   const [activeSession, setActiveSession] = useState<{operator: string, shift: string}>({ operator: '', shift: '' });
 
@@ -36,6 +43,7 @@ export const Dashboard: React.FC = () => {
     setAnimateIn(true);
     
     // Load Sticky Session from LocalStorage
+    // For Operators, we override this later with their actual profile name
     const savedOp = localStorage.getItem('cemlab_operator');
     const savedShift = localStorage.getItem('cemlab_shift');
     if (savedOp || savedShift) {
@@ -43,33 +51,52 @@ export const Dashboard: React.FC = () => {
     }
   }, []);
 
+  // Override sticky operator name if user is an Operator
+  useEffect(() => {
+    if (userProfile?.role === 'operator') {
+      setActiveSession(prev => ({ ...prev, operator: userProfile.full_name }));
+    }
+  }, [userProfile]);
+
   // Fetch Records when Plant changes or periodically
   useEffect(() => {
     if (selectedPlantId) {
       fetchRecords();
     }
-  }, [selectedPlantId, samples]);
+  }, [selectedPlantId, samples, trendRange]);
   
   const fetchMetadata = async () => {
     setLoading(true);
     try {
       // Parallel fetch using the new API layer
-      const [pData, uData, suData, sData, pmData] = await Promise.all([
+      const [pData, uData, suData, sData, pmData, shData] = await Promise.all([
           api.plants.getAll(),
           api.units.getAll(),
           api.subUnits.getAll(),
           api.samples.getAll(),
-          api.parameters.getAll()
+          api.parameters.getAll(),
+          api.org.getShifts() 
       ]);
 
       if (pData) {
-          setPlants(pData);
-          if (pData.length > 0 && !selectedPlantId) setSelectedPlantId(pData[0].id);
+          // --- APPLY ACCESS RULES FILTERING ---
+          let accessiblePlants = pData;
+          if (userProfile && userProfile.role !== 'admin') {
+              const rules = userProfile.access_rules?.plants || [];
+              if (!rules.includes('*')) {
+                  accessiblePlants = pData.filter(p => rules.includes(p.id));
+              }
+          }
+          // ------------------------------------
+
+          setPlants(accessiblePlants);
+          if (accessiblePlants.length > 0 && !selectedPlantId) setSelectedPlantId(accessiblePlants[0].id);
       }
       if (uData) setUnits(uData);
       if (suData) setSubUnits(suData);
       if (sData) setSamples(sData);
       if (pmData) setParameters(pmData);
+      if (shData) setShifts(shData);
 
     } catch (error) {
       console.error('Error fetching metadata:', error);
@@ -93,7 +120,7 @@ export const Dashboard: React.FC = () => {
     }
 
     try {
-        const data = await api.records.getRecent(plantSampleIds, 1); // Get 1 day of records
+        const data = await api.records.getRecent(plantSampleIds, trendRange); // Get records based on range
         setRecords(data || []);
     } catch (error) {
         console.error('Error fetching records:', error);
@@ -109,12 +136,24 @@ export const Dashboard: React.FC = () => {
   };
 
   const handleUpdateSession = (operator: string, shift: string) => {
-      setActiveSession({ operator, shift });
-      localStorage.setItem('cemlab_operator', operator);
-      localStorage.setItem('cemlab_shift', shift);
+      // If user is operator, don't update the sticky operator name (it stays as their name)
+      if (userProfile?.role === 'operator') {
+        setActiveSession(prev => ({ ...prev, shift }));
+        localStorage.setItem('cemlab_shift', shift);
+      } else {
+        setActiveSession({ operator, shift });
+        localStorage.setItem('cemlab_operator', operator);
+        localStorage.setItem('cemlab_shift', shift);
+      }
   };
 
   const handleSaveRecord = async (updatedRecord: AnalysisRecord) => {
+    // Permission check
+    if (userProfile?.role === 'guest') {
+      alert("Guest users cannot save data.");
+      return;
+    }
+
     // Optimistic Update
     setRecords(prev => {
         const exists = prev.find(r => r.id === updatedRecord.id);
@@ -156,7 +195,7 @@ export const Dashboard: React.FC = () => {
   const scrollToSubUnit = (subUnitId: string) => {
       const element = document.getElementById(`subunit-${subUnitId}`);
       if (element) {
-        const headerOffset = 100;
+        const headerOffset = 180; // Adjusted for taller header
         const elementPosition = element.getBoundingClientRect().top;
         const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
         
@@ -172,6 +211,7 @@ export const Dashboard: React.FC = () => {
 
   const getCurrentShiftName = () => {
       const h = new Date().getHours();
+      // Simple fallback if shifts aren't loaded or complex logic needed
       if (h >= 7 && h < 15) return 'Morning';
       if (h >= 15 && h < 23) return 'Evening';
       return 'Night';
@@ -184,9 +224,13 @@ export const Dashboard: React.FC = () => {
   return (
     <div className="flex h-screen bg-[#F8FAFC] font-sans text-slate-800 overflow-hidden selection:bg-blue-200">
       
-      <Sidebar currentHash="" onNavigate={navigateTo}>
+      <Sidebar currentHash="" onNavigate={navigateTo} userProfile={userProfile}>
           <div className="px-4 mb-2 mt-4 text-xs font-bold text-slate-600 uppercase tracking-widest">Plants</div>
-          {plants.length === 0 && !loading && <div className="text-xs text-gray-500 px-4">No plants.</div>}
+          {plants.length === 0 && !loading && (
+            <div className="text-xs text-gray-400 px-4 italic">
+                {userProfile?.role === 'admin' ? "No plants defined." : "No plants assigned to you."}
+            </div>
+          )}
           {plants.map(plant => {
              const isActive = selectedPlantId === plant.id;
              const plantUnits = units.filter(u => u.plant_id === plant.id);
@@ -267,7 +311,7 @@ export const Dashboard: React.FC = () => {
                     <Briefcase size={16} className={activeSession.shift ? 'text-blue-500' : 'text-slate-400'}/>
                     {activeSession.shift || <span className="italic text-slate-400">No Shift</span>}
                  </div>
-                 {!activeSession.operator && (
+                 {!activeSession.operator && userProfile?.role !== 'guest' && (
                      <span className="text-[10px] text-amber-500 bg-amber-50 px-2 py-1 rounded-full font-bold ml-1 animate-pulse">
                          Select in Form
                      </span>
@@ -302,11 +346,15 @@ export const Dashboard: React.FC = () => {
             
              {plants.length === 0 && !loading && (
                  <div className="text-center mt-20 p-10 bg-white/60 backdrop-blur rounded-3xl border border-dashed border-slate-300">
-                    <h3 className="text-xl font-bold text-slate-700">Database is Empty</h3>
-                    <p className="text-slate-500 mt-2 mb-6">Go to Configuration to seed initial data.</p>
-                    <button onClick={() => window.location.hash='#config'} className="px-6 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/30">
-                        Go to Configuration
-                    </button>
+                    <h3 className="text-xl font-bold text-slate-700">No Plants Available</h3>
+                    <p className="text-slate-500 mt-2 mb-6">
+                        {userProfile?.role === 'admin' ? "Go to Configuration to seed initial data." : "You have not been assigned access to any plants. Contact your administrator."}
+                    </p>
+                    {userProfile?.role === 'admin' && (
+                      <button onClick={() => window.location.hash='#config'} className="px-6 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/30">
+                          Go to Configuration
+                      </button>
+                    )}
                  </div>
              )}
 
@@ -317,6 +365,8 @@ export const Dashboard: React.FC = () => {
                     samples={samples}
                     parameters={parameters}
                     records={records}
+                    trendRange={trendRange}
+                    onTrendRangeChange={setTrendRange}
                  />
              ) : (
                 <DataEntryView 
@@ -327,6 +377,7 @@ export const Dashboard: React.FC = () => {
                     records={records}
                     onSlotClick={handleSlotClick}
                     getCurrentShiftName={getCurrentShiftName}
+                    shifts={shifts} // Passed shifts prop
                 />
              )}
 
@@ -345,6 +396,8 @@ export const Dashboard: React.FC = () => {
           defaultOperator={activeSession.operator}
           defaultShift={activeSession.shift}
           onSessionUpdate={handleUpdateSession}
+          userRole={userProfile?.role}
+          userFullName={userProfile?.full_name}
         />
       )}
     </div>
