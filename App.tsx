@@ -42,22 +42,34 @@ const App = () => {
         setUserProfile({ id: 'dev-user-id', role: 'admin', full_name: 'Dev Admin' });
         setLoading(false);
     } else {
-        // Real Supabase Auth
+        // Initial Session Load
         api.auth.getSession().then(({ data: { session } }) => {
             setSession(session as any);
             if (session?.user) {
+              // Only set loading true initially here
               fetchProfile(session.user.id).then(() => setLoading(false));
             } else {
               setLoading(false);
             }
         });
 
-        const { data } = api.auth.onAuthStateChange((_event, session) => {
+        // Listen for changes (Sign In, Sign Out, Token Refresh)
+        const { data } = api.auth.onAuthStateChange(async (event, session) => {
             setSession(session as any);
+
+            // CRITICAL FIX: Ignore Token Refreshes (happens on tab switch) to prevent app reload/flash
+            if (event === 'TOKEN_REFRESHED') {
+                return;
+            }
+
             if (session?.user) {
-              setLoading(true); // Show loader while fetching profile
-              fetchProfile(session.user.id).then(() => setLoading(false));
+              // If event is SIGNED_IN (new login), we fetch profile.
+              // We do NOT set loading(true) here aggressively to avoid unmounting the app on minor updates.
+              await fetchProfile(session.user.id);
+              // Ensure loading is false if it was stuck
+              setLoading(false);
             } else {
+              // Signed out
               setUserProfile(null);
               setLoading(false);
             }
