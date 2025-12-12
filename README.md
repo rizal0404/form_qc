@@ -1,5 +1,4 @@
 
-
 # CemLab QC - Sistem Informasi Laboratorium Semen
 
 **CemLab QC** adalah aplikasi manajemen data kualitas untuk pabrik semen (Laboratory Information Management System / LIMS). Aplikasi ini membantu analis laboratorium mencatat hasil uji sampel, menghitung parameter kimia secara otomatis (seperti LSF, SM, AM), dan memvisualisasikan tren kualitas secara real-time.
@@ -30,6 +29,7 @@ Sebelum data bisa diinput, struktur pabrik harus didefinisikan di menu **Configu
 5.  **System & Data**:
     *   Atur retensi data (berapa hari data disimpan di Hot Storage sebelum dipindah ke Cold Storage).
     *   (BARU) Konfigurasi integrasi dengan Google Sheets untuk ekspor otomatis.
+    *   (BARU) Atur Zona Waktu dan Jam Pergantian Hari Produksi untuk akurasi laporan.
 
 ### B. Tahap Operasional (Analis Lab)
 Analis bekerja di menu **Dashboard**:
@@ -44,7 +44,7 @@ Analis bekerja di menu **Dashboard**:
 ### C. Tahap Pelaporan
 1.  Buka menu **Reports**.
 2.  Filter data berdasarkan Tanggal, Sampel, atau Agregasi (Rata-rata Harian/Bulanan).
-3.  Sistem otomatis mengambil data gabungan dari Hot Storage dan Cold Archive.
+3.  Sistem otomatis mengambil data gabungan dari Hot Storage dan Cold Archive, dengan mempertimbangkan jam pergantian hari produksi.
 
 ---
 
@@ -112,7 +112,8 @@ Aplikasi ini dapat secara otomatis mengekspor data analisis harian ke Google She
 │   ├── services/         # Logic API & Komunikasi Database
 │   │   ├── api.ts        # Repository Pattern (Titik masuk utama)
 │   │   ├── formulaEngine.ts # Logic perhitungan kimia (LSF, SM, dll)
-│   │   └── archiveClient.ts # Proxy ke Cold Storage
+│   │   ├── archiveClient.ts # Proxy ke Cold Storage
+│   │   └── timeUtils.ts    # BARU: Utilitas manajemen waktu & zona waktu
 │   ├── types.ts          # Definisi Tipe TypeScript Global
 │   └── constants.ts      # Mock Data & Konstanta Rumus
 ├── supabase/
@@ -212,7 +213,7 @@ create table if not exists analysis_records (
   status text default 'scheduled',
   shift text,
   operator text,
-  values jsonb default '{}'::jsonb,
+  "values" jsonb default '{}'::jsonb,
   notes text,
   created_at timestamptz default now()
 );
@@ -235,10 +236,14 @@ create table if not exists product_types (
   name text not null unique
 );
 
--- Insert Default Retention (30 Days)
+-- Insert Default Settings
 insert into app_settings (key, value, description) 
-values ('retention_days', '30', 'Days to keep data in Hot Storage before archiving')
+values 
+  ('retention_days', '30', 'Days to keep data in Hot Storage before archiving'),
+  ('timezone', 'UTC', 'Factory operational timezone (IANA format)'),
+  ('day_changeover_time', '00:00', 'Time when the production day rolls over (HH:MM)')
 on conflict (key) do nothing;
+
 
 -- 11. Create Archiving Logs Table
 create table if not exists archiving_logs (
@@ -251,7 +256,18 @@ create table if not exists archiving_logs (
   duration_ms int
 );
 
--- 12. Enable Row Level Security (RLS)
+-- 12. NEW: Create Export Logs Table
+create table if not exists export_logs (
+  id uuid default gen_random_uuid() primary key,
+  executed_at timestamptz default now(),
+  status text, -- 'success' | 'error'
+  records_exported int,
+  spreadsheet_name text,
+  message text,
+  duration_ms int
+);
+
+-- 13. Enable Row Level Security (RLS)
 alter table plants enable row level security;
 alter table units enable row level security;
 alter table sub_units enable row level security;
@@ -265,8 +281,9 @@ alter table sample_categories enable row level security;
 alter table product_types enable row level security;
 alter table app_settings enable row level security;
 alter table archiving_logs enable row level security;
+alter table export_logs enable row level security;
 
--- 13. Create Access Policies (Allow All for Demo)
+-- 14. Create Access Policies (Allow All for Demo)
 -- Note: In a production app, these should be restricted (e.g., read-only for public, write for auth).
 -- We drop existing policies first to ensure clean application.
 
@@ -303,14 +320,111 @@ create policy "Enable all access for sample_categories" on sample_categories for
 drop policy if exists "Enable all access for product_types" on product_types;
 create policy "Enable all access for product_types" on product_types for all using (true) with check (true);
 
-drop policy if exists "Read Settings" on app_settings;
-drop policy if exists "Update Settings" on app_settings;
 drop policy if exists "Enable all access for app_settings" on app_settings;
 create policy "Enable all access for app_settings" on app_settings for all using (true) with check (true);
 
-drop policy if exists "Read Logs" on archiving_logs;
-drop policy if exists "Insert Logs" on archiving_logs;
 drop policy if exists "Enable all access for archiving_logs" on archiving_logs;
 create policy "Enable all access for archiving_logs" on archiving_logs for all using (true) with check (true);
-```#   f o r m _ q c  
- 
+
+drop policy if exists "Enable all access for export_logs" on export_logs;
+create policy "Enable all access for export_logs" on export_logs for all using (true) with check (true);
+
+-- 15. NEW: RPC Function for Aggregated Reports (OPTIMIZATION)
+-- This function moves aggregation logic from the client to the database for huge performance gains.
+create or replace function get_aggregated_report(
+    p_sample_id uuid,
+    p_start_date timestamptz,
+    p_end_date timestamptz,
+    p_interval text, -- 'hourly', 'daily', 'monthly'
+    p_changeover_time text -- 'HH:MI'
+)
+returns table(
+    time_bucket timestamptz,
+    record_count bigint,
+    avg_values jsonb
+)
+language plpgsql
+as $$
+begin
+    return query
+    with records_in_range as (
+      select
+        ar.scheduled_time,
+        ar.values
+      from analysis_records ar
+      where ar.sample_definition_id = p_sample_id
+        and ar.scheduled_time >= p_start_date
+        and ar.scheduled_time < p_end_date
+    ),
+    adjusted_records as (
+      select
+        -- Adjust timestamp based on changeover time to get the correct "production day"
+        (r.scheduled_time - (p_changeover_time || ' hour')::interval) as adjusted_time,
+        r.values
+      from records_in_range r
+    )
+    select
+      -- Truncate the *adjusted* time, then add the interval back to show the correct start time
+      (date_trunc(p_interval, ar.adjusted_time) + (p_changeover_time || ' hour')::interval)::timestamptz as time_bucket,
+      count(*) as record_count,
+      jsonb_object_agg(
+        key,
+        (sum(value::numeric) / count(*))
+      ) filter (where value is not null) as avg_values
+    from adjusted_records ar,
+         jsonb_each_text("values") as kv(key, value)
+    group by 1
+    order by 1 desc;
+end;
+$$;
+
+-- 16. Create User Profiles Table (RBAC)
+create table if not exists user_profiles (
+  id uuid references auth.users on delete cascade primary key,
+  role text check (role in ('admin', 'operator', 'guest')) default 'guest',
+  full_name text
+);
+
+-- 17. Enable RLS on user_profiles
+alter table user_profiles enable row level security;
+
+-- 18. Create Trigger for New User Signup
+create or replace function public.handle_new_user()
+returns trigger as $$
+begin
+  insert into public.user_profiles (id, full_name, role)
+  values (new.id, new.raw_user_meta_data->>'full_name', 'guest');
+  return new;
+end;
+$$ language plpgsql security definer;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
+-- 19. Create Access Policies for User Profiles (FIXED RECURSION)
+
+-- Helper function to allow policies to check admin role without recursion
+create or replace function public.is_admin()
+returns boolean as $$
+  select exists (
+    select 1 from user_profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$$ language sql security definer;
+
+-- Users can read their own profile
+drop policy if exists "Users can read own profile" on user_profiles;
+create policy "Users can read own profile" on user_profiles
+  for select using (auth.uid() = id);
+
+-- Admins can read all profiles
+drop policy if exists "Admins can read all profiles" on user_profiles;
+create policy "Admins can read all profiles" on user_profiles
+  for select using (is_admin());
+
+-- Admins can update roles
+drop policy if exists "Admins can update profiles" on user_profiles;
+create policy "Admins can update profiles" on user_profiles
+  for update using (is_admin());

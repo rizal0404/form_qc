@@ -21,7 +21,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
   const [animateIn, setAnimateIn] = useState(false);
 
   // Metadata & Settings
-  const [plants, setPlants] = useState<Plant[]>([]);
+  const [allPlants, setAllPlants] = useState<Plant[]>([]); // Store ALL
   const [units, setUnits] = useState<ProductionUnit[]>([]);
   const [subUnits, setSubUnits] = useState<SubUnit[]>([]);
   const [samples, setSamples] = useState<SampleDefinition[]>([]);
@@ -47,6 +47,27 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
     setAnimateIn(true);
     fetchMetadata();
   }, []);
+
+  // Reactive Plant Filtering
+  const plants = useMemo(() => {
+      if (!userProfile || userProfile.role === 'admin') return allPlants;
+      
+      const rules = userProfile.access_rules?.plants || [];
+      if (rules.includes('*')) return allPlants;
+      
+      return allPlants.filter(p => rules.includes(p.id));
+  }, [allPlants, userProfile]);
+
+  // Auto-select Plant
+  useEffect(() => {
+      if (plants.length > 0) {
+          if (!selectedPlantId || !plants.find(p => p.id === selectedPlantId)) {
+              setSelectedPlantId(plants[0].id);
+          }
+      } else if (plants.length === 0) {
+          setSelectedPlantId('');
+      }
+  }, [plants, selectedPlantId]);
 
   useEffect(() => {
     if (selectedPlantId) {
@@ -100,20 +121,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
         api.org.getShifts()
     ]);
     
-    if (p) {
-        // --- APPLY ACCESS RULES FILTERING ---
-        let accessiblePlants = p;
-        if (userProfile && userProfile.role !== 'admin') {
-            const rules = userProfile.access_rules?.plants || [];
-            if (!rules.includes('*')) {
-                accessiblePlants = p.filter(pl => rules.includes(pl.id));
-            }
-        }
-        // ------------------------------------
-
-        setPlants(accessiblePlants);
-        if (accessiblePlants.length > 0) setSelectedPlantId(accessiblePlants[0].id);
-    }
+    if (p) setAllPlants(p);
     if (u) setUnits(u);
     if (su) setSubUnits(su);
     if (s) setSamples(s);

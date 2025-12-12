@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { FileDown, RefreshCw, Factory, ChevronRight, User, Briefcase, Layers } from 'lucide-react';
 import { AnalysisRecord, Plant, ProductionUnit, SampleDefinition, AnalysisParameter, SubUnit, UserProfile, Shift } from '../types';
 import { AnalysisModal } from '../components/AnalysisModal';
@@ -14,7 +14,7 @@ interface DashboardProps {
 
 export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
   // Application Data State
-  const [plants, setPlants] = useState<Plant[]>([]);
+  const [allPlants, setAllPlants] = useState<Plant[]>([]); // Store ALL plants
   const [units, setUnits] = useState<ProductionUnit[]>([]);
   const [subUnits, setSubUnits] = useState<SubUnit[]>([]);
   const [samples, setSamples] = useState<SampleDefinition[]>([]);
@@ -58,6 +58,28 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
     }
   }, [userProfile]);
 
+  // Reactive Plant Filtering
+  const plants = useMemo(() => {
+      if (!userProfile || userProfile.role === 'admin') return allPlants;
+      
+      const rules = userProfile.access_rules?.plants || [];
+      if (rules.includes('*')) return allPlants;
+      
+      return allPlants.filter(p => rules.includes(p.id));
+  }, [allPlants, userProfile]);
+
+  // Auto-select Plant when list changes
+  useEffect(() => {
+      if (!loading && plants.length > 0) {
+          // If no selection or current selection is not in accessible list, select first available
+          if (!selectedPlantId || !plants.find(p => p.id === selectedPlantId)) {
+              setSelectedPlantId(plants[0].id);
+          }
+      } else if (!loading && plants.length === 0) {
+          setSelectedPlantId('');
+      }
+  }, [plants, selectedPlantId, loading]);
+
   // Fetch Records when Plant changes or periodically
   useEffect(() => {
     if (selectedPlantId) {
@@ -78,20 +100,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
           api.org.getShifts() 
       ]);
 
-      if (pData) {
-          // --- APPLY ACCESS RULES FILTERING ---
-          let accessiblePlants = pData;
-          if (userProfile && userProfile.role !== 'admin') {
-              const rules = userProfile.access_rules?.plants || [];
-              if (!rules.includes('*')) {
-                  accessiblePlants = pData.filter(p => rules.includes(p.id));
-              }
-          }
-          // ------------------------------------
-
-          setPlants(accessiblePlants);
-          if (accessiblePlants.length > 0 && !selectedPlantId) setSelectedPlantId(accessiblePlants[0].id);
-      }
+      if (pData) setAllPlants(pData);
       if (uData) setUnits(uData);
       if (suData) setSubUnits(suData);
       if (sData) setSamples(sData);
