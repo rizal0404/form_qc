@@ -11,7 +11,7 @@ import { supabase } from './services/supabaseClient';
 
 // --- DEVELOPMENT CONFIG ---
 // Set to true to skip the Login screen and go straight to Dashboard
-const DEV_BYPASS_AUTH = false; 
+const DEV_BYPASS_AUTH = false;
 
 const App = () => {
   const [session, setSession] = useState<any>(null);
@@ -35,52 +35,126 @@ const App = () => {
 
     // 2. Auth Logic
     if (DEV_BYPASS_AUTH) {
-        console.log("🚧 Auth Bypassed for Development");
-        // Create a mock session object
-        const mockUser = { id: 'dev-user-id', email: 'developer@cemlab.com', aud: 'authenticated' };
-        setSession({ user: mockUser } as any);
-        setUserProfile({ id: 'dev-user-id', role: 'admin', full_name: 'Dev Admin' });
-        setLoading(false);
+      console.log("🚧 Auth Bypassed for Development");
+      // Create a mock session object
+      const mockUser = { id: 'dev-user-id', email: 'developer@cemlab.com', aud: 'authenticated' };
+      setSession({ user: mockUser } as any);
+      setUserProfile({ id: 'dev-user-id', role: 'admin', full_name: 'Dev Admin' });
+      setLoading(false);
     } else {
-        // Initial Session Load
-        api.auth.getSession().then(({ data: { session } }) => {
-            setSession(session as any);
-            if (session?.user) {
-              // Only set loading true initially here
-              fetchProfile(session.user.id).then(() => setLoading(false));
-            } else {
-              setLoading(false);
-            }
+      // Helper function to clear invalid session from localStorage
+      const clearInvalidSession = () => {
+        console.warn("🔄 Clearing invalid session from localStorage...");
+        // Remove Supabase auth storage keys that might be corrupt
+        const keysToRemove = Object.keys(localStorage).filter(key =>
+          key.startsWith('sb-') && key.includes('-auth-token')
+        );
+        keysToRemove.forEach(key => {
+          console.log(`  Removing: ${key}`);
+          localStorage.removeItem(key);
         });
+        setSession(null);
+        setUserProfile(null);
+        setLoading(false);
+      };
 
-        // Listen for changes (Sign In, Sign Out, Token Refresh)
-        const { data } = api.auth.onAuthStateChange(async (event, session) => {
-            setSession(session as any);
+      // Initial Session Load with Comprehensive Error Handling
+      api.auth.getSession()
+        .then((result) => {
+          const { data, error } = result;
+          const session = data?.session;
 
-            // CRITICAL FIX: Ignore Token Refreshes (happens on tab switch) to prevent app reload/flash
-            if (event === 'TOKEN_REFRESHED') {
-                return;
-            }
-
-            if (session?.user) {
-              // If event is SIGNED_IN (new login), we fetch profile.
-              // We do NOT set loading(true) here aggressively to avoid unmounting the app on minor updates.
-              await fetchProfile(session.user.id);
-              // Ensure loading is false if it was stuck
-              setLoading(false);
+          if (error) {
+            console.error("❌ Session retrieval error:", error.message);
+            // If the error is about invalid refresh token, clear the corrupt data
+            if (error.message.includes('Refresh Token') || error.message.includes('Invalid')) {
+              clearInvalidSession();
             } else {
-              // Signed out
+              setSession(null);
               setUserProfile(null);
               setLoading(false);
             }
+            return;
+          }
+
+          setSession(session as any);
+          if (session?.user) {
+            // Only set loading true initially here
+            fetchProfile(session.user.id)
+              .then(() => setLoading(false))
+              .catch((err) => {
+                console.error("❌ Profile fetch error:", err);
+                // Allow login screen to show even if profile fetch fails
+                setSession(null);
+                setLoading(false);
+              });
+          } else {
+            setLoading(false);
+          }
+        })
+        .catch((err) => {
+          // Catch any unexpected errors (network issues, corrupt localStorage, etc.)
+          console.error("❌ Unexpected auth error:", err);
+          // Check if it's a refresh token error
+          if (err?.message?.includes('Refresh Token') || err?.message?.includes('Invalid')) {
+            clearInvalidSession();
+          } else {
+            setSession(null);
+            setUserProfile(null);
+            setLoading(false);
+          }
         });
-        authSubscription = data.subscription;
+
+      // Listen for changes (Sign In, Sign Out, Token Refresh)
+      const { data } = api.auth.onAuthStateChange(async (event, session) => {
+        console.log("🔑 Auth state change:", event);
+
+        // Handle token refresh failures - this catches the Invalid Refresh Token error
+        if (event === 'TOKEN_REFRESHED') {
+          // Token successfully refreshed, just update session if needed
+          if (session) setSession(session as any);
+          return;
+        }
+
+        // Handle initial session event which may contain errors
+        if (event === 'INITIAL_SESSION') {
+          // If no session on initial load and we're still loading, set loading false
+          if (!session && loading) {
+            setSession(null);
+            setLoading(false);
+          }
+          return;
+        }
+
+        // Handle sign out (including forced sign out due to invalid tokens)
+        if (event === 'SIGNED_OUT') {
+          setSession(null);
+          setUserProfile(null);
+          setLoading(false);
+          return;
+        }
+
+        setSession(session as any);
+
+        if (session?.user) {
+          // If event is SIGNED_IN (new login), we fetch profile.
+          // We do NOT set loading(true) here aggressively to avoid unmounting the app on minor updates.
+          await fetchProfile(session.user.id);
+          // Ensure loading is false if it was stuck
+          setLoading(false);
+        } else {
+          // No session
+          setUserProfile(null);
+          setLoading(false);
+        }
+      });
+      authSubscription = data.subscription;
     }
 
     // Cleanup
     return () => {
-        window.removeEventListener('hashchange', handleHashChange);
-        if (authSubscription) authSubscription.unsubscribe();
+      window.removeEventListener('hashchange', handleHashChange);
+      if (authSubscription) authSubscription.unsubscribe();
     };
   }, []);
 
@@ -120,18 +194,18 @@ const App = () => {
   // --- Role Based Routing ---
 
   if (currentHash === '#config') {
-      // Only Admin can access configuration
-      if (userProfile?.role === 'admin') {
-          return <Configuration onBack={() => window.location.hash = ''} />;
-      } else {
-          // Redirect unauthorized users back to dashboard
-          window.location.hash = '';
-          return null; 
-      }
+    // Only Admin can access configuration
+    if (userProfile?.role === 'admin') {
+      return <Configuration onBack={() => window.location.hash = ''} />;
+    } else {
+      // Redirect unauthorized users back to dashboard
+      window.location.hash = '';
+      return null;
+    }
   }
-  
+
   if (currentHash === '#report') {
-      return <Report userProfile={userProfile} />;
+    return <Report userProfile={userProfile} />;
   }
 
   return <Dashboard userProfile={userProfile} />;
