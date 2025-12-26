@@ -38,9 +38,9 @@ export const authService = {
   getUserProfile: async (userId: string): Promise<UserProfile> => {
     console.log(`📋 Fetching profile for user: ${userId}`);
 
-    // Create a timeout promise (7 seconds)
+    // Create a timeout promise (15 seconds - more realistic for slow networks/VPN)
     const timeoutPromise = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('Profile fetch timeout after 7 seconds')), 7000)
+      setTimeout(() => reject(new Error('Profile fetch timeout after 15 seconds')), 15000)
     );
 
     // Create the actual fetch promise
@@ -52,16 +52,16 @@ export const authService = {
 
       if (error) {
         console.warn("⚠️ Profile fetch error:", error.message);
-        // Return a default profile if not found or RLS blocks access
-        return { id: userId, role: 'guest', full_name: 'User' } as UserProfile;
+        // Throw error instead of returning guest - let caller decide fallback
+        throw new Error(`Profile fetch failed: ${error.message}`);
       }
 
       console.log(`✅ Profile loaded: ${data.full_name} (${data.role})`);
       return data as UserProfile;
     } catch (err: any) {
       console.error("❌ Profile fetch failed:", err.message);
-      // Return default guest profile on timeout or error
-      return { id: userId, role: 'guest', full_name: 'User' } as UserProfile;
+      // Throw error - caller should preserve existing profile or fallback
+      throw err;
     }
   }
 };
@@ -308,18 +308,20 @@ export const systemService = {
     });
     if (error) throw error;
   },
-  saveGoogleToken: async (refreshToken: string, session: any = null) => {
-    let currentSession = session;
-    if (!currentSession) {
-      const { data } = await supabase.auth.getSession();
-      currentSession = data.session;
+  saveGoogleToken: async (refreshToken: string, session: any) => {
+    // IMPORTANT: Session must be passed from caller to avoid calling getSession()
+    // which can trigger auth recovery/refresh and cause event loops
+    if (!session?.access_token) {
+      throw new Error('Valid session with access_token is required');
     }
 
     const { error } = await supabase.functions.invoke('set-google-token', {
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+      },
       body: {
         refreshToken,
-        accessToken: currentSession?.access_token,
-        email: currentSession?.user?.email
+        email: session.user?.email
       }
     });
     if (error) throw error;

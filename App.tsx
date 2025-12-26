@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Dashboard } from './pages/Dashboard';
 import { Login } from './pages/Login';
@@ -21,16 +21,33 @@ const App = () => {
   // Simple Router based on Hash
   const [currentHash, setCurrentHash] = useState(window.location.hash);
 
-  const fetchProfile = async (userId: string) => {
-    try {
-      const profile = await api.auth.getUserProfile(userId);
-      setUserProfile(profile);
-    } catch (err) {
-      console.error("❌ Profile fetch error:", err);
-      // On error, set a minimal profile but DON'T log out the user
-      // The session is still valid, we just couldn't fetch the profile
-      setUserProfile({ id: userId, role: 'guest', full_name: 'User' });
+  // Refs for deduplication: prevent spam requests on repeated SIGNED_IN events
+  const profileInFlightRef = useRef<Promise<void> | null>(null);
+  const lastFetchedUserIdRef = useRef<string | null>(null);
+
+  const fetchProfile = async (userId: string): Promise<void> => {
+    // Skip if already fetching for the same user (deduplication)
+    if (profileInFlightRef.current && lastFetchedUserIdRef.current === userId) {
+      console.log("⏭️ Profile fetch already in-flight for this user, skipping duplicate");
+      return profileInFlightRef.current;
     }
+
+    const fetchPromise = (async () => {
+      try {
+        const profile = await api.auth.getUserProfile(userId);
+        setUserProfile(profile);
+        lastFetchedUserIdRef.current = userId;
+      } catch (err) {
+        console.error("❌ Profile fetch error:", err);
+        // CRITICAL FIX: Preserve existing profile if available, only fallback to guest if null
+        // This prevents admin/operator from being downgraded to guest on timeout/error
+        setUserProfile(prev => prev ?? { id: userId, role: 'guest', full_name: 'User' });
+      }
+    })();
+
+    profileInFlightRef.current = fetchPromise;
+    await fetchPromise;
+    profileInFlightRef.current = null;
   };
 
   useEffect(() => {
@@ -120,13 +137,10 @@ const App = () => {
           return;
         }
 
-        // Handle initial session event which may contain errors
+        // Handle initial session event - skip completely
+        // Initial load is already handled by getSession() above, so we ignore this event
+        // to avoid race conditions and stale closure issues
         if (event === 'INITIAL_SESSION') {
-          // If no session on initial load and we're still loading, set loading false
-          if (!session && loading) {
-            setSession(null);
-            setLoading(false);
-          }
           return;
         }
 
@@ -166,19 +180,23 @@ const App = () => {
           processedTokens.add(token);
           console.log("Found Google Refresh Token (New), attempting to save...");
 
-          api.system.saveGoogleToken(token, session)
-            .then(() => {
-              alert("Google Account Connected Successfully! \n\nIf you are redirected to login, please sign in again as Admin to continue.");
-            })
-            .catch((err) => {
-              console.error("Failed to save Google Token globally:", err);
-              // Only alert if it's not a common/expected error to reduce noise
-              if (!err.message?.includes('timeout')) {
-                alert("Failed to save Google Connection: " + err.message);
-              }
-              // Remove from processed set so user can try again if they want
-              processedTokens.delete(token);
-            });
+          // Use setTimeout to run non-blocking and exit the auth event callstack
+          // This prevents triggering additional auth recovers/refreshes
+          setTimeout(() => {
+            api.system.saveGoogleToken(token, session)
+              .then(() => {
+                alert("Google Account Connected Successfully!");
+              })
+              .catch((err) => {
+                console.error("Failed to save Google Token globally:", err);
+                // Only alert if it's not a common/expected error to reduce noise
+                if (!err.message?.includes('timeout')) {
+                  alert("Failed to save Google Connection: " + err.message);
+                }
+                // Remove from processed set so user can try again if they want
+                processedTokens.delete(token);
+              });
+          }, 0);
         }
       });
       authSubscription = data.subscription;

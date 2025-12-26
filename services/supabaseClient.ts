@@ -4,7 +4,14 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../constants';
 
 // Initialize the Supabase client
 // This client will be used for Auth and DB interactions
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: {
+        storageKey: 'cemlab-auth', // Prevent conflicts with other Supabase projects on same domain
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+    }
+});
 
 /**
  * SQL SCHEMA REFERENCE (For User to Run in Supabase SQL Editor):
