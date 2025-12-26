@@ -106,6 +106,9 @@ const App = () => {
           }
         });
 
+      // Use a ref to track processed provider tokens to avoid repeated alerts/saves
+      const processedTokens = new Set<string>();
+
       // Listen for changes (Sign In, Sign Out, Token Refresh)
       const { data } = api.auth.onAuthStateChange(async (event, session) => {
         console.log("🔑 Auth state change:", event);
@@ -152,14 +155,29 @@ const App = () => {
         // --- GOOGLE TOKEN CAPTURE (GLOBAL) ---
         // This must be here to catch the token even if the user is redirected or treated as a "Guest" initially.
         if (event === 'SIGNED_IN' && session?.provider_refresh_token) {
-          console.log("Found Google Refresh Token, attempting to save...");
-          api.system.saveGoogleToken(session.provider_refresh_token, session)
+          const token = session.provider_refresh_token;
+
+          // Check if we already processed this specific token to avoid multiple alerts
+          if (processedTokens.has(token)) {
+            console.log("⏭️ Google token already processed, skipping.");
+            return;
+          }
+
+          processedTokens.add(token);
+          console.log("Found Google Refresh Token (New), attempting to save...");
+
+          api.system.saveGoogleToken(token, session)
             .then(() => {
               alert("Google Account Connected Successfully! \n\nIf you are redirected to login, please sign in again as Admin to continue.");
             })
             .catch((err) => {
               console.error("Failed to save Google Token globally:", err);
-              alert("Failed to save Google Connection: " + err.message);
+              // Only alert if it's not a common/expected error to reduce noise
+              if (!err.message?.includes('timeout')) {
+                alert("Failed to save Google Connection: " + err.message);
+              }
+              // Remove from processed set so user can try again if they want
+              processedTokens.delete(token);
             });
         }
       });

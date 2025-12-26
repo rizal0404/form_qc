@@ -27,7 +27,12 @@ export const authService = {
   signUp: (email: string, password: string, options?: { data?: any }) =>
     supabase.auth.signUp({ email, password, options }),
   signOut: () => supabase.auth.signOut(),
-  signInWithGoogle: () => supabase.auth.signInWithOAuth({ provider: 'google' }),
+  signInWithGoogle: () => supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: window.location.origin
+    }
+  }),
 
   // Profile Management with timeout protection
   getUserProfile: async (userId: string): Promise<UserProfile> => {
