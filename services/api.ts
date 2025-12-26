@@ -33,9 +33,9 @@ export const authService = {
   getUserProfile: async (userId: string): Promise<UserProfile> => {
     console.log(`📋 Fetching profile for user: ${userId}`);
 
-    // Create a timeout promise (5 seconds)
+    // Create a timeout promise (7 seconds)
     const timeoutPromise = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('Profile fetch timeout after 5 seconds')), 5000)
+      setTimeout(() => reject(new Error('Profile fetch timeout after 7 seconds')), 7000)
     );
 
     // Create the actual fetch promise
@@ -303,13 +303,18 @@ export const systemService = {
     });
     if (error) throw error;
   },
-  saveGoogleToken: async (refreshToken: string) => {
-    const { data } = await supabase.auth.getSession();
+  saveGoogleToken: async (refreshToken: string, session: any = null) => {
+    let currentSession = session;
+    if (!currentSession) {
+      const { data } = await supabase.auth.getSession();
+      currentSession = data.session;
+    }
+
     const { error } = await supabase.functions.invoke('set-google-token', {
       body: {
         refreshToken,
-        accessToken: data.session?.access_token,
-        email: data.session?.user?.email
+        accessToken: currentSession?.access_token,
+        email: currentSession?.user?.email
       }
     });
     if (error) throw error;

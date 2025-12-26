@@ -22,8 +22,15 @@ const App = () => {
   const [currentHash, setCurrentHash] = useState(window.location.hash);
 
   const fetchProfile = async (userId: string) => {
-    const profile = await api.auth.getUserProfile(userId);
-    setUserProfile(profile);
+    try {
+      const profile = await api.auth.getUserProfile(userId);
+      setUserProfile(profile);
+    } catch (err) {
+      console.error("❌ Profile fetch error:", err);
+      // On error, set a minimal profile but DON'T log out the user
+      // The session is still valid, we just couldn't fetch the profile
+      setUserProfile({ id: userId, role: 'guest', full_name: 'User' });
+    }
   };
 
   useEffect(() => {
@@ -79,15 +86,9 @@ const App = () => {
 
           setSession(session as any);
           if (session?.user) {
-            // Only set loading true initially here
+            // Fetch profile - errors are handled inside fetchProfile
             fetchProfile(session.user.id)
-              .then(() => setLoading(false))
-              .catch((err) => {
-                console.error("❌ Profile fetch error:", err);
-                // Allow login screen to show even if profile fetch fails
-                setSession(null);
-                setLoading(false);
-              });
+              .finally(() => setLoading(false));
           } else {
             setLoading(false);
           }
@@ -147,9 +148,24 @@ const App = () => {
           setUserProfile(null);
           setLoading(false);
         }
+
+        // --- GOOGLE TOKEN CAPTURE (GLOBAL) ---
+        // This must be here to catch the token even if the user is redirected or treated as a "Guest" initially.
+        if (event === 'SIGNED_IN' && session?.provider_refresh_token) {
+          console.log("Found Google Refresh Token, attempting to save...");
+          api.system.saveGoogleToken(session.provider_refresh_token, session)
+            .then(() => {
+              alert("Google Account Connected Successfully! \n\nIf you are redirected to login, please sign in again as Admin to continue.");
+            })
+            .catch((err) => {
+              console.error("Failed to save Google Token globally:", err);
+              alert("Failed to save Google Connection: " + err.message);
+            });
+        }
       });
       authSubscription = data.subscription;
     }
+
 
     // Cleanup
     return () => {
@@ -157,6 +173,7 @@ const App = () => {
       if (authSubscription) authSubscription.unsubscribe();
     };
   }, []);
+
 
   // 3. Realtime Profile Updates
   // This ensures that if an Admin updates the role in Supabase, the user sees it immediately
@@ -210,5 +227,6 @@ const App = () => {
 
   return <Dashboard userProfile={userProfile} />;
 };
+
 
 export default App;

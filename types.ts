@@ -124,9 +124,38 @@ export type ArchivingLog = {
   duration_ms?: number;
 };
 
-// NEW: For Google Sheets Integration
 export type GoogleSettings = {
   folderId: string;
   email: string;
   connected: boolean;
+};
+
+export type ExportLog = {
+  id: string;
+  executed_at: string;
+  status: 'success' | 'error';
+  records_exported: number;
+  spreadsheet_name: string;
+  message: string;
+};
+
+export type TimeSettings = {
+  timezone: string;
+  day_changeover_time: string;
+};
+
+export type UserRole = 'admin' | 'operator' | 'guest';
+
+export type AccessRules = {
+  can_edit_config?: boolean;
+  can_approve_requests?: boolean;
+  allowed_plants?: string[];
+};
+
+export type UserProfile = {
+  id: string;
+  full_name: string;
+  role: UserRole;
+  access_rules?: AccessRules;
+  updated_at?: string;
 };

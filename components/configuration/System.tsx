@@ -22,7 +22,7 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
   const [runningArchiver, setRunningArchiver] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [loading, setLoading] = useState(false);
-  
+
   const [localTimeSettings, setLocalTimeSettings] = useState<TimeSettings>({ timezone: 'UTC', day_changeover_time: '00:00' });
 
   // Google Settings State
@@ -35,7 +35,7 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
       setFolderId(googleSettings.folderId);
     }
     if (timeSettings) {
-        setLocalTimeSettings(timeSettings);
+      setLocalTimeSettings(timeSettings);
     }
   }, [googleSettings, timeSettings]);
 
@@ -60,48 +60,48 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
   };
 
   const handleSaveTimeSettings = async () => {
-      try {
-          await api.system.updateTimeSettings(localTimeSettings);
-          showMessage('success', 'Time settings updated successfully.');
-          onRefresh();
-      } catch (e: any) {
-          showMessage('error', e.message);
-      }
+    try {
+      await api.system.updateTimeSettings(localTimeSettings);
+      showMessage('success', 'Time settings updated successfully.');
+      onRefresh();
+    } catch (e: any) {
+      showMessage('error', e.message);
+    }
   };
 
   const handleSaveGoogleSettings = async () => {
-      if (!folderId || folderId.length < 10) {
-        showMessage('error', 'Please enter a valid Google Drive Folder ID.');
-        return;
-      }
-      try {
-          await api.system.updateGoogleFolderId(folderId);
-          showMessage('success', 'Google Drive Folder ID saved.');
-          onRefresh(); // Refresh to update saved status
-      } catch (e: any) { showMessage('error', e.message); }
+    if (!folderId || folderId.length < 10) {
+      showMessage('error', 'Please enter a valid Google Drive Folder ID.');
+      return;
+    }
+    try {
+      await api.system.updateGoogleFolderId(folderId);
+      showMessage('success', 'Google Drive Folder ID saved.');
+      onRefresh(); // Refresh to update saved status
+    } catch (e: any) { showMessage('error', e.message); }
   };
-  
+
   const handleDisconnectGoogle = async () => {
-      if (!window.confirm("Are you sure you want to disconnect your Google Account? This will stop automatic exports.")) return;
-      try {
-          await api.system.disconnectGoogleAccount();
-          showMessage('success', 'Google Account disconnected.');
-          onRefresh();
-      } catch (e: any) { showMessage('error', e.message); }
+    if (!window.confirm("Are you sure you want to disconnect your Google Account? This will stop automatic exports.")) return;
+    try {
+      await api.system.disconnectGoogleAccount();
+      showMessage('success', 'Google Account disconnected.');
+      onRefresh();
+    } catch (e: any) { showMessage('error', e.message); }
   };
-  
+
   const handleConnectGoogle = () => {
-      supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          scopes: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets',
-          queryParams: {
-            access_type: 'offline',
-            prompt: 'consent', // Important to ensure refresh token is always sent
-          },
-          redirectTo: window.location.href.split('#')[0] + '#config'
+    supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        scopes: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets',
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'consent', // Important to ensure refresh token is always sent
         },
-      });
+        redirectTo: window.location.origin + window.location.pathname
+      },
+    });
   };
 
   const handleRunArchiver = async () => {
@@ -143,7 +143,7 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
           await supabase.from('shifts').insert({ name: sh.name, code: sh.code, start_time: sh.start_time, end_time: sh.end_time });
         }
       }
-      
+
       const { data: existingOps } = await supabase.from('operators').select('name');
       const existingOpNames = new Set(existingOps?.map(o => o.name));
       for (const op of MOCK_OPERATORS) {
@@ -265,7 +265,7 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
               <label className="block text-sm font-bold text-gray-600 mb-2">Factory Timezone</label>
               <select
                 value={localTimeSettings.timezone}
-                onChange={(e) => setLocalTimeSettings({...localTimeSettings, timezone: e.target.value})}
+                onChange={(e) => setLocalTimeSettings({ ...localTimeSettings, timezone: e.target.value })}
                 className="w-full border border-gray-300 rounded-lg py-2 px-3 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white"
               >
                 {IANA_TIMEZONES.map(tz => <option key={tz} value={tz}>{tz}</option>)}
@@ -276,7 +276,7 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
               <input
                 type="time"
                 value={localTimeSettings.day_changeover_time}
-                onChange={(e) => setLocalTimeSettings({...localTimeSettings, day_changeover_time: e.target.value})}
+                onChange={(e) => setLocalTimeSettings({ ...localTimeSettings, day_changeover_time: e.target.value })}
                 className="w-full border border-gray-300 rounded-lg py-2 px-3 focus:ring-2 focus:ring-blue-500 outline-none text-sm"
               />
             </div>
@@ -285,7 +285,7 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
             The changeover time determines when a production day ends. For example, a time of 23:00 means the new production day starts at 11 PM of the previous calendar day. This is crucial for accurate daily reports.
           </p>
           <div className="flex justify-end">
-             <button
+            <button
               onClick={handleSaveTimeSettings}
               className="bg-blue-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center gap-2 text-sm"
             >
@@ -301,29 +301,29 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
           <Sheet size={20} className="text-green-600" /> Google Sheets Integration
         </h3>
         <div className="bg-white border rounded-lg p-6 max-w-2xl space-y-6">
-            <div className="flex gap-4 items-start">
-                <div className="flex-none w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold ring-4 ring-white">1</div>
-                <div className="flex-1">
-                    <h4 className="font-bold text-gray-800 flex items-center gap-2">Set Google Drive Folder {isFolderIdSaved && <CheckCircle size={16} className="text-green-500" />}</h4>
-                    <p className="text-xs text-gray-500 mb-2">Specify the folder where monthly reports will be saved.</p>
-                    <div className="flex gap-2"><input value={folderId} onChange={(e) => setFolderId(e.target.value)} className="w-full border border-gray-300 rounded-lg py-2 px-3 focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm" placeholder="e.g. 1a2b3c4d5e6f7g8h9i0j" /><button onClick={handleSaveGoogleSettings} className="bg-white border text-gray-600 px-4 rounded-lg hover:bg-gray-50 font-medium text-sm">Save</button></div>
-                </div>
+          <div className="flex gap-4 items-start">
+            <div className="flex-none w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold ring-4 ring-white">1</div>
+            <div className="flex-1">
+              <h4 className="font-bold text-gray-800 flex items-center gap-2">Set Google Drive Folder {isFolderIdSaved && <CheckCircle size={16} className="text-green-500" />}</h4>
+              <p className="text-xs text-gray-500 mb-2">Specify the folder where monthly reports will be saved.</p>
+              <div className="flex gap-2"><input value={folderId} onChange={(e) => setFolderId(e.target.value)} className="w-full border border-gray-300 rounded-lg py-2 px-3 focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm" placeholder="e.g. 1a2b3c4d5e6f7g8h9i0j" /><button onClick={handleSaveGoogleSettings} className="bg-white border text-gray-600 px-4 rounded-lg hover:bg-gray-50 font-medium text-sm">Save</button></div>
             </div>
-            <div className={`flex gap-4 items-start transition-opacity ${!isFolderIdSaved ? 'opacity-50' : ''}`}>
-                <div className="flex-none w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold ring-4 ring-white">2</div>
-                <div className="flex-1">
-                    <h4 className="font-bold text-gray-800 flex items-center gap-2">Authorize Account {googleSettings?.connected && <CheckCircle size={16} className="text-green-500" />}</h4>
-                    <p className="text-xs text-gray-500 mb-2">Connect a Google Account to give CemLab permission to write files.</p>
-                     {googleSettings?.connected ? (<div className="bg-green-50 border border-green-200 rounded-lg p-3 flex justify-between items-center"><span className="text-sm text-green-800 font-medium">Connected as {googleSettings.email}</span><button onClick={handleDisconnectGoogle} className="text-red-600 text-xs font-bold hover:underline">Disconnect</button></div>) : (<button onClick={handleConnectGoogle} disabled={!isFolderIdSaved} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"><LinkIcon size={14} /> Connect Google Account</button>)}
-                    {!isFolderIdSaved && <p className="text-xs text-amber-700 mt-2 flex items-center gap-1.5"><AlertTriangle size={14}/>You must save a Folder ID before you can connect an account.</p>}
-                </div>
+          </div>
+          <div className={`flex gap-4 items-start transition-opacity ${!isFolderIdSaved ? 'opacity-50' : ''}`}>
+            <div className="flex-none w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold ring-4 ring-white">2</div>
+            <div className="flex-1">
+              <h4 className="font-bold text-gray-800 flex items-center gap-2">Authorize Account {googleSettings?.connected && <CheckCircle size={16} className="text-green-500" />}</h4>
+              <p className="text-xs text-gray-500 mb-2">Connect a Google Account to give CemLab permission to write files.</p>
+              {googleSettings?.connected ? (<div className="bg-green-50 border border-green-200 rounded-lg p-3 flex justify-between items-center"><span className="text-sm text-green-800 font-medium">Connected as {googleSettings.email}</span><button onClick={handleDisconnectGoogle} className="text-red-600 text-xs font-bold hover:underline">Disconnect</button></div>) : (<button onClick={handleConnectGoogle} disabled={!isFolderIdSaved} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"><LinkIcon size={14} /> Connect Google Account</button>)}
+              {!isFolderIdSaved && <p className="text-xs text-amber-700 mt-2 flex items-center gap-1.5"><AlertTriangle size={14} />You must save a Folder ID before you can connect an account.</p>}
             </div>
-            <div className="border-t pt-4 flex justify-between items-center">
-                <div>
-                    <div className="text-sm font-bold text-gray-600">Overall Status</div>
-                    {(isFolderIdSaved && googleSettings?.connected) ? (<div className="flex items-center gap-2 text-green-600 text-sm mt-1"><CheckCircle size={16} /> Configuration Complete. Exports are active.</div>) : (<div className="flex items-center gap-2 text-red-600 text-sm mt-1"><XCircle size={16} /> Incomplete. Please finish all steps above.</div>)}
-                </div>
+          </div>
+          <div className="border-t pt-4 flex justify-between items-center">
+            <div>
+              <div className="text-sm font-bold text-gray-600">Overall Status</div>
+              {(isFolderIdSaved && googleSettings?.connected) ? (<div className="flex items-center gap-2 text-green-600 text-sm mt-1"><CheckCircle size={16} /> Configuration Complete. Exports are active.</div>) : (<div className="flex items-center gap-2 text-red-600 text-sm mt-1"><XCircle size={16} /> Incomplete. Please finish all steps above.</div>)}
             </div>
+          </div>
         </div>
       </div>
 
@@ -331,13 +331,13 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
       <div>
         <div className="flex justify-between items-center mb-3"><h3 className="text-lg font-bold text-gray-800 flex items-center gap-2"><FileUp size={20} className="text-green-600" /> Google Sheets Export History</h3><button onClick={onRefresh} className="p-2 border rounded hover:bg-gray-50"><RefreshCw size={16} /></button></div>
         <div className="bg-white border rounded-lg overflow-hidden">
-            <table className="w-full text-sm text-left">
-                <thead className="bg-gray-50 border-b"><tr><th className="p-3">Executed At</th><th className="p-3">Status</th><th className="p-3 text-right">Records Exported</th><th className="p-3">Spreadsheet</th><th className="p-3">Message</th></tr></thead>
-                <tbody className="divide-y">
-                    {exportLogs.map(log => (<tr key={log.id} className="hover:bg-gray-50"><td className="p-3 text-gray-600">{new Date(log.executed_at).toLocaleString()}</td><td className="p-3"><span className={`px-2 py-1 rounded text-xs font-bold ${log.status === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{log.status.toUpperCase()}</span></td><td className="p-3 text-right font-mono">{log.records_exported}</td><td className="p-3 text-xs text-gray-500 font-medium">{log.spreadsheet_name}</td><td className="p-3 text-gray-500 text-xs max-w-md truncate">{log.message}</td></tr>))}
-                    {exportLogs.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-gray-400">No export history found.</td></tr>}
-                </tbody>
-            </table>
+          <table className="w-full text-sm text-left">
+            <thead className="bg-gray-50 border-b"><tr><th className="p-3">Executed At</th><th className="p-3">Status</th><th className="p-3 text-right">Records Exported</th><th className="p-3">Spreadsheet</th><th className="p-3">Message</th></tr></thead>
+            <tbody className="divide-y">
+              {exportLogs.map(log => (<tr key={log.id} className="hover:bg-gray-50"><td className="p-3 text-gray-600">{new Date(log.executed_at).toLocaleString()}</td><td className="p-3"><span className={`px-2 py-1 rounded text-xs font-bold ${log.status === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{log.status.toUpperCase()}</span></td><td className="p-3 text-right font-mono">{log.records_exported}</td><td className="p-3 text-xs text-gray-500 font-medium">{log.spreadsheet_name}</td><td className="p-3 text-gray-500 text-xs max-w-md truncate">{log.message}</td></tr>))}
+              {exportLogs.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-gray-400">No export history found.</td></tr>}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -368,10 +368,10 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
       </div>
 
       <div className="border-t pt-8">
-        <h3 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2"><Database size={20} className="text-cement-600"/> Data Management</h3>
+        <h3 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2"><Database size={20} className="text-cement-600" /> Data Management</h3>
         <div className="space-y-6 max-w-lg">
-            <div className="bg-blue-50 p-6 rounded-lg border border-blue-100"><h3 className="font-bold text-blue-900 mb-2">Initialize Database</h3><p className="text-sm text-blue-700 mb-4">If your database is empty, use this to populate it with a standard Cement Factory template (Semen Tonasa).</p><button onClick={handleSeedData} disabled={seeding} className="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 disabled:opacity-50 transition-colors">{seeding ? 'Seeding...' : 'Seed Mock Data'}</button></div>
-            <div className="bg-amber-50 p-6 rounded-lg border border-amber-100"><h3 className="font-bold text-amber-900 mb-2">Clean Up</h3><p className="text-sm text-amber-700 mb-4">Scan the Parameter Library for duplicates and remove them, keeping only one instance of each code.</p><button onClick={handleCleanLibraryDuplicates} disabled={loading} className="bg-white border border-amber-200 text-amber-800 px-4 py-2 rounded shadow-sm hover:bg-amber-50 flex items-center gap-2"><Eraser size={16} /> Clean Library Duplicates</button></div>
+          <div className="bg-blue-50 p-6 rounded-lg border border-blue-100"><h3 className="font-bold text-blue-900 mb-2">Initialize Database</h3><p className="text-sm text-blue-700 mb-4">If your database is empty, use this to populate it with a standard Cement Factory template (Semen Tonasa).</p><button onClick={handleSeedData} disabled={seeding} className="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 disabled:opacity-50 transition-colors">{seeding ? 'Seeding...' : 'Seed Mock Data'}</button></div>
+          <div className="bg-amber-50 p-6 rounded-lg border border-amber-100"><h3 className="font-bold text-amber-900 mb-2">Clean Up</h3><p className="text-sm text-amber-700 mb-4">Scan the Parameter Library for duplicates and remove them, keeping only one instance of each code.</p><button onClick={handleCleanLibraryDuplicates} disabled={loading} className="bg-white border border-amber-200 text-amber-800 px-4 py-2 rounded shadow-sm hover:bg-amber-50 flex items-center gap-2"><Eraser size={16} /> Clean Library Duplicates</button></div>
         </div>
       </div>
     </div>
