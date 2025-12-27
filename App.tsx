@@ -183,6 +183,16 @@ const App = () => {
           // Use setTimeout to run non-blocking and exit the auth event callstack
           // This prevents triggering additional auth recovers/refreshes
           setTimeout(() => {
+            // DEBUG: Log what we're sending
+            console.log("🔍 DEBUG saveGoogleToken:", {
+              hasToken: !!token,
+              tokenLength: token?.length,
+              hasSession: !!session,
+              hasAccessToken: !!session?.access_token,
+              accessTokenLength: session?.access_token?.length,
+              userEmail: session?.user?.email
+            });
+
             api.system.saveGoogleToken(token, session)
               .then(() => {
                 alert("Google Account Connected Successfully!");

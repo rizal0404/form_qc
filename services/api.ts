@@ -316,11 +316,9 @@ export const systemService = {
     }
 
     const { error } = await supabase.functions.invoke('set-google-token', {
-      headers: {
-        Authorization: `Bearer ${session.access_token}`,
-      },
       body: {
         refreshToken,
+        accessToken: session.access_token,
         email: session.user?.email
       }
     });
