@@ -1,6 +1,4 @@
 
-
-
 import React, { useState, useEffect } from 'react';
 import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
@@ -45,23 +43,16 @@ const StatusIndicator = ({ label, isOnline, icon: Icon, color }: { label: string
 
 export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, children, userProfile }) => {
   const [supabaseStatus, setSupabaseStatus] = useState(true);
-
-  // Neon Status is inferred via proxy/logic, or assumed online if App is working, 
-  // since direct ping isn't possible from browser safely. 
-  // In a real app, this could check a health endpoint on the Edge Function.
   const [neonStatus, setNeonStatus] = useState(true);
 
   useEffect(() => {
-    // Simple connectivity check
     const checkConnection = async () => {
       const { error } = await supabase.from('plants').select('id').limit(1);
       setSupabaseStatus(!error);
-      // For Neon, we assume if Supabase Edge Functions are reachable (which use Supabase), it's likely okay.
-      // Or we default to true for visual purposes in this demo.
       setNeonStatus(!error);
     };
     checkConnection();
-    const interval = setInterval(checkConnection, 30000); // Check every 30s
+    const interval = setInterval(checkConnection, 30000);
     return () => clearInterval(interval);
   }, []);
 
@@ -137,8 +128,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, 
         </div>
 
         <div className="mt-2 px-6 flex justify-between text-[10px] font-bold text-slate-600 uppercase tracking-widest">
-          <button onClick={() => onNavigate('#privacy')} className="hover:text-slate-400 transition-colors">Privacy</button>
-          <button onClick={() => onNavigate('#terms')} className="hover:text-slate-400 transition-colors">Terms</button>
+          <a href="/privacy.html" className="hover:text-slate-400 transition-colors">Privacy</a>
+          <a href="/terms.html" className="hover:text-slate-400 transition-colors">Terms</a>
           <span>v2.1</span>
         </div>
       </div>

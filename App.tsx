@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Dashboard } from './pages/Dashboard';
 import { Login } from './pages/Login';
+import { LandingPage } from './pages/LandingPage';
 import { Configuration } from './pages/Configuration';
 import { Report } from './pages/Report';
 import { Legal } from './pages/Legal';
@@ -251,11 +252,24 @@ const App = () => {
 
   if (loading) return <div className="h-screen flex items-center justify-center text-cement-500 font-medium">Loading CemLab...</div>;
 
-  if (!session && !DEV_BYPASS_AUTH) {
-    return <Login />;
+  // --- Public Routes (Accessible without session) ---
+
+  if (currentHash === '#privacy') {
+    return <Legal type="privacy" onBack={() => window.location.hash = ''} />;
   }
 
-  // --- Role Based Routing ---
+  if (currentHash === '#terms') {
+    return <Legal type="terms" onBack={() => window.location.hash = ''} />;
+  }
+
+  if (!session && !DEV_BYPASS_AUTH) {
+    if (currentHash === '#login') {
+      return <Login />;
+    }
+    return <LandingPage />;
+  }
+
+  // --- Protected Routes (Require Session) ---
 
   if (currentHash === '#config') {
     // Only Admin can access configuration
@@ -270,14 +284,6 @@ const App = () => {
 
   if (currentHash === '#report') {
     return <Report userProfile={userProfile} />;
-  }
-
-  if (currentHash === '#privacy') {
-    return <Legal type="privacy" onBack={() => window.location.hash = ''} />;
-  }
-
-  if (currentHash === '#terms') {
-    return <Legal type="terms" onBack={() => window.location.hash = ''} />;
   }
 
   return <Dashboard userProfile={userProfile} />;

@@ -168,8 +168,8 @@ export const Login: React.FC = () => {
 
         <div className="bg-gray-50 p-6 border-t border-gray-100 text-center">
           <div className="flex justify-center gap-6 mb-3 text-xs font-bold">
-            <a href="#privacy" className="text-cement-600 hover:text-cement-900 transition-colors uppercase tracking-wider">Privacy Policy</a>
-            <a href="#terms" className="text-cement-600 hover:text-cement-900 transition-colors uppercase tracking-wider">Terms of Service</a>
+            <a href="/privacy.html" className="text-cement-600 hover:text-cement-900 transition-colors uppercase tracking-wider">Privacy Policy</a>
+            <a href="/terms.html" className="text-cement-600 hover:text-cement-900 transition-colors uppercase tracking-wider">Terms of Service</a>
           </div>
           <div className="text-[10px] text-gray-400 font-medium">
             Secure Cement Laboratory Quality Control System v1.1

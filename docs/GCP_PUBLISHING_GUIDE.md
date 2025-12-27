@@ -4,12 +4,15 @@ Dokumen ini berisi langkah-langkah untuk memindahkan aplikasi Anda dari status *
 
 ## Tahap 1: Persiapan Domain & Legal
 
-Aplikasi ini sudah diperbarui dengan:
-1.  **Halaman Privacy Policy**: Dapat diakses di `https://domain-anda.com/#privacy`
-2.  **Halaman Terms of Service**: Dapat diakses di `https://domain-anda.com/#terms`
+Aplikasi ini telah diperbarui untuk memenuhi persyaratan ketat Google:
+1.  **Halaman Privacy Policy Baru**: Sekarang memiliki URL unik di `https://laphar.rzl.my.id/privacy.html` (Bukan lagi berupa hash `#privacy`).
+2.  **Halaman Terms Baru**: Sekarang memiliki URL unik di `https://laphar.rzl.my.id/terms.html`.
+3.  **Public Landing Page**: Halaman utama (`https://laphar.rzl.my.id/`) sekarang menunjukkan informasi aplikasi **tanpa harus login terlebih dahulu**.
 
 > [!IMPORTANT]
-> Pastikan Anda memiliki akses ke **Google Search Console** untuk domain aplikasi Anda (misal: `laphar.rzl.my.id`). Google akan meminta verifikasi kepemilikan domain.
+> **Verifikasi Domain**: Anda wajib memverifikasi kepemilikan domain di [Google Search Console](https://search.google.com/search-console/about). Tanpa verifikasi ini, Google akan menolak token Anda.
+> 1. Pilih jenis properti "Domain" atau "URL prefix".
+> 2. Ikuti instruksi verifikasi (biasanya via DNS record atau mengunggah file HTML).
 
 ---
 
@@ -19,14 +22,13 @@ Aplikasi ini sudah diperbarui dengan:
 2.  Buka menu **APIs & Services > OAuth consent screen**.
 
 ### 1. Edit App Registration
-*   Klik **EDIT APP**.
-*   **App Information**: Masukkan Nama Aplikasi, User Support Email, dan Logo (opsional).
+*   **App Information**: 
+    *   **App name**: Ubah nama aplikasi di GCP menjadi **CemLab QC** agar sama persis dengan yang tertulis di website. Google menolak jika nama di GCP ('form_qc') berbeda dengan di website.
 *   **App Domain**:
-    *   **Application Homepage**: Masukkan URL domain Anda (misal: `https://laphar.rzl.my.id`).
-    *   **Privacy Policy Link**: Masukkan `https://laphar.rzl.my.id/#privacy`.
-    *   **Terms of Service Link**: Masukkan `https://laphar.rzl.my.id/#terms`.
-*   **Authorized Domains**: Tambahkan domain utama Anda (misal: `rzl.my.id`).
-*   **Developer Contact Information**: Masukkan email Anda.
+    *   **Application Homepage**: Masukkan `https://laphar.rzl.my.id/`.
+    *   **Privacy Policy Link**: Masukkan `https://laphar.rzl.my.id/privacy.html`.
+    *   **Terms of Service Link**: Masukkan `https://laphar.rzl.my.id/terms.html`.
+*   **Authorized Domains**: Pastikan `rzl.my.id` sudah terdaftar.
 *   Klik **SAVE AND CONTINUE**.
 
 ### 2. Scopes
