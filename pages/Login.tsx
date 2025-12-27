@@ -49,8 +49,8 @@ export const Login: React.FC = () => {
     setError('');
     const { error } = await api.auth.signInWithGoogle();
     if (error) {
-        setError(error.message);
-        setIsGoogleLoading(false);
+      setError(error.message);
+      setIsGoogleLoading(false);
     }
     // On success, Supabase handles the redirect, so we don't need to setIsLoading(false)
   };
@@ -133,16 +133,16 @@ export const Login: React.FC = () => {
             <span className="flex-shrink mx-4 text-gray-400 text-sm">OR</span>
             <div className="flex-grow border-t border-gray-300"></div>
           </div>
-          
+
           <button
             onClick={handleGoogleSignIn}
             disabled={isLoading || isGoogleLoading}
             className="w-full bg-white border border-gray-300 text-gray-700 py-2 rounded hover:bg-gray-50 transition-colors font-medium flex items-center justify-center gap-3 disabled:opacity-70"
           >
             {isGoogleLoading ? (
-               <Loader2 size={20} className="animate-spin" />
+              <Loader2 size={20} className="animate-spin" />
             ) : (
-               <GoogleIcon />
+              <GoogleIcon />
             )}
             Sign In with Google
           </button>
@@ -165,9 +165,15 @@ export const Login: React.FC = () => {
             )}
           </div>
         </div>
-        
-        <div className="bg-gray-50 p-4 border-t border-gray-100 text-center text-xs text-gray-400">
-          Secure Cement Laboratory Quality Control System v1.1
+
+        <div className="bg-gray-50 p-6 border-t border-gray-100 text-center">
+          <div className="flex justify-center gap-6 mb-3 text-xs font-bold">
+            <a href="#privacy" className="text-cement-600 hover:text-cement-900 transition-colors uppercase tracking-wider">Privacy Policy</a>
+            <a href="#terms" className="text-cement-600 hover:text-cement-900 transition-colors uppercase tracking-wider">Terms of Service</a>
+          </div>
+          <div className="text-[10px] text-gray-400 font-medium">
+            Secure Cement Laboratory Quality Control System v1.1
+          </div>
         </div>
       </div>
     </div>

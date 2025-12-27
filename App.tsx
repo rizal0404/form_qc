@@ -5,6 +5,7 @@ import { Dashboard } from './pages/Dashboard';
 import { Login } from './pages/Login';
 import { Configuration } from './pages/Configuration';
 import { Report } from './pages/Report';
+import { Legal } from './pages/Legal';
 import { api } from './services/api';
 import { UserProfile } from './types';
 import { supabase } from './services/supabaseClient';
@@ -269,6 +270,14 @@ const App = () => {
 
   if (currentHash === '#report') {
     return <Report userProfile={userProfile} />;
+  }
+
+  if (currentHash === '#privacy') {
+    return <Legal type="privacy" onBack={() => window.location.hash = ''} />;
+  }
+
+  if (currentHash === '#terms') {
+    return <Legal type="terms" onBack={() => window.location.hash = ''} />;
   }
 
   return <Dashboard userProfile={userProfile} />;
