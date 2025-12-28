@@ -432,14 +432,15 @@ export const recordService = {
 
   save: async (record: AnalysisRecord) => {
     const { id, ...payload } = record;
-    const isPhantom = id.startsWith('phantom-');
+    // Check if ID is a phantom or missing (which means it's a new record)
+    const isPhantom = id ? id.startsWith('phantom-') : true;
 
     const finalPayload = {
       ...payload,
       production_values: payload.production_values || {}
     };
 
-    const upsertData = isPhantom ? finalPayload : record;
+    const upsertData = (isPhantom && id) ? { ...finalPayload } : (isPhantom && !id ? finalPayload : record);
 
     const { data, error } = await supabase
       .from('analysis_records')

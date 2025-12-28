@@ -1,0 +1,559 @@
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { HotTable } from '@handsontable/react';
+import { textRenderer } from 'handsontable/renderers/textRenderer';
+import { registerAllModules } from 'handsontable/registry';
+import 'handsontable/dist/handsontable.full.css';
+import { Save, Lock, Unlock, Calendar, Clock, Search, Filter, AlertCircle } from 'lucide-react';
+import { AnalysisRecord, SampleDefinition, AnalysisParameter, ProductionUnit, SubUnit, Shift } from '../../types';
+import { api } from '../../services/api';
+import { calculateValues } from '../../services/formulaEngine';
+
+// Register Handsontable modules
+registerAllModules();
+
+interface Props {
+    units: ProductionUnit[];
+    subUnits: SubUnit[];
+    samples: SampleDefinition[];
+    parameters: AnalysisParameter[];
+    records: AnalysisRecord[];
+    shifts: Shift[];
+    getCurrentShiftName: () => string;
+    onRecordsChange: (updatedRecords: AnalysisRecord[]) => void;
+    externalSubUnitId?: string; // New prop
+}
+
+export const SpreadsheetView: React.FC<Props> = ({
+    units, subUnits, samples, parameters, records, shifts, getCurrentShiftName, onRecordsChange, externalSubUnitId
+}) => {
+    const hotRef = useRef<any>(null);
+    const [filterDate, setFilterDate] = useState<string>(new Date().toISOString().split('T')[0]);
+    const [filterShift, setFilterShift] = useState<string>('');
+    const [selectedSubUnit, setSelectedSubUnit] = useState<string>('');
+    const [filterProductType, setFilterProductType] = useState<string>('All');
+    const [filterSample, setFilterSample] = useState<string>('All');
+    const [isEditMode, setIsEditMode] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+
+    // Initialize default shift
+    useEffect(() => {
+        if (shifts.length > 0 && !filterShift) {
+            const current = getCurrentShiftName();
+            const match = shifts.find(s => s.name === current) || shifts[0];
+            setFilterShift(match.id);
+        }
+    }, [shifts]);
+
+    // Sync with external selection (Sidebar)
+    useEffect(() => {
+        if (externalSubUnitId) {
+            setSelectedSubUnit(externalSubUnitId);
+            setFilterProductType('All'); // Reset filter on unit change
+            setFilterSample('All');      // Reset sample filter
+        }
+    }, [externalSubUnitId]);
+
+    // Initial SubUnit Selection (Fallback if no external selection)
+    useEffect(() => {
+        if (subUnits.length > 0 && !selectedSubUnit) {
+            // If external provided, it would be handled above.
+            // If not (e.g. init), pick first valid
+            const validSubUnit = subUnits.find(su => samples.some(s => s.sub_unit_id === su.id));
+            if (validSubUnit) setSelectedSubUnit(validSubUnit.id);
+        }
+    }, [subUnits, samples]);
+
+
+    // Determine if we should show Product Type Filter & Available Samples
+    const { showProductFilter, availableProductTypes, availableSamples } = useMemo(() => {
+        if (!selectedSubUnit) return { showProductFilter: false, availableProductTypes: [], availableSamples: [] };
+
+        let relevantSamples = samples.filter(s => s.sub_unit_id === selectedSubUnit && s.is_active !== false);
+        const cementSamples = relevantSamples.filter(s => s.category?.toLowerCase() === 'cement');
+
+        const showProductFilter = cementSamples.length > 0;
+        let availableProductTypes: string[] = [];
+
+        if (showProductFilter) {
+            const types = Array.from(new Set(cementSamples.map(s => s.product_type).filter(Boolean))) as string[];
+            availableProductTypes = ['All', ...types.sort()];
+        }
+
+        // Available Samples for Dropdown (dependent on product filter)
+        if (filterProductType !== 'All') {
+            relevantSamples = relevantSamples.filter(s => s.product_type === filterProductType);
+        }
+
+        return {
+            showProductFilter,
+            availableProductTypes,
+            availableSamples: relevantSamples
+        };
+
+    }, [selectedSubUnit, samples, filterProductType]); // Re-calc samples when product type changes
+
+
+    // Generate dataset for the grid
+    const { gridData, colHeaders, colConfig, rowMetadata } = useMemo(() => {
+        if (!selectedSubUnit || !filterShift) return { gridData: [], colHeaders: [], colConfig: [], rowMetadata: [] };
+
+        const activeShift = shifts.find(s => s.id === filterShift);
+        if (!activeShift || !activeShift.start_time || !activeShift.end_time) return { gridData: [], colHeaders: [], colConfig: [], rowMetadata: [] };
+
+        // 1. Get Samples based on SubUnit, Product Type, AND Sample Filter
+        let subunitSamples = samples.filter(s => s.sub_unit_id === selectedSubUnit && s.is_active !== false);
+
+        if (filterProductType !== 'All') {
+            subunitSamples = subunitSamples.filter(s => s.product_type === filterProductType);
+        }
+
+        if (filterSample !== 'All') {
+            subunitSamples = subunitSamples.filter(s => s.id === filterSample);
+        }
+
+        if (subunitSamples.length === 0) return { gridData: [], colHeaders: [], colConfig: [], rowMetadata: [] };
+
+        // 2. Generate Time Slots
+        const slots: Date[] = [];
+        const interval = subunitSamples[0]?.schedule_interval_hours || 1;
+
+        const [startH, startM] = activeShift.start_time.split(':').map(Number);
+        const [endH, endM] = activeShift.end_time.split(':').map(Number);
+
+        const shiftStart = new Date(filterDate);
+        shiftStart.setHours(startH, startM, 0, 0);
+
+        const shiftEnd = new Date(filterDate);
+        if (endH < startH || (endH === startH && endM < startM)) {
+            shiftEnd.setDate(shiftEnd.getDate() + 1);
+        }
+        shiftEnd.setHours(endH, endM, 0, 0);
+
+        let currentSlot = new Date(shiftStart);
+        while (currentSlot.getTime() < shiftEnd.getTime()) {
+            slots.push(new Date(currentSlot));
+            currentSlot.setHours(currentSlot.getHours() + interval);
+        }
+
+        // 3. Build Columns Configuration
+        const headers = ['Time'];
+        const columns: any[] = [
+            { data: 'time', readOnly: true, width: 80, className: 'htCenter htMiddle font-bold bg-slate-50' }
+        ];
+
+        interface GridRow {
+            time: string;
+            timeObj: Date;
+            [key: string]: any;
+        }
+
+        const rows: GridRow[] = slots.map(slot => ({
+            time: slot.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            timeObj: slot,
+        }));
+
+        subunitSamples.forEach(sample => {
+            const sampleParams = parameters
+                .filter(p => p.sample_definition_id === sample.id)
+                .sort((a, b) => a.order_index - b.order_index);
+
+            sampleParams.forEach(param => {
+                // Simplified Header Logic:
+                // If a specific sample is filtered, just show Param Name.
+                // Otherwise, show Sample + Param Name to avoid ambiguity.
+                const headerName = filterSample !== 'All' ? param.name : `${sample.name}\n${param.name}`;
+                headers.push(headerName);
+
+                const isCalculated = param.is_calculated;
+
+                columns.push({
+                    data: `${sample.id}_${param.code}`,
+                    type: 'numeric',
+                    numericFormat: { pattern: '0.00' },
+                    allowInvalid: true,
+                    readOnly: isCalculated, // Read-only if calculated
+                    className: isCalculated ? 'htCenter htMiddle font-bold bg-amber-50 text-slate-600' : undefined,
+                    validator: (value: any, callback: any) => {
+                        if (value === null || value === '' || value === undefined) {
+                            callback(true);
+                            return;
+                        }
+                        const num = parseFloat(value);
+                        if (isNaN(num)) {
+                            callback(false);
+                            return;
+                        }
+                        const minOk = param.min_valid === undefined || num >= param.min_valid;
+                        const maxOk = param.max_valid === undefined || num <= param.max_valid;
+                        callback(minOk && maxOk);
+                    },
+                    renderer: function (instance: any, td: any, row: any, col: any, prop: any, value: any, cellProperties: any) {
+                        textRenderer.apply(this, arguments as any);
+
+                        if (value !== null && value !== undefined && value !== '') {
+                            const num = parseFloat(value);
+                            if (!isNaN(num)) {
+                                const minOk = param.min_valid === undefined || num >= param.min_valid;
+                                const maxOk = param.max_valid === undefined || num <= param.max_valid;
+                                if (!minOk || !maxOk) {
+                                    td.style.color = 'red';
+                                    td.style.fontWeight = 'bold';
+                                    td.style.backgroundColor = '#FEF2F2';
+                                } else if (isCalculated) {
+                                    td.style.backgroundColor = '#FFFBEB';
+                                    td.style.color = '#475569';
+                                }
+                            }
+                        } else if (isCalculated) {
+                            td.style.backgroundColor = '#FFFBEB';
+                        }
+                        return td;
+                    }
+                });
+            });
+
+            headers.push(filterSample !== 'All' ? 'Notes' : `${sample.name}\nNotes`);
+            columns.push({
+                data: `${sample.id}_NOTES`,
+                width: 150
+            });
+        });
+
+        rows.forEach(row => {
+            subunitSamples.forEach(sample => {
+                const record = records.find(r => {
+                    return r.sample_definition_id === sample.id &&
+                        Math.abs(new Date(r.scheduled_time).getTime() - row.timeObj.getTime()) < 10 * 60 * 1000;
+                });
+
+                if (record) {
+                    if (record.values) {
+                        Object.entries(record.values).forEach(([code, val]) => {
+                            row[`${sample.id}_${code}`] = val;
+                        });
+                    }
+                    if (record.production_values) {
+                        Object.entries(record.production_values).forEach(([code, val]) => {
+                            row[`${sample.id}_${code}`] = val;
+                        });
+                    }
+                    if (record.notes) {
+                        row[`${sample.id}_NOTES`] = record.notes;
+                    }
+                    row[`${sample.id}_RECORD_ID`] = record.id;
+                    row[`${sample.id}_STATUS`] = record.status;
+                }
+            });
+        });
+
+        return { gridData: rows, colHeaders: headers, colConfig: columns, rowMetadata: slots };
+
+    }, [selectedSubUnit, filterShift, filterDate, samples, parameters, records, shifts, filterProductType, filterSample]);
+
+    // Handle Changes for Calculation
+    const handleAfterChange = (changes: any[], source: string) => {
+        if (!changes || source === 'loadData' || source === 'calculation') return;
+
+        const hot = hotRef.current?.hotInstance;
+        if (!hot) return;
+
+        const changedRows = new Set<number>();
+        changes.forEach(([row]) => changedRows.add(row));
+
+        const updates: [number, string, number][] = [];
+
+        changedRows.forEach(rowIndex => {
+            const rowSource = hot.getSourceDataAtRow(rowIndex);
+
+            // Logic must respect filters to know WHICH samples are calculated
+            let subunitSamples = samples.filter(s => s.sub_unit_id === selectedSubUnit && s.is_active !== false);
+            if (filterProductType !== 'All') subunitSamples = subunitSamples.filter(s => s.product_type === filterProductType);
+            if (filterSample !== 'All') subunitSamples = subunitSamples.filter(s => s.id === filterSample);
+
+            subunitSamples.forEach(sample => {
+                const sampleParams = parameters.filter(p => p.sample_definition_id === sample.id);
+                const calculatedParams = sampleParams.filter(p => p.is_calculated);
+
+                if (calculatedParams.length === 0) return;
+
+                const context: Record<string, number> = {};
+                sampleParams.forEach(p => {
+                    const val = rowSource[`${sample.id}_${p.code}`];
+                    if (val !== undefined && val !== null && val !== '') {
+                        const num = parseFloat(val);
+                        if (!isNaN(num)) context[p.code] = num;
+                    }
+                });
+
+                const results = calculateValues(context, sampleParams);
+
+                calculatedParams.forEach(p => {
+                    const newValue = results[p.code];
+                    if (newValue !== undefined && newValue !== null) {
+                        const currentVal = rowSource[`${sample.id}_${p.code}`];
+                        // Compare as numbers
+                        if (parseFloat(currentVal) !== newValue) {
+                            updates.push([rowIndex, `${sample.id}_${p.code}`, newValue]);
+                        }
+                    }
+                });
+            });
+        });
+
+        if (updates.length > 0) {
+            hot.setDataAtRowProp(updates, 'calculation');
+        }
+    };
+
+    const handleSave = async () => {
+        setIsSaving(true);
+        try {
+            const hot = hotRef.current?.hotInstance;
+            if (!hot) return;
+
+            const data = hot.getSourceData();
+            const activeShift = shifts.find(s => s.id === filterShift);
+            const shiftName = activeShift?.name || 'Morning';
+
+            const updates: Promise<any>[] = [];
+
+            // Identical strict filtering for saving to ensure consistency
+            let subunitSamples = samples.filter(s => s.sub_unit_id === selectedSubUnit && s.is_active !== false);
+            if (filterProductType !== 'All') subunitSamples = subunitSamples.filter(s => s.product_type === filterProductType);
+            if (filterSample !== 'All') subunitSamples = subunitSamples.filter(s => s.id === filterSample);
+
+            // Iterate rows and samples to extract data
+            data.forEach((row: any) => {
+                const timeObj = row.timeObj as Date;
+
+                subunitSamples.forEach(sample => {
+                    const sampleParams = parameters.filter(p => p.sample_definition_id === sample.id);
+
+                    // Collect values
+                    const values: Record<string, number> = {};
+                    const productionValues: Record<string, number> = {};
+                    let hasValues = false;
+
+                    sampleParams.forEach(p => {
+                        const val = row[`${sample.id}_${p.code}`];
+                        if (val !== undefined && val !== null && val !== '') {
+                            const parsedVal = parseFloat(val);
+
+                            if (p.parameter_type === 'production_input' || p.parameter_type === 'production_calculated') {
+                                productionValues[p.code] = parsedVal;
+                            } else {
+                                values[p.code] = parsedVal; // Default to quality
+                            }
+                            hasValues = true;
+                        }
+                    });
+
+                    const notes = row[`${sample.id}_NOTES`] || '';
+                    const existingId = row[`${sample.id}_RECORD_ID`];
+                    const existingStatus = row[`${sample.id}_STATUS`];
+
+                    if (hasValues || (existingId && (hasValues || notes))) {
+                        let status = 'completed';
+                        if (existingStatus === 'validated') status = 'validated';
+                        else if (existingStatus === 'revision') status = 'revision';
+
+                        const recordPayload: any = {
+                            sample_definition_id: sample.id,
+                            scheduled_time: timeObj.toISOString(),
+                            status: status,
+                            shift: shiftName,
+                            values: values,
+                            production_values: productionValues,
+                            notes: notes,
+                            collected_time: new Date().toISOString()
+                        };
+
+                        if (existingId) {
+                            recordPayload.id = existingId;
+                            updates.push(api.records.save(recordPayload));
+                        } else {
+                            updates.push(api.records.save(recordPayload));
+                        }
+                    }
+                });
+            });
+
+            await Promise.all(updates);
+
+            onRecordsChange([]); // Signal parent to refetch
+
+            setIsEditMode(false);
+            alert('Data saved successfully!');
+
+        } catch (error) {
+            console.error("Save failed", error);
+            alert("Failed to save data.");
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    return (
+        <div className="space-y-4 animate-fade-in-up">
+            {/* Toolbar */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col md:flex-row gap-4 items-center justify-between sticky top-0 z-20">
+                <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+
+                    {/* Date/Shift Filter */}
+                    <div className="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                        <Calendar size={16} className="text-slate-400" />
+                        <input
+                            type="date"
+                            value={filterDate}
+                            onChange={(e) => setFilterDate(e.target.value)}
+                            className="bg-transparent text-sm font-semibold text-slate-700 outline-none"
+                        />
+                    </div>
+                    <div className="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                        <Clock size={16} className="text-slate-400" />
+                        <select
+                            value={filterShift}
+                            onChange={(e) => setFilterShift(e.target.value)}
+                            className="bg-transparent text-sm font-semibold text-slate-700 outline-none cursor-pointer min-w-[100px]"
+                        >
+                            {shifts.map(s => <option key={s.id} value={s.id}>{s.name} Shift</option>)}
+                        </select>
+                    </div>
+
+                    {/* Product Type Filter (Conditional) */}
+                    {showProductFilter && (
+                        <div className="flex items-center gap-2 bg-amber-50 px-3 py-2 rounded-xl border border-amber-200 animate-fade-in">
+                            <Filter size={16} className="text-amber-500" />
+                            <select
+                                value={filterProductType}
+                                onChange={(e) => setFilterProductType(e.target.value)}
+                                className="bg-transparent text-sm font-bold text-amber-800 outline-none cursor-pointer min-w-[80px]"
+                            >
+                                {availableProductTypes.map(type => (
+                                    <option key={type} value={type}>{type}</option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+
+                    {/* SubUnit Selector */}
+                    <div className="h-6 w-px bg-slate-200 mx-2 hidden sm:block" />
+                    <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">Unit:</span>
+                        <select
+                            value={selectedSubUnit}
+                            onChange={(e) => setSelectedSubUnit(e.target.value)}
+                            className="bg-white border border-slate-200 text-slate-800 text-sm font-bold rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500/20"
+                        >
+                            {subUnits.map(su => (
+                                <option key={su.id} value={su.id}>{su.name}</option>
+                            ))}
+                        </select>
+                    </div>
+
+                    {/* Sample Name Filter */}
+                    <div className="flex items-center gap-2 ml-2">
+                        <select
+                            value={filterSample}
+                            onChange={(e) => setFilterSample(e.target.value)}
+                            className={`bg-white border border-slate-200 text-slate-800 text-sm font-bold rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500/20 ${availableSamples.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            disabled={availableSamples.length === 0}
+                        >
+                            <option value="All">All Samples</option>
+                            {availableSamples.map(sample => (
+                                <option key={sample.id} value={sample.id}>{sample.name}</option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                    {!isEditMode ? (
+                        <button
+                            onClick={() => setIsEditMode(true)}
+                            className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-semibold hover:bg-slate-200 transition-colors"
+                        >
+                            <Lock size={16} />
+                            <span>Read Only</span>
+                        </button>
+                    ) : (
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-amber-500 animate-pulse mr-2 flex items-center gap-1">
+                                <Unlock size={12} /> Editing Mode
+                            </span>
+                            <button
+                                onClick={() => setIsEditMode(false)}
+                                className="px-4 py-2 text-slate-500 hover:bg-slate-50 rounded-xl font-semibold transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleSave}
+                                disabled={isSaving}
+                                className="flex items-center gap-2 px-6 py-2 bg-slate-900 text-white rounded-xl font-bold shadow-lg hover:shadow-xl hover:scale-105 transition-all disabled:opacity-70 disabled:cursor-wait"
+                            >
+                                <Save size={18} />
+                                <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Spreadsheet Grid */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden relative">
+                {gridData.length === 0 ? (
+                    <div className="p-12 text-center text-slate-400">
+                        <AlertCircle size={48} className="mx-auto mb-4 opacity-50" />
+                        <p>No data available for the selected configuration.</p>
+                    </div>
+                ) : (
+                    <div className="w-full overflow-hidden">
+                        <HotTable
+                            ref={hotRef}
+                            data={gridData}
+                            colHeaders={colHeaders}
+                            columns={colConfig}
+                            rowHeaders={true}
+                            height="auto"
+                            licenseKey="non-commercial-and-evaluation"
+                            readOnly={!isEditMode}
+                            stretchH="all"
+                            className="htCustomTheme"
+                            autoWrapRow={true}
+                            autoWrapCol={true}
+                            minSpareRows={0}
+                            manualColumnResize={true}
+                            afterChange={handleAfterChange}
+                        />
+                    </div>
+                )}
+            </div>
+
+            <style>{`
+         .htCustomTheme .handsontable th {
+             background-color: #f8fafc;
+             color: #475569;
+             font-weight: 700;
+             font-size: 11px;
+             text-transform: uppercase;
+             padding: 8px;
+             vertical-align: middle;
+             border-right: 1px solid #e2e8f0;
+             border-bottom: 1px solid #e2e8f0;
+         }
+         .htCustomTheme .handsontable td {
+             border-right: 1px solid #f1f5f9;
+             border-bottom: 1px solid #f1f5f9;
+             vertical-align: middle;
+             padding: 4px 8px;
+             font-size: 13px;
+             color: #334155;
+         }
+         .handsontable .wtHider {
+             margin-bottom: 0 !important;
+         }
+       `}</style>
+        </div>
+    );
+};

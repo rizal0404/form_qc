@@ -11,33 +11,32 @@ interface SidebarProps {
   userProfile?: UserProfile | null;
 }
 
-const SidebarItem = ({ icon: Icon, label, active, onClick }: any) => (
+const SidebarItem = ({ icon: Icon, label, active, onClick, isSubItem = false }: any) => (
   <button
     onClick={onClick}
-    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 group
+    className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-300 group
       ${active
-        ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/20'
-        : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-      }`}
+        ? 'bg-blue-600 shadow-lg shadow-blue-900/30 text-white'
+        : 'text-slate-300 hover:bg-white/5 hover:text-white'
+      } ${isSubItem ? 'pl-10 py-2' : ''}`}
   >
-    <Icon size={20} className={`transition-transform duration-300 ${active ? 'scale-110' : 'group-hover:scale-110'}`} />
-    <span className="font-medium text-sm tracking-wide">{label}</span>
-    {active && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
+    {Icon && <Icon size={isSubItem ? 16 : 18} className={`transition-transform duration-300 ${active ? 'scale-110 text-white' : 'group-hover:scale-110 text-slate-400 group-hover:text-blue-300'}`} />}
+    {isSubItem && !Icon && <div className={`w-1.5 h-1.5 rounded-full mr-1 transition-colors ${active ? 'bg-white' : 'bg-slate-500 group-hover:bg-blue-400'}`} />}
+    <span className={`font-medium ${isSubItem ? 'text-xs' : 'text-sm'} tracking-wide`}>{label}</span>
   </button>
 );
 
-const StatusIndicator = ({ label, isOnline, icon: Icon, color }: { label: string, isOnline: boolean, icon: any, color: string }) => (
-  <div className="flex items-center gap-3 px-4 py-2 opacity-80 hover:opacity-100 transition-opacity">
-    <div className={`p-1.5 rounded-lg bg-slate-800 ${color}`}>
+const StatusIcon = ({ label, isOnline, icon: Icon, color }: { label: string, isOnline: boolean, icon: any, color: string }) => (
+  <div className="group relative">
+    <div className={`p-2 rounded-lg bg-white/5 border border-white/10 ${color} opacity-70 group-hover:opacity-100 transition-all cursor-help relative hover:bg-white/10`}>
       <Icon size={14} />
+      <div className={`absolute -top-1 -right-1 w-2 h-2 rounded-full border-2 border-[#0B1120] ${isOnline ? 'bg-emerald-500' : 'bg-red-500'}`} />
     </div>
-    <div className="flex flex-col">
-      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{label}</span>
-      <span className={`text-xs font-semibold ${isOnline ? 'text-emerald-400' : 'text-red-400'}`}>
-        {isOnline ? 'Connected' : 'Offline'}
-      </span>
+
+    {/* Tooltip */}
+    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-[10px] font-bold text-slate-200 rounded shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity border border-slate-600 z-50">
+      {label}: {isOnline ? 'Online' : 'Offline'}
     </div>
-    <div className={`ml-auto w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-red-500'}`} />
   </div>
 );
 
@@ -57,48 +56,80 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, 
   }, []);
 
   return (
-    <aside className="hidden md:flex flex-col w-72 bg-[#0F172A] gap-2 shadow-2xl z-20 h-screen">
-      <div className="px-6 py-6 mb-2">
-        <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-500 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/30">
-            <Activity size={18} className="text-white" />
+    <aside className="hidden md:flex flex-col w-64 bg-[#0F172A] border-r border-white/5 font-sans z-20 h-screen shadow-2xl">
+      {/* Header / Logo */}
+      <div className="px-6 pt-8 pb-6 bg-gradient-to-b from-blue-900/10 to-transparent">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-[0_0_20px_rgba(37,99,235,0.4)] transition-transform hover:scale-105 border border-blue-400/30">
+            <Activity size={22} className="text-white" />
           </div>
-          CemLab<span className="text-blue-400 font-light">QC</span>
-        </h1>
-        <p className="text-xs text-slate-500 mt-2 ml-10">v2.1 Analytics</p>
-        {userProfile && (
-          <div className="mt-4 px-3 py-2 bg-slate-800/50 rounded-lg border border-slate-700/50 flex items-center justify-between">
-            <div className="flex flex-col">
-              <span className="text-[10px] uppercase text-slate-500 font-bold">Role</span>
-              <span className={`text-xs font-bold ${userProfile.role === 'admin' ? 'text-purple-400' : userProfile.role === 'operator' ? 'text-emerald-400' : 'text-amber-400'}`}>
-                {userProfile.role.toUpperCase()}
-              </span>
-            </div>
+          <div className="flex flex-col">
+            <h1 className="text-xl font-bold text-white tracking-tight -mb-1">
+              CemLab <span className="text-blue-400 font-light">QC</span>
+            </h1>
+            <span className="text-[10px] text-slate-400 font-medium tracking-wide">v2.1 Analytics</span>
           </div>
-        )}
+        </div>
       </div>
 
-      <nav className="flex-1 px-4 space-y-1 overflow-y-auto scrollbar-hide">
-        <SidebarItem
-          icon={LayoutGrid}
-          label="Dashboard"
-          active={currentHash === '' || currentHash === '#'}
-          onClick={() => onNavigate('')}
-        />
-        <SidebarItem
-          icon={TableIcon}
-          label="Reports"
-          active={currentHash === '#report'}
-          onClick={() => onNavigate('#report')}
-        />
+      {/* User / Role Section */}
+      {userProfile && (
+        <div className="mx-4 mb-4 px-3 py-2 bg-white/5 rounded-xl border border-white/10 flex items-center justify-between group hover:bg-white/10 transition-colors">
+          <div className="flex flex-col">
+            <span className="text-[8px] uppercase text-slate-400 font-extrabold tracking-[0.1em] mb-0.5">Role</span>
+            <span className={`text-xs font-black tracking-wide ${userProfile.role === 'admin' ? 'text-purple-300' : userProfile.role === 'operator' ? 'text-emerald-300' : 'text-amber-300'}`}>
+              {userProfile.role.toUpperCase()}
+            </span>
+          </div>
+          <button
+            onClick={async () => {
+              try {
+                const { error } = await supabase.auth.signOut();
+                if (error) console.warn("Logout warning:", error.message);
+              } catch (err) {
+                console.error("Logout failed:", err);
+              } finally {
+                // FORCE CLEANUP: Ensure local storage is cleared even if server returns 403/401
+                localStorage.clear(); // Clear all app state to be safe
+                // Or specifically: localStorage.removeItem('cemlab-auth');
 
+                // Force reload to clear memory state and reset to login
+                window.location.href = '/';
+              }
+            }}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-all"
+            title="Sign Out"
+          >
+            <LogOut size={14} />
+          </button>
+        </div>
+      )}
+
+      {/* Navigation */}
+      <div className="px-6 mb-2 mt-2 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Plants</div>
+
+      <nav className="flex-1 px-3 space-y-1 overflow-y-auto scrollbar-hide">
         {children}
-
       </nav>
 
-      {/* System & Status Footer */}
-      <div className="mt-auto bg-[#0B1120] border-t border-slate-800 pb-4">
-        <div className="px-6 py-4">
+      {/* Footer / Status */}
+      <div className="mt-auto border-t border-white/10 pt-4 pb-4 bg-[#0B1120]/50">
+        <div className="flex items-center gap-2 px-6 mb-4">
+          <StatusIcon
+            label="Hot Storage"
+            isOnline={supabaseStatus}
+            icon={Database}
+            color="text-emerald-400"
+          />
+          <StatusIcon
+            label="Cold Archive"
+            isOnline={neonStatus}
+            icon={Server}
+            color="text-blue-400"
+          />
+        </div>
+
+        <div className="px-4 pb-2 mb-2">
           {userProfile?.role === 'admin' && (
             <SidebarItem
               icon={Settings}
@@ -107,30 +138,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, 
               onClick={() => onNavigate('#config')}
             />
           )}
-          <SidebarItem icon={LogOut} label="Sign Out" onClick={() => supabase.auth.signOut()} />
         </div>
 
-        <div className="mx-4 my-2 h-px bg-slate-800/50" />
-
-        <div className="flex flex-col gap-1 pb-2">
-          <StatusIndicator
-            label="Hot Storage"
-            isOnline={supabaseStatus}
-            icon={Database}
-            color="text-emerald-400"
-          />
-          <StatusIndicator
-            label="Cold Archive"
-            isOnline={neonStatus}
-            icon={Server}
-            color="text-blue-400"
-          />
-        </div>
-
-        <div className="mt-2 px-6 flex justify-between text-[10px] font-bold text-slate-600 uppercase tracking-widest">
-          <a href="/privacy.html" className="hover:text-slate-400 transition-colors">Privacy</a>
-          <a href="/terms.html" className="hover:text-slate-400 transition-colors">Terms</a>
-          <span>v2.1</span>
+        <div className="px-6 flex justify-between items-center text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+          <div className="flex gap-4">
+            <a href="/privacy.html" className="hover:text-slate-300 transition-colors">Privacy</a>
+            <a href="/terms.html" className="hover:text-slate-300 transition-colors">Terms</a>
+          </div>
+          <span className="opacity-50">V2.1</span>
         </div>
       </div>
     </aside>

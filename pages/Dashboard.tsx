@@ -1,12 +1,15 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { FileDown, RefreshCw, Factory, ChevronRight, User, Briefcase, Layers } from 'lucide-react';
+import { FileDown, RefreshCw, Factory, ChevronRight, User, Briefcase, Layers, Settings, Activity } from 'lucide-react';
 import { AnalysisRecord, Plant, ProductionUnit, SampleDefinition, AnalysisParameter, SubUnit, UserProfile, Shift } from '../types';
 import { AnalysisModal } from '../components/AnalysisModal';
-import { api } from '../services/api'; 
+import { api } from '../services/api';
 import { Sidebar } from '../components/Sidebar';
 import { DataEntryView } from '../components/dashboard/DataEntryView';
 import { TrendsView } from '../components/dashboard/TrendsView';
+
+import { SpreadsheetView } from '../components/dashboard/SpreadsheetView';
+import { ViewSelectorModal } from '../components/dashboard/ViewSelectorModal';
 
 interface DashboardProps {
   userProfile: UserProfile | null;
@@ -20,34 +23,37 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
   const [samples, setSamples] = useState<SampleDefinition[]>([]);
   const [parameters, setParameters] = useState<AnalysisParameter[]>([]);
   const [records, setRecords] = useState<AnalysisRecord[]>([]);
-  const [shifts, setShifts] = useState<Shift[]>([]); 
+  const [shifts, setShifts] = useState<Shift[]>([]);
 
   // UI State
   const [selectedPlantId, setSelectedPlantId] = useState<string>('');
+  const [selectedSubUnitId, setSelectedSubUnitId] = useState<string>(''); // New state for sidebar interactions
   const [viewMode, setViewMode] = useState<'entry' | 'trends'>('entry');
+  const [dataEntryMode, setDataEntryMode] = useState<'entry' | 'spreadsheet'>('entry');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isViewSelectorOpen, setIsViewSelectorOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<AnalysisRecord | null>(null);
   const [editingSampleDef, setEditingSampleDef] = useState<SampleDefinition | null>(null);
   const [loading, setLoading] = useState(true);
   const [animateIn, setAnimateIn] = useState(false);
-  
+
   // Trend State
   const [trendRange, setTrendRange] = useState<number>(1); // Default 1 day
 
   // Session State (Sticky Operator/Shift)
-  const [activeSession, setActiveSession] = useState<{operator: string, shift: string}>({ operator: '', shift: '' });
+  const [activeSession, setActiveSession] = useState<{ operator: string, shift: string }>({ operator: '', shift: '' });
 
   // Initial Data Fetch
   useEffect(() => {
     fetchMetadata();
     setAnimateIn(true);
-    
+
     // Load Sticky Session from LocalStorage
     // For Operators, we override this later with their actual profile name
     const savedOp = localStorage.getItem('cemlab_operator');
     const savedShift = localStorage.getItem('cemlab_shift');
     if (savedOp || savedShift) {
-        setActiveSession({ operator: savedOp || '', shift: savedShift || '' });
+      setActiveSession({ operator: savedOp || '', shift: savedShift || '' });
     }
   }, []);
 
@@ -60,24 +66,24 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
 
   // Reactive Plant Filtering
   const plants = useMemo(() => {
-      if (!userProfile || userProfile.role === 'admin') return allPlants;
-      
-      const rules = userProfile.access_rules?.plants || [];
-      if (rules.includes('*')) return allPlants;
-      
-      return allPlants.filter(p => rules.includes(p.id));
+    if (!userProfile || userProfile.role === 'admin') return allPlants;
+
+    const rules = userProfile.access_rules?.plants || [];
+    if (rules.includes('*')) return allPlants;
+
+    return allPlants.filter(p => rules.includes(p.id));
   }, [allPlants, userProfile]);
 
   // Auto-select Plant when list changes
   useEffect(() => {
-      if (!loading && plants.length > 0) {
-          // If no selection or current selection is not in accessible list, select first available
-          if (!selectedPlantId || !plants.find(p => p.id === selectedPlantId)) {
-              setSelectedPlantId(plants[0].id);
-          }
-      } else if (!loading && plants.length === 0) {
-          setSelectedPlantId('');
+    if (!loading && plants.length > 0) {
+      // If no selection or current selection is not in accessible list, select first available
+      if (!selectedPlantId || !plants.find(p => p.id === selectedPlantId)) {
+        setSelectedPlantId(plants[0].id);
       }
+    } else if (!loading && plants.length === 0) {
+      setSelectedPlantId('');
+    }
   }, [plants, selectedPlantId, loading]);
 
   // Fetch Records when Plant changes or periodically
@@ -86,18 +92,18 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
       fetchRecords();
     }
   }, [selectedPlantId, samples, trendRange]);
-  
+
   const fetchMetadata = async () => {
     setLoading(true);
     try {
       // Parallel fetch using the new API layer
       const [pData, uData, suData, sData, pmData, shData] = await Promise.all([
-          api.plants.getAll(),
-          api.units.getAll(),
-          api.subUnits.getAll(),
-          api.samples.getAll(),
-          api.parameters.getAll(),
-          api.org.getShifts() 
+        api.plants.getAll(),
+        api.units.getAll(),
+        api.subUnits.getAll(),
+        api.samples.getAll(),
+        api.parameters.getAll(),
+        api.org.getShifts()
       ]);
 
       if (pData) setAllPlants(pData);
@@ -116,27 +122,28 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
 
   const fetchRecords = async () => {
     if (!selectedPlantId) return;
-    
+
     const plantUnitIds = units.filter(u => u.plant_id === selectedPlantId).map(u => u.id);
     const plantSubUnitIds = subUnits.filter(su => plantUnitIds.includes(su.unit_id)).map(su => su.id);
     const plantSampleIds = samples
-        .filter(s => plantSubUnitIds.includes(s.sub_unit_id) && s.is_active !== false) // Filter inactive
-        .map(s => s.id);
+      .filter(s => plantSubUnitIds.includes(s.sub_unit_id) && s.is_active !== false) // Filter inactive
+      .map(s => s.id);
 
     if (plantSampleIds.length === 0) {
-        setRecords([]);
-        return;
+      setRecords([]);
+      return;
     }
 
     try {
-        const data = await api.records.getRecent(plantSampleIds, trendRange); // Get records based on range
-        setRecords(data || []);
+      const data = await api.records.getRecent(plantSampleIds, trendRange); // Get records based on range
+      setRecords(data || []);
     } catch (error) {
-        console.error('Error fetching records:', error);
+      console.error('Error fetching records:', error);
     }
   };
 
   const currentUnits = units.filter(u => u.plant_id === selectedPlantId);
+  const currentSubUnits = subUnits.filter(su => currentUnits.some(u => u.id === su.unit_id));
 
   const handleSlotClick = (record: AnalysisRecord, sampleDef: SampleDefinition) => {
     setEditingRecord(record);
@@ -145,15 +152,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
   };
 
   const handleUpdateSession = (operator: string, shift: string) => {
-      // If user is operator, don't update the sticky operator name (it stays as their name)
-      if (userProfile?.role === 'operator') {
-        setActiveSession(prev => ({ ...prev, shift }));
-        localStorage.setItem('cemlab_shift', shift);
-      } else {
-        setActiveSession({ operator, shift });
-        localStorage.setItem('cemlab_operator', operator);
-        localStorage.setItem('cemlab_shift', shift);
-      }
+    // If user is operator, don't update the sticky operator name (it stays as their name)
+    if (userProfile?.role === 'operator') {
+      setActiveSession(prev => ({ ...prev, shift }));
+      localStorage.setItem('cemlab_shift', shift);
+    } else {
+      setActiveSession({ operator, shift });
+      localStorage.setItem('cemlab_operator', operator);
+      localStorage.setItem('cemlab_shift', shift);
+    }
   };
 
   const handleSaveRecord = async (updatedRecord: AnalysisRecord) => {
@@ -165,33 +172,33 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
 
     // Optimistic Update
     setRecords(prev => {
-        const exists = prev.find(r => r.id === updatedRecord.id);
-        if (exists) {
-            return prev.map(r => r.id === updatedRecord.id ? updatedRecord : r);
-        }
-        return [updatedRecord, ...prev];
+      const exists = prev.find(r => r.id === updatedRecord.id);
+      if (exists) {
+        return prev.map(r => r.id === updatedRecord.id ? updatedRecord : r);
+      }
+      return [updatedRecord, ...prev];
     });
 
     try {
-        const savedData = await api.records.save(updatedRecord);
-        if (savedData) {
-             setRecords(prev => prev.map(r => r.id === updatedRecord.id ? savedData : r));
-        }
+      const savedData = await api.records.save(updatedRecord);
+      if (savedData) {
+        setRecords(prev => prev.map(r => r.id === updatedRecord.id ? savedData : r));
+      }
     } catch (e) {
-        console.error("Save failed", e);
-        alert("Failed to save record to database.");
-        // In a real app, you would revert the optimistic update here
+      console.error("Save failed", e);
+      alert("Failed to save record to database.");
+      // In a real app, you would revert the optimistic update here
     }
   };
 
   const handleExport = () => {
-    const csvContent = "data:text/csv;charset=utf-8," 
+    const csvContent = "data:text/csv;charset=utf-8,"
       + "Time,Sample,Status,Values\n"
       + records.map(r => {
-          const sampleName = samples.find(s => s.id === r.sample_definition_id)?.name;
-          return `${r.scheduled_time},${sampleName},${r.status},"${JSON.stringify(r.values).replace(/"/g, '""')}"`;
+        const sampleName = samples.find(s => s.id === r.sample_definition_id)?.name;
+        return `${r.scheduled_time},${sampleName},${r.status},"${JSON.stringify(r.values).replace(/"/g, '""')}"`;
       }).join("\n");
-      
+
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
@@ -200,93 +207,110 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
     link.click();
     document.body.removeChild(link);
   };
-  
-  const scrollToSubUnit = (subUnitId: string) => {
+
+  const handleSubUnitSelect = (subUnitId: string) => {
+    setSelectedSubUnitId(subUnitId);
+
+    // If in Card view (entry), scroll to it.
+    // If in Spreadsheet view, the prop update will handle logic.
+    if (dataEntryMode === 'entry' && viewMode === 'entry') {
       const element = document.getElementById(`subunit-${subUnitId}`);
       if (element) {
-        const headerOffset = 180; // Adjusted for taller header
+        const headerOffset = 180;
         const elementPosition = element.getBoundingClientRect().top;
         const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-        
+
         const container = document.querySelector('main > div.overflow-y-auto');
         if (container) {
-            container.scrollTo({
-                top: element.offsetTop - 24,
-                behavior: 'smooth'
-            });
+          container.scrollTo({
+            top: element.offsetTop - 24,
+            behavior: 'smooth'
+          });
         }
       }
+    }
   };
 
   const getCurrentShiftName = () => {
-      const h = new Date().getHours();
-      // Simple fallback if shifts aren't loaded or complex logic needed
-      if (h >= 7 && h < 15) return 'Morning';
-      if (h >= 15 && h < 23) return 'Evening';
-      return 'Night';
+    const h = new Date().getHours();
+    // Simple fallback if shifts aren't loaded or complex logic needed
+    if (h >= 7 && h < 15) return 'Morning';
+    if (h >= 15 && h < 23) return 'Evening';
+    return 'Night';
   }
 
   const navigateTo = (hash: string) => {
-      window.location.hash = hash;
+    if (hash === '' || hash === '#') {
+      setIsViewSelectorOpen(true);
+    }
+    window.location.hash = hash;
+  };
+
+  const handleModeSelect = (mode: 'entry' | 'spreadsheet') => {
+    setDataEntryMode(mode);
+    setViewMode('entry'); // Ensure we switch back from Trends view
+    setIsViewSelectorOpen(false);
   };
 
   return (
     <div className="flex h-screen bg-[#F8FAFC] font-sans text-slate-800 overflow-hidden selection:bg-blue-200">
-      
-      <Sidebar currentHash="" onNavigate={navigateTo} userProfile={userProfile}>
-          <div className="px-4 mb-2 mt-4 text-xs font-bold text-slate-600 uppercase tracking-widest">Plants</div>
-          {plants.length === 0 && !loading && (
-            <div className="text-xs text-gray-400 px-4 italic">
-                {userProfile?.role === 'admin' ? "No plants defined." : "No plants assigned to you."}
-            </div>
-          )}
-          {plants.map(plant => {
-             const isActive = selectedPlantId === plant.id;
-             const plantUnits = units.filter(u => u.plant_id === plant.id);
 
-             return (
-              <div key={plant.id} className="mb-1">
-                <button 
-                    onClick={() => setSelectedPlantId(plant.id)}
-                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 group
-                    ${isActive 
-                        ? 'bg-slate-800 text-white shadow-lg' 
-                        : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-                    }`}
-                >
-                    <Factory size={20} className={`transition-transform duration-300 ${isActive ? 'scale-110 text-blue-400' : 'group-hover:scale-110'}`} />
-                    <span className="font-medium text-sm tracking-wide">{plant.name}</span>
-                </button>
-                {isActive && plantUnits.length > 0 && (
-                   <div className="mt-1 ml-4 pl-3 border-l border-slate-700/50 space-y-0.5 animate-fade-in-up">
-                      {plantUnits.map(unit => {
-                        const unitSubUnits = subUnits.filter(su => su.unit_id === unit.id);
-                        return (
-                          <div key={unit.id}>
-                            <div className="flex items-center gap-2 px-3 py-1.5 text-slate-500 font-bold text-xs uppercase tracking-wider">
-                              <Layers size={12} />
-                              <span>{unit.name}</span>
-                            </div>
-                            <div className="space-y-0.5 ml-3 pl-3 border-l border-slate-700/50">
-                              {unitSubUnits.map(subUnit => (
-                                <button
-                                  key={subUnit.id}
-                                  onClick={() => scrollToSubUnit(subUnit.id)}
-                                  className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400 hover:text-blue-300 hover:bg-slate-800/50 transition-all text-sm group"
-                                >
-                                  <div className="w-1.5 h-1.5 rounded-full bg-slate-600 group-hover:bg-blue-400 transition-colors" />
-                                  <span className="truncate">{subUnit.name}</span>
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )
-                      })}
-                   </div>
-                )}
-              </div>
-             );
-          })}
+      <Sidebar currentHash="" onNavigate={navigateTo} userProfile={userProfile}>
+        {plants.length === 0 && !loading && (
+          <div className="text-[10px] text-slate-400 px-4 italic py-2">
+            {userProfile?.role === 'admin' ? "No plants defined." : "No plants assigned to you."}
+          </div>
+        )}
+        {plants.map(plant => {
+          const isPlantActive = selectedPlantId === plant.id;
+          const plantUnits = units.filter(u => u.plant_id === plant.id);
+
+          return (
+            <div key={plant.id} className="mb-2">
+              <button
+                onClick={() => setSelectedPlantId(plant.id)}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 group
+                  ${isPlantActive
+                    ? 'bg-blue-600 shadow-lg shadow-blue-900/30 text-white border border-blue-500/30'
+                    : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                  }`}
+              >
+                <div className={`p-1.5 rounded-lg ${isPlantActive ? 'bg-white/20 text-white' : 'bg-white/5 text-slate-400 group-hover:text-blue-300'}`}>
+                  <Activity size={16} />
+                </div>
+                <span className="font-bold text-sm tracking-wide">{plant.name}</span>
+              </button>
+
+              {isPlantActive && plantUnits.length > 0 && (
+                <div className="mt-2 ml-4 pl-4 border-l border-white/10 space-y-4 animate-in fade-in slide-in-from-left-2 duration-300">
+                  {plantUnits.map(unit => {
+                    const unitSubUnits = subUnits.filter(su => su.unit_id === unit.id);
+                    return (
+                      <div key={unit.id} className="space-y-1">
+                        <div className="flex items-center gap-2 px-2 text-slate-400 font-extrabold text-[10px] uppercase tracking-[0.15em]">
+                          <Layers size={12} className="opacity-70" />
+                          <span>{unit.name}</span>
+                        </div>
+                        <div className="space-y-0.5">
+                          {unitSubUnits.map(subUnit => (
+                            <button
+                              key={subUnit.id}
+                              onClick={() => handleSubUnitSelect(subUnit.id)}
+                              className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg transition-all text-sm group ${selectedSubUnitId === subUnit.id ? 'text-blue-300 bg-white/10' : 'text-slate-300/80 hover:text-white hover:bg-white/5'}`}
+                            >
+                              <div className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${selectedSubUnitId === subUnit.id ? 'bg-blue-400 scale-125' : 'bg-slate-500 group-hover:bg-slate-300'}`} />
+                              <span className={`truncate font-medium ${selectedSubUnitId === subUnit.id ? 'translate-x-1' : ''} transition-transform`}>{subUnit.name}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </Sidebar>
 
       <main className="flex-1 flex flex-col min-w-0 relative">
@@ -294,55 +318,57 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
 
         <header className="px-8 py-6 flex items-center justify-between relative z-10">
           <div className="flex items-center gap-4">
-             <div className="md:hidden w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center">
-                <Factory size={20} />
-             </div>
+            <div className="md:hidden w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+              <Factory size={20} />
+            </div>
 
-             <div>
-               <div className="flex items-center gap-2 text-slate-400 text-sm font-medium mb-1">
-                 <span>Plants</span>
-                 <ChevronRight size={14} />
-                 <span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">
-                     {loading ? 'Loading...' : (plants.find(p => p.id === selectedPlantId)?.name || 'Select Plant')}
-                 </span>
-               </div>
-               <h2 className="text-2xl font-bold text-slate-800">Dashboard Overview</h2>
-             </div>
+            <div>
+              <div className="flex items-center gap-2 text-slate-400 text-sm font-medium mb-1">
+                <span>Plants</span>
+                <ChevronRight size={14} />
+                <span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">
+                  {loading ? 'Loading...' : (plants.find(p => p.id === selectedPlantId)?.name || 'Select Plant')}
+                </span>
+              </div>
+              <h2 className="text-2xl font-bold text-slate-800">Dashboard Overview</h2>
+            </div>
           </div>
 
           <div className="flex items-center gap-3">
             <div className="hidden sm:flex bg-white rounded-xl p-1 shadow-sm border border-slate-200 mr-2 items-center px-3 gap-3">
-                 <div className="flex items-center gap-2 text-sm font-medium text-slate-600 border-r border-slate-200 pr-3">
-                    <User size={16} className={activeSession.operator ? 'text-emerald-500' : 'text-slate-400'}/>
-                    {activeSession.operator || <span className="italic text-slate-400">No Operator</span>}
-                 </div>
-                 <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
-                    <Briefcase size={16} className={activeSession.shift ? 'text-blue-500' : 'text-slate-400'}/>
-                    {activeSession.shift || <span className="italic text-slate-400">No Shift</span>}
-                 </div>
-                 {!activeSession.operator && userProfile?.role !== 'guest' && (
-                     <span className="text-[10px] text-amber-500 bg-amber-50 px-2 py-1 rounded-full font-bold ml-1 animate-pulse">
-                         Select in Form
-                     </span>
-                 )}
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-600 border-r border-slate-200 pr-3">
+                <User size={16} className={activeSession.operator ? 'text-emerald-500' : 'text-slate-400'} />
+                {activeSession.operator || <span className="italic text-slate-400">No Operator</span>}
+              </div>
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
+                <Briefcase size={16} className={activeSession.shift ? 'text-blue-500' : 'text-slate-400'} />
+                {activeSession.shift || <span className="italic text-slate-400">No Shift</span>}
+              </div>
+              {!activeSession.operator && userProfile?.role !== 'guest' && (
+                <span className="text-[10px] text-amber-500 bg-amber-50 px-2 py-1 rounded-full font-bold ml-1 animate-pulse">
+                  Select in Form
+                </span>
+              )}
             </div>
 
-            <div className="hidden sm:flex bg-white rounded-xl p-1 shadow-sm border border-slate-200">
-               <button 
-                  onClick={() => setViewMode('entry')}
-                  className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${viewMode === 'entry' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-500 hover:text-slate-800'}`}
-               >
-                   Data Entry
-               </button>
-               <button 
-                  onClick={() => setViewMode('trends')}
-                  className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${viewMode === 'trends' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-500 hover:text-slate-800'}`}
-               >
-                   Trends
-               </button>
+            <div className="flex bg-white rounded-xl p-1 shadow-sm border border-slate-200">
+              <button
+                onClick={() => setIsViewSelectorOpen(true)}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${viewMode === 'entry' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-500 hover:text-slate-800'}`}
+              >
+                <Settings size={14} className={viewMode === 'entry' ? 'text-blue-400' : 'text-slate-400'} />
+                <span>Data Entry</span>
+                {viewMode === 'entry' && <span className="text-[10px] bg-slate-700 px-1.5 rounded ml-1">{dataEntryMode === 'spreadsheet' ? 'GRID' : 'CARD'}</span>}
+              </button>
+              <button
+                onClick={() => setViewMode('trends')}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${viewMode === 'trends' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-500 hover:text-slate-800'}`}
+              >
+                Trends
+              </button>
             </div>
             <button onClick={() => fetchRecords()} className="w-10 h-10 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all">
-               <RefreshCw size={18} />
+              <RefreshCw size={18} />
             </button>
             <button onClick={handleExport} className="w-10 h-10 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all">
               <FileDown size={18} />
@@ -352,43 +378,57 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
 
         <div className="flex-1 overflow-y-auto px-8 pb-12 relative z-10 scroll-smooth">
           <div className={`transition-all duration-700 transform ${animateIn ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
-            
-             {plants.length === 0 && !loading && (
-                 <div className="text-center mt-20 p-10 bg-white/60 backdrop-blur rounded-3xl border border-dashed border-slate-300">
-                    <h3 className="text-xl font-bold text-slate-700">No Plants Available</h3>
-                    <p className="text-slate-500 mt-2 mb-6">
-                        {userProfile?.role === 'admin' ? "Go to Configuration to seed initial data." : "You have not been assigned access to any plants. Contact your administrator."}
-                    </p>
-                    {userProfile?.role === 'admin' && (
-                      <button onClick={() => window.location.hash='#config'} className="px-6 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/30">
-                          Go to Configuration
-                      </button>
-                    )}
-                 </div>
-             )}
 
-             {viewMode === 'trends' ? (
-                 <TrendsView 
-                    units={currentUnits}
-                    subUnits={subUnits}
-                    samples={samples}
-                    parameters={parameters}
-                    records={records}
-                    trendRange={trendRange}
-                    onTrendRangeChange={setTrendRange}
-                 />
-             ) : (
-                <DataEntryView 
-                    units={currentUnits}
-                    subUnits={subUnits}
-                    samples={samples}
-                    parameters={parameters}
-                    records={records}
-                    onSlotClick={handleSlotClick}
-                    getCurrentShiftName={getCurrentShiftName}
-                    shifts={shifts} // Passed shifts prop
+            {plants.length === 0 && !loading && (
+              <div className="text-center mt-20 p-10 bg-white/60 backdrop-blur rounded-3xl border border-dashed border-slate-300">
+                <h3 className="text-xl font-bold text-slate-700">No Plants Available</h3>
+                <p className="text-slate-500 mt-2 mb-6">
+                  {userProfile?.role === 'admin' ? "Go to Configuration to seed initial data." : "You have not been assigned access to any plants. Contact your administrator."}
+                </p>
+                {userProfile?.role === 'admin' && (
+                  <button onClick={() => window.location.hash = '#config'} className="px-6 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/30">
+                    Go to Configuration
+                  </button>
+                )}
+              </div>
+            )}
+
+            {viewMode === 'trends' ? (
+              <TrendsView
+                units={currentUnits}
+                subUnits={subUnits}
+                samples={samples}
+                parameters={parameters}
+                records={records}
+                trendRange={trendRange}
+                onTrendRangeChange={setTrendRange}
+              />
+            ) : (
+              dataEntryMode === 'spreadsheet' ? (
+                <SpreadsheetView
+                  units={currentUnits}
+                  subUnits={currentSubUnits} // Pass filtered subUnits
+                  samples={samples}
+                  parameters={parameters}
+                  records={records}
+                  shifts={shifts}
+                  getCurrentShiftName={getCurrentShiftName}
+                  onRecordsChange={() => fetchRecords()}
+                  externalSubUnitId={selectedSubUnitId} // Sync selection
                 />
-             )}
+              ) : (
+                <DataEntryView
+                  units={currentUnits}
+                  subUnits={subUnits}
+                  samples={samples}
+                  parameters={parameters}
+                  records={records}
+                  onSlotClick={handleSlotClick}
+                  getCurrentShiftName={getCurrentShiftName}
+                  shifts={shifts}
+                />
+              )
+            )}
 
           </div>
         </div>
@@ -400,7 +440,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
           onClose={() => setIsModalOpen(false)}
           record={editingRecord}
           sampleDef={editingSampleDef}
-          parameters={editingSampleDef ? parameters.filter(p => p.sample_definition_id === editingSampleDef.id).sort((a,b) => a.order_index - b.order_index) : []}
+          parameters={editingSampleDef ? parameters.filter(p => p.sample_definition_id === editingSampleDef.id).sort((a, b) => a.order_index - b.order_index) : []}
           onSave={handleSaveRecord}
           defaultOperator={activeSession.operator}
           defaultShift={activeSession.shift}
@@ -409,6 +449,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
           userFullName={userProfile?.full_name}
         />
       )}
+      {/* View Selector Modal */}
+      <ViewSelectorModal
+        isOpen={isViewSelectorOpen}
+        onClose={() => setIsViewSelectorOpen(false)}
+        onSelect={handleModeSelect}
+        currentMode={dataEntryMode}
+      />
     </div>
   );
 };
