@@ -64,14 +64,34 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
     }
   }, [userProfile]);
 
+  // Auto-select shift based on time when shifts are loaded
+  useEffect(() => {
+    if (shifts.length > 0) {
+      const currentShift = getCurrentShiftName();
+      if (currentShift) {
+        setActiveSession(prev => ({ ...prev, shift: currentShift }));
+        // We intentionally don't save to localStorage here to avoid sticky-ing a time-based default
+        // unless the user explicitly confirms/changes it. 
+        // Actually, for consistency let's update it so it persists on reload if they don't change it.
+        localStorage.setItem('cemlab_shift', currentShift);
+      }
+    }
+  }, [shifts]);
+
+  // Reactive Plant Filtering
   // Reactive Plant Filtering
   const plants = useMemo(() => {
     if (!userProfile || userProfile.role === 'admin') return allPlants;
 
-    const rules = userProfile.access_rules?.plants || [];
-    if (rules.includes('*')) return allPlants;
+    // Robust check for access rules (handles both 'allowed_plants' and legacy 'plants')
+    const access = userProfile.access_rules || {};
+    // @ts-ignore - 'plants' might not exist on all types but we check it safely
+    const explicitRules = access.allowed_plants || access.plants || [];
 
-    return allPlants.filter(p => rules.includes(p.id));
+    // Check for 'all access' wildcard
+    if (explicitRules.includes('*')) return allPlants;
+
+    return allPlants.filter(p => explicitRules.includes(p.id));
   }, [allPlants, userProfile]);
 
   // Auto-select Plant when list changes
@@ -232,12 +252,24 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
   };
 
   const getCurrentShiftName = () => {
-    const h = new Date().getHours();
-    // Simple fallback if shifts aren't loaded or complex logic needed
-    if (h >= 7 && h < 15) return 'Morning';
-    if (h >= 15 && h < 23) return 'Evening';
-    return 'Night';
-  }
+    if (shifts.length === 0) return '';
+
+    const now = new Date();
+    const currentHour = now.getHours();
+    const currentMinute = now.getMinutes();
+    const currentTimeStr = `${currentHour.toString().padStart(2, '0')}:${currentMinute.toString().padStart(2, '0')}`;
+
+    const foundShift = shifts.find(shift => {
+      // Handle shifts that cross midnight
+      if (shift.start_time > shift.end_time) {
+        return currentTimeStr >= shift.start_time || currentTimeStr < shift.end_time;
+      }
+      // Normal shifts
+      return currentTimeStr >= shift.start_time && currentTimeStr < shift.end_time;
+    });
+
+    return foundShift ? foundShift.name : '';
+  };
 
   const navigateTo = (hash: string) => {
     if (hash === '' || hash === '#') {

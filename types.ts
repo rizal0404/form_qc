@@ -150,6 +150,7 @@ export type AccessRules = {
   can_edit_config?: boolean;
   can_approve_requests?: boolean;
   allowed_plants?: string[];
+  plants?: string[]; // Legacy support for older records
 };
 
 export type UserProfile = {
