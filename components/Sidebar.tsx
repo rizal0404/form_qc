@@ -106,7 +106,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, 
       )}
 
       {/* Navigation */}
-      <div className="px-6 mb-2 mt-2 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Plants</div>
+      <div className="px-6 mb-2 mt-2 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Input Data</div>
 
       <nav className="flex-1 px-3 space-y-1 overflow-y-auto scrollbar-hide">
         {children}
@@ -130,6 +130,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, 
         </div>
 
         <div className="px-4 pb-2 mb-2">
+          <SidebarItem
+            icon={TableIcon}
+            label="Report"
+            active={currentHash === '#report'}
+            onClick={() => onNavigate('#report')}
+          />
+
           {userProfile?.role === 'admin' && (
             <SidebarItem
               icon={Settings}
