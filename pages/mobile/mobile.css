@@ -41,13 +41,17 @@
   background-color: var(--ios-background);
   color: var(--ios-text-primary);
   min-height: 100vh;
+  height: 100vh;
   -webkit-font-smoothing: antialiased;
   padding-top: var(--safe-area-top);
   padding-bottom: calc(88px + var(--safe-area-bottom));
   /* Increased padding for floating nav feel */
   box-sizing: border-box;
   overflow-x: hidden;
-  /* Prevent horizontal scroll */
+  overflow-y: auto;
+  /* Enable vertical scrolling */
+  -webkit-overflow-scrolling: touch;
+  /* Smooth scrolling on iOS */
 }
 
 /* Animations */

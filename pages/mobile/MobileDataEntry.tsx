@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { api } from '../../services/api';
 import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, Shift, UserProfile } from '../../types';
-import { MobileLayout } from './MobileLayout';
 import { MobileAnalysisForm } from './MobileAnalysisForm';
-import { ChevronRight, Search, Factory, Filter } from 'lucide-react';
+import { ChevronRight, Search, Factory, Filter, Calendar, Clock } from 'lucide-react';
 import './mobile.css';
 
 interface Props {
@@ -25,6 +24,62 @@ export const MobileDataEntry: React.FC<Props> = ({ userProfile }) => {
     const [selectedRecord, setSelectedRecord] = useState<AnalysisRecord | null>(null);
     const [viewMode, setViewMode] = useState<'list' | 'form'>('list');
 
+    // Filter State
+    const [filterDate, setFilterDate] = useState<string>(new Date().toISOString().split('T')[0]);
+    const [filterShift, setFilterShift] = useState<string>('');
+    const [filterTime, setFilterTime] = useState<string>(''); // Selected time slot
+
+    // Helper: Get current shift based on time
+    const getCurrentShiftName = () => {
+        if (shifts.length === 0) return '';
+        const now = new Date();
+        const currentHour = now.getHours();
+        const currentMinute = now.getMinutes();
+        const currentTimeStr = `${currentHour.toString().padStart(2, '0')}:${currentMinute.toString().padStart(2, '0')}`;
+
+        const foundShift = shifts.find(shift => {
+            if (shift.start_time > shift.end_time) {
+                return currentTimeStr >= shift.start_time || currentTimeStr < shift.end_time;
+            }
+            return currentTimeStr >= shift.start_time && currentTimeStr < shift.end_time;
+        });
+        return foundShift ? foundShift.id : '';
+    };
+
+    // Generate time slots for selected shift
+    const timeSlots = useMemo(() => {
+        const activeShift = shifts.find(s => s.id === filterShift);
+        if (!activeShift || !activeShift.start_time || !activeShift.end_time) return [];
+
+        const slots: string[] = [];
+        const [startH, startM] = activeShift.start_time.split(':').map(Number);
+        const [endH, endM] = activeShift.end_time.split(':').map(Number);
+
+        const shiftStart = new Date(filterDate);
+        shiftStart.setHours(startH, startM, 0, 0);
+
+        const shiftEnd = new Date(filterDate);
+        if (endH < startH || (endH === startH && endM < startM)) {
+            shiftEnd.setDate(shiftEnd.getDate() + 1);
+        }
+        shiftEnd.setHours(endH, endM, 0, 0);
+
+        let currentSlot = new Date(shiftStart);
+        const now = new Date();
+        const isToday = filterDate === now.toISOString().split('T')[0];
+
+        while (currentSlot.getTime() < shiftEnd.getTime()) {
+            // Only show past/current slots if viewing today
+            if (isToday && currentSlot.getTime() > now.getTime()) {
+                break;
+            }
+            slots.push(currentSlot.toISOString());
+            currentSlot.setHours(currentSlot.getHours() + 1); // 1 hour interval
+        }
+
+        return slots;
+    }, [filterShift, filterDate, shifts]);
+
     // Load initial data
     const fetchData = async () => {
         try {
@@ -44,9 +99,28 @@ export const MobileDataEntry: React.FC<Props> = ({ userProfile }) => {
             setShifts(sh);
             setOperators(ops);
 
-            // Fetch records for last 24h to detect existing slots
-            // Optimization: Only fetch for active samples
-            const activeSampleIds = s.filter(x => x.is_active !== false).map(x => x.id);
+            // Auto-select current shift
+            if (sh.length > 0) {
+                const now = new Date();
+                const currentHour = now.getHours();
+                const currentMinute = now.getMinutes();
+                const currentTimeStr = `${currentHour.toString().padStart(2, '0')}:${currentMinute.toString().padStart(2, '0')}`;
+
+                const foundShift = sh.find((shift: Shift) => {
+                    if (shift.start_time > shift.end_time) {
+                        return currentTimeStr >= shift.start_time || currentTimeStr < shift.end_time;
+                    }
+                    return currentTimeStr >= shift.start_time && currentTimeStr < shift.end_time;
+                });
+                if (foundShift) {
+                    setFilterShift(foundShift.id);
+                } else {
+                    setFilterShift(sh[0].id);
+                }
+            }
+
+            // Fetch records for last 24h
+            const activeSampleIds = s.filter((x: SampleDefinition) => x.is_active !== false).map((x: SampleDefinition) => x.id);
             if (activeSampleIds.length > 0) {
                 const recs = await api.records.getRecent(activeSampleIds, 1);
                 setRecords(recs);
@@ -64,30 +138,33 @@ export const MobileDataEntry: React.FC<Props> = ({ userProfile }) => {
         fetchData();
     }, []);
 
+    // Auto-select latest time slot when slots change
+    useEffect(() => {
+        if (timeSlots.length > 0) {
+            setFilterTime(timeSlots[timeSlots.length - 1]); // Default to latest
+        }
+    }, [timeSlots]);
+
     const handleSelectSample = (sample: SampleDefinition) => {
-        // Find existing record for "now" or create a fresh phantom
-        const now = new Date();
-        // Simple logic: find record within last 1 hour, else create new
+        // Use selected time slot for the record
+        const slotTime = filterTime ? new Date(filterTime) : new Date();
+        const activeShift = shifts.find(s => s.id === filterShift);
+
+        // Find existing record for this slot
         const existing = records.find(r =>
             r.sample_definition_id === sample.id &&
-            Math.abs(new Date(r.scheduled_time).getTime() - now.getTime()) < 60 * 60 * 1000
+            Math.abs(new Date(r.scheduled_time).getTime() - slotTime.getTime()) < 10 * 60 * 1000
         );
 
         if (existing) {
             setSelectedRecord(existing);
         } else {
-            // Create phantom
-            const activeShift = shifts.find(s => {
-                // Simple shift detection logic (simplified helper)
-                return true; // Fallback to let backend/user decide or enhance later if strict needed
-            });
-
             setSelectedRecord({
-                id: `phantom-${sample.id}-${now.getTime()}`,
+                id: `phantom-${sample.id}-${slotTime.getTime()}`,
                 sample_definition_id: sample.id,
-                scheduled_time: now.toISOString(),
+                scheduled_time: slotTime.toISOString(),
                 status: 'scheduled',
-                shift: '', // Let user select or auto-detect in form
+                shift: activeShift?.name || '',
                 values: {},
                 production_values: {}
             });
@@ -99,7 +176,6 @@ export const MobileDataEntry: React.FC<Props> = ({ userProfile }) => {
 
     const handleSaveRecord = async (record: AnalysisRecord) => {
         await api.records.save(record);
-        // Refresh records
         const activeSampleIds = samples.filter(x => x.is_active !== false).map(x => x.id);
         const recs = await api.records.getRecent(activeSampleIds, 1);
         setRecords(recs);
@@ -110,14 +186,10 @@ export const MobileDataEntry: React.FC<Props> = ({ userProfile }) => {
     };
 
     const filteredUnits = units.filter(unit => {
-        // Access Check
         if (!userProfile || userProfile.role === 'admin') return true;
         const access = userProfile.access_rules || {};
         const allowedPlants = access.allowed_plants || access.plants || [];
-        // If wildcard, allow all
         if (allowedPlants.includes('*')) return true;
-        // Check if unit's plant is allowed
-        // Note: unit object has plant_id
         return allowedPlants.includes(unit.plant_id);
     }).map(unit => {
         const matchingSubUnits = subUnits.filter(su => su.unit_id === unit.id).map(su => {
@@ -131,19 +203,29 @@ export const MobileDataEntry: React.FC<Props> = ({ userProfile }) => {
 
     if (viewMode === 'form' && selectedSample && selectedRecord) {
         return (
-            <MobileAnalysisForm
-                sample={selectedSample}
-                record={selectedRecord}
-                parameters={parameters.filter(p => p.sample_definition_id === selectedSample.id)}
-                onSave={handleSaveRecord}
-                onCancel={() => { setViewMode('list'); setSelectedSample(null); }}
-                userRole={userProfile?.role}
-                userFullName={userProfile?.full_name}
-                shifts={shifts}
-                operators={operators}
-            />
+            <div style={{
+                height: '100vh',
+                overflowY: 'auto',
+                overflowX: 'hidden',
+                WebkitOverflowScrolling: 'touch',
+                background: 'var(--ios-background)'
+            }}>
+                <MobileAnalysisForm
+                    sample={selectedSample}
+                    record={selectedRecord}
+                    parameters={parameters.filter(p => p.sample_definition_id === selectedSample.id)}
+                    onSave={handleSaveRecord}
+                    onCancel={() => { setViewMode('list'); setSelectedSample(null); }}
+                    userRole={userProfile?.role}
+                    userFullName={userProfile?.full_name}
+                    shifts={shifts}
+                    operators={operators}
+                />
+            </div>
         );
     }
+
+    const activeShiftName = shifts.find(s => s.id === filterShift)?.name || '-';
 
     return (
         <div className="animate-fade-in">
@@ -151,8 +233,9 @@ export const MobileDataEntry: React.FC<Props> = ({ userProfile }) => {
                 <h1 className="mobile-h1">Data Entry</h1>
             </div>
 
-            <div style={{ padding: '0 20px 20px 20px' }}>
-                <div style={{ position: 'relative' }}>
+            <div style={{ padding: '0 20px 12px 20px' }}>
+                {/* Search */}
+                <div style={{ position: 'relative', marginBottom: '12px' }}>
                     <Search size={18} style={{ position: 'absolute', left: '12px', top: '12px', color: 'var(--ios-text-secondary)' }} />
                     <input
                         className="mobile-input"
@@ -162,6 +245,103 @@ export const MobileDataEntry: React.FC<Props> = ({ userProfile }) => {
                         onChange={(e) => setSearchQuery(e.target.value)}
                     />
                 </div>
+
+                {/* Filter Row */}
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    {/* Date Filter */}
+                    <div style={{
+                        flex: '1 1 auto',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        background: 'var(--ios-surface)',
+                        padding: '10px 12px',
+                        borderRadius: '10px',
+                        boxShadow: 'var(--ios-shadow-sm)'
+                    }}>
+                        <Calendar size={16} color="var(--ios-blue)" />
+                        <input
+                            type="date"
+                            value={filterDate}
+                            onChange={(e) => setFilterDate(e.target.value)}
+                            style={{
+                                border: 'none',
+                                background: 'transparent',
+                                fontSize: '15px',
+                                fontWeight: 500,
+                                color: 'var(--ios-text-primary)',
+                                outline: 'none',
+                                width: '100%'
+                            }}
+                        />
+                    </div>
+
+                    {/* Shift Filter */}
+                    <div style={{
+                        flex: '1 1 auto',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        background: 'var(--ios-surface)',
+                        padding: '10px 12px',
+                        borderRadius: '10px',
+                        boxShadow: 'var(--ios-shadow-sm)'
+                    }}>
+                        <Clock size={16} color="var(--ios-green)" />
+                        <select
+                            value={filterShift}
+                            onChange={(e) => setFilterShift(e.target.value)}
+                            style={{
+                                border: 'none',
+                                background: 'transparent',
+                                fontSize: '15px',
+                                fontWeight: 500,
+                                color: 'var(--ios-text-primary)',
+                                outline: 'none',
+                                flex: 1
+                            }}
+                        >
+                            {shifts.map(s => (
+                                <option key={s.id} value={s.id}>{s.name}</option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
+
+                {/* Time Slot Selector */}
+                {timeSlots.length > 0 && (
+                    <div style={{ marginTop: '12px' }}>
+                        <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ios-text-secondary)', marginBottom: '8px', textTransform: 'uppercase' }}>
+                            Jam Sampling
+                        </div>
+                        <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '4px' }}>
+                            {timeSlots.map(slot => {
+                                const time = new Date(slot);
+                                const isActive = filterTime === slot;
+                                return (
+                                    <button
+                                        key={slot}
+                                        onClick={() => setFilterTime(slot)}
+                                        style={{
+                                            padding: '8px 14px',
+                                            borderRadius: '20px',
+                                            border: 'none',
+                                            background: isActive ? 'var(--ios-blue)' : 'var(--ios-surface)',
+                                            color: isActive ? 'white' : 'var(--ios-text-primary)',
+                                            fontSize: '14px',
+                                            fontWeight: 600,
+                                            boxShadow: isActive ? '0 2px 8px rgba(0,122,255,0.3)' : 'var(--ios-shadow-sm)',
+                                            whiteSpace: 'nowrap',
+                                            transition: 'all 0.2s'
+                                        }}
+                                    >
+                                        {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
             </div>
 
             {loading ? (

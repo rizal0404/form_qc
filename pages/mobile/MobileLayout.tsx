@@ -17,7 +17,13 @@ export const MobileLayout: React.FC<MobileLayoutProps> = ({
 }) => {
     return (
         <div className="mobile-app">
-            <main>
+            <main style={{
+                flex: 1,
+                overflowY: 'auto',
+                overflowX: 'hidden',
+                WebkitOverflowScrolling: 'touch',
+                minHeight: 0
+            }}>
                 {children}
             </main>
 

@@ -328,9 +328,9 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
             <div className="flex items-center gap-2 text-slate-400 text-sm font-medium mb-1">
               <button
                 onClick={() => setIsSidebarOpen(true)}
-                className="md:hidden mr-2 p-1 rounded-lg bg-white border border-slate-200 text-slate-500"
+                className="md:hidden w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20 mr-4"
               >
-                <Filter size={14} />
+                <Factory size={20} />
               </button>
               <span>Analysis</span><ChevronRight size={14} /><span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">Tabular Report</span>
             </div>

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { MobileLayout } from './MobileLayout';
 import { MobileDataEntry } from './MobileDataEntry';
+import { MobileReportView } from './MobileReportView';
 import { UserProfile } from '../../types';
 import { api } from '../../services/api';
-import { FileText, ChevronRight, LogOut, User, Activity, Bell } from 'lucide-react';
+import { ChevronRight, LogOut, User, Activity, Bell } from 'lucide-react';
 
 interface MobileDashboardProps {
     userProfile: UserProfile | null;
@@ -66,40 +67,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({ userProfile })
 
     // 2. Report View
     const ReportView = () => (
-        <div className="animate-fade-in">
-            <div className="mobile-header">
-                <h1 className="mobile-h1">Reports</h1>
-            </div>
-
-            <div className="mobile-h2">Available Reports</div>
-            <div className="mobile-list-group">
-                <div className="mobile-list-item">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <div style={{ padding: '8px', background: 'rgba(0,122,255,0.1)', borderRadius: '8px', color: 'var(--ios-blue)' }}>
-                            <FileText size={20} />
-                        </div>
-                        <span className="mobile-body">Daily Production</span>
-                    </div>
-                    <ChevronRight size={20} color="var(--ios-text-secondary)" />
-                </div>
-                <div className="mobile-list-item">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <div style={{ padding: '8px', background: 'rgba(52,199,89,0.1)', borderRadius: '8px', color: 'var(--ios-green)' }}>
-                            <FileText size={20} />
-                        </div>
-                        <span className="mobile-body">Quality Assurance</span>
-                    </div>
-                    <ChevronRight size={20} color="var(--ios-text-secondary)" />
-                </div>
-            </div>
-
-            <div className="mobile-card" style={{ background: 'linear-gradient(135deg, var(--ios-blue), #5E5CE6)', color: 'white' }}>
-                <h3 style={{ margin: '0 0 8px 0', fontSize: '18px' }}>Pro Tip</h3>
-                <p style={{ opacity: 0.9, fontSize: '15px', lineHeight: 1.4 }}>
-                    Switch to desktop view for detailed analytics and exporting options.
-                </p>
-            </div>
-        </div>
+        <MobileReportView userProfile={userProfile} />
     );
 
     // 3. Settings View (Config)
