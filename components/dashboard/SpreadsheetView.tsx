@@ -469,13 +469,23 @@ export const SpreadsheetView: React.FC<Props> = ({
 
                 <div className="flex items-center gap-3">
                     {!isEditMode ? (
-                        <button
-                            onClick={() => setIsEditMode(true)}
-                            className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-semibold hover:bg-slate-200 transition-colors"
-                        >
-                            <Lock size={16} />
-                            <span>Read Only</span>
-                        </button>
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={handleSave}
+                                disabled={isSaving}
+                                className="flex items-center gap-2 px-5 py-2 bg-blue-600 text-white rounded-xl font-bold shadow-md hover:bg-blue-700 hover:shadow-lg transition-all disabled:opacity-70 disabled:cursor-wait"
+                            >
+                                <Save size={16} />
+                                <span>{isSaving ? 'Saving...' : 'Save Data'}</span>
+                            </button>
+                            <button
+                                onClick={() => setIsEditMode(true)}
+                                className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-semibold hover:bg-slate-200 transition-colors"
+                            >
+                                <Lock size={16} />
+                                <span>Read Only</span>
+                            </button>
+                        </div>
                     ) : (
                         <div className="flex items-center gap-2">
                             <span className="text-xs font-bold text-amber-500 animate-pulse mr-2 flex items-center gap-1">
@@ -517,7 +527,6 @@ export const SpreadsheetView: React.FC<Props> = ({
                             rowHeaders={true}
                             height="auto"
                             licenseKey="non-commercial-and-evaluation"
-                            readOnly={!isEditMode}
                             stretchH="all"
                             className="htCustomTheme"
                             autoWrapRow={true}
@@ -525,6 +534,50 @@ export const SpreadsheetView: React.FC<Props> = ({
                             minSpareRows={0}
                             manualColumnResize={true}
                             afterChange={handleAfterChange}
+                            cells={(row, col, prop) => {
+                                const cellProperties: any = {};
+                                const rowData = gridData[row];
+
+                                if (!rowData) return cellProperties;
+
+                                // Time column is always read-only
+                                if (col === 0) {
+                                    cellProperties.readOnly = true;
+                                    return cellProperties;
+                                }
+
+                                // Check if this column is a calculated parameter (from colConfig)
+                                const colDef = colConfig[col];
+                                if (colDef?.readOnly) {
+                                    cellProperties.readOnly = true;
+                                    return cellProperties;
+                                }
+
+                                // Check if this row has existing data (already saved to DB)
+                                const hasExistingData = Object.keys(rowData).some(key => {
+                                    // Check for RECORD_ID which indicates saved data
+                                    if (key.endsWith('_RECORD_ID') && rowData[key]) {
+                                        return true;
+                                    }
+                                    return false;
+                                }) || Object.keys(rowData).some(key => {
+                                    // Or check if any value column has data
+                                    if (key === 'time' || key === 'timeObj' ||
+                                        key.endsWith('_RECORD_ID') || key.endsWith('_STATUS') ||
+                                        key.endsWith('_NOTES')) {
+                                        return false;
+                                    }
+                                    const val = rowData[key];
+                                    return val !== null && val !== undefined && val !== '';
+                                });
+
+                                // If row has existing data AND not in edit mode → read-only
+                                if (hasExistingData && !isEditMode) {
+                                    cellProperties.readOnly = true;
+                                }
+
+                                return cellProperties;
+                            }}
                         />
                     </div>
                 )}
