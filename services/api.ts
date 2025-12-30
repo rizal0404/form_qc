@@ -34,9 +34,25 @@ export const authService = {
     }
   }),
 
-  // Profile Management with timeout protection
-  getUserProfile: async (userId: string): Promise<UserProfile> => {
-    console.log(`📋 Fetching profile for user: ${userId}`);
+  // Profile Management with timeout protection and caching
+  getUserProfile: async (userId: string, forceRefresh = false): Promise<UserProfile> => {
+    const cacheKey = `cemlab_profile_${userId}`;
+
+    // Return cached profile if available and not forcing refresh
+    if (!forceRefresh) {
+      try {
+        const cached = sessionStorage.getItem(cacheKey);
+        if (cached) {
+          const profile = JSON.parse(cached) as UserProfile;
+          console.log(`📋 Profile loaded from cache: ${profile.full_name} (${profile.role})`);
+          return profile;
+        }
+      } catch (e) {
+        // Cache read error, proceed with fetch
+      }
+    }
+
+    console.log(`📋 Fetching profile from database for user: ${userId}`);
 
     // Create a timeout promise (15 seconds - more realistic for slow networks/VPN)
     const timeoutPromise = new Promise<never>((_, reject) =>
@@ -56,6 +72,13 @@ export const authService = {
         throw new Error(`Profile fetch failed: ${error.message}`);
       }
 
+      // Cache the profile on success
+      try {
+        sessionStorage.setItem(cacheKey, JSON.stringify(data));
+      } catch (e) {
+        // Cache write error, continue without caching
+      }
+
       console.log(`✅ Profile loaded: ${data.full_name} (${data.role})`);
       return data as UserProfile;
     } catch (err: any) {
@@ -63,6 +86,13 @@ export const authService = {
       // Throw error - caller should preserve existing profile or fallback
       throw err;
     }
+  },
+
+  // Clear profile cache (call on sign out)
+  clearProfileCache: () => {
+    const keys = Object.keys(sessionStorage).filter(k => k.startsWith('cemlab_profile_'));
+    keys.forEach(k => sessionStorage.removeItem(k));
+    console.log('🗑️ Profile cache cleared');
   }
 };
 

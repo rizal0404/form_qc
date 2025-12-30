@@ -91,6 +91,10 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
   };
 
   const handleConnectGoogle = () => {
+    // Set flag to indicate this is a Google Sheets OAuth flow (not login OAuth)
+    // App.tsx will check this flag to know whether to capture the token
+    sessionStorage.setItem('cemlab_pending_sheets_oauth', 'true');
+
     supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -99,7 +103,7 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
           access_type: 'offline',
           prompt: 'consent', // Important to ensure refresh token is always sent
         },
-        redirectTo: window.location.origin + window.location.pathname
+        redirectTo: window.location.origin + window.location.pathname + '#config'
       },
     });
   };

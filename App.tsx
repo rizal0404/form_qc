@@ -26,6 +26,8 @@ const App = () => {
   // Refs for deduplication: prevent spam requests on repeated SIGNED_IN events
   const profileInFlightRef = useRef<Promise<void> | null>(null);
   const lastFetchedUserIdRef = useRef<string | null>(null);
+  // Ref to track current profile (avoids stale closure in auth listener)
+  const userProfileRef = useRef<UserProfile | null>(null);
 
   const fetchProfile = async (userId: string): Promise<void> => {
     // Skip if already fetching for the same user (deduplication)
@@ -38,12 +40,17 @@ const App = () => {
       try {
         const profile = await api.auth.getUserProfile(userId);
         setUserProfile(profile);
+        userProfileRef.current = profile; // Update ref for stale closure fix
         lastFetchedUserIdRef.current = userId;
       } catch (err) {
         console.error("❌ Profile fetch error:", err);
         // CRITICAL FIX: Preserve existing profile if available, only fallback to guest if null
         // This prevents admin/operator from being downgraded to guest on timeout/error
-        setUserProfile(prev => prev ?? { id: userId, role: 'guest', full_name: 'User' });
+        setUserProfile(prev => {
+          const preserved = prev ?? { id: userId, role: 'guest' as const, full_name: 'User' };
+          userProfileRef.current = preserved; // Keep ref in sync
+          return preserved;
+        });
       }
     })();
 
@@ -148,6 +155,7 @@ const App = () => {
 
         // Handle sign out (including forced sign out due to invalid tokens)
         if (event === 'SIGNED_OUT') {
+          api.auth.clearProfileCache(); // Clear cached profile on sign out
           setSession(null);
           setUserProfile(null);
           setLoading(false);
@@ -158,29 +166,57 @@ const App = () => {
 
         if (session?.user) {
           // If event is SIGNED_IN (new login), we fetch profile.
-          // We do NOT set loading(true) here aggressively to avoid unmounting the app on minor updates.
-          await fetchProfile(session.user.id);
-          // Ensure loading is false if it was stuck
-          setLoading(false);
+          // OPTIMIZATION: Skip refetch if we already have this user's profile
+          // Use ref instead of state to avoid stale closure problem
+          const currentProfile = userProfileRef.current;
+          const alreadyHaveProfile = currentProfile?.id === session.user.id;
+          const alreadyFetched = lastFetchedUserIdRef.current === session.user.id;
+
+          if (alreadyHaveProfile || alreadyFetched) {
+            console.log("⏭️ Profile already loaded for this user, skipping refetch");
+            setLoading(false);
+            // Continue to check for Google Sheets token below
+          } else {
+            // We do NOT set loading(true) here aggressively to avoid unmounting the app on minor updates.
+            await fetchProfile(session.user.id);
+            // Ensure loading is false if it was stuck
+            setLoading(false);
+          }
         } else {
           // No session
           setUserProfile(null);
+          userProfileRef.current = null;
           setLoading(false);
         }
 
-        // --- GOOGLE TOKEN CAPTURE (GLOBAL) ---
-        // This must be here to catch the token even if the user is redirected or treated as a "Guest" initially.
+        // --- GOOGLE SHEETS TOKEN CAPTURE (ONLY FOR GOOGLE SHEETS OAUTH) ---
+        // This ONLY captures tokens when user connects Google Sheets from Configuration page.
+        // Normal Google login should NOT save the provider_refresh_token.
         if (event === 'SIGNED_IN' && session?.provider_refresh_token) {
           const token = session.provider_refresh_token;
 
+          // IMPORTANT: Only capture token if this is a Google Sheets OAuth flow
+          // Detect by checking if we came from #config page (where "Connect Google Account" button is)
+          const currentHash = window.location.hash;
+          const isGoogleSheetsOAuth = currentHash.includes('config') ||
+            sessionStorage.getItem('cemlab_pending_sheets_oauth') === 'true';
+
+          if (!isGoogleSheetsOAuth) {
+            console.log("⏭️ Provider token found but not from Sheets OAuth flow, skipping save.");
+            return;
+          }
+
+          // Clear the pending flag
+          sessionStorage.removeItem('cemlab_pending_sheets_oauth');
+
           // Check if we already processed this specific token to avoid multiple alerts
           if (processedTokens.has(token)) {
-            console.log("⏭️ Google token already processed, skipping.");
+            console.log("⏭️ Google Sheets token already processed, skipping.");
             return;
           }
 
           processedTokens.add(token);
-          console.log("Found Google Refresh Token (New), attempting to save...");
+          console.log("📊 Found Google Sheets Refresh Token, attempting to save...");
 
           // Use setTimeout to run non-blocking and exit the auth event callstack
           // This prevents triggering additional auth recovers/refreshes
@@ -200,7 +236,7 @@ const App = () => {
                 alert("Google Account Connected Successfully!");
               })
               .catch((err) => {
-                console.error("Failed to save Google Token globally:", err);
+                console.error("Failed to save Google Sheets Token:", err);
                 // Only alert if it's not a common/expected error to reduce noise
                 if (!err.message?.includes('timeout')) {
                   alert("Failed to save Google Connection: " + err.message);
