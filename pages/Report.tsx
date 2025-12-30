@@ -40,6 +40,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
   const [selectedShift, setSelectedShift] = useState<string>('all');
   const [aggregation, setAggregation] = useState<AggregationMode>('none');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Data
   const [processedData, setProcessedData] = useState<any[]>([]);
@@ -287,6 +288,8 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
         currentHash="#report"
         onNavigate={(hash) => window.location.hash = hash}
         userProfile={userProfile}
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
       >
         {plants.length === 0 && !loading && (
           <div className="text-[10px] text-slate-400 px-4 italic py-2">
@@ -322,7 +325,15 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
 
         <header className="px-8 py-6 flex items-center justify-between relative z-10">
           <div>
-            <div className="flex items-center gap-2 text-slate-400 text-sm font-medium mb-1"><span>Analysis</span><ChevronRight size={14} /><span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">Tabular Report</span></div>
+            <div className="flex items-center gap-2 text-slate-400 text-sm font-medium mb-1">
+              <button
+                onClick={() => setIsSidebarOpen(true)}
+                className="md:hidden mr-2 p-1 rounded-lg bg-white border border-slate-200 text-slate-500"
+              >
+                <Filter size={14} />
+              </button>
+              <span>Analysis</span><ChevronRight size={14} /><span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">Tabular Report</span>
+            </div>
             <h2 className="text-2xl font-bold text-slate-800">Quality Data Report</h2>
           </div>
         </header>

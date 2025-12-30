@@ -7,6 +7,8 @@ import { LandingPage } from './pages/LandingPage';
 import { Configuration } from './pages/Configuration';
 import { Report } from './pages/Report';
 import { Legal } from './pages/Legal';
+import { MobileDashboard } from './pages/mobile/MobileDashboard';
+import { MobileLogin } from './pages/mobile/MobileLogin';
 import { api } from './services/api';
 import { UserProfile } from './types';
 import { supabase } from './services/supabaseClient';
@@ -287,6 +289,16 @@ const App = () => {
   }, [session]);
 
   if (loading) return <div className="h-screen flex items-center justify-center text-cement-500 font-medium">Loading CemLab...</div>;
+
+  if (loading) return <div className="h-screen flex items-center justify-center text-cement-500 font-medium">Loading CemLab...</div>;
+
+  // --- Mobile Routes (Accessible via #mobile) ---
+  if (currentHash.startsWith('#mobile')) {
+    if (!session && !DEV_BYPASS_AUTH) {
+      return <MobileLogin />;
+    }
+    return <MobileDashboard userProfile={userProfile} />;
+  }
 
   // --- Public Routes (Accessible without session) ---
 

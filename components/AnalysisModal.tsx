@@ -380,20 +380,20 @@ export const AnalysisModal: React.FC<Props> = ({
     };
 
     return (
-        <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 transition-colors duration-500 font-sans ${animate ? 'bg-slate-900/60 backdrop-blur-sm' : 'bg-transparent pointer-events-none'}`}>
+        <div className={`fixed inset-0 z-50 flex items-center justify-center p-0 md:p-4 transition-colors duration-500 font-sans ${animate ? 'bg-slate-900/60 backdrop-blur-sm' : 'bg-transparent pointer-events-none'}`}>
 
-            <div className={`bg-white w-full max-w-6xl h-[85vh] rounded-[2rem] shadow-2xl flex flex-col md:flex-row overflow-hidden transform transition-all duration-500 ${animate ? 'scale-100 opacity-100 translate-y-0' : 'scale-95 opacity-0 translate-y-8'}`}>
+            <div className={`bg-white w-full max-w-6xl h-full md:h-[85vh] rounded-none md:rounded-[2rem] shadow-2xl flex flex-col md:flex-row overflow-y-auto md:overflow-hidden transform transition-all duration-500 ${animate ? 'scale-100 opacity-100 translate-y-0' : 'scale-95 opacity-0 translate-y-8'}`}>
 
-                {/* Left Sidebar (Meta & Actions) - 320px Fixed */}
-                <div className="w-[320px] flex-shrink-0 bg-white border-r border-slate-100 flex flex-col z-10 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
+                {/* Left Sidebar (Meta & Actions) - 320px Fixed (Desktop) / Full Width (Mobile) */}
+                <div className="w-full md:w-[320px] flex-shrink-0 bg-white border-r border-slate-100 flex flex-col z-10 shadow-[4px_0_24px_rgba(0,0,0,0.02)] order-2 md:order-1">
 
-                    {/* Header */}
-                    <div className="p-8 pb-6">
+                    {/* Header - Desktop Only */}
+                    <div className="hidden md:block p-8 pb-6">
                         <h2 className="text-2xl font-black text-slate-800 leading-none tracking-tight mb-2">{sampleDef.name}</h2>
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-bold text-xs uppercase tracking-wider">{sampleDef.category}</span>
                     </div>
 
-                    <div className="px-8 space-y-6 overflow-y-auto flex-1 pb-6 scrollbar-hide">
+                    <div className="px-8 space-y-6 md:overflow-y-auto flex-1 pb-6 scrollbar-hide pt-8 md:pt-0">
                         {/* Time Card */}
                         <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center gap-4">
                             <div className="w-10 h-10 rounded-xl bg-white text-blue-600 shadow-sm flex items-center justify-center"><Clock size={20} /></div>
@@ -463,11 +463,17 @@ export const AnalysisModal: React.FC<Props> = ({
                 </div>
 
                 {/* Right Content Area - Flexible */}
-                <div className="flex-1 flex flex-col min-w-0 bg-white relative">
-                    <button onClick={handleClose} className="absolute top-6 right-8 z-20 w-8 h-8 rounded-full bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-500 flex items-center justify-center transition-colors"><X size={18} /></button>
+                <div className="flex-1 flex flex-col min-w-0 bg-white relative order-1 md:order-2">
+                    <button onClick={handleClose} className="absolute top-4 right-4 md:top-6 md:right-8 z-20 w-8 h-8 rounded-full bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-500 flex items-center justify-center transition-colors"><X size={18} /></button>
+
+                    {/* Mobile Header */}
+                    <div className="md:hidden pt-8 px-8 pb-2">
+                        <h2 className="text-3xl font-black text-slate-800 leading-none tracking-tight mb-2">{sampleDef.name}</h2>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-bold text-xs uppercase tracking-wider">{sampleDef.category}</span>
+                    </div>
 
                     {/* Inputs Scrollable Area */}
-                    <div className="flex-1 overflow-y-auto px-8 py-8 scrollbar-thin scrollbar-thumb-slate-200 hover:scrollbar-thumb-slate-300">
+                    <div className="flex-1 md:overflow-y-auto px-6 py-6 md:px-8 md:py-8 scrollbar-thin scrollbar-thumb-slate-200 hover:scrollbar-thumb-slate-300">
 
                         {/* Quality Inputs */}
                         <div className="mb-8">

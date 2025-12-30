@@ -37,6 +37,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
   const [editingSampleDef, setEditingSampleDef] = useState<SampleDefinition | null>(null);
   const [loading, setLoading] = useState(true);
   const [animateIn, setAnimateIn] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Trend State
   const [trendRange, setTrendRange] = useState<number>(1); // Default 1 day
@@ -288,7 +289,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
   return (
     <div className="flex h-screen bg-[#F8FAFC] font-sans text-slate-800 overflow-hidden selection:bg-blue-200">
 
-      <Sidebar currentHash="" onNavigate={navigateTo} userProfile={userProfile}>
+      <Sidebar
+        currentHash=""
+        onNavigate={navigateTo}
+        userProfile={userProfile}
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+      >
         {plants.length === 0 && !loading && (
           <div className="text-[10px] text-slate-400 px-4 italic py-2">
             {userProfile?.role === 'admin' ? t('dashboard.noPlantsDefined') : t('dashboard.noPlantsAssigned')}
@@ -351,9 +358,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
 
         <header className="px-8 py-6 flex items-center justify-between relative z-10">
           <div className="flex items-center gap-4">
-            <div className="md:hidden w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+            <button
+              onClick={() => setIsSidebarOpen(true)}
+              className="md:hidden w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20"
+            >
               <Factory size={20} />
-            </div>
+            </button>
 
             <div>
               <div className="flex items-center gap-2 text-slate-400 text-sm font-medium mb-1">
