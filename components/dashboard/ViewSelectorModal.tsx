@@ -1,5 +1,6 @@
 import React from 'react';
 import { LayoutGrid, Table, X } from 'lucide-react';
+import { t } from '../../utils/i18n';
 
 interface ViewSelectorModalProps {
     isOpen: boolean;
@@ -22,8 +23,8 @@ export const ViewSelectorModal: React.FC<ViewSelectorModalProps> = ({ isOpen, on
                 </button>
 
                 <div className="text-center mb-10">
-                    <h2 className="text-2xl font-bold text-slate-800 mb-2">Select Data Entry View</h2>
-                    <p className="text-slate-500">Choose how you want to input analysis data.</p>
+                    <h2 className="text-2xl font-bold text-slate-800 mb-2">{t('view.selector.title')}</h2>
+                    <p className="text-slate-500">{t('view.selector.desc')}</p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -41,9 +42,9 @@ export const ViewSelectorModal: React.FC<ViewSelectorModalProps> = ({ isOpen, on
                 `}>
                             <LayoutGrid size={28} />
                         </div>
-                        <h3 className={`text-lg font-bold mb-2 ${currentMode === 'entry' ? 'text-blue-700' : 'text-slate-700'}`}>Card View</h3>
+                        <h3 className={`text-lg font-bold mb-2 ${currentMode === 'entry' ? 'text-blue-700' : 'text-slate-700'}`}>{t('view.card.title')}</h3>
                         <p className="text-sm text-slate-500 leading-relaxed">
-                            Visual interface showing individual time slots as cards. Best for viewing status and entering data for specific times.
+                            {t('view.card.desc')}
                         </p>
                     </button>
 
@@ -61,9 +62,9 @@ export const ViewSelectorModal: React.FC<ViewSelectorModalProps> = ({ isOpen, on
                 `}>
                             <Table size={28} />
                         </div>
-                        <h3 className={`text-lg font-bold mb-2 ${currentMode === 'spreadsheet' ? 'text-emerald-700' : 'text-slate-700'}`}>Spreadsheet View</h3>
+                        <h3 className={`text-lg font-bold mb-2 ${currentMode === 'spreadsheet' ? 'text-emerald-700' : 'text-slate-700'}`}>{t('view.spreadsheet.title')}</h3>
                         <p className="text-sm text-slate-500 leading-relaxed">
-                            Excel-like table interface. Best for rapid bulk verification, copy-pasting data, and viewing trends in a grid.
+                            {t('view.spreadsheet.desc')}
                         </p>
                     </button>
                 </div>

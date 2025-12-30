@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { FileDown, RefreshCw, Factory, ChevronRight, User, Briefcase, Layers, Settings, Activity } from 'lucide-react';
+import { t } from '../utils/i18n';
 import { AnalysisRecord, Plant, ProductionUnit, SampleDefinition, AnalysisParameter, SubUnit, UserProfile, Shift } from '../types';
 import { AnalysisModal } from '../components/AnalysisModal';
 import { api } from '../services/api';
@@ -290,7 +291,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
       <Sidebar currentHash="" onNavigate={navigateTo} userProfile={userProfile}>
         {plants.length === 0 && !loading && (
           <div className="text-[10px] text-slate-400 px-4 italic py-2">
-            {userProfile?.role === 'admin' ? "No plants defined." : "No plants assigned to you."}
+            {userProfile?.role === 'admin' ? t('dashboard.noPlantsDefined') : t('dashboard.noPlantsAssigned')}
           </div>
         )}
         {plants.map(plant => {
@@ -356,13 +357,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
 
             <div>
               <div className="flex items-center gap-2 text-slate-400 text-sm font-medium mb-1">
-                <span>Plants</span>
+                <span>{t('dashboard.plants')}</span>
                 <ChevronRight size={14} />
                 <span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">
-                  {loading ? 'Loading...' : (plants.find(p => p.id === selectedPlantId)?.name || 'Select Plant')}
+                  {loading ? t('dashboard.loading') : (plants.find(p => p.id === selectedPlantId)?.name || t('dashboard.selectPlant'))}
                 </span>
               </div>
-              <h2 className="text-2xl font-bold text-slate-800">Dashboard Overview</h2>
+              <h2 className="text-2xl font-bold text-slate-800">{t('dashboard.overview')}</h2>
             </div>
           </div>
 
@@ -370,15 +371,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
             <div className="hidden sm:flex bg-white rounded-xl p-1 shadow-sm border border-slate-200 mr-2 items-center px-3 gap-3">
               <div className="flex items-center gap-2 text-sm font-medium text-slate-600 border-r border-slate-200 pr-3">
                 <User size={16} className={activeSession.operator ? 'text-emerald-500' : 'text-slate-400'} />
-                {activeSession.operator || <span className="italic text-slate-400">No Operator</span>}
+                {activeSession.operator || <span className="italic text-slate-400">{t('dashboard.noOperator')}</span>}
               </div>
               <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
                 <Briefcase size={16} className={activeSession.shift ? 'text-blue-500' : 'text-slate-400'} />
-                {activeSession.shift || <span className="italic text-slate-400">No Shift</span>}
+                {activeSession.shift || <span className="italic text-slate-400">{t('dashboard.noShift')}</span>}
               </div>
               {!activeSession.operator && userProfile?.role !== 'guest' && (
                 <span className="text-[10px] text-amber-500 bg-amber-50 px-2 py-1 rounded-full font-bold ml-1 animate-pulse">
-                  Select in Form
+                  {t('dashboard.selectInForm')}
                 </span>
               )}
             </div>
@@ -389,14 +390,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
                 className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${viewMode === 'entry' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-500 hover:text-slate-800'}`}
               >
                 <Settings size={14} className={viewMode === 'entry' ? 'text-blue-400' : 'text-slate-400'} />
-                <span>Data Entry</span>
+                <span>{t('dashboard.dataEntry')}</span>
                 {viewMode === 'entry' && <span className="text-[10px] bg-slate-700 px-1.5 rounded ml-1">{dataEntryMode === 'spreadsheet' ? 'GRID' : 'CARD'}</span>}
               </button>
               <button
                 onClick={() => setViewMode('trends')}
                 className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${viewMode === 'trends' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-500 hover:text-slate-800'}`}
               >
-                Trends
+                {t('dashboard.trends')}
               </button>
             </div>
             <button onClick={() => fetchRecords()} className="w-10 h-10 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all">
@@ -413,13 +414,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
 
             {plants.length === 0 && !loading && (
               <div className="text-center mt-20 p-10 bg-white/60 backdrop-blur rounded-3xl border border-dashed border-slate-300">
-                <h3 className="text-xl font-bold text-slate-700">No Plants Available</h3>
+                <h3 className="text-xl font-bold text-slate-700">{t('dashboard.noPlantsAvailable')}</h3>
                 <p className="text-slate-500 mt-2 mb-6">
-                  {userProfile?.role === 'admin' ? "Go to Configuration to seed initial data." : "You have not been assigned access to any plants. Contact your administrator."}
+                  {userProfile?.role === 'admin' ? t('dashboard.seedData') : t('dashboard.noAccessContact')}
                 </p>
                 {userProfile?.role === 'admin' && (
                   <button onClick={() => window.location.hash = '#config'} className="px-6 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/30">
-                    Go to Configuration
+                    {t('dashboard.goToConfig')}
                   </button>
                 )}
               </div>

@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { api } from '../services/api';
 import { Lock, Mail, Loader2, AlertCircle, CheckCircle } from 'lucide-react';
+import { t } from '../utils/i18n';
 
 // New Google Icon component
 const GoogleIcon = () => (
@@ -35,10 +36,10 @@ export const Login: React.FC = () => {
       } else {
         const { error } = await api.auth.signUp(email, password);
         if (error) throw error;
-        setMessage('Registration successful! You may need to verify your email.');
+        setMessage(t('login.success.register'));
       }
     } catch (err: any) {
-      setError(err.message || 'An error occurred during authentication');
+      setError(err.message || t('login.error.generic'));
     } finally {
       setIsLoading(false);
     }
@@ -60,12 +61,12 @@ export const Login: React.FC = () => {
       <div className="w-full max-w-md bg-white rounded-lg shadow-xl overflow-hidden border border-gray-200">
         <div className="bg-cement-900 p-6 text-center">
           <h1 className="text-2xl font-bold text-white tracking-tight">CemLab<span className="text-cement-300">QC</span></h1>
-          <p className="text-cement-400 text-sm mt-1">Laboratory Information System</p>
+          <p className="text-cement-400 text-sm mt-1">{t('login.subtitle')}</p>
         </div>
 
         <div className="p-8">
           <h2 className="text-xl font-semibold text-gray-800 mb-6 text-center">
-            {mode === 'signin' ? 'Sign In to your account' : 'Create an account'}
+            {mode === 'signin' ? t('login.signin.title') : t('login.signup.title')}
           </h2>
 
           {error && (
@@ -84,7 +85,7 @@ export const Login: React.FC = () => {
 
           <form onSubmit={handleAuth} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{t('login.email')}</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                 <input
@@ -99,7 +100,7 @@ export const Login: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{t('login.password')}</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                 <input
@@ -120,10 +121,10 @@ export const Login: React.FC = () => {
             >
               {isLoading ? (
                 <>
-                  <Loader2 size={18} className="animate-spin" /> Processing...
+                  <Loader2 size={18} className="animate-spin" /> {t('login.button.processing')}
                 </>
               ) : (
-                mode === 'signin' ? 'Sign In' : 'Register'
+                mode === 'signin' ? t('login.button.signin') : t('login.button.register')
               )}
             </button>
           </form>
@@ -139,27 +140,27 @@ export const Login: React.FC = () => {
             disabled={isLoading || isGoogleLoading}
             className="w-full bg-white border border-gray-300 text-gray-700 py-2 rounded hover:bg-gray-50 transition-colors font-medium flex items-center justify-center gap-3 disabled:opacity-70"
           >
-            {isGoogleLoading ? (
+            {isLoading ? (
               <Loader2 size={20} className="animate-spin" />
             ) : (
               <GoogleIcon />
             )}
-            Sign In with Google
+            {t('login.google')}
           </button>
 
           <div className="mt-6 text-center text-sm text-gray-500">
             {mode === 'signin' ? (
               <>
-                Don't have an account?{' '}
+                {t('login.noAccount')}{' '}
                 <button onClick={() => { setMode('signup'); setError(''); }} className="text-cement-700 font-semibold hover:underline">
-                  Sign Up
+                  {t('login.button.register')}
                 </button>
               </>
             ) : (
               <>
-                Already have an account?{' '}
+                {t('login.hasAccount')}{' '}
                 <button onClick={() => { setMode('signin'); setError(''); }} className="text-cement-700 font-semibold hover:underline">
-                  Sign In
+                  {t('login.button.signin')}
                 </button>
               </>
             )}
@@ -168,11 +169,11 @@ export const Login: React.FC = () => {
 
         <div className="bg-gray-50 p-6 border-t border-gray-100 text-center">
           <div className="flex justify-center gap-6 mb-3 text-xs font-bold">
-            <a href="/privacy.html" className="text-cement-600 hover:text-cement-900 transition-colors uppercase tracking-wider">Privacy Policy</a>
-            <a href="/terms.html" className="text-cement-600 hover:text-cement-900 transition-colors uppercase tracking-wider">Terms of Service</a>
+            <a href="/privacy.html" className="text-cement-600 hover:text-cement-900 transition-colors uppercase tracking-wider">{t('nav.privacy')}</a>
+            <a href="/terms.html" className="text-cement-600 hover:text-cement-900 transition-colors uppercase tracking-wider">{t('nav.terms')}</a>
           </div>
           <div className="text-[10px] text-gray-400 font-medium">
-            Secure Cement Laboratory Quality Control System v1.1
+            {t('login.footer')}
           </div>
         </div>
       </div>

@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { Activity, Shield, FileText, CheckCircle, BarChart3, Sheet, ArrowRight } from 'lucide-react';
+import { t } from '../utils/i18n';
 
 export const LandingPage: React.FC = () => {
     const handleLoginClick = () => {
@@ -19,13 +20,13 @@ export const LandingPage: React.FC = () => {
                         <span className="text-2xl font-bold tracking-tight">CemLab<span className="text-blue-600">QC</span></span>
                     </div>
                     <div className="flex items-center gap-8">
-                        <a href="/privacy.html" className="text-sm font-semibold text-slate-500 hover:text-slate-900 transition-colors">Privacy Policy</a>
-                        <a href="/terms.html" className="text-sm font-semibold text-slate-500 hover:text-slate-900 transition-colors">Terms of Service</a>
+                        <a href="/privacy.html" className="text-sm font-semibold text-slate-500 hover:text-slate-900 transition-colors">{t('nav.privacy')}</a>
+                        <a href="/terms.html" className="text-sm font-semibold text-slate-500 hover:text-slate-900 transition-colors">{t('nav.terms')}</a>
                         <button
                             onClick={handleLoginClick}
                             className="bg-slate-900 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10 active:scale-95"
                         >
-                            Sign In
+                            {t('nav.signin')}
                         </button>
                     </div>
                 </div>
@@ -36,21 +37,21 @@ export const LandingPage: React.FC = () => {
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-blue-50/50 rounded-full blur-3xl -z-10" />
                 <div className="max-w-4xl mx-auto text-center">
                     <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-widest mb-8 animate-fade-in">
-                        <CheckCircle size={14} /> Industrial Quality Control Monitoring
+                        <CheckCircle size={14} /> {t('hero.badge')}
                     </div>
                     <h1 className="text-6xl font-black text-slate-900 leading-[1.1] mb-8 tracking-tight">
-                        Precision Analytics for <br />
-                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">Laboratory Operations</span>
+                        {t('hero.title.prefix')} <br />
+                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">{t('hero.title.highlight')}</span>
                     </h1>
                     <p className="text-xl text-slate-600 mb-12 leading-relaxed">
-                        CemLab QC is a professional laboratory information system designed to monitor and manage cement quality control processes with real-time analytics and automated reporting.
+                        {t('hero.description')}
                     </p>
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                         <button
                             onClick={handleLoginClick}
                             className="w-full sm:w-auto bg-blue-600 text-white px-10 py-4 rounded-2xl font-bold text-lg hover:bg-blue-700 transition-all shadow-xl shadow-blue-600/20 flex items-center justify-center gap-2 group"
                         >
-                            Get Started <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+                            {t('nav.getStarted')} <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
                         </button>
                     </div>
                 </div>
@@ -64,22 +65,22 @@ export const LandingPage: React.FC = () => {
                             <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
                                 <Activity size={28} />
                             </div>
-                            <h3 className="text-xl font-bold mb-4">Real-time Entry</h3>
-                            <p className="text-slate-500 leading-relaxed">Record analysis results instantly across different production units and subunits with simplified data entry forms.</p>
+                            <h3 className="text-xl font-bold mb-4">{t('feature.entry.title')}</h3>
+                            <p className="text-slate-500 leading-relaxed">{t('feature.entry.desc')}</p>
                         </div>
                         <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl transition-all group">
                             <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
                                 <BarChart3 size={28} />
                             </div>
-                            <h3 className="text-xl font-bold mb-4">Advanced Trends</h3>
-                            <p className="text-slate-500 leading-relaxed">Visualize quality parameters over time with interactive charts to detect deviations and maintain production standards.</p>
+                            <h3 className="text-xl font-bold mb-4">{t('feature.trends.title')}</h3>
+                            <p className="text-slate-500 leading-relaxed">{t('feature.trends.desc')}</p>
                         </div>
                         <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl transition-all group">
                             <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
                                 <Sheet size={28} />
                             </div>
-                            <h3 className="text-xl font-bold mb-4">Google Export</h3>
-                            <p className="text-slate-500 leading-relaxed">Automatically synchronize your laboratory data with Google Sheets for easy collaboration and external reporting.</p>
+                            <h3 className="text-xl font-bold mb-4">{t('feature.export.title')}</h3>
+                            <p className="text-slate-500 leading-relaxed">{t('feature.export.desc')}</p>
                         </div>
                     </div>
                 </div>
@@ -92,24 +93,24 @@ export const LandingPage: React.FC = () => {
                         <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
                             <Activity size={16} className="text-white" />
                         </div>
-                        <span className="font-bold tracking-tight text-slate-800">CemLab QC Laboratory System</span>
+                        <span className="font-bold tracking-tight text-slate-800">{t('footer.sysName')}</span>
                     </div>
 
                     <div className="flex flex-wrap justify-center gap-x-12 gap-y-4 mb-12">
                         <a href="/privacy.html" className="text-sm font-bold text-slate-400 hover:text-blue-600 transition-colors flex items-center gap-2">
-                            <Shield size={16} /> Privacy Policy
+                            <Shield size={16} /> {t('nav.privacy')}
                         </a>
                         <a href="/terms.html" className="text-sm font-bold text-slate-400 hover:text-blue-600 transition-colors flex items-center gap-2">
-                            <FileText size={16} /> Terms of Service
+                            <FileText size={16} /> {t('nav.terms')}
                         </a>
                     </div>
 
                     <p className="text-sm text-slate-400 max-w-2xl mx-auto mb-4">
-                        CemLab QC is committed to ensuring the security and integrity of your manufacturing data. Use of this application is restricted to authorized laboratory personnel only.
+                        {t('footer.disclaimer')}
                     </p>
 
                     <div className="text-[10px] text-slate-300 font-bold uppercase tracking-widest">
-                        &copy; {new Date().getFullYear()} CemLab Quality Control. All rights reserved.
+                        &copy; {new Date().getFullYear()} CemLab Quality Control. {t('footer.rights')}
                     </div>
                 </div>
             </footer>
