@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   FileDown, RefreshCw, Filter, Calendar,
   ChevronRight, Factory, Calculator, Table as TableIcon, Briefcase, ArrowUpDown,
-  Activity, Layers
+  Activity, Layers, FileSpreadsheet
 } from 'lucide-react';
 import { api } from '../services/api';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, TimeSettings, Shift, UserProfile } from '../types';
@@ -41,6 +41,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
   const [aggregation, setAggregation] = useState<AggregationMode>('none');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [exportingDaily, setExportingDaily] = useState(false);
 
   // Data
   const [processedData, setProcessedData] = useState<any[]>([]);
@@ -185,7 +186,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
       let data = [];
       if (aggregation === 'none') {
         const raw = await api.records.getRawByDateRange(selectedSampleId, startDate, endDate);
-        data = raw.map(r => ({ ...r, _timeLabel: new Date(r.scheduled_time).toLocaleString() }));
+        data = raw.map(r => ({ ...r, _timeLabel: new Date(r.scheduled_time).toLocaleString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) }));
       } else {
         const [hours] = timeSettings.day_changeover_time.split(':');
         data = await api.records.getAggregatedReport(selectedSampleId, startDate, endDate, aggregation, hours);
@@ -272,6 +273,32 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  // Check if user can export daily report (operator or admin only)
+  const canExportDaily = userProfile?.role === 'operator' || userProfile?.role === 'admin';
+
+  const handleExportDailyReport = async () => {
+    if (!canExportDaily || exportingDaily) return;
+
+    setExportingDaily(true);
+    try {
+      const result = await api.system.exportDailyReport({
+        includeToday: dateRange === 'today',
+        plantIds: selectedPlantId ? [selectedPlantId] : undefined
+      });
+
+      if (result?.success) {
+        alert(`✅ ${result.message}`);
+      } else {
+        alert(`⚠️ ${result?.message || 'Export gagal'}`);
+      }
+    } catch (error: any) {
+      console.error('Export error:', error);
+      alert(`❌ Gagal export: ${error.message || 'Unknown error'}`);
+    } finally {
+      setExportingDaily(false);
+    }
   };
 
   const statRows = [
@@ -368,7 +395,18 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
 
               <div className="flex gap-2">
                 <button onClick={fetchData} disabled={loading} className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 hover:border-blue-100 transition-all shadow-sm" title="Refresh"><RefreshCw size={16} className={`${loading ? 'animate-spin' : ''}`} /></button>
-                <button onClick={handleExport} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 hover:shadow-lg hover:shadow-slate-900/20 transition-all shadow-sm"><FileDown size={14} /><span>Export</span></button>
+                <button onClick={handleExport} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 hover:shadow-lg hover:shadow-slate-900/20 transition-all shadow-sm"><FileDown size={14} /><span>Export CSV</span></button>
+                {canExportDaily && (
+                  <button
+                    onClick={handleExportDailyReport}
+                    disabled={exportingDaily}
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 hover:shadow-lg hover:shadow-emerald-600/20 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    title="Export laporan harian ke Google Sheets"
+                  >
+                    <FileSpreadsheet size={14} className={exportingDaily ? 'animate-pulse' : ''} />
+                    <span>{exportingDaily ? 'Exporting...' : 'Export Harian'}</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>

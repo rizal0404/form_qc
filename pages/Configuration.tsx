@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Database, ArrowLeft, Factory,
-  Settings2, AlertCircle, CheckCircle, FlaskConical, Users, Archive, Library, UserCog
+  Settings2, AlertCircle, CheckCircle, FlaskConical, Users, Archive, Library, UserCog, ClipboardList
 } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import {
@@ -16,9 +16,10 @@ import { Parameters } from '../components/configuration/Parameters';
 import { ParameterLibrary } from '../components/configuration/Parameter_Library';
 import { UserManagement } from '../components/configuration/UserManagement';
 import { api } from '../services/api';
+import { HourlyReportConfig } from '../components/configuration/HourlyReportConfig';
 
 export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const [activeTab, setActiveTab] = useState<'structure' | 'samples' | 'parameters' | 'library' | 'organization' | 'archiving' | 'users'>('structure');
+  const [activeTab, setActiveTab] = useState<'structure' | 'samples' | 'parameters' | 'library' | 'organization' | 'archiving' | 'users' | 'hourly'>('structure');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
@@ -88,11 +89,6 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     fetchData();
   }, [fetchData]);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-
   const TabButton = ({ isActive, onClick, icon: Icon, label }: any) => (
     <button
       onClick={onClick}
@@ -138,6 +134,7 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             <div className="px-2 text-xs font-bold text-gray-400 uppercase mb-1">Quality Control</div>
             <TabButton isActive={activeTab === 'library'} onClick={() => setActiveTab('library')} icon={Library} label="Parameter Library" />
             <TabButton isActive={activeTab === 'parameters'} onClick={() => setActiveTab('parameters')} icon={Settings2} label="Sample Parameters" />
+            <TabButton isActive={activeTab === 'hourly'} onClick={() => setActiveTab('hourly')} icon={ClipboardList} label="Hourly Report" />
 
             <div className="border-t border-gray-200 my-2 pt-2"></div>
             <div className="px-2 text-xs font-bold text-gray-400 uppercase mb-1">General</div>
@@ -182,6 +179,15 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 parameters={parameters}
                 setParameters={setParameters}
                 templates={templates}
+                onRefresh={fetchData}
+                showMessage={showMessage}
+              />
+            )}
+
+            {!loading && activeTab === 'hourly' && (
+              <HourlyReportConfig
+                plants={plants}
+                samples={samples}
                 onRefresh={fetchData}
                 showMessage={showMessage}
               />

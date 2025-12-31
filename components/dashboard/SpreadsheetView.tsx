@@ -148,7 +148,7 @@ export const SpreadsheetView: React.FC<Props> = ({
         }
 
         const rows: GridRow[] = slots.map(slot => ({
-            time: slot.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            time: slot.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }),
             timeObj: slot,
         }));
 
@@ -554,21 +554,12 @@ export const SpreadsheetView: React.FC<Props> = ({
                                 }
 
                                 // Check if this row has existing data (already saved to DB)
+                                // ONLY check for RECORD_ID - this indicates data saved in database
                                 const hasExistingData = Object.keys(rowData).some(key => {
-                                    // Check for RECORD_ID which indicates saved data
                                     if (key.endsWith('_RECORD_ID') && rowData[key]) {
                                         return true;
                                     }
                                     return false;
-                                }) || Object.keys(rowData).some(key => {
-                                    // Or check if any value column has data
-                                    if (key === 'time' || key === 'timeObj' ||
-                                        key.endsWith('_RECORD_ID') || key.endsWith('_STATUS') ||
-                                        key.endsWith('_NOTES')) {
-                                        return false;
-                                    }
-                                    const val = rowData[key];
-                                    return val !== null && val !== undefined && val !== '';
                                 });
 
                                 // If row has existing data AND not in edit mode → read-only

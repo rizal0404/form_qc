@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Save, Activity, CheckCircle2, Clock, FlaskConical, AlertCircle, BarChart3, Lock, ShieldCheck, FileEdit } from 'lucide-react';
-import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator, UserRole } from '../types';
+import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator, UserRole, AccessRules, ParameterCategory } from '../types';
 import { calculateValues } from '../services/formulaEngine';
 import { api } from '../services/api';
 
@@ -15,9 +15,12 @@ interface Props {
     defaultOperator?: string;
     defaultShift?: string;
     onSessionUpdate?: (operator: string, shift: string) => void;
-    // NEW Props for RBAC
+    // RBAC Props
     userRole?: UserRole;
     userFullName?: string;
+    userId?: string;
+    // ABAC Props for category filtering
+    userAccessRules?: AccessRules;
 }
 
 // Updated ChemicalInput to handle Refs and Events
@@ -138,7 +141,7 @@ const getShiftForTime = (date: Date, shifts: Shift[]) => {
 
 export const AnalysisModal: React.FC<Props> = ({
     isOpen, onClose, record, sampleDef, parameters, onSave,
-    defaultOperator, defaultShift, onSessionUpdate, userRole, userFullName
+    defaultOperator, defaultShift, onSessionUpdate, userRole, userFullName, userId, userAccessRules
 }) => {
     const [qualityValues, setQualityValues] = useState<Record<string, number | string>>({});
     const [productionValues, setProductionValues] = useState<Record<string, number | string>>({});
@@ -155,7 +158,11 @@ export const AnalysisModal: React.FC<Props> = ({
 
     const isGuest = userRole === 'guest';
     const isOperatorRole = userRole === 'operator';
+    const isAnalyst = userRole === 'analyst';
     const isInputLocked = isGuest || (status === 'validated');
+
+    // ABAC: Get analyst's allowed categories
+    const allowedCategories = userAccessRules?.allowed_categories || [];
 
     const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -288,6 +295,27 @@ export const AnalysisModal: React.FC<Props> = ({
     const calcQualityParams = useMemo(() => parameters.filter(p => (p.parameter_type === 'quality' || !p.parameter_type) && p.is_calculated), [parameters]);
     const calcProdParams = useMemo(() => parameters.filter(p => p.parameter_type === 'production_calculated'), [parameters]);
 
+    // ABAC: Check if analyst can edit a specific parameter based on category
+    const canAnalystEditParam = (param: AnalysisParameter) => {
+        if (!isAnalyst) return true; // Non-analysts not restricted by category
+
+        // If no categories assigned to analyst, allow all access (backwards compatibility)
+        if (allowedCategories.length === 0) return true;
+
+        // Map parameter properties to category
+        // - Calculated params -> 'Calculated' category
+        // - production_input -> 'Production' category  
+        // - Otherwise check explicit category or allow by default
+        let paramCategory = param.category;
+        if (!paramCategory) {
+            if (param.is_calculated) paramCategory = 'Calculated';
+            else if (param.parameter_type === 'production_input') paramCategory = 'Production';
+            else paramCategory = 'Manual'; // Default to Manual for quality inputs
+        }
+
+        return allowedCategories.includes(paramCategory);
+    };
+
     const handleInputKeyDown = (e: React.KeyboardEvent, index: number, refArray: React.MutableRefObject<(HTMLInputElement | null)[]>) => {
         if (['ArrowRight', 'ArrowDown', 'Enter'].includes(e.key)) {
             e.preventDefault();
@@ -399,7 +427,7 @@ export const AnalysisModal: React.FC<Props> = ({
                             <div className="w-10 h-10 rounded-xl bg-white text-blue-600 shadow-sm flex items-center justify-center"><Clock size={20} /></div>
                             <div>
                                 <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Scheduled Time</div>
-                                <div className="text-slate-800 font-bold text-sm tracking-tight">{new Date(record.scheduled_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                                <div className="text-slate-800 font-bold text-sm tracking-tight">{new Date(record.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })}</div>
                                 <div className="text-xs text-slate-400 font-medium">{new Date(record.scheduled_time).toLocaleDateString()}</div>
                             </div>
                         </div>
@@ -482,7 +510,7 @@ export const AnalysisModal: React.FC<Props> = ({
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                 {manualQualityParams.map((param, index) => (
-                                    <ChemicalInput key={param.id} ref={(el: HTMLInputElement | null) => { inputRefs.current[index] = el }} label={`${param.name} (${param.unit})`} value={qualityValues[param.code] ?? ''} onChange={(v: string) => handleInputChange(param.code, v, 'quality')} onKeyDown={(e) => handleInputKeyDown(e, index, inputRefs)} onPaste={(e) => handleInputPaste(e, index, manualQualityParams, setQualityValues)} placeholder="..." min={param.min_valid} max={param.max_valid} disabled={isInputLocked || status === 'stopped'} />
+                                    <ChemicalInput key={param.id} ref={(el: HTMLInputElement | null) => { inputRefs.current[index] = el }} label={`${param.name} (${param.unit})`} value={qualityValues[param.code] ?? ''} onChange={(v: string) => handleInputChange(param.code, v, 'quality')} onKeyDown={(e) => handleInputKeyDown(e, index, inputRefs)} onPaste={(e) => handleInputPaste(e, index, manualQualityParams, setQualityValues)} placeholder="..." min={param.min_valid} max={param.max_valid} disabled={isInputLocked || status === 'stopped' || !canAnalystEditParam(param)} />
                                 ))}
                             </div>
                         </div>
@@ -495,7 +523,7 @@ export const AnalysisModal: React.FC<Props> = ({
                                 </h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                     {manualProdParams.map((param, index) => (
-                                        <ChemicalInput key={param.id} label={`${param.name} (${param.unit})`} value={productionValues[param.code] ?? ''} onChange={(v: string) => handleInputChange(param.code, v, 'production')} onKeyDown={() => { }} onPaste={() => { }} placeholder="..." disabled={isInputLocked || status === 'stopped'} />
+                                        <ChemicalInput key={param.id} label={`${param.name} (${param.unit})`} value={productionValues[param.code] ?? ''} onChange={(v: string) => handleInputChange(param.code, v, 'production')} onKeyDown={() => { }} onPaste={() => { }} placeholder="..." disabled={isInputLocked || status === 'stopped' || !canAnalystEditParam(param)} />
                                     ))}
                                 </div>
                             </div>

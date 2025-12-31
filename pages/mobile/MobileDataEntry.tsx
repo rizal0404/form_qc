@@ -335,7 +335,7 @@ export const MobileDataEntry: React.FC<Props> = ({ userProfile }) => {
                                             transition: 'all 0.2s'
                                         }}
                                     >
-                                        {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                        {time.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })}
                                     </button>
                                 );
                             })}

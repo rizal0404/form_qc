@@ -12,8 +12,8 @@ interface Props {
 }
 
 export const SampleSlotCard: React.FC<Props> = ({ record, sampleDef, onClick, isCurrent, displayParameters }) => {
-  const time = new Date(record.scheduled_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  
+  const time = new Date(record.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
+
   // Status Logic
   const status = record.status as string;
   const isValidated = status === 'validated';
@@ -21,7 +21,7 @@ export const SampleSlotCard: React.FC<Props> = ({ record, sampleDef, onClick, is
   const isRevision = status === 'revision';
   const isPartial = status === 'partial' || status === 'analyzed' || status === 'collected';
   const isIssue = status === 'stopped';
-  
+
   // Helper for Status Icon
   const StatusIcon = () => {
     if (isValidated) return <ShieldCheck size={16} className="text-emerald-500" />;
@@ -35,7 +35,7 @@ export const SampleSlotCard: React.FC<Props> = ({ record, sampleDef, onClick, is
   // Helper for Value Color Coding
   const getValueColor = (val: number, min?: number, max?: number) => {
     if (val === undefined || val === null || isNaN(val)) return 'text-slate-700';
-    
+
     // If no limits defined, return default
     if (min === undefined && max === undefined) return 'text-slate-700';
 
@@ -47,17 +47,17 @@ export const SampleSlotCard: React.FC<Props> = ({ record, sampleDef, onClick, is
 
     // Check Severity
     let isSevere = false;
-    
+
     // Check Lower Bound Severity
     if (!minOk && min !== undefined) {
-        const lowerLimit = min - (Math.abs(min) * 0.10);
-        if (val < lowerLimit) isSevere = true;
+      const lowerLimit = min - (Math.abs(min) * 0.10);
+      if (val < lowerLimit) isSevere = true;
     }
 
     // Check Upper Bound Severity
     if (!maxOk && max !== undefined) {
-        const upperLimit = max + (Math.abs(max) * 0.10);
-        if (val > upperLimit) isSevere = true;
+      const upperLimit = max + (Math.abs(max) * 0.10);
+      if (val > upperLimit) isSevere = true;
     }
 
     return isSevere ? 'text-red-600 font-bold' : 'text-amber-500 font-bold';
@@ -65,7 +65,7 @@ export const SampleSlotCard: React.FC<Props> = ({ record, sampleDef, onClick, is
 
   // Define styles for inner container based on status
   let containerStyles = 'bg-slate-50 border-slate-200 hover:bg-white hover:border-blue-200'; // Default
-  
+
   if (isValidated) containerStyles = 'bg-white border-emerald-200 shadow-sm hover:shadow-emerald-500/10';
   else if (isCompleted) containerStyles = 'bg-white border-blue-300 shadow-sm hover:shadow-blue-500/10';
   else if (isRevision) containerStyles = 'bg-white border-amber-400 shadow-sm hover:shadow-amber-500/10 border-dashed';
@@ -73,71 +73,71 @@ export const SampleSlotCard: React.FC<Props> = ({ record, sampleDef, onClick, is
   else if (isIssue) containerStyles = 'bg-white border-rose-100 shadow-sm hover:shadow-rose-500/10';
 
   const renderContent = () => {
-      if (isIssue) {
-          return (
-              <div className="flex-1 flex flex-col items-center justify-center opacity-50">
-                  <span className="text-xs font-bold text-rose-500">STOPPED</span>
-              </div>
-          );
-      }
-
-      // Prepare display items with limit metadata if available
-      let displayItems: { key: string; val: number; min?: number; max?: number }[] = [];
-
-      if (displayParameters && displayParameters.length > 0) {
-           displayItems = displayParameters.map(p => ({
-               key: p.name, 
-               val: record.values ? record.values[p.code] : undefined,
-               min: p.min_valid,
-               max: p.max_valid
-           })).filter(item => item.val !== undefined) as any;
-      } else {
-           const targetParams = ['LSF', 'SM', 'AM', 'C3S', 'FCaO', 'R90', 'LW'];
-           const availableParams = targetParams.filter(k => record.values && record.values[k] !== undefined);
-           const keysToShow = availableParams.length > 0 ? availableParams.slice(0, 3) : [];
-           displayItems = keysToShow.map(k => ({ key: k, val: record.values[k] }));
-      }
-      
-      const hasData = displayItems.length > 0;
-
-      if (!hasData && !isPartial && !isCompleted && !isValidated && !isRevision) {
-          return (
-             <div className="flex-1 flex flex-col items-center justify-center">
-                 <span className="text-[10px] text-slate-300 italic">Scheduled</span>
-             </div>
-          );
-      }
-      
-      if (isPartial && !hasData) {
-           return (
-             <div className="flex-1 flex flex-col items-center justify-center">
-                 <span className="text-[10px] text-amber-500 font-medium">In Progress</span>
-             </div>
-          );
-      }
-
+    if (isIssue) {
       return (
-          <div className="mt-2 space-y-1">
-              {displayItems.slice(0, 3).map(item => { 
-                  const colorClass = getValueColor(item.val, item.min, item.max);
-                  return (
-                    <div key={item.key} className="flex justify-between items-center bg-slate-50/80 rounded px-1.5 py-0.5">
-                        <span className="text-[9px] font-bold text-slate-400">{item.key}</span>
-                        <span className={`text-[10px] font-bold font-mono ${colorClass}`}>{item.val.toFixed(2)}</span>
-                    </div>
-                  );
-              })}
-              {!hasData && Object.keys(record.values).length > 0 && (
-                   <div className="text-xs font-mono text-center text-slate-600 mt-2">
-                       {Object.keys(record.values)[0]}: {Object.values(record.values)[0]}
-                   </div>
-              )}
-          </div>
+        <div className="flex-1 flex flex-col items-center justify-center opacity-50">
+          <span className="text-xs font-bold text-rose-500">STOPPED</span>
+        </div>
       );
+    }
+
+    // Prepare display items with limit metadata if available
+    let displayItems: { key: string; val: number; min?: number; max?: number }[] = [];
+
+    if (displayParameters && displayParameters.length > 0) {
+      displayItems = displayParameters.map(p => ({
+        key: p.name,
+        val: record.values ? record.values[p.code] : undefined,
+        min: p.min_valid,
+        max: p.max_valid
+      })).filter(item => item.val !== undefined) as any;
+    } else {
+      const targetParams = ['LSF', 'SM', 'AM', 'C3S', 'FCaO', 'R90', 'LW'];
+      const availableParams = targetParams.filter(k => record.values && record.values[k] !== undefined);
+      const keysToShow = availableParams.length > 0 ? availableParams.slice(0, 3) : [];
+      displayItems = keysToShow.map(k => ({ key: k, val: record.values[k] }));
+    }
+
+    const hasData = displayItems.length > 0;
+
+    if (!hasData && !isPartial && !isCompleted && !isValidated && !isRevision) {
+      return (
+        <div className="flex-1 flex flex-col items-center justify-center">
+          <span className="text-[10px] text-slate-300 italic">Scheduled</span>
+        </div>
+      );
+    }
+
+    if (isPartial && !hasData) {
+      return (
+        <div className="flex-1 flex flex-col items-center justify-center">
+          <span className="text-[10px] text-amber-500 font-medium">In Progress</span>
+        </div>
+      );
+    }
+
+    return (
+      <div className="mt-2 space-y-1">
+        {displayItems.slice(0, 3).map(item => {
+          const colorClass = getValueColor(item.val, item.min, item.max);
+          return (
+            <div key={item.key} className="flex justify-between items-center bg-slate-50/80 rounded px-1.5 py-0.5">
+              <span className="text-[9px] font-bold text-slate-400">{item.key}</span>
+              <span className={`text-[10px] font-bold font-mono ${colorClass}`}>{item.val.toFixed(2)}</span>
+            </div>
+          );
+        })}
+        {!hasData && Object.keys(record.values).length > 0 && (
+          <div className="text-xs font-mono text-center text-slate-600 mt-2">
+            {Object.keys(record.values)[0]}: {Object.values(record.values)[0]}
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
-    <div 
+    <div
       onClick={onClick}
       className={`
         relative flex-shrink-0 w-28 rounded-xl cursor-pointer
@@ -158,14 +158,14 @@ export const SampleSlotCard: React.FC<Props> = ({ record, sampleDef, onClick, is
       `}>
         {/* Background Glow Effect */}
         <div className="absolute -top-10 -right-10 w-24 h-24 bg-gradient-to-br from-blue-500/0 to-blue-500/0 group-hover:from-blue-500/5 group-hover:to-purple-500/5 rounded-full blur-2xl transition-all duration-500" />
-        
+
         <div className="flex justify-between items-center mb-1 relative z-10">
           <span className={`text-[10px] font-bold ${isCurrent ? 'text-blue-600' : 'text-slate-400'}`}>{time}</span>
           <StatusIcon />
         </div>
 
         <div className="relative z-10 flex-1 flex flex-col justify-center">
-            {renderContent()}
+          {renderContent()}
         </div>
       </div>
     </div>

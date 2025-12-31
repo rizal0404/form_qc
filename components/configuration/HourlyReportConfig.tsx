@@ -1,0 +1,483 @@
+import React, { useState, useEffect } from 'react';
+import { Plus, Trash2, Save, ClipboardList, ChevronUp, ChevronDown, Check, Settings, X } from 'lucide-react';
+import { api } from '../../services/api';
+import { Plant, SampleDefinition, AnalysisParameter, HourlyReportTemplate, HourlyReportItem } from '../../types';
+
+interface HourlyReportConfigProps {
+    plants: Plant[];
+    samples: SampleDefinition[];
+    onRefresh: () => void;
+    showMessage: (type: 'success' | 'error', text: string) => void;
+}
+
+export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
+    plants,
+    samples,
+    onRefresh,
+    showMessage
+}) => {
+    const [selectedPlantId, setSelectedPlantId] = useState<string>('');
+    const [templates, setTemplates] = useState<HourlyReportTemplate[]>([]);
+    const [selectedTemplate, setSelectedTemplate] = useState<HourlyReportTemplate | null>(null);
+    const [templateItems, setTemplateItems] = useState<HourlyReportItem[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [parameters, setParameters] = useState<AnalysisParameter[]>([]);
+    const [isParamModalOpen, setIsParamModalOpen] = useState(false);
+    const [currentEditingItemIndex, setCurrentEditingItemIndex] = useState<number | null>(null);
+
+    // Initialize selected plant
+    useEffect(() => {
+        if (plants.length > 0 && !selectedPlantId) {
+            setSelectedPlantId(plants[0].id);
+        }
+    }, [plants, selectedPlantId]);
+
+    // Fetch templates when plant changes
+    useEffect(() => {
+        if (selectedPlantId) {
+            fetchTemplates();
+        }
+    }, [selectedPlantId]);
+
+    // Fetch Parameters (all) to filter client side or fetch on demand
+    useEffect(() => {
+        api.parameters.getAll().then(setParameters);
+    }, []);
+
+    const fetchTemplates = async () => {
+        try {
+            setLoading(true);
+            const data = await api.reports.getTemplates(selectedPlantId);
+            setTemplates(data || []);
+            // Reset selection if current selection not in new list
+            if (selectedTemplate && !data.find(t => t.id === selectedTemplate.id)) {
+                setSelectedTemplate(null);
+                setTemplateItems([]);
+            }
+        } catch (error) {
+            console.error(error);
+            showMessage('error', 'Failed to load templates');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleCreateTemplate = async () => {
+        const name = prompt("Enter template name:");
+        if (!name) return;
+
+        try {
+            setLoading(true);
+            const newTemplate = await api.reports.createTemplate({
+                name,
+                plant_id: selectedPlantId,
+                is_active: true
+            });
+            setTemplates([...templates, newTemplate]);
+            handleSelectTemplate(newTemplate);
+            showMessage('success', 'Template created');
+        } catch (error) {
+            console.error(error);
+            showMessage('error', 'Failed to create template');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSelectTemplate = async (template: HourlyReportTemplate) => {
+        setSelectedTemplate(template);
+        try {
+            setLoading(true);
+            const items = await api.reports.getItems(template.id);
+            setTemplateItems(items || []);
+        } catch (error) {
+            console.error(error);
+            showMessage('error', 'Failed to load template items');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleDeleteTemplate = async (id: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!confirm("Are you sure?")) return;
+        try {
+            await api.reports.deleteTemplate(id);
+            setTemplates(templates.filter(t => t.id !== id));
+            if (selectedTemplate?.id === id) {
+                setSelectedTemplate(null);
+                setTemplateItems([]);
+            }
+            showMessage('success', 'Template deleted');
+        } catch (error) {
+            showMessage('error', 'Failed to delete template');
+        }
+    };
+
+    // --- ITEM MANAGEMENT ---
+
+    const handleAddItem = () => {
+        if (!selectedTemplate) return;
+
+        // Default to first available sample for this plant if possible, or just empty
+        // But we need a valid sample_id eventually. 
+        // Let's just add a placeholder and let user select sample.
+        const newItem: HourlyReportItem = {
+            id: `temp-${Date.now()}`, // Temp ID
+            template_id: selectedTemplate.id,
+            sample_id: samples[0]?.id || '',
+            display_name: 'New Item',
+            order_index: templateItems.length + 1,
+            parameters: [],
+            show_estimasi_indeks: false
+        };
+        setTemplateItems([...templateItems, newItem]);
+    };
+
+    const handleUpdateItem = (index: number, updates: Partial<HourlyReportItem>) => {
+        const newItems = [...templateItems];
+        newItems[index] = { ...newItems[index], ...updates };
+
+        // Auto-update display name if sample changes and display_name was default? 
+        // Maybe better to leave it manual or auto-set on first selection.
+        if (updates.sample_id) {
+            const sample = samples.find(s => s.id === updates.sample_id);
+            if (sample) {
+                // You might want to auto-set display name to sample name if it looks like "New Item"
+                if (newItems[index].display_name === 'New Item') {
+                    newItems[index].display_name = sample.name;
+                }
+            }
+        }
+        setTemplateItems(newItems);
+    };
+
+    const handleRemoveItem = (index: number) => {
+        const newItems = templateItems.filter((_, i) => i !== index);
+        setTemplateItems(newItems);
+    };
+
+    const handleMoveItem = (index: number, direction: 'up' | 'down') => {
+        if (direction === 'up' && index === 0) return;
+        if (direction === 'down' && index === templateItems.length - 1) return;
+
+        const newItems = [...templateItems];
+        const targetIndex = direction === 'up' ? index - 1 : index + 1;
+        [newItems[index], newItems[targetIndex]] = [newItems[targetIndex], newItems[index]];
+        setTemplateItems(newItems);
+    };
+
+    const handleSaveConfig = async () => {
+        if (!selectedTemplate) return;
+
+        try {
+            setLoading(true);
+            // Clean up items before saving (remove temp IDs, fix order index)
+            const cleanItems = templateItems.map((item, idx) => ({
+                template_id: item.template_id,
+                sample_id: item.sample_id,
+                display_name: item.display_name,
+                section_header: item.section_header || null,
+
+                order_index: idx + 1,
+                parameters: item.parameters, // string[]
+                parameter_labels: item.parameter_labels,
+                show_estimasi_indeks: item.show_estimasi_indeks
+            }));
+
+            await api.reports.saveTemplateItems(selectedTemplate.id, cleanItems);
+            // Reload items to get real IDs
+            await handleSelectTemplate(selectedTemplate);
+            showMessage('success', 'Configuration saved');
+        } catch (error) {
+            console.error(error);
+            showMessage('error', 'Failed to save configuration');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // --- PARAMETER SELECTION MODAL ---
+    const openParamModal = (index: number) => {
+        setCurrentEditingItemIndex(index);
+        setIsParamModalOpen(true);
+    };
+
+    const toggleParameter = (code: string) => {
+        if (currentEditingItemIndex === null) return;
+
+        const item = templateItems[currentEditingItemIndex];
+        const currentParams = item.parameters || [];
+        let newParams;
+
+        if (currentParams.includes(code)) {
+            newParams = currentParams.filter(c => c !== code);
+        } else {
+            newParams = [...currentParams, code];
+        }
+
+        // Sort parameters to match definition order if possible? 
+        // Or just keep selection order. User might want specific order.
+        // Let's just keep selection order, but maybe provide ability to reorder? 
+        // For MVP, just selection. To keep consistent order with sample def, we can sort.
+
+        // Sort based on global parameters order (or sample specific order)
+        const sampleParams = parameters.filter(p => p.sample_definition_id === item.sample_id);
+        const sortedParams = newParams.sort((a, b) => {
+            const idxA = sampleParams.findIndex(p => p.code === a);
+            const idxB = sampleParams.findIndex(p => p.code === b);
+            // If not found (shouldn't happen), push to end
+            return (idxA === -1 ? 999 : sampleParams[idxA].order_index) - (idxB === -1 ? 999 : sampleParams[idxB].order_index);
+        });
+
+        handleUpdateItem(currentEditingItemIndex, { parameters: sortedParams });
+    };
+
+
+    const currentItemSampleParams = currentEditingItemIndex !== null && templateItems[currentEditingItemIndex]
+        ? parameters.filter(p => p.sample_definition_id === templateItems[currentEditingItemIndex].sample_id).sort((a, b) => a.order_index - b.order_index)
+        : [];
+
+    return (
+        <div className="flex h-full gap-6">
+            {/* Templates List */}
+            <div className="w-1/4 bg-slate-50 border rounded-lg p-4 flex flex-col gap-4">
+                <div className="flex items-center justify-between">
+                    <h3 className="font-bold text-gray-700">Templates</h3>
+                    <button onClick={handleCreateTemplate} className="p-1.5 bg-blue-100 text-blue-600 rounded hover:bg-blue-200">
+                        <Plus size={16} />
+                    </button>
+                </div>
+
+                <div className="flex items-center gap-2 mb-2">
+                    <span className="text-xs text-gray-500">Plant:</span>
+                    <select
+                        value={selectedPlantId}
+                        onChange={(e) => setSelectedPlantId(e.target.value)}
+                        className="text-xs border rounded p-1 flex-1"
+                    >
+                        {plants.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    </select>
+                </div>
+
+                <div className="flex-1 overflow-y-auto flex flex-col gap-2">
+                    {templates.map(t => (
+                        <div
+                            key={t.id}
+                            onClick={() => handleSelectTemplate(t)}
+                            className={`p-3 rounded border cursor-pointer flex justify-between items-center group ${selectedTemplate?.id === t.id ? 'bg-white border-blue-500 shadow-md' : 'bg-white border-gray-200 hover:border-blue-300'}`}
+                        >
+                            <div className="flex items-center gap-2">
+                                <ClipboardList size={16} className="text-gray-400" />
+                                <span className="font-medium text-sm text-gray-700">{t.name}</span>
+                            </div>
+                            <button
+                                onClick={(e) => handleDeleteTemplate(t.id, e)}
+                                className="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                                <Trash2 size={14} />
+                            </button>
+                        </div>
+                    ))}
+                    {templates.length === 0 && !loading && (
+                        <div className="text-center text-gray-400 text-sm py-4 italic">No templates found.</div>
+                    )}
+                </div>
+            </div>
+
+            {/* Template Editor */}
+            <div className="flex-1 bg-white border rounded-lg p-6 flex flex-col overflow-hidden">
+                {selectedTemplate ? (
+                    <>
+                        <div className="flex items-center justify-between mb-6 pb-4 border-b">
+                            <h2 className="text-lg font-bold text-gray-800">{selectedTemplate.name}</h2>
+                            <div className="flex gap-2">
+                                <button
+                                    onClick={handleSaveConfig}
+                                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                                    disabled={loading}
+                                >
+                                    <Save size={16} /> Save Changes
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto pr-2">
+                            <div className="flex flex-col gap-4">
+                                {templateItems.map((item, idx) => (
+                                    <div key={item.id || idx} className="bg-gray-50 border border-gray-200 rounded-lg p-4 transition-all hover:shadow-md">
+
+                                        {/* Header / Section - Optional */}
+                                        <div className="mb-3 flex items-center gap-4">
+                                            <div className="flex flex-col gap-1 w-1/4">
+                                                <label className="text-[10px] uppercase font-bold text-gray-400">Section Header (Optional)</label>
+                                                <input
+                                                    type="text"
+                                                    value={item.section_header || ''}
+                                                    onChange={(e) => handleUpdateItem(idx, { section_header: e.target.value })}
+                                                    placeholder="e.g. Clinker"
+                                                    className="text-xs border border-gray-300 rounded p-1.5 focus:border-blue-500 outline-none font-bold text-blue-800"
+                                                />
+                                            </div>
+
+                                            <div className="flex-1 border-t border-dashed border-gray-300 mt-4"></div>
+
+                                            {/* Ordering Controls */}
+                                            <div className="flex items-center gap-1">
+                                                <button onClick={() => handleMoveItem(idx, 'up')} disabled={idx === 0} className="p-1 hover:bg-gray-200 rounded disabled:opacity-30"><ChevronUp size={14} /></button>
+                                                <button onClick={() => handleMoveItem(idx, 'down')} disabled={idx === templateItems.length - 1} className="p-1 hover:bg-gray-200 rounded disabled:opacity-30"><ChevronDown size={14} /></button>
+                                                <button onClick={() => handleRemoveItem(idx)} className="p-1 hover:bg-red-100 text-red-500 rounded ml-2"><X size={14} /></button>
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-12 gap-4 items-end">
+                                            {/* Sample Selection */}
+                                            <div className="col-span-3">
+                                                <label className="block text-[10px] uppercase font-bold text-gray-500 mb-1">Source Sample</label>
+                                                <select
+                                                    value={item.sample_id}
+                                                    onChange={(e) => handleUpdateItem(idx, { sample_id: e.target.value, parameters: [] })} // Reset params on sample change
+                                                    className="w-full text-xs border border-gray-300 rounded p-1.5 focus:border-blue-500 outline-none"
+                                                >
+                                                    <option value="" disabled>Select Sample...</option>
+                                                    {samples.filter(s => {
+                                                        // Filter by plant implicitly via sub_units -> units -> plant
+                                                        // Since we don't have direct link in sample, we rely on user correct selection or filter "samples" prop passed from parent
+                                                        // Assuming samples passed in props are already filtered or all available.
+                                                        return true;
+                                                    }).map(s => (
+                                                        <option key={s.id} value={s.id}>{s.name}</option>
+                                                    ))}
+                                                </select>
+                                            </div>
+
+                                            {/* Display Name */}
+                                            <div className="col-span-2">
+                                                <label className="block text-[10px] uppercase font-bold text-gray-500 mb-1">Display Name</label>
+                                                <input
+                                                    type="text"
+                                                    value={item.display_name}
+                                                    onChange={(e) => handleUpdateItem(idx, { display_name: e.target.value })}
+                                                    placeholder="e.g. CL 4"
+                                                    className="w-full text-xs border border-gray-300 rounded p-1.5 focus:border-blue-500 outline-none"
+                                                />
+                                            </div>
+
+                                            {/* Parameters Trigger */}
+                                            <div className="col-span-3">
+                                                <label className="block text-[10px] uppercase font-bold text-gray-500 mb-1">Parameters</label>
+                                                <button
+                                                    onClick={() => openParamModal(idx)}
+                                                    className="w-full text-left text-xs bg-white border border-gray-300 rounded p-1.5 flex justify-between items-center hover:border-blue-400"
+                                                >
+                                                    <span className="truncate">
+                                                        {item.parameters?.length ? `${item.parameters.length} selected` : 'Select...'}
+                                                    </span>
+                                                    <Settings size={12} className="text-gray-400" />
+                                                </button>
+                                            </div>
+
+                                            {/* Manual Labels */}
+                                            <div className="col-span-2">
+                                                <label className="block text-[10px] uppercase font-bold text-gray-500 mb-1">Header Labels</label>
+                                                <input
+                                                    type="text"
+                                                    value={item.parameter_labels || ''}
+                                                    onChange={(e) => handleUpdateItem(idx, { parameter_labels: e.target.value })}
+                                                    placeholder="e.g. LSF / SM / AM"
+                                                    className="w-full text-xs border border-gray-300 rounded p-1.5 focus:border-blue-500 outline-none"
+                                                />
+                                                <p className="text-[9px] text-gray-400 mt-0.5">Overrides auto-generated</p>
+                                            </div>
+
+                                            {/* Options */}
+                                            <div className="col-span-2 flex items-center mb-1">
+                                                <label className="flex items-center gap-2 cursor-pointer">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={item.show_estimasi_indeks}
+                                                        onChange={(e) => handleUpdateItem(idx, { show_estimasi_indeks: e.target.checked })}
+                                                        className="rounded text-blue-600 focus:ring-blue-500"
+                                                    />
+                                                    <span className="text-xs text-gray-600">Show Est. Index</span>
+                                                </label>
+                                            </div>
+                                        </div>
+
+                                        {/* Preview of selected params */}
+                                        {item.parameters && item.parameters.length > 0 && (
+                                            <div className="mt-2 flex flex-wrap gap-1">
+                                                {item.parameters.map(code => (
+                                                    <span key={code} className="text-[10px] px-1.5 py-0.5 bg-blue-50 text-blue-600 rounded border border-blue-100">
+                                                        {code}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                    </div>
+                                ))}
+
+                                <button
+                                    onClick={handleAddItem}
+                                    className="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-400 hover:border-blue-400 hover:text-blue-500 transition-colors flex items-center justify-center gap-2 font-medium"
+                                >
+                                    <Plus size={18} /> Add Item
+                                </button>
+                            </div>
+                        </div>
+                    </>
+                ) : (
+                    <div className="flex-1 flex flex-col items-center justify-center text-gray-300">
+                        <ClipboardList size={48} className="mb-2 opacity-50" />
+                        <p>Select or create a template to configure</p>
+                    </div>
+                )}
+            </div>
+
+            {/* Parameter Selection Modal */}
+            {isParamModalOpen && currentEditingItemIndex !== null && (
+                <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={() => setIsParamModalOpen(false)}>
+                    <div className="bg-white rounded-xl shadow-xl w-[400px] max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
+                        <div className="p-4 border-b flex justify-between items-center bg-gray-50 rounded-t-xl">
+                            <h3 className="font-bold text-gray-700">Select Parameters</h3>
+                            <button onClick={() => setIsParamModalOpen(false)}><X size={18} className="text-gray-400 hover:text-gray-600" /></button>
+                        </div>
+                        <div className="p-4 overflow-y-auto flex-1">
+                            {currentItemSampleParams.length > 0 ? (
+                                <div className="space-y-1">
+                                    {currentItemSampleParams.map(param => {
+                                        const isSelected = templateItems[currentEditingItemIndex].parameters?.includes(param.code);
+                                        return (
+                                            <label
+                                                key={param.id}
+                                                className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded cursor-pointer border border-transparent hover:border-gray-100"
+                                                onClick={() => toggleParameter(param.code)}
+                                            >
+                                                <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${isSelected ? 'bg-blue-500 border-blue-500' : 'border-gray-300'}`}>
+                                                    {isSelected && <Check size={10} className="text-white" />}
+                                                </div>
+                                                <div>
+                                                    <div className="text-sm font-medium text-gray-700">{param.name} ({param.code})</div>
+                                                    <div className="text-[10px] text-gray-400">{param.category || 'No Category'} - {param.unit}</div>
+                                                </div>
+                                            </label>
+                                        )
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="text-center py-8 text-gray-400">
+                                    No parameters found for this sample.
+                                </div>
+                            )}
+                        </div>
+                        <div className="p-4 border-t bg-gray-50 rounded-b-xl flex justify-end">
+                            <button onClick={() => setIsParamModalOpen(false)} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700">Done</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+        </div>
+    );
+};

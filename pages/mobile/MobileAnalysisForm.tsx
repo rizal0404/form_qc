@@ -186,7 +186,7 @@ export const MobileAnalysisForm: React.FC<Props> = ({
                 <div style={{ textAlign: 'center' }}>
                     <h2 style={{ fontSize: '17px', fontWeight: 600, margin: 0 }}>{sample.name}</h2>
                     <span style={{ fontSize: '12px', color: 'var(--ios-text-secondary)' }}>
-                        {new Date(record.scheduled_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {new Date(record.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })}
                     </span>
                 </div>
                 <button

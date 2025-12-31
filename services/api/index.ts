@@ -1,0 +1,48 @@
+/**
+ * API SERVICE LAYER (Repository Pattern)
+ * 
+ * Unified export of all service modules for easy consumption.
+ * Updated to support Tiered Storage (Hot vs Cold Data).
+ */
+
+// Individual service exports for granular imports
+export { authService } from './auth';
+export { userService } from './users';
+export { plantService, unitService, subUnitService, orgService } from './organization';
+export { sampleService, parameterService } from './samples';
+export { templateService } from './templates';
+export { recordService } from './records';
+export { systemService } from './system';
+export { validationService } from './validation';
+export { hourlyReportService } from './hourlyReport';
+
+// Import for unified api object
+import { authService } from './auth';
+import { userService } from './users';
+import { plantService, unitService, subUnitService, orgService } from './organization';
+import { sampleService, parameterService } from './samples';
+import { templateService } from './templates';
+import { recordService } from './records';
+import { systemService } from './system';
+import { validationService } from './validation';
+import { hourlyReportService } from './hourlyReport';
+
+/**
+ * Unified API object for backward compatibility
+ * Usage: import { api } from '@/services/api';
+ */
+export const api = {
+    auth: authService,
+    users: userService,
+    plants: plantService,
+    units: unitService,
+    subUnits: subUnitService,
+    samples: sampleService,
+    parameters: parameterService,
+    templates: templateService,
+    records: recordService,
+    org: orgService,
+    system: systemService,
+    validations: validationService,
+    reports: hourlyReportService
+};

@@ -1,9 +1,10 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { FileDown, RefreshCw, Factory, ChevronRight, User, Briefcase, Layers, Settings, Activity } from 'lucide-react';
+import { FileDown, RefreshCw, Factory, ChevronRight, User, Briefcase, Layers, Settings, Activity, ClipboardList } from 'lucide-react';
 import { t } from '../utils/i18n';
-import { AnalysisRecord, Plant, ProductionUnit, SampleDefinition, AnalysisParameter, SubUnit, UserProfile, Shift } from '../types';
+import { AnalysisRecord, Plant, ProductionUnit, SampleDefinition, AnalysisParameter, SubUnit, UserProfile, Shift, AccessRules } from '../types';
 import { AnalysisModal } from '../components/AnalysisModal';
+import { HourlyReportModal } from '../components/HourlyReportModal';
 import { api } from '../services/api';
 import { Sidebar } from '../components/Sidebar';
 import { DataEntryView } from '../components/dashboard/DataEntryView';
@@ -32,6 +33,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
   const [viewMode, setViewMode] = useState<'entry' | 'trends'>('entry');
   const [dataEntryMode, setDataEntryMode] = useState<'entry' | 'spreadsheet'>('entry');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isViewSelectorOpen, setIsViewSelectorOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<AnalysisRecord | null>(null);
   const [editingSampleDef, setEditingSampleDef] = useState<SampleDefinition | null>(null);
@@ -413,8 +415,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
             <button onClick={() => fetchRecords()} className="w-10 h-10 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all">
               <RefreshCw size={18} />
             </button>
+
+            {/* Report Button */}
+            <button
+              onClick={() => setIsReportModalOpen(true)}
+              disabled={!selectedPlantId}
+              className="w-10 h-10 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 hover:border-blue-300 hover:text-blue-500 transition-all disabled:opacity-50"
+              title="Hourly Report"
+            >
+              <ClipboardList size={18} />
+            </button>
+
             <button onClick={handleExport} className="w-10 h-10 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all">
-              <FileDown size={18} />
+              <ClipboardList size={18} />
             </button>
           </div>
         </header>
@@ -490,8 +503,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
           onSessionUpdate={handleUpdateSession}
           userRole={userProfile?.role}
           userFullName={userProfile?.full_name}
+          userId={userProfile?.id}
+          userAccessRules={userProfile?.access_rules as AccessRules}
         />
       )}
+
+      {isReportModalOpen && (
+        <HourlyReportModal
+          isOpen={isReportModalOpen}
+          onClose={() => setIsReportModalOpen(false)}
+          plantId={selectedPlantId}
+        />
+      )}
+
       {/* View Selector Modal */}
       <ViewSelectorModal
         isOpen={isViewSelectorOpen}

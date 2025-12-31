@@ -34,7 +34,7 @@ serve(async (req) => {
       .from('app_settings')
       .select('key, value')
       .in('key', ['google_refresh_token', 'google_drive_folder_id']);
-    
+
     if (settingsError) throw settingsError;
 
     const config = settings.reduce((acc, { key, value }) => ({ ...acc, [key]: value }), {} as any);
@@ -69,7 +69,7 @@ serve(async (req) => {
     // 3. Determine filename and find/create spreadsheet
     const now = new Date();
     const fileName = now.toLocaleString('default', { month: 'long' }) + '-' + now.getFullYear();
-    
+
     const searchUrl = `${GOOGLE_DRIVE_API}/files?q='${folderId}' in parents and name='${fileName}' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false&fields=files(id)`;
     const searchRes = await fetch(searchUrl, { headers: authHeader });
     const searchData = await searchRes.json();
@@ -99,9 +99,9 @@ serve(async (req) => {
     yesterday.setDate(yesterday.getDate() - 1);
 
     const [{ data: records }, { data: samples }, { data: parameters }] = await Promise.all([
-        supabaseAdmin.from('analysis_records').select('*').gte('created_at', yesterday.toISOString()),
-        supabaseAdmin.from('sample_definitions').select('id, name'),
-        supabaseAdmin.from('parameters').select('code, name, unit')
+      supabaseAdmin.from('analysis_records').select('*').gte('created_at', yesterday.toISOString()),
+      supabaseAdmin.from('sample_definitions').select('id, name'),
+      supabaseAdmin.from('parameters').select('code, name, unit')
     ]);
 
     if (!records || records.length === 0) {
@@ -115,25 +115,25 @@ serve(async (req) => {
     const sampleMap = new Map(samples.map(s => [s.id, s.name]));
 
     const headers = ['Timestamp', 'Sample', 'Operator', 'Shift', ...allParamCodes];
-    
+
     const rows = records.map(record => {
-        const rowData: (string | number)[] = [
-            new Date(record.scheduled_time).toLocaleString(),
-            sampleMap.get(record.sample_definition_id) || record.sample_definition_id,
-            record.operator || '',
-            record.shift || '',
-        ];
-        allParamCodes.forEach(code => {
-            // FIX: Cast `code` to string, as it is inferred as `unknown` from the untyped Supabase query.
-            rowData.push(record.values?.[code as string] ?? '');
-        });
-        return rowData;
+      const rowData: (string | number)[] = [
+        new Date(record.scheduled_time).toLocaleString(),
+        sampleMap.get(record.sample_definition_id) || record.sample_definition_id,
+        record.operator || '',
+        record.shift || '',
+      ];
+      allParamCodes.forEach(code => {
+        // FIX: Cast `code` to string, as it is inferred as `unknown` from the untyped Supabase query.
+        rowData.push(record.values?.[code as string] ?? '');
+      });
+      return rowData;
     });
 
     // 6. Append data to sheet
     const appendUrl = `${GOOGLE_SHEETS_API}/${spreadsheetId}/values/Sheet1!A1:append?valueInputOption=USER_ENTERED`;
     const appendBody = {
-        values: isNewSheet ? [headers, ...rows] : rows,
+      values: isNewSheet ? [headers, ...rows] : rows,
     };
 
     const appendRes = await fetch(appendUrl, {
@@ -143,7 +143,7 @@ serve(async (req) => {
     });
 
     if (!appendRes.ok) {
-        throw new Error(`Google Sheets API Error: ${await appendRes.text()}`);
+      throw new Error(`Google Sheets API Error: ${await appendRes.text()}`);
     }
 
     return new Response(JSON.stringify({ success: true, message: `Appended ${rows.length} rows to ${fileName}.` }), {

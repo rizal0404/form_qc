@@ -47,6 +47,9 @@ export type SampleDefinition = {
 
 export type ParameterTemplateCategory = 'XRF' | 'Manual' | 'Production' | 'Calculated';
 
+// Parameter categories that analysts can be restricted to
+export type ParameterCategory = 'XRF' | 'Manual' | 'Production' | 'Calculated';
+
 export type ParameterTemplate = {
   id: string;
   name: string;
@@ -72,6 +75,7 @@ export type AnalysisParameter = {
   order_index: number;
   is_displayed_on_card?: boolean; // Controls visibility on dashboard slot card
   parameter_type: ParameterType; // NEW: Differentiates quality vs production params
+  category?: ParameterCategory; // ABAC: Category for analyst access control
 };
 
 // Simplified Statuses as requested
@@ -88,6 +92,12 @@ export type AnalysisRecord = {
   values: Record<string, number>; // { "SiO2": 12.5, "LSF": 98.2 }
   production_values?: Record<string, number>; // NEW: { "% Clinker": 75, "Ton Semen": 150 }
   notes?: string;
+  // Validation workflow fields
+  entered_by?: string;
+  validated_by?: string;
+  validation_status?: ValidationStatus;
+  validation_notes?: string;
+  validated_at?: string;
 };
 
 // Organization Types
@@ -144,13 +154,38 @@ export type TimeSettings = {
   day_changeover_time: string;
 };
 
-export type UserRole = 'admin' | 'operator' | 'guest';
+export type UserRole = 'admin' | 'operator' | 'analyst' | 'guest';
+
+// Hourly Report Configuration
+export type HourlyReportTemplate = {
+  id: string;
+  name: string;
+  plant_id: string;
+  is_active: boolean;
+};
+
+export type HourlyReportItem = {
+  id: string;
+  template_id: string;
+  sample_id: string;
+  display_name: string;
+  section_header?: string;
+  order_index: number;
+  parameters: string[]; // array of parameter codes
+  parameter_labels?: string; // string for header labels
+  show_estimasi_indeks: boolean;
+};
+
+// Validation status for analyst-submitted data
+export type ValidationStatus = 'none' | 'pending' | 'validated' | 'rejected';
 
 export type AccessRules = {
   can_edit_config?: boolean;
   can_approve_requests?: boolean;
   allowed_plants?: string[];
   plants?: string[]; // Legacy support for older records
+  // ABAC: Category-based access for analysts
+  allowed_categories?: ParameterCategory[];
 };
 
 export type UserProfile = {

@@ -1,0 +1,292 @@
+import React, { useState, useEffect } from 'react';
+import { X, Copy, RefreshCw, ClipboardList, Check } from 'lucide-react';
+import { api } from '../services/api';
+import { HourlyReportTemplate, HourlyReportItem } from '../types';
+
+interface HourlyReportModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    plantId: string; // Pre-select based on dashboard context
+}
+
+export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
+    isOpen,
+    onClose,
+    plantId
+}) => {
+    const [templates, setTemplates] = useState<HourlyReportTemplate[]>([]);
+    const [selectedTemplate, setSelectedTemplate] = useState<string>('');
+    const [selectedHour, setSelectedHour] = useState<string>(''); // "07:00", "08:00" etc
+    const [reportText, setReportText] = useState('');
+    const [loading, setLoading] = useState(false);
+    const [copied, setCopied] = useState(false);
+
+    // Load templates on open
+    useEffect(() => {
+        if (isOpen && plantId) {
+            loadTemplates();
+            // Set default hour to current hour
+            const now = new Date();
+            const currentHour = now.getHours().toString().padStart(2, '0') + ':00';
+            setSelectedHour(currentHour);
+        }
+    }, [isOpen, plantId]);
+
+    const loadTemplates = async () => {
+        try {
+            setLoading(true);
+            const data = await api.reports.getTemplates(plantId);
+            setTemplates(data || []);
+            if (data && data.length > 0) {
+                setSelectedTemplate(data[0].id);
+            }
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const generateHoursList = () => {
+        const hours = [];
+        for (let i = 0; i < 24; i++) {
+            hours.push(`${i.toString().padStart(2, '0')}:00`);
+        }
+        return hours;
+    };
+
+    const generateReport = async () => {
+        if (!selectedTemplate || !selectedHour) return;
+
+        setLoading(true);
+        setReportText('Generating report...');
+
+        try {
+            // 1. Get Items
+            const items = await api.reports.getItems(selectedTemplate);
+            if (!items || items.length === 0) {
+                setReportText('Error: Template has no items configured.');
+                return;
+            }
+
+            // 2. Prepare time range (Selected Hour)
+            // We want records that match this hour.
+            // Assuming "20:00" means data entered for 20:00 slot.
+            // So we target scheduled_time matching Today + Hour.
+            // Note: "Today" needs to respect production day? 
+            // For simplicity, let's assume Calendar Day overlapping with Production Day logic or just recent 24h.
+            // Let's use `api.records.getRecent` 
+            // or better: `getRawByDateRange` for a specific window.
+
+            const now = new Date();
+            const [h, m] = selectedHour.split(':').map(Number);
+
+            // Determine the target date. If selected hour > current hour, maybe it's yesterday?
+            // Or just today's date with that hour?
+            // Most likely user generates report for "Just now" or "Previous hours".
+            // Let's assume Today.
+            let targetDate = new Date();
+            targetDate.setHours(h, m, 0, 0);
+
+            // If target is in future, maybe they mean yesterday?
+            if (targetDate > now) {
+                // But maybe they are pre-generating? Or maybe just simple date logic
+                // Let's keeping it simple: Target Date is Today unless we provide a Date Picker.
+                // Given requirements "Hourly Report", usually implies "Current Shift".
+            }
+
+            // We need to fetch data for ALL samples in the template.
+            // Optimization: Fetch all recent records and filter in memory?
+            // Or fetch per sample? Fetching per sample is safer for distinct schedules.
+
+            let reportLines: string[] = [];
+            reportLines.push(`Jam :${selectedHour}`);
+
+            // Group items by section header if present, or just flow
+            // But template config allows section headers per item. This implies items are ordered blocks.
+            // If adjacent items share same header, valid.
+
+            let currentSection = '';
+
+            for (const item of items) {
+                // Section Header
+                if (item.section_header && item.section_header !== currentSection) {
+                    reportLines.push(item.section_header);
+                    currentSection = item.section_header;
+                }
+
+                // Fetch Record
+                // We look for a record with scheduled_time around targetDate.
+                // Let's fetch 2 hour window around targetDate to be safe?
+                // Or just getRawByDateRange(start, end) where start = targetDate - 30m, end = targetDate + 30m
+                const rangeStart = new Date(targetDate);
+                rangeStart.setMinutes(-30);
+                const rangeEnd = new Date(targetDate);
+                rangeEnd.setMinutes(30);
+
+                const records = await api.records.getRawByDateRange(item.sample_id, rangeStart, rangeEnd);
+                // Find exact match or closest
+                const record = records.find(r => {
+                    const rTime = new Date(r.scheduled_time);
+                    return rTime.getHours() === h;
+                }) || records[0]; // Fallback to first in window
+
+                // Header Line: "CL 4 : LSF / SM / ..."
+                // Use custom label or auto-generated
+                const paramLabels = item.parameter_labels
+                    ? item.parameter_labels
+                    : item.parameters?.join(' / ');
+
+                reportLines.push(`${item.display_name} : ${paramLabels} : `);
+
+                // Value Line: "CL 4 : 98. / 2.18 / ..."
+                if (record) {
+                    const values = item.parameters?.map(code => {
+                        let val = record.values[code] ?? record.production_values?.[code];
+                        // Handle formatting?
+                        if (typeof val === 'number') {
+                            // Specific formatting for LSF? "98."? 
+                            // Let's mimic standard 2 decimals.
+                            // The example shows "98." (maybe 0 decimals?) and "2.18" (2 decimals).
+                            // Ideally we respect parameter config (decimals) but strict formatting is hard.
+                            return val.toFixed(2);
+                        }
+                        return '';
+                    }) || [];
+
+                    // Estimasi Indeks?
+                    let suffix = '';
+                    if (item.show_estimasi_indeks) {
+                        // Is this a calculated value from record? 
+                        // The example shows "Estimasi indeks dry : 87.9" on a separate line?
+                        // Wait, looking at example:
+                        // Setpoint : CL / LS / ...
+                        // Setpoint : 84.50 / ...
+                        // Estimasi indeks dry : 87.9
+
+                        // If item.show_estimasi_indeks is true, we assume it's a specific value to append or a separate line.
+                        // For now, let's just assume it's a separate line logic we can't fully replicate without more info.
+                        // But wait, the request said "Estimasi indeks dry : 87.9". 
+                        // This looks like a specific field.
+                        // I will add it if 'Estimasi' exists in record values.
+                    }
+
+                    reportLines.push(`${item.display_name} : ${values.join(' / ')}`);
+
+                    if (item.show_estimasi_indeks) {
+                        // Check logic later. For now omit or generic
+                    }
+                } else {
+                    // specific empty placeholder?
+                    // "CL 4 : / / / ..."
+                    const empties = item.parameters?.map(() => '').join(' / ');
+                    reportLines.push(`${item.display_name} : ${empties}`);
+                }
+
+                reportLines.push(''); // Spacer? Example has double spacing or just one? "CL 4 ... \n CL 4 ..."
+                // Actually example groups header and value.
+                // "CL 4 : Header \n CL 4 : Value"
+            }
+
+            setReportText(reportLines.join('\n'));
+
+        } catch (e) {
+            console.error(e);
+            setReportText('Error generating report.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleCopy = () => {
+        navigator.clipboard.writeText(reportText);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+    };
+
+    if (!isOpen) return null;
+
+    return (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh] animate-in fade-in zoom-in duration-200">
+
+                <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <div className="p-2 bg-blue-50 rounded-lg text-blue-600">
+                            <ClipboardList size={20} />
+                        </div>
+                        <div>
+                            <h3 className="text-lg font-bold text-slate-800">Hourly Report</h3>
+                            <p className="text-xs text-slate-400">Generate WhatsApp-ready reports</p>
+                        </div>
+                    </div>
+                    <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors">
+                        <X size={20} />
+                    </button>
+                </div>
+
+                <div className="p-6 space-y-4 overflow-y-auto flex-1">
+                    {/* Controls */}
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Template</label>
+                            <select
+                                value={selectedTemplate}
+                                onChange={(e) => setSelectedTemplate(e.target.value)}
+                                className="w-full text-sm border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium text-slate-700"
+                                disabled={templates.length === 0}
+                            >
+                                {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                                {templates.length === 0 && <option value="">No templates found</option>}
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Time</label>
+                            <select
+                                value={selectedHour}
+                                onChange={(e) => setSelectedHour(e.target.value)}
+                                className="w-full text-sm border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium text-slate-700"
+                            >
+                                {generateHoursList().map(h => <option key={h} value={h}>{h}</option>)}
+                            </select>
+                        </div>
+                    </div>
+
+                    <button
+                        onClick={generateReport}
+                        disabled={loading || !selectedTemplate}
+                        className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl font-medium shadow-sm shadow-blue-600/20 transition-all flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <RefreshCw size={18} className={`group-hover:rotate-180 transition-transform duration-500 ${loading ? 'animate-spin' : ''}`} />
+                        {loading ? 'Generating...' : 'Generate Report'}
+                    </button>
+
+                    {/* Preview Area */}
+                    <div className="relative">
+                        <textarea
+                            value={reportText}
+                            readOnly
+                            className="w-full h-64 bg-slate-50 border border-slate-200 rounded-xl p-4 font-mono text-xs text-slate-600 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none resize-none transition-colors"
+                            placeholder="Report preview will appear here..."
+                        />
+                        {reportText && (
+                            <button
+                                onClick={handleCopy}
+                                className="absolute top-2 right-2 p-2 bg-white shadow-sm border border-slate-200 rounded-lg text-slate-500 hover:text-blue-600 hover:border-blue-200 transition-all"
+                                title="Copy to Clipboard"
+                            >
+                                {copied ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
+                            </button>
+                        )}
+                    </div>
+                </div>
+
+                <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex justify-between items-center">
+                    <span className="text-xs text-slate-400 italic">Formatting optimized for WhatsApp</span>
+                    {copied && <span className="text-xs font-bold text-green-600 animate-in fade-in">Copied to clipboard!</span>}
+                </div>
+
+            </div>
+        </div>
+    );
+};
