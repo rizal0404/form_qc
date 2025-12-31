@@ -113,9 +113,13 @@ export const SpreadsheetView: React.FC<Props> = ({
 
         if (subunitSamples.length === 0) return { gridData: [], colHeaders: [], colConfig: [], rowMetadata: [] };
 
-        // 2. Generate Time Slots
+        // 2. Generate Time Slots based on first sample's interval and start time
         const slots: Date[] = [];
         const interval = subunitSamples[0]?.schedule_interval_hours || 1;
+
+        // Parse schedule_start_time (e.g., "02:00") - defaults to "00:00"
+        const startTimeStr = subunitSamples[0]?.schedule_start_time || '00:00';
+        const [schedStartH] = startTimeStr.split(':').map(Number);
 
         const [startH, startM] = activeShift.start_time.split(':').map(Number);
         const [endH, endM] = activeShift.end_time.split(':').map(Number);
@@ -129,7 +133,28 @@ export const SpreadsheetView: React.FC<Props> = ({
         }
         shiftEnd.setHours(endH, endM, 0, 0);
 
+        // Calculate the first valid slot time based on schedule_start_time and interval
         let currentSlot = new Date(shiftStart);
+
+        // Find the first slot hour that matches the schedule pattern
+        // Pattern: hour % interval === schedStartH % interval
+        const targetRemainder = schedStartH % interval;
+        let slotHour = currentSlot.getHours();
+
+        // Adjust to find the first hour that matches the pattern
+        while (slotHour % interval !== targetRemainder) {
+            slotHour++;
+        }
+
+        // If adjusted hour is less than shift start, move to the matching hour
+        if (slotHour < startH) {
+            while (slotHour < startH) {
+                slotHour += interval;
+            }
+        }
+
+        currentSlot.setHours(slotHour, 0, 0, 0);
+
         while (currentSlot.getTime() < shiftEnd.getTime()) {
             slots.push(new Date(currentSlot));
             currentSlot.setHours(currentSlot.getHours() + interval);

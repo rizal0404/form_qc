@@ -39,6 +39,10 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
         const slots: AnalysisRecord[] = [];
         const interval = sample.schedule_interval_hours || 1;
 
+        // Parse schedule_start_time (e.g., "02:00") - defaults to "00:00"
+        const startTimeStr = sample.schedule_start_time || '00:00';
+        const [schedStartH] = startTimeStr.split(':').map(Number);
+
         // Construct Date Objects for Start and End of Shift
         const [startH, startM] = activeShift.start_time.split(':').map(Number);
         const [endH, endM] = activeShift.end_time.split(':').map(Number);
@@ -61,8 +65,29 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
             return rTime >= shiftStart.getTime() && rTime < shiftEnd.getTime(); // < End time (exclusive)
         });
 
-        // Generate slots
+        // Calculate the first valid slot time based on schedule_start_time and interval
+        // Slots should be at hours that match the pattern: schedStartH, schedStartH+interval, schedStartH+2*interval, etc.
         let currentSlot = new Date(shiftStart);
+
+        // Find the first slot hour that is >= shiftStart and matches the schedule pattern
+        // Pattern: hour % interval === schedStartH % interval
+        const targetRemainder = schedStartH % interval;
+        let slotHour = currentSlot.getHours();
+
+        // Adjust to find the first hour that matches the pattern
+        while (slotHour % interval !== targetRemainder) {
+            slotHour++;
+        }
+
+        // If adjusted hour is less than shift start, move to the matching hour
+        if (slotHour < startH) {
+            // Find the next matching hour after start
+            while (slotHour < startH) {
+                slotHour += interval;
+            }
+        }
+
+        currentSlot.setHours(slotHour, 0, 0, 0);
 
         // Check if we are viewing the current day
         const now = new Date();
@@ -98,7 +123,7 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
                 });
             }
 
-            // Increment
+            // Increment by interval
             currentSlot.setHours(currentSlot.getHours() + interval);
         }
 

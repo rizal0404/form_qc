@@ -42,6 +42,7 @@ export type SampleDefinition = {
   category: SampleCategory;
   product_type?: string; // e.g., "OPC", "PCC"
   schedule_interval_hours?: number; // e.g., 1 or 2
+  schedule_start_time?: string; // e.g., "02:00" - when sampling should start, loops based on interval
   is_active?: boolean; // New status field
 };
 
