@@ -70,8 +70,10 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
 
         while (currentSlot.getTime() < shiftEnd.getTime()) {
             // Logic to hide future slots if viewing today
-            // If the slot time is greater than 'now', we stop generating slots for this shift view.
-            if (isViewingToday && currentSlot.getTime() > now.getTime()) {
+            // Slots appear 1 hour before their scheduled time
+            // So if a slot is scheduled for 00:00, it will appear at 23:00
+            const advanceTimeMs = 60 * 60 * 1000; // 1 hour in milliseconds
+            if (isViewingToday && currentSlot.getTime() > now.getTime() + advanceTimeMs) {
                 break;
             }
 
@@ -222,8 +224,8 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
                                                         <button
                                                             onClick={() => setSubUnitFilters(prev => ({ ...prev, [subUnit.id]: 'ALL' }))}
                                                             className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all ${activeFilter === 'ALL'
-                                                                    ? 'bg-slate-800 text-white shadow-sm'
-                                                                    : 'text-slate-500 hover:bg-slate-200 hover:text-slate-700'
+                                                                ? 'bg-slate-800 text-white shadow-sm'
+                                                                : 'text-slate-500 hover:bg-slate-200 hover:text-slate-700'
                                                                 }`}
                                                         >
                                                             {t('entry.all')}
@@ -233,8 +235,8 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
                                                                 key={type}
                                                                 onClick={() => setSubUnitFilters(prev => ({ ...prev, [subUnit.id]: type }))}
                                                                 className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all ${activeFilter === type
-                                                                        ? 'bg-blue-600 text-white shadow-sm'
-                                                                        : 'text-slate-500 hover:bg-slate-200 hover:text-slate-700'
+                                                                    ? 'bg-blue-600 text-white shadow-sm'
+                                                                    : 'text-slate-500 hover:bg-slate-200 hover:text-slate-700'
                                                                     }`}
                                                             >
                                                                 {type}
