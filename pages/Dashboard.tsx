@@ -5,6 +5,7 @@ import { t } from '../utils/i18n';
 import { AnalysisRecord, Plant, ProductionUnit, SampleDefinition, AnalysisParameter, SubUnit, UserProfile, Shift, AccessRules } from '../types';
 import { AnalysisModal } from '../components/AnalysisModal';
 import { HourlyReportModal } from '../components/HourlyReportModal';
+import { ShiftReportModal } from '../components/ShiftReportModal';
 import { api } from '../services/api';
 import { Sidebar } from '../components/Sidebar';
 import { DataEntryView } from '../components/dashboard/DataEntryView';
@@ -34,6 +35,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
   const [dataEntryMode, setDataEntryMode] = useState<'entry' | 'spreadsheet'>('entry');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [isShiftReportModalOpen, setIsShiftReportModalOpen] = useState(false);
   const [isViewSelectorOpen, setIsViewSelectorOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<AnalysisRecord | null>(null);
   const [editingSampleDef, setEditingSampleDef] = useState<SampleDefinition | null>(null);
@@ -426,8 +428,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
               <ClipboardList size={18} />
             </button>
 
-            <button onClick={handleExport} className="w-10 h-10 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all">
-              <ClipboardList size={18} />
+            {/* Shift Report Button */}
+            <button
+              onClick={() => setIsShiftReportModalOpen(true)}
+              disabled={!selectedPlantId}
+              className="w-10 h-10 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 hover:border-emerald-300 hover:text-emerald-500 transition-all disabled:opacity-50"
+              title="Shift Report"
+            >
+              <FileDown size={18} />
             </button>
           </div>
         </header>
@@ -513,6 +521,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
           isOpen={isReportModalOpen}
           onClose={() => setIsReportModalOpen(false)}
           plantId={selectedPlantId}
+        />
+      )}
+
+      {isShiftReportModalOpen && (
+        <ShiftReportModal
+          isOpen={isShiftReportModalOpen}
+          onClose={() => setIsShiftReportModalOpen(false)}
+          plantId={selectedPlantId}
+          shifts={shifts}
         />
       )}
 

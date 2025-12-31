@@ -59,13 +59,13 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
         if (!selectedTemplate || !selectedHour) return;
 
         setLoading(true);
-        setReportText('Generating report...');
+        setReportText('Membuat laporan...');
 
         try {
             // 1. Get Items
             const items = await api.reports.getItems(selectedTemplate);
             if (!items || items.length === 0) {
-                setReportText('Error: Template has no items configured.');
+                setReportText('Error: Template tidak memiliki item yang dikonfigurasi.');
                 return;
             }
 
@@ -192,7 +192,7 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
 
         } catch (e) {
             console.error(e);
-            setReportText('Error generating report.');
+            setReportText('Error membuat laporan.');
         } finally {
             setLoading(false);
         }
@@ -216,8 +216,8 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                             <ClipboardList size={20} />
                         </div>
                         <div>
-                            <h3 className="text-lg font-bold text-slate-800">Hourly Report</h3>
-                            <p className="text-xs text-slate-400">Generate WhatsApp-ready reports</p>
+                            <h3 className="text-lg font-bold text-slate-800">Laporan Per Jam</h3>
+                            <p className="text-xs text-slate-400">Laporan siap kirim ke WhatsApp</p>
                         </div>
                     </div>
                     <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors">
@@ -237,11 +237,11 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                                 disabled={templates.length === 0}
                             >
                                 {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                                {templates.length === 0 && <option value="">No templates found</option>}
+                                {templates.length === 0 && <option value="">Tidak ada template</option>}
                             </select>
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Time</label>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Jam</label>
                             <select
                                 value={selectedHour}
                                 onChange={(e) => setSelectedHour(e.target.value)}
@@ -258,7 +258,7 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                         className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl font-medium shadow-sm shadow-blue-600/20 transition-all flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         <RefreshCw size={18} className={`group-hover:rotate-180 transition-transform duration-500 ${loading ? 'animate-spin' : ''}`} />
-                        {loading ? 'Generating...' : 'Generate Report'}
+                        {loading ? 'Membuat...' : 'Buat Laporan'}
                     </button>
 
                     {/* Preview Area */}
@@ -267,13 +267,13 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                             value={reportText}
                             readOnly
                             className="w-full h-64 bg-slate-50 border border-slate-200 rounded-xl p-4 font-mono text-xs text-slate-600 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none resize-none transition-colors"
-                            placeholder="Report preview will appear here..."
+                            placeholder="Preview laporan akan muncul di sini..."
                         />
                         {reportText && (
                             <button
                                 onClick={handleCopy}
                                 className="absolute top-2 right-2 p-2 bg-white shadow-sm border border-slate-200 rounded-lg text-slate-500 hover:text-blue-600 hover:border-blue-200 transition-all"
-                                title="Copy to Clipboard"
+                                title="Salin ke Clipboard"
                             >
                                 {copied ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
                             </button>
@@ -282,8 +282,8 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                 </div>
 
                 <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex justify-between items-center">
-                    <span className="text-xs text-slate-400 italic">Formatting optimized for WhatsApp</span>
-                    {copied && <span className="text-xs font-bold text-green-600 animate-in fade-in">Copied to clipboard!</span>}
+                    <span className="text-xs text-slate-400 italic">Format dioptimalkan untuk WhatsApp</span>
+                    {copied && <span className="text-xs font-bold text-green-600 animate-in fade-in">Tersalin!</span>}
                 </div>
 
             </div>
