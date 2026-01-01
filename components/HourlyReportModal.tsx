@@ -20,6 +20,7 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
     const [reportText, setReportText] = useState('');
     const [loading, setLoading] = useState(false);
     const [copied, setCopied] = useState(false);
+    const [showEmptyItems, setShowEmptyItems] = useState(false); // Default: hide empty items
 
     // Load templates on open
     useEffect(() => {
@@ -107,11 +108,12 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
             // If adjacent items share same header, valid.
 
             let currentSection = '';
+            let pendingSection = ''; // Track section header to only show if has data
 
             for (const item of items) {
-                // Section Header
+                // Track section header but don't add yet
                 if (item.section_header && item.section_header !== currentSection) {
-                    reportLines.push(item.section_header);
+                    pendingSection = item.section_header;
                     currentSection = item.section_header;
                 }
 
@@ -137,82 +139,73 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                     ? item.parameter_labels
                     : item.parameters?.join(' / ');
 
-                reportLines.push(`${item.display_name} : ${paramLabels} : `);
+                reportLines.push(`${item.display_name} : ${paramLabels} :`);
 
                 // Value Line: "CL 4 : 98. / 2.18 / ..."
                 if (record) {
                     const values = item.parameters?.map(code => {
                         let val = record.values[code] ?? record.production_values?.[code];
-                        // Handle formatting?
                         if (typeof val === 'number') {
-                            // Specific formatting for LSF? "98."? 
-                            // Let's mimic standard 2 decimals.
-                            // The example shows "98." (maybe 0 decimals?) and "2.18" (2 decimals).
-                            // Ideally we respect parameter config (decimals) but strict formatting is hard.
                             return val.toFixed(2);
                         }
                         return '';
                     }) || [];
 
-                    // Estimasi Indeks?
-                    let suffix = '';
-                    if (item.show_estimasi_indeks) {
-                        // Is this a calculated value from record? 
-                        // The example shows "Estimasi indeks dry : 87.9" on a separate line?
-                        // Wait, looking at example:
-                        // Setpoint : CL / LS / ...
-                        // Setpoint : 84.50 / ...
-                        // Estimasi indeks dry : 87.9
+                    // Check if ALL values are empty (no data)
+                    const hasData = values.some(v => v !== '');
 
-                        // If item.show_estimasi_indeks is true, we assume it's a specific value to append or a separate line.
-                        // For now, let's just assume it's a separate line logic we can't fully replicate without more info.
-                        // But wait, the request said "Estimasi indeks dry : 87.9". 
-                        // This looks like a specific field.
-                        // I will add it if 'Estimasi' exists in record values.
-                    }
-
-                    reportLines.push(`${item.display_name} : ${values.join(' / ')}`);
-
-                    // Setpoint Row for Cement samples
-                    if (item.show_setpoint && item.setpoint_parameters && item.setpoint_parameters.length > 0) {
-                        // Setpoint Header Line
-                        const setpointLabels = item.setpoint_labels || item.setpoint_parameters.join(' / ');
-                        reportLines.push(`Setpoint : ${setpointLabels}`);
-
-                        // Setpoint Values Line
-                        const setpointValues = item.setpoint_parameters.map(code => {
-                            let val = record.production_values?.[code] ?? record.values[code];
-                            if (typeof val === 'number') {
-                                return val.toFixed(2);
-                            }
-                            return '';
-                        });
-                        reportLines.push(`Setpoint : ${setpointValues.join(' / ')}`);
-                    }
-
-                    if (item.show_estimasi_indeks) {
-                        // Check for estimasi value in record
-                        const estimasiKey = Object.keys(record.values).find(k => k.toLowerCase().includes('estimasi') || k.toLowerCase().includes('ikey') || k.toLowerCase().includes('ikest'));
-                        if (estimasiKey && record.values[estimasiKey] !== undefined) {
-                            reportLines.push(`Estimasi indeks dry : ${record.values[estimasiKey].toFixed(1)}`);
+                    if (hasData) {
+                        // Add pending section header now that we have data
+                        if (pendingSection) {
+                            reportLines.push(pendingSection);
+                            pendingSection = '';
                         }
-                    }
-                } else {
-                    // specific empty placeholder?
-                    // "CL 4 : / / / ..."
-                    const empties = item.parameters?.map(() => '').join(' / ');
-                    reportLines.push(`${item.display_name} : ${empties}`);
+                        reportLines.push(`${item.display_name} : ${paramLabels} :`);
+                        reportLines.push(`${item.display_name} : ${values.join(' / ')}`);
 
-                    // Empty setpoint if enabled
-                    if (item.show_setpoint && item.setpoint_parameters && item.setpoint_parameters.length > 0) {
-                        const setpointLabels = item.setpoint_labels || item.setpoint_parameters.join(' / ');
-                        reportLines.push(`Setpoint : ${setpointLabels}`);
-                        const emptySetpoint = item.setpoint_parameters.map(() => '').join(' / ');
-                        reportLines.push(`Setpoint : ${emptySetpoint}`);
+                        // Setpoint Row for Cement samples
+                        if (item.show_setpoint && item.setpoint_parameters && item.setpoint_parameters.length > 0) {
+                            const setpointLabels = item.setpoint_labels || item.setpoint_parameters.join(' / ');
+                            reportLines.push(`Setpoint : ${setpointLabels}`);
+
+                            const setpointValues = item.setpoint_parameters.map(code => {
+                                let val = record.production_values?.[code] ?? record.values[code];
+                                if (typeof val === 'number') {
+                                    return val.toFixed(2);
+                                }
+                                return '';
+                            });
+                            reportLines.push(`Setpoint : ${setpointValues.join(' / ')}`);
+                        }
+
+                        if (item.show_estimasi_indeks) {
+                            const estimasiKey = Object.keys(record.values).find(k => k.toLowerCase().includes('estimasi') || k.toLowerCase().includes('ikey') || k.toLowerCase().includes('ikest'));
+                            if (estimasiKey && record.values[estimasiKey] !== undefined) {
+                                reportLines.push(`Estimasi indeks dry : ${record.values[estimasiKey].toFixed(1)}`);
+                            }
+                        }
+                        reportLines.push(''); // Spacer
+                    } else if (showEmptyItems) {
+                        // Show Unit Stop only if toggle is enabled
+                        if (pendingSection) {
+                            reportLines.push(pendingSection);
+                            pendingSection = '';
+                        }
+                        reportLines.push(`${item.display_name} : Unit Stop / Tidak Ada Data`);
+                        reportLines.push('');
+                    }
+                    // else: skip entirely (default behavior)
+                } else {
+                    // No record found - only show if toggle enabled
+                    if (showEmptyItems) {
+                        if (pendingSection) {
+                            reportLines.push(pendingSection);
+                            pendingSection = '';
+                        }
+                        reportLines.push(`${item.display_name} : Unit Stop / Tidak Ada Data`);
+                        reportLines.push('');
                     }
                 }
-
-                reportLines.push(''); // Spacer
             }
 
             setReportText(reportLines.join('\n'));
@@ -278,6 +271,17 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                             </select>
                         </div>
                     </div>
+
+                    {/* Empty items toggle */}
+                    <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={showEmptyItems}
+                            onChange={(e) => setShowEmptyItems(e.target.checked)}
+                            className="rounded text-blue-600 focus:ring-blue-500"
+                        />
+                        <span className="text-xs text-slate-600">Tampilkan item tanpa data (Unit Stop)</span>
+                    </label>
 
                     <button
                         onClick={generateReport}

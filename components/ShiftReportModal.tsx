@@ -27,6 +27,7 @@ export const ShiftReportModal: React.FC<ShiftReportModalProps> = ({
     const [reportText, setReportText] = useState('');
     const [loading, setLoading] = useState(false);
     const [copied, setCopied] = useState(false);
+    const [showEmptyItems, setShowEmptyItems] = useState(false); // Default: hide empty items
 
     // Load templates on open
     useEffect(() => {
@@ -134,27 +135,32 @@ export const ShiftReportModal: React.FC<ShiftReportModalProps> = ({
 
                 if (records && records.length > 0) {
                     const avgValues = item.parameters?.map(code => {
-                        // Collect all values for this parameter
                         const values = records
                             .map(r => r.values[code] ?? r.production_values?.[code])
                             .filter(v => typeof v === 'number') as number[];
 
                         if (values.length === 0) return '';
-
-                        // Calculate average
                         const avg = values.reduce((sum, val) => sum + val, 0) / values.length;
                         return avg.toFixed(2);
                     }) || [];
 
-                    reportLines.push(`${item.display_name} : ${avgValues.join(' / ')}`);
-                    reportLines.push(`(n=${records.length} data)`);
-                } else {
-                    const empties = item.parameters?.map(() => '-').join(' / ');
-                    reportLines.push(`${item.display_name} : ${empties}`);
-                    reportLines.push('(tidak ada data)');
-                }
+                    const hasData = avgValues.some(v => v !== '');
 
-                reportLines.push('');
+                    if (hasData) {
+                        reportLines.push(`${item.display_name} : ${paramLabels} :`);
+                        reportLines.push(`${item.display_name} : ${avgValues.join(' / ')}`);
+                        reportLines.push(`(n=${records.length} data)`);
+                        reportLines.push('');
+                    } else if (showEmptyItems) {
+                        reportLines.push(`${item.display_name} : Unit Stop / Tidak Ada Data`);
+                        reportLines.push('');
+                    }
+                } else {
+                    if (showEmptyItems) {
+                        reportLines.push(`${item.display_name} : Unit Stop / Tidak Ada Data`);
+                        reportLines.push('');
+                    }
+                }
             }
 
             setReportText(reportLines.join('\n'));
@@ -235,6 +241,17 @@ export const ShiftReportModal: React.FC<ShiftReportModalProps> = ({
                             />
                         </div>
                     </div>
+
+                    {/* Empty items toggle */}
+                    <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={showEmptyItems}
+                            onChange={(e) => setShowEmptyItems(e.target.checked)}
+                            className="rounded text-emerald-600 focus:ring-emerald-500"
+                        />
+                        <span className="text-xs text-slate-600">Tampilkan item tanpa data (Unit Stop)</span>
+                    </label>
 
                     <button
                         onClick={generateReport}
