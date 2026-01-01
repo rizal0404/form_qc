@@ -15,6 +15,7 @@ export { recordService } from './records';
 export { systemService } from './system';
 export { validationService } from './validation';
 export { hourlyReportService } from './hourlyReport';
+export { siloService } from './silo';
 
 // Import for unified api object
 import { authService } from './auth';
@@ -26,6 +27,7 @@ import { recordService } from './records';
 import { systemService } from './system';
 import { validationService } from './validation';
 import { hourlyReportService } from './hourlyReport';
+import { siloService } from './silo';
 
 /**
  * Unified API object for backward compatibility
@@ -44,5 +46,6 @@ export const api = {
     org: orgService,
     system: systemService,
     validations: validationService,
-    reports: hourlyReportService
+    reports: hourlyReportService,
+    silo: siloService
 };

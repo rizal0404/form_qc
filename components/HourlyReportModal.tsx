@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Copy, RefreshCw, ClipboardList, Check } from 'lucide-react';
 import { api } from '../services/api';
-import { HourlyReportTemplate, HourlyReportItem } from '../types';
+import { HourlyReportTemplate, HourlyReportItem, SampleDefinition } from '../types';
 
 interface HourlyReportModalProps {
     isOpen: boolean;
@@ -69,6 +69,11 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                 setReportText('Error: Template tidak memiliki item yang dikonfigurasi.');
                 return;
             }
+
+            // Pre-fetch sample definitions for category lookup
+            const sampleIds = [...new Set(items.map(i => i.sample_id))];
+            const sampleDefs = await api.samples.getByIds(sampleIds);
+            const sampleDefMap = new Map(sampleDefs.map(s => [s.id, s]));
 
             // 2. Prepare time range (Selected Hour)
             // We want records that match this hour.
@@ -175,6 +180,25 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                             const estimasiKey = Object.keys(record.values).find(k => k.toLowerCase().includes('estimasi') || k.toLowerCase().includes('ikey') || k.toLowerCase().includes('ikest'));
                             if (estimasiKey && record.values[estimasiKey] !== undefined) {
                                 reportLines.push(`Estimasi indeks dry : ${record.values[estimasiKey].toFixed(1)}`);
+                            }
+                        }
+
+                        // Direction values based on sample category
+                        if (record.direction_values) {
+                            const sampleDef = sampleDefMap.get(item.sample_id);
+                            const category = sampleDef?.category?.toLowerCase() || '';
+
+                            if (category.includes('rawmeal') && record.direction_values.silo_destination) {
+                                reportLines.push(`Arah Silo : ${record.direction_values.silo_destination}`);
+                            } else if (category.includes('cement') && record.direction_values.silo_destination) {
+                                reportLines.push(`Arah Silo : ${record.direction_values.silo_destination}`);
+                            } else if (category.includes('clinker')) {
+                                if (record.direction_values.dust_destination) {
+                                    reportLines.push(`Arah Dust : ${record.direction_values.dust_destination}`);
+                                }
+                                if (record.direction_values.dust_percentage !== undefined) {
+                                    reportLines.push(`% Dust : ${record.direction_values.dust_percentage}%`);
+                                }
                             }
                         }
                         reportLines.push(''); // Spacer

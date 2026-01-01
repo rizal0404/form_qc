@@ -18,6 +18,7 @@ const GOOGLE_DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const GOOGLE_SHEETS_API = 'https://sheets.googleapis.com/v4/spreadsheets';
 
 interface DailyReportRequest {
+    phase?: 'init' | 'data' | 'all';  // init=create sheets, data=fill data, all=both (default)
     forDate?: string;      // YYYY-MM-DD, default = yesterday
     plantIds?: string[];   // Filter specific plants, default = all
     includeToday?: boolean; // Include today's partial data
@@ -78,8 +79,8 @@ function delay(ms: number): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-// Rate limit: 60 writes per minute = 1 write per second, use 1.5s to be safe
-const WRITE_DELAY_MS = 1500;
+// Rate limit: 60 writes per minute = 1 write per second. Using 800ms for speed with margin.
+const WRITE_DELAY_MS = 800;
 
 // Helper: Safely call Google API with error handling and rate limiting
 async function googleApiCall(url: string, options: RequestInit, description: string, isWrite: boolean = false): Promise<any> {
@@ -349,8 +350,8 @@ serve(async (req) => {
 
                         console.log(`Found ${plantSamples.length} samples`);
 
-                        // 6a. Find or create spreadsheet for this plant
-                        const spreadsheetName = `DailyReport_${plant.name.replace(/\s+/g, '')}_${targetYear}`;
+                        // 6a. Find or create spreadsheet for this plant (per month)
+                        const spreadsheetName = `DailyReport_${plant.name.replace(/\s+/g, '')}_${monthShort}-${targetYear}`;
 
                         const searchUrl = `${GOOGLE_DRIVE_API}/files?q='${folderId}' in parents and name='${spreadsheetName}' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false&fields=files(id)`;
                         const searchData = await googleApiCall(searchUrl, { headers: authHeader }, `Search spreadsheet ${spreadsheetName}`);
@@ -395,24 +396,28 @@ serve(async (req) => {
                         );
                         console.log(`Existing sheets: ${Array.from(existingSheets.keys()).join(', ')}`);
 
-                        // 6c. Process each sample ONE BY ONE (more reliable than batch)
-                        for (const sample of plantSamples) {
-                            try {
-                                const sampleParams = paramsBySample.get(sample.id) || [];
-                                if (sampleParams.length === 0) {
-                                    console.log(`No parameters for sample ${sample.name}, skipping`);
-                                    continue;
-                                }
+                        // Determine which phase to run
+                        const phase = requestBody.phase || 'all';
+                        console.log(`Running phase: ${phase}`);
 
-                                const sheetName = sample.name.replace(/[:\\\/*?[\]]/g, '_');
-                                console.log(`Processing sample: ${sample.name} -> Sheet: ${sheetName}`);
+                        // 6c. PHASE 1 (init): Create ALL sheets for ALL samples first
+                        if (phase === 'init' || phase === 'all') {
+                            for (const sample of plantSamples) {
+                                try {
+                                    const sampleParams = paramsBySample.get(sample.id) || [];
+                                    if (sampleParams.length === 0) {
+                                        console.log(`No parameters for sample ${sample.name}, skipping sheet creation`);
+                                        continue;
+                                    }
 
-                                // Check if sheet exists
-                                let sheetId = existingSheets.get(sheetName);
-                                const isNewSheet = sheetId === undefined;
+                                    const sheetName = sample.name.replace(/[:\\\/*?\[\]]/g, '_');
 
-                                if (isNewSheet) {
-                                    console.log(`Creating new sheet: ${sheetName}`);
+                                    // Check if sheet already exists
+                                    if (existingSheets.has(sheetName)) {
+                                        continue; // Sheet already exists, skip creation
+                                    }
+
+                                    console.log(`Creating sheet: ${sheetName}`);
 
                                     // Create the sheet
                                     const addSheetData = await googleApiCall(
@@ -425,10 +430,10 @@ serve(async (req) => {
                                             }),
                                         },
                                         `Create sheet ${sheetName}`,
-                                        true // isWrite
+                                        true
                                     );
 
-                                    sheetId = addSheetData.replies?.[0]?.addSheet?.properties?.sheetId;
+                                    const sheetId = addSheetData.replies?.[0]?.addSheet?.properties?.sheetId;
                                     existingSheets.set(sheetName, sheetId!);
                                     console.log(`Created sheet with ID: ${sheetId}`);
 
@@ -466,96 +471,125 @@ serve(async (req) => {
                                             body: JSON.stringify({ values: allValues }),
                                         },
                                         `Write initial structure to ${sheetName}`,
+                                        true
+                                    );
+                                    console.log(`Wrote initial structure for ${sheetName}`);
+
+                                } catch (sheetError: any) {
+                                    console.error(`Error creating sheet for ${sample.name}:`, sheetError);
+                                    errors.push(`Sheet creation ${sample.name}: ${sheetError.message}`);
+                                    dailyErrors.push(`Sheet creation ${sample.name}: ${sheetError.message}`);
+                                }
+                            }
+
+                            console.log(`Phase 1 complete: ${existingSheets.size} sheets ready`);
+                        } // End of Phase 1 (init) conditional
+
+                        // 6d. PHASE 2 (data): Update data for samples that have data
+                        if (phase === 'data' || phase === 'all') {
+                            for (const sample of plantSamples) {
+                                try {
+                                    const sampleParams = paramsBySample.get(sample.id) || [];
+                                    if (sampleParams.length === 0) {
+                                        continue; // Already skipped in Phase 1
+                                    }
+
+                                    const sheetName = sample.name.replace(/[:\\\/*?\[\]]/g, '_');
+
+                                    // Sheet should already exist from Phase 1
+                                    if (!existingSheets.has(sheetName)) {
+                                        console.log(`Sheet ${sheetName} not found, skipping data update`);
+                                        continue;
+                                    }
+
+                                    // Query daily aggregated data for this sample
+                                    const { data: dailyData, error: dailyError } = await supabaseAdmin.rpc('get_daily_report_for_export', {
+                                        p_sample_id: sample.id,
+                                        p_target_date: targetDateStr,
+                                        p_changeover_time: changeoverTime
+                                    });
+
+                                    if (dailyError) {
+                                        console.error(`Error fetching data for sample ${sample.name}:`, dailyError);
+                                        errors.push(`${sample.name}: ${dailyError.message}`);
+                                        continue;
+                                    }
+
+                                    if (!dailyData || dailyData.length === 0) {
+                                        console.log(`No data for sample ${sample.name} on ${targetDateStr}`);
+                                        continue;
+                                    }
+
+                                    const avgRow = dailyData[0];
+                                    console.log(`Found data for ${sample.name}, record_count: ${avgRow.record_count}`);
+
+                                    // 6e. Update data for target date
+                                    const dataValues: (string | number)[] = [];
+                                    sampleParams.forEach(p => {
+                                        const val = avgRow?.avg_values?.[p.code];
+                                        dataValues.push(typeof val === 'number' ? parseFloat(val.toFixed(2)) : '');
+                                    });
+
+                                    // Row for target date: Row 2 + targetDay (header is row 2, so day 1 = row 3)
+                                    const dateRowNumber = 2 + targetDay;
+                                    const dataRange = `'${sheetName}'!B${dateRowNumber}:${columnToLetter(sampleParams.length + 1)}${dateRowNumber}`;
+
+                                    await googleApiCall(
+                                        `${GOOGLE_SHEETS_API}/${spreadsheetId}/values/${encodeURIComponent(dataRange)}?valueInputOption=USER_ENTERED`,
+                                        {
+                                            method: 'PUT',
+                                            headers: authHeader,
+                                            body: JSON.stringify({ values: [dataValues] }),
+                                        },
+                                        `Update data for ${sheetName} row ${dateRowNumber}`,
                                         true // isWrite
                                     );
-                                    console.log(`Wrote initial structure with ${allValues.length} rows`);
+                                    console.log(`Updated data row ${dateRowNumber}`);
+
+                                    // 6f. Recalculate and update stats
+                                    const dataStartRow = 3;
+                                    const dataEndRow = 2 + daysInMonth;
+                                    const allDataRange = `'${sheetName}'!B${dataStartRow}:${columnToLetter(sampleParams.length + 1)}${dataEndRow}`;
+
+                                    const allDataJson = await googleApiCall(
+                                        `${GOOGLE_SHEETS_API}/${spreadsheetId}/values/${encodeURIComponent(allDataRange)}`,
+                                        { headers: authHeader },
+                                        `Fetch data for stats ${sheetName}`
+                                    );
+                                    const allDataRows = allDataJson.values || [];
+
+                                    // Parse values for stats calculation
+                                    const parsedData = parseDataRowsForStats(allDataRows, sampleParams);
+                                    const statsRows = buildStatsRowsFromData(sampleParams, parsedData);
+
+                                    // Stats row starts after data rows + 1 empty row
+                                    const statsStartRow = dataEndRow + 2;
+                                    const statsRange = `'${sheetName}'!A${statsStartRow}`;
+
+                                    await googleApiCall(
+                                        `${GOOGLE_SHEETS_API}/${spreadsheetId}/values/${encodeURIComponent(statsRange)}?valueInputOption=USER_ENTERED`,
+                                        {
+                                            method: 'PUT',
+                                            headers: authHeader,
+                                            body: JSON.stringify({ values: statsRows }),
+                                        },
+                                        `Update stats for ${sheetName}`,
+                                        true // isWrite
+                                    );
+                                    console.log(`Updated stats at row ${statsStartRow}`);
+
+                                    exportedCount++;
+                                    dailyExportedCount++;
+
+                                } catch (sampleError: any) {
+                                    console.error(`Error processing sample ${sample.name}:`, sampleError);
+                                    errors.push(`${sample.name}: ${sampleError.message}`);
+                                    dailyErrors.push(`${sample.name}: ${sampleError.message}`);
                                 }
-
-                                // 6d. Query daily aggregated data for this sample
-                                const { data: dailyData, error: dailyError } = await supabaseAdmin.rpc('get_daily_report_for_export', {
-                                    p_sample_id: sample.id,
-                                    p_target_date: targetDateStr,
-                                    p_changeover_time: changeoverTime
-                                });
-
-                                if (dailyError) {
-                                    console.error(`Error fetching data for sample ${sample.name}:`, dailyError);
-                                    errors.push(`${sample.name}: ${dailyError.message}`);
-                                    continue;
-                                }
-
-                                if (!dailyData || dailyData.length === 0) {
-                                    console.log(`No data for sample ${sample.name} on ${targetDateStr}`);
-                                    continue;
-                                }
-
-                                const avgRow = dailyData[0];
-                                console.log(`Found data for ${sample.name}, record_count: ${avgRow.record_count}`);
-
-                                // 6e. Update data for target date
-                                const dataValues: (string | number)[] = [];
-                                sampleParams.forEach(p => {
-                                    const val = avgRow?.avg_values?.[p.code];
-                                    dataValues.push(typeof val === 'number' ? parseFloat(val.toFixed(2)) : '');
-                                });
-
-                                // Row for target date: Row 2 + targetDay (header is row 2, so day 1 = row 3)
-                                const dateRowNumber = 2 + targetDay;
-                                const dataRange = `'${sheetName}'!B${dateRowNumber}:${columnToLetter(sampleParams.length + 1)}${dateRowNumber}`;
-
-                                await googleApiCall(
-                                    `${GOOGLE_SHEETS_API}/${spreadsheetId}/values/${encodeURIComponent(dataRange)}?valueInputOption=USER_ENTERED`,
-                                    {
-                                        method: 'PUT',
-                                        headers: authHeader,
-                                        body: JSON.stringify({ values: [dataValues] }),
-                                    },
-                                    `Update data for ${sheetName} row ${dateRowNumber}`,
-                                    true // isWrite
-                                );
-                                console.log(`Updated data row ${dateRowNumber}`);
-
-                                // 6f. Recalculate and update stats
-                                const dataStartRow = 3;
-                                const dataEndRow = 2 + daysInMonth;
-                                const allDataRange = `'${sheetName}'!B${dataStartRow}:${columnToLetter(sampleParams.length + 1)}${dataEndRow}`;
-
-                                const allDataJson = await googleApiCall(
-                                    `${GOOGLE_SHEETS_API}/${spreadsheetId}/values/${encodeURIComponent(allDataRange)}`,
-                                    { headers: authHeader },
-                                    `Fetch data for stats ${sheetName}`
-                                );
-                                const allDataRows = allDataJson.values || [];
-
-                                // Parse values for stats calculation
-                                const parsedData = parseDataRowsForStats(allDataRows, sampleParams);
-                                const statsRows = buildStatsRowsFromData(sampleParams, parsedData);
-
-                                // Stats row starts after data rows + 1 empty row
-                                const statsStartRow = dataEndRow + 2;
-                                const statsRange = `'${sheetName}'!A${statsStartRow}`;
-
-                                await googleApiCall(
-                                    `${GOOGLE_SHEETS_API}/${spreadsheetId}/values/${encodeURIComponent(statsRange)}?valueInputOption=USER_ENTERED`,
-                                    {
-                                        method: 'PUT',
-                                        headers: authHeader,
-                                        body: JSON.stringify({ values: statsRows }),
-                                    },
-                                    `Update stats for ${sheetName}`,
-                                    true // isWrite
-                                );
-                                console.log(`Updated stats at row ${statsStartRow}`);
-
-                                exportedCount++;
-                                dailyExportedCount++;
-
-                            } catch (sampleError: any) {
-                                console.error(`Error processing sample ${sample.name}:`, sampleError);
-                                errors.push(`${sample.name}: ${sampleError.message}`);
-                                dailyErrors.push(`${sample.name}: ${sampleError.message}`);
                             }
-                        }
+
+                            console.log(`Phase 2 complete for plant: ${plant.name}`);
+                        } // End of Phase 2 (data) conditional
 
                         console.log(`Completed plant: ${plant.name}`);
 
@@ -581,9 +615,15 @@ serve(async (req) => {
 
             // Final Response (Summary)
             const totalDuration = Date.now() - startTime;
+            const phaseRan = requestBody.phase || 'all';
             return new Response(JSON.stringify({
                 success: true,
-                message: `Processed ${datesToProcess.length} dates. Total exported: ${exportedCount}.`,
+                phase: phaseRan,
+                message: phaseRan === 'init'
+                    ? `Phase "init": Created/verified sheets for ${datesToProcess.length} dates.`
+                    : phaseRan === 'data'
+                        ? `Phase "data": Updated ${exportedCount} samples for ${datesToProcess.length} dates.`
+                        : `Phase "all": Processed ${datesToProcess.length} dates. Total exported: ${exportedCount}.`,
                 spreadsheets: spreadsheetNames,
                 datesProcessed: datesToProcess.map(d => d.toISOString().split('T')[0]),
                 duration: totalDuration,

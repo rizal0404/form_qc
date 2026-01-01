@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Copy, RefreshCw, ClipboardList, Check, Calendar } from 'lucide-react';
 import { api } from '../services/api';
-import { HourlyReportTemplate, HourlyReportItem, Shift } from '../types';
+import { HourlyReportTemplate, HourlyReportItem, Shift, SampleDefinition } from '../types';
 
 interface ShiftReportModalProps {
     isOpen: boolean;
@@ -92,6 +92,11 @@ export const ShiftReportModal: React.FC<ShiftReportModalProps> = ({
                 return;
             }
 
+            // Pre-fetch sample definitions for category lookup
+            const sampleIds = [...new Set(items.map(i => i.sample_id))];
+            const sampleDefs = await api.samples.getByIds(sampleIds);
+            const sampleDefMap = new Map(sampleDefs.map(s => [s.id, s]));
+
             // 2. Calculate date range for the shift
             const [startH, startM] = shift.start_time.split(':').map(Number);
             const [endH, endM] = shift.end_time.split(':').map(Number);
@@ -131,8 +136,6 @@ export const ShiftReportModal: React.FC<ShiftReportModalProps> = ({
                     ? item.parameter_labels
                     : item.parameters?.join(' / ');
 
-                reportLines.push(`${item.display_name} : ${paramLabels} : `);
-
                 if (records && records.length > 0) {
                     const avgValues = item.parameters?.map(code => {
                         const values = records
@@ -150,6 +153,23 @@ export const ShiftReportModal: React.FC<ShiftReportModalProps> = ({
                         reportLines.push(`${item.display_name} : ${paramLabels} :`);
                         reportLines.push(`${item.display_name} : ${avgValues.join(' / ')}`);
                         reportLines.push(`(n=${records.length} data)`);
+
+                        // Direction values based on sample category (use last record with direction)
+                        const sampleDef = sampleDefMap.get(item.sample_id);
+                        const category = sampleDef?.category?.toLowerCase() || '';
+                        const lastRecordWithDirection = records.find(r => r.direction_values?.silo_destination || r.direction_values?.dust_destination);
+
+                        if (lastRecordWithDirection?.direction_values) {
+                            const dv = lastRecordWithDirection.direction_values;
+                            if (category.includes('rawmeal') && dv.silo_destination) {
+                                reportLines.push(`Arah Silo : ${dv.silo_destination}`);
+                            } else if (category.includes('cement') && dv.silo_destination) {
+                                reportLines.push(`Arah Silo : ${dv.silo_destination}`);
+                            } else if (category.includes('clinker')) {
+                                if (dv.dust_destination) reportLines.push(`Arah Dust : ${dv.dust_destination}`);
+                                if (dv.dust_percentage !== undefined) reportLines.push(`% Dust : ${dv.dust_percentage}%`);
+                            }
+                        }
                         reportLines.push('');
                     } else if (showEmptyItems) {
                         reportLines.push(`${item.display_name} : Unit Stop / Tidak Ada Data`);

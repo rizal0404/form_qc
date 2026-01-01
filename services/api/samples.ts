@@ -11,6 +11,12 @@ export const sampleService = {
         if (error) throw error;
         return data as SampleDefinition[];
     },
+    getByIds: async (ids: string[]) => {
+        if (ids.length === 0) return [];
+        const { data, error } = await supabase.from('sample_definitions').select('*').in('id', ids);
+        if (error) throw error;
+        return data as SampleDefinition[];
+    },
     create: async (sample: Partial<SampleDefinition>) => {
         const { data, error } = await supabase.from('sample_definitions').insert(sample).select().single();
         if (error) throw error;

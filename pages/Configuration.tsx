@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Database, ArrowLeft, Factory,
-  Settings2, AlertCircle, CheckCircle, FlaskConical, Users, Archive, Library, UserCog, ClipboardList
+  Settings2, AlertCircle, CheckCircle, FlaskConical, Users, Archive, Library, UserCog, ClipboardList, Container
 } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import {
@@ -17,9 +17,10 @@ import { ParameterLibrary } from '../components/configuration/Parameter_Library'
 import { UserManagement } from '../components/configuration/UserManagement';
 import { api } from '../services/api';
 import { HourlyReportConfig } from '../components/configuration/HourlyReportConfig';
+import { SiloAndDustConfig } from '../components/configuration/SiloAndDustConfig';
 
 export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const [activeTab, setActiveTab] = useState<'structure' | 'samples' | 'parameters' | 'library' | 'organization' | 'archiving' | 'users' | 'hourly'>('structure');
+  const [activeTab, setActiveTab] = useState<'structure' | 'samples' | 'parameters' | 'library' | 'organization' | 'archiving' | 'users' | 'hourly' | 'silo'>('structure');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
@@ -139,6 +140,7 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             <div className="border-t border-gray-200 my-2 pt-2"></div>
             <div className="px-2 text-xs font-bold text-gray-400 uppercase mb-1">General</div>
             <TabButton isActive={activeTab === 'organization'} onClick={() => setActiveTab('organization')} icon={Users} label="Organization" />
+            <TabButton isActive={activeTab === 'silo'} onClick={() => setActiveTab('silo')} icon={Container} label="Silo & Dust" />
             <TabButton isActive={activeTab === 'users'} onClick={() => setActiveTab('users')} icon={UserCog} label="User Management" />
             <TabButton isActive={activeTab === 'archiving'} onClick={() => setActiveTab('archiving')} icon={Archive} label="System & Data" />
           </div>
@@ -218,6 +220,13 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 googleSettings={googleSettings}
                 exportLogs={exportLogs}
                 timeSettings={timeSettings}
+                onRefresh={fetchData}
+                showMessage={showMessage}
+              />
+            )}
+
+            {!loading && activeTab === 'silo' && (
+              <SiloAndDustConfig
                 onRefresh={fetchData}
                 showMessage={showMessage}
               />

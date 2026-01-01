@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Save, Activity, CheckCircle2, Clock, FlaskConical, AlertCircle, BarChart3, Lock, ShieldCheck, FileEdit } from 'lucide-react';
-import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator, UserRole, AccessRules, ParameterCategory } from '../types';
+import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator, UserRole, AccessRules, ParameterCategory, DirectionValues, SiloDestination, DustDestination } from '../types';
 import { calculateValues } from '../services/formulaEngine';
 import { api } from '../services/api';
 
@@ -156,6 +156,11 @@ export const AnalysisModal: React.FC<Props> = ({
     const [shifts, setShifts] = useState<Shift[]>([]);
     const [operators, setOperators] = useState<Operator[]>([]);
 
+    // Direction values state (silo/dust routing)
+    const [directionValues, setDirectionValues] = useState<DirectionValues>({});
+    const [siloOptions, setSiloOptions] = useState<SiloDestination[]>([]);
+    const [dustOptions, setDustOptions] = useState<DustDestination[]>([]);
+
     const isGuest = userRole === 'guest';
     const isOperatorRole = userRole === 'operator';
     const isAnalyst = userRole === 'analyst';
@@ -178,6 +183,26 @@ export const AnalysisModal: React.FC<Props> = ({
                 if (oData) setOperators(oData);
             };
             fetchOrgData();
+
+            // Fetch silo/dust options based on sample category
+            const fetchDirectionOptions = async () => {
+                try {
+                    const category = sampleDef?.category?.toLowerCase() || '';
+                    if (category.includes('cement')) {
+                        const silos = await api.silo.getSiloDestinations('cement');
+                        setSiloOptions(silos);
+                    } else if (category.includes('rawmeal')) {
+                        const silos = await api.silo.getSiloDestinations('rawmeal');
+                        setSiloOptions(silos);
+                    } else if (category.includes('clinker')) {
+                        const dusts = await api.silo.getDustDestinations();
+                        setDustOptions(dusts);
+                    }
+                } catch (e) {
+                    console.error('Failed to fetch direction options:', e);
+                }
+            };
+            fetchDirectionOptions();
         } else {
             setAnimate(false);
         }
@@ -205,6 +230,7 @@ export const AnalysisModal: React.FC<Props> = ({
             setOperator(targetOperator);
             setShift(record.shift || defaultShift || '');
             setNotes(record.notes || '');
+            setDirectionValues(record.direction_values || {});
         }
     }, [isOpen, record, defaultOperator, defaultShift, isOperatorRole, userFullName]);
 
@@ -295,6 +321,12 @@ export const AnalysisModal: React.FC<Props> = ({
     const calcQualityParams = useMemo(() => parameters.filter(p => (p.parameter_type === 'quality' || !p.parameter_type) && p.is_calculated), [parameters]);
     const calcProdParams = useMemo(() => parameters.filter(p => p.parameter_type === 'production_calculated'), [parameters]);
 
+    // Category detection for direction inputs
+    const category = sampleDef?.category?.toLowerCase() || '';
+    const isCementCategory = category.includes('cement');
+    const isRawmealCategory = category.includes('rawmeal');
+    const isClinkerCategory = category.includes('clinker');
+
     // ABAC: Check if analyst can edit a specific parameter based on category
     const canAnalystEditParam = (param: AnalysisParameter) => {
         if (!isAnalyst) return true; // Non-analysts not restricted by category
@@ -377,6 +409,7 @@ export const AnalysisModal: React.FC<Props> = ({
                 ...record,
                 values: finalQualityValues,
                 production_values: finalProductionValues,
+                direction_values: directionValues,
                 status: status as any,
                 shift,
                 operator,
@@ -456,27 +489,83 @@ export const AnalysisModal: React.FC<Props> = ({
                         </div>
 
                         {/* Shift & Operator */}
-                        <div className="space-y-4">
-                            <div className="space-y-2">
+                        <div className="space-y-3">
+                            <div className="space-y-1.5">
                                 <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest pl-1">Shift</label>
-                                <select disabled={isInputLocked} value={shift} onChange={(e) => setShift(e.target.value)} className={`w-full bg-slate-50 border-0 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500/20 transition-all`}>
+                                <select disabled={isInputLocked} value={shift} onChange={(e) => setShift(e.target.value)} className={`w-full bg-slate-50 border-0 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500/20 transition-all`}>
                                     <option value="">Select Shift</option>
                                     {shifts.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
                                 </select>
                             </div>
-                            <div className="space-y-2">
+                            <div className="space-y-1.5">
                                 <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest pl-1">Operator</label>
                                 {renderOperatorInput()}
                             </div>
                         </div>
 
+                        {/* Direction Inputs - Silo for Cement/Rawmeal */}
+                        {(isCementCategory || isRawmealCategory) && siloOptions.length > 0 && (
+                            <div className="space-y-1.5">
+                                <label className="text-[11px] font-bold text-blue-500 uppercase tracking-widest pl-1 flex items-center gap-1.5">
+                                    <span className="w-3.5 h-3.5 rounded bg-blue-100 flex items-center justify-center text-[9px]">↗</span>
+                                    Arah Pengisian Silo
+                                </label>
+                                <select
+                                    disabled={isInputLocked}
+                                    value={directionValues.silo_destination || ''}
+                                    onChange={(e) => setDirectionValues({ ...directionValues, silo_destination: e.target.value })}
+                                    className="w-full bg-white border-2 border-blue-100 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 transition-all"
+                                >
+                                    <option value="">Pilih Silo...</option>
+                                    {siloOptions.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
+                                </select>
+                            </div>
+                        )}
+
+                        {/* Direction Inputs - Dust for Clinker */}
+                        {isClinkerCategory && dustOptions.length > 0 && (
+                            <div className="space-y-3">
+                                <div className="space-y-1.5">
+                                    <label className="text-[11px] font-bold text-orange-500 uppercase tracking-widest pl-1 flex items-center gap-1.5">
+                                        <span className="w-3.5 h-3.5 rounded bg-orange-100 flex items-center justify-center text-[9px]">↗</span>
+                                        Arah CKD/EP Dust
+                                    </label>
+                                    <select
+                                        disabled={isInputLocked}
+                                        value={directionValues.dust_destination || ''}
+                                        onChange={(e) => setDirectionValues({ ...directionValues, dust_destination: e.target.value })}
+                                        className="w-full bg-white border-2 border-orange-100 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-300 transition-all"
+                                    >
+                                        <option value="">Pilih Tujuan...</option>
+                                        {dustOptions.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
+                                    </select>
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label className="text-[11px] font-bold text-orange-500 uppercase tracking-widest pl-1">
+                                        Persentase Dust (%)
+                                    </label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        max="100"
+                                        step="0.1"
+                                        disabled={isInputLocked}
+                                        value={directionValues.dust_percentage ?? ''}
+                                        onChange={(e) => setDirectionValues({ ...directionValues, dust_percentage: parseFloat(e.target.value) || undefined })}
+                                        className="w-full bg-white border-2 border-orange-100 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-300 transition-all placeholder:text-slate-300"
+                                        placeholder="0.0"
+                                    />
+                                </div>
+                            </div>
+                        )}
+
                         {/* Notes */}
-                        <div className="space-y-2">
+                        <div className="space-y-1.5">
                             <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest pl-1 flex justify-between">
                                 Notes
                                 {(status === 'revision' || initialRecordStatus === 'validated') && <span className="text-red-500 text-[9px]">* Required</span>}
                             </label>
-                            <textarea disabled={isInputLocked && status !== 'revision'} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full bg-slate-50 border-0 rounded-xl p-4 text-sm text-slate-600 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none h-32 placeholder:text-slate-400 font-medium" placeholder="Add observations..."></textarea>
+                            <textarea disabled={isInputLocked && status !== 'revision'} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full bg-slate-50 border-0 rounded-xl p-3 text-sm text-slate-600 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none h-24 placeholder:text-slate-400 font-medium" placeholder="Add observations..."></textarea>
                         </div>
                     </div>
 

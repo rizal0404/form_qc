@@ -116,7 +116,8 @@ export const recordService = {
 
         const finalPayload = {
             ...payload,
-            production_values: payload.production_values || {}
+            production_values: payload.production_values || {},
+            direction_values: payload.direction_values || {}
         };
 
         const upsertData = (isPhantom && id) ? { ...finalPayload } : (isPhantom && !id ? finalPayload : record);

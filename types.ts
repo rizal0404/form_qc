@@ -38,6 +38,30 @@ export type ProductType = {
   name: string;
 };
 
+// Silo destination for cement/rawmeal routing
+export type SiloDestination = {
+  id: string;
+  name: string;
+  silo_type: 'cement' | 'rawmeal';
+  is_active?: boolean;
+  display_order?: number;
+};
+
+// Dust destination for CKD/EP routing
+export type DustDestination = {
+  id: string;
+  name: string;
+  is_active?: boolean;
+  display_order?: number;
+};
+
+// Direction values stored in analysis_records
+export type DirectionValues = {
+  silo_destination?: string;      // Name of silo (e.g., "Silo Semen 4")
+  dust_destination?: string;       // Name of dust destination (e.g., "Kiln", "Cement Mill")
+  dust_percentage?: number;        // Percentage (0-100%)
+};
+
 export type SampleDefinition = {
   id: string;
   sub_unit_id: string; // Changed from unit_id
@@ -96,6 +120,7 @@ export type AnalysisRecord = {
   operator?: string;
   values: Record<string, number>; // { "SiO2": 12.5, "LSF": 98.2 }
   production_values?: Record<string, number>; // NEW: { "% Clinker": 75, "Ton Semen": 150 }
+  direction_values?: DirectionValues; // For silo/dust routing info
   notes?: string;
   // Validation workflow fields
   entered_by?: string;
