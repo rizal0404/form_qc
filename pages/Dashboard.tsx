@@ -261,17 +261,30 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
     if (shifts.length === 0) return '';
 
     const now = new Date();
-    const currentHour = now.getHours();
-    const currentMinute = now.getMinutes();
-    const currentTimeStr = `${currentHour.toString().padStart(2, '0')}:${currentMinute.toString().padStart(2, '0')}`;
+    // Current time in minutes from midnight
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
     const foundShift = shifts.find(shift => {
-      // Handle shifts that cross midnight
-      if (shift.start_time > shift.end_time) {
-        return currentTimeStr >= shift.start_time || currentTimeStr < shift.end_time;
+      if (!shift.start_time || !shift.end_time) return false;
+
+      // Helper to convert time string (HH:mm or HH:mm:ss) to minutes
+      const getMinutes = (timeStr: string) => {
+        const [h, m] = timeStr.split(':').map(Number);
+        return (h || 0) * 60 + (m || 0);
+      };
+
+      const start = getMinutes(shift.start_time);
+      const end = getMinutes(shift.end_time);
+
+      // Handle shifts that cross midnight (e.g., 23:00 to 07:00)
+      if (start > end) {
+        return currentMinutes >= start || currentMinutes < end;
       }
-      // Normal shifts
-      return currentTimeStr >= shift.start_time && currentTimeStr < shift.end_time;
+
+      // Normal shifts (e.g., 07:00 to 15:00)
+      // Note: We use < end to match standard shift logic (start inclusive, end exclusive)
+      // but usually for UI display "current shift" implies we are IN it.
+      return currentMinutes >= start && currentMinutes < end;
     });
 
     return foundShift ? foundShift.name : '';
