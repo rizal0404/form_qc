@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Save, ClipboardList, ChevronUp, ChevronDown, Check, Settings, X } from 'lucide-react';
+import { Plus, Trash2, Save, ClipboardList, ChevronUp, ChevronDown, Check, Settings, X, Pencil } from 'lucide-react';
 import { api } from '../../services/api';
 import { Plant, SampleDefinition, AnalysisParameter, HourlyReportTemplate, HourlyReportItem } from '../../types';
 
@@ -23,6 +23,7 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
     const [loading, setLoading] = useState(false);
     const [parameters, setParameters] = useState<AnalysisParameter[]>([]);
     const [isParamModalOpen, setIsParamModalOpen] = useState(false);
+    const [isSetpointModalOpen, setIsSetpointModalOpen] = useState(false);
     const [currentEditingItemIndex, setCurrentEditingItemIndex] = useState<number | null>(null);
 
     // Initialize selected plant
@@ -114,6 +115,27 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
         }
     };
 
+    const handleRenameTemplate = async (id: string, currentName: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        const newName = prompt("Enter new template name:", currentName);
+        if (!newName || newName === currentName) return;
+
+        try {
+            setLoading(true);
+            await api.reports.updateTemplate(id, { name: newName });
+            setTemplates(templates.map(t => t.id === id ? { ...t, name: newName } : t));
+            if (selectedTemplate?.id === id) {
+                setSelectedTemplate({ ...selectedTemplate, name: newName });
+            }
+            showMessage('success', 'Template renamed');
+        } catch (error) {
+            console.error(error);
+            showMessage('error', 'Failed to rename template');
+        } finally {
+            setLoading(false);
+        }
+    };
+
     // --- ITEM MANAGEMENT ---
 
     const handleAddItem = () => {
@@ -182,7 +204,11 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
                 order_index: idx + 1,
                 parameters: item.parameters, // string[]
                 parameter_labels: item.parameter_labels,
-                show_estimasi_indeks: item.show_estimasi_indeks
+                show_estimasi_indeks: item.show_estimasi_indeks,
+                // Setpoint fields
+                show_setpoint: item.show_setpoint || false,
+                setpoint_parameters: item.setpoint_parameters || [],
+                setpoint_labels: item.setpoint_labels || null
             }));
 
             await api.reports.saveTemplateItems(selectedTemplate.id, cleanItems);
@@ -233,10 +259,51 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
         handleUpdateItem(currentEditingItemIndex, { parameters: sortedParams });
     };
 
+    // --- SETPOINT PARAMETER SELECTION ---
+    const openSetpointModal = (index: number) => {
+        setCurrentEditingItemIndex(index);
+        setIsSetpointModalOpen(true);
+    };
 
+    const toggleSetpointParameter = (code: string) => {
+        if (currentEditingItemIndex === null) return;
+
+        const item = templateItems[currentEditingItemIndex];
+        const currentParams = item.setpoint_parameters || [];
+        let newParams;
+
+        if (currentParams.includes(code)) {
+            newParams = currentParams.filter(c => c !== code);
+        } else {
+            newParams = [...currentParams, code];
+        }
+
+        // Sort based on order_index
+        const sampleParams = parameters.filter(p => p.sample_definition_id === item.sample_id && p.parameter_type === 'production_input');
+        const sortedParams = newParams.sort((a, b) => {
+            const idxA = sampleParams.findIndex(p => p.code === a);
+            const idxB = sampleParams.findIndex(p => p.code === b);
+            return (idxA === -1 ? 999 : sampleParams[idxA].order_index) - (idxB === -1 ? 999 : sampleParams[idxB].order_index);
+        });
+
+        handleUpdateItem(currentEditingItemIndex, { setpoint_parameters: sortedParams });
+    };
+
+    // Quality parameters (non-production)
     const currentItemSampleParams = currentEditingItemIndex !== null && templateItems[currentEditingItemIndex]
-        ? parameters.filter(p => p.sample_definition_id === templateItems[currentEditingItemIndex].sample_id).sort((a, b) => a.order_index - b.order_index)
+        ? parameters.filter(p => p.sample_definition_id === templateItems[currentEditingItemIndex].sample_id && p.parameter_type !== 'production_input').sort((a, b) => a.order_index - b.order_index)
         : [];
+
+    // Production parameters (setpoint)
+    const currentItemProductionParams = currentEditingItemIndex !== null && templateItems[currentEditingItemIndex]
+        ? parameters.filter(p => p.sample_definition_id === templateItems[currentEditingItemIndex].sample_id && p.parameter_type === 'production_input').sort((a, b) => a.order_index - b.order_index)
+        : [];
+
+    // Helper to check if sample is cement category
+    const isCementSample = (sampleId: string) => {
+        const sample = samples.find(s => s.id === sampleId);
+        return sample?.category?.toLowerCase() === 'cement';
+    };
 
     return (
         <div className="flex h-full gap-6">
@@ -267,16 +334,26 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
                             onClick={() => handleSelectTemplate(t)}
                             className={`p-3 rounded border cursor-pointer flex justify-between items-center group ${selectedTemplate?.id === t.id ? 'bg-white border-blue-500 shadow-md' : 'bg-white border-gray-200 hover:border-blue-300'}`}
                         >
-                            <div className="flex items-center gap-2">
-                                <ClipboardList size={16} className="text-gray-400" />
-                                <span className="font-medium text-sm text-gray-700">{t.name}</span>
+                            <div className="flex items-center gap-2 flex-1 min-w-0">
+                                <ClipboardList size={16} className="text-gray-400 flex-shrink-0" />
+                                <span className="font-medium text-sm text-gray-700 truncate">{t.name}</span>
                             </div>
-                            <button
-                                onClick={(e) => handleDeleteTemplate(t.id, e)}
-                                className="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
-                            >
-                                <Trash2 size={14} />
-                            </button>
+                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button
+                                    onClick={(e) => handleRenameTemplate(t.id, t.name, e)}
+                                    className="text-gray-300 hover:text-blue-500 p-1"
+                                    title="Rename"
+                                >
+                                    <Pencil size={12} />
+                                </button>
+                                <button
+                                    onClick={(e) => handleDeleteTemplate(t.id, e)}
+                                    className="text-gray-300 hover:text-red-500 p-1"
+                                    title="Delete"
+                                >
+                                    <Trash2 size={12} />
+                                </button>
+                            </div>
                         </div>
                     ))}
                     {templates.length === 0 && !loading && (
@@ -415,6 +492,62 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
                                             </div>
                                         )}
 
+                                        {/* Setpoint Section - Only for Cement samples */}
+                                        {isCementSample(item.sample_id) && (
+                                            <div className="mt-4 pt-4 border-t border-dashed border-orange-200 bg-orange-50/50 -mx-4 -mb-4 px-4 pb-4 rounded-b-lg">
+                                                <div className="flex items-center justify-between mb-3">
+                                                    <label className="flex items-center gap-2 cursor-pointer">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={item.show_setpoint || false}
+                                                            onChange={(e) => handleUpdateItem(idx, { show_setpoint: e.target.checked })}
+                                                            className="rounded text-orange-500 focus:ring-orange-500"
+                                                        />
+                                                        <span className="text-xs font-bold text-orange-700">Add Setpoint Row</span>
+                                                    </label>
+                                                    <span className="text-[9px] text-orange-400 uppercase">Cement Only</span>
+                                                </div>
+
+                                                {item.show_setpoint && (
+                                                    <div className="grid grid-cols-12 gap-4 items-end">
+                                                        <div className="col-span-5">
+                                                            <label className="block text-[10px] uppercase font-bold text-orange-600 mb-1">Setpoint Parameters</label>
+                                                            <button
+                                                                onClick={() => openSetpointModal(idx)}
+                                                                className="w-full text-left text-xs bg-white border border-orange-200 rounded p-1.5 flex justify-between items-center hover:border-orange-400"
+                                                            >
+                                                                <span className="truncate">
+                                                                    {item.setpoint_parameters?.length ? `${item.setpoint_parameters.length} selected` : 'Select...'}
+                                                                </span>
+                                                                <Settings size={12} className="text-orange-400" />
+                                                            </button>
+                                                        </div>
+                                                        <div className="col-span-5">
+                                                            <label className="block text-[10px] uppercase font-bold text-orange-600 mb-1">Setpoint Labels</label>
+                                                            <input
+                                                                type="text"
+                                                                value={item.setpoint_labels || ''}
+                                                                onChange={(e) => handleUpdateItem(idx, { setpoint_labels: e.target.value })}
+                                                                placeholder="e.g. CL / LS / GY / FT / FA"
+                                                                className="w-full text-xs border border-orange-200 rounded p-1.5 focus:border-orange-500 outline-none"
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* Preview setpoint params */}
+                                                {item.show_setpoint && item.setpoint_parameters && item.setpoint_parameters.length > 0 && (
+                                                    <div className="mt-2 flex flex-wrap gap-1">
+                                                        {item.setpoint_parameters.map(code => (
+                                                            <span key={code} className="text-[10px] px-1.5 py-0.5 bg-orange-100 text-orange-700 rounded border border-orange-200">
+                                                                {code}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+
                                     </div>
                                 ))}
 
@@ -473,6 +606,49 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
                         </div>
                         <div className="p-4 border-t bg-gray-50 rounded-b-xl flex justify-end">
                             <button onClick={() => setIsParamModalOpen(false)} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700">Done</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Setpoint Parameter Selection Modal */}
+            {isSetpointModalOpen && currentEditingItemIndex !== null && (
+                <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={() => setIsSetpointModalOpen(false)}>
+                    <div className="bg-white rounded-xl shadow-xl w-[400px] max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
+                        <div className="p-4 border-b flex justify-between items-center bg-orange-50 rounded-t-xl">
+                            <h3 className="font-bold text-orange-700">Select Setpoint Parameters</h3>
+                            <button onClick={() => setIsSetpointModalOpen(false)}><X size={18} className="text-orange-400 hover:text-orange-600" /></button>
+                        </div>
+                        <div className="p-4 overflow-y-auto flex-1">
+                            {currentItemProductionParams.length > 0 ? (
+                                <div className="space-y-1">
+                                    {currentItemProductionParams.map(param => {
+                                        const isSelected = templateItems[currentEditingItemIndex].setpoint_parameters?.includes(param.code);
+                                        return (
+                                            <label
+                                                key={param.id}
+                                                className="flex items-center gap-3 p-2 hover:bg-orange-50 rounded cursor-pointer border border-transparent hover:border-orange-100"
+                                                onClick={() => toggleSetpointParameter(param.code)}
+                                            >
+                                                <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${isSelected ? 'bg-orange-500 border-orange-500' : 'border-gray-300'}`}>
+                                                    {isSelected && <Check size={10} className="text-white" />}
+                                                </div>
+                                                <div>
+                                                    <div className="text-sm font-medium text-gray-700">{param.name} ({param.code})</div>
+                                                    <div className="text-[10px] text-orange-400">Production Parameter - {param.unit}</div>
+                                                </div>
+                                            </label>
+                                        )
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="text-center py-8 text-gray-400">
+                                    No production parameters found for this sample.
+                                </div>
+                            )}
+                        </div>
+                        <div className="p-4 border-t bg-orange-50 rounded-b-xl flex justify-end">
+                            <button onClick={() => setIsSetpointModalOpen(false)} className="px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600">Done</button>
                         </div>
                     </div>
                 </div>

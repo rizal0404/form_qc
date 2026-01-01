@@ -175,6 +175,10 @@ export type HourlyReportItem = {
   parameters: string[]; // array of parameter codes
   parameter_labels?: string; // string for header labels
   show_estimasi_indeks: boolean;
+  // Setpoint sub-item for cement samples
+  show_setpoint?: boolean;
+  setpoint_parameters?: string[]; // production parameter codes
+  setpoint_labels?: string; // custom header labels for setpoint
 };
 
 // Validation status for analyst-submitted data

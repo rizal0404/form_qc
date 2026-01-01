@@ -173,19 +173,46 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
 
                     reportLines.push(`${item.display_name} : ${values.join(' / ')}`);
 
+                    // Setpoint Row for Cement samples
+                    if (item.show_setpoint && item.setpoint_parameters && item.setpoint_parameters.length > 0) {
+                        // Setpoint Header Line
+                        const setpointLabels = item.setpoint_labels || item.setpoint_parameters.join(' / ');
+                        reportLines.push(`Setpoint : ${setpointLabels}`);
+
+                        // Setpoint Values Line
+                        const setpointValues = item.setpoint_parameters.map(code => {
+                            let val = record.production_values?.[code] ?? record.values[code];
+                            if (typeof val === 'number') {
+                                return val.toFixed(2);
+                            }
+                            return '';
+                        });
+                        reportLines.push(`Setpoint : ${setpointValues.join(' / ')}`);
+                    }
+
                     if (item.show_estimasi_indeks) {
-                        // Check logic later. For now omit or generic
+                        // Check for estimasi value in record
+                        const estimasiKey = Object.keys(record.values).find(k => k.toLowerCase().includes('estimasi') || k.toLowerCase().includes('ikey') || k.toLowerCase().includes('ikest'));
+                        if (estimasiKey && record.values[estimasiKey] !== undefined) {
+                            reportLines.push(`Estimasi indeks dry : ${record.values[estimasiKey].toFixed(1)}`);
+                        }
                     }
                 } else {
                     // specific empty placeholder?
                     // "CL 4 : / / / ..."
                     const empties = item.parameters?.map(() => '').join(' / ');
                     reportLines.push(`${item.display_name} : ${empties}`);
+
+                    // Empty setpoint if enabled
+                    if (item.show_setpoint && item.setpoint_parameters && item.setpoint_parameters.length > 0) {
+                        const setpointLabels = item.setpoint_labels || item.setpoint_parameters.join(' / ');
+                        reportLines.push(`Setpoint : ${setpointLabels}`);
+                        const emptySetpoint = item.setpoint_parameters.map(() => '').join(' / ');
+                        reportLines.push(`Setpoint : ${emptySetpoint}`);
+                    }
                 }
 
-                reportLines.push(''); // Spacer? Example has double spacing or just one? "CL 4 ... \n CL 4 ..."
-                // Actually example groups header and value.
-                // "CL 4 : Header \n CL 4 : Value"
+                reportLines.push(''); // Spacer
             }
 
             setReportText(reportLines.join('\n'));
