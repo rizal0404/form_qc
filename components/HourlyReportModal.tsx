@@ -118,30 +118,23 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                 }
 
                 // Fetch Record
-                // We look for a record with scheduled_time around targetDate.
-                // Let's fetch 2 hour window around targetDate to be safe?
-                // Or just getRawByDateRange(start, end) where start = targetDate - 30m, end = targetDate + 30m
                 const rangeStart = new Date(targetDate);
                 rangeStart.setMinutes(-30);
                 const rangeEnd = new Date(targetDate);
                 rangeEnd.setMinutes(30);
 
                 const records = await api.records.getRawByDateRange(item.sample_id, rangeStart, rangeEnd);
-                // Find exact match or closest
                 const record = records.find(r => {
                     const rTime = new Date(r.scheduled_time);
                     return rTime.getHours() === h;
-                }) || records[0]; // Fallback to first in window
+                }) || records[0];
 
-                // Header Line: "CL 4 : LSF / SM / ..."
-                // Use custom label or auto-generated
+                // Prepare labels
                 const paramLabels = item.parameter_labels
                     ? item.parameter_labels
                     : item.parameters?.join(' / ');
 
-                reportLines.push(`${item.display_name} : ${paramLabels} :`);
-
-                // Value Line: "CL 4 : 98. / 2.18 / ..."
+                // Value Line
                 if (record) {
                     const values = item.parameters?.map(code => {
                         let val = record.values[code] ?? record.production_values?.[code];
@@ -151,15 +144,15 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                         return '';
                     }) || [];
 
-                    // Check if ALL values are empty (no data)
                     const hasData = values.some(v => v !== '');
 
                     if (hasData) {
-                        // Add pending section header now that we have data
+                        // Add section header FIRST if pending
                         if (pendingSection) {
                             reportLines.push(pendingSection);
                             pendingSection = '';
                         }
+                        // Then add item header and values
                         reportLines.push(`${item.display_name} : ${paramLabels} :`);
                         reportLines.push(`${item.display_name} : ${values.join(' / ')}`);
 
@@ -194,7 +187,6 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                         reportLines.push(`${item.display_name} : Unit Stop / Tidak Ada Data`);
                         reportLines.push('');
                     }
-                    // else: skip entirely (default behavior)
                 } else {
                     // No record found - only show if toggle enabled
                     if (showEmptyItems) {
