@@ -7,7 +7,7 @@ import { SampleDefinition, AnalysisParameter } from '../../types';
  */
 export const sampleService = {
     getAll: async () => {
-        const { data, error } = await supabase.from('sample_definitions').select('*').order('name');
+        const { data, error } = await supabase.from('sample_definitions').select('*').order('display_order', { ascending: true });
         if (error) throw error;
         return data as SampleDefinition[];
     },

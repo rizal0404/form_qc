@@ -10,7 +10,7 @@ import {
  */
 export const plantService = {
     getAll: async () => {
-        const { data, error } = await supabase.from('plants').select('*').order('name');
+        const { data, error } = await supabase.from('plants').select('*').order('display_order', { ascending: true });
         if (error) throw error;
         return data as Plant[];
     },
@@ -35,7 +35,7 @@ export const plantService = {
  */
 export const unitService = {
     getAll: async () => {
-        const { data, error } = await supabase.from('units').select('*').order('name');
+        const { data, error } = await supabase.from('units').select('*').order('display_order', { ascending: true });
         if (error) throw error;
         return data as ProductionUnit[];
     },
@@ -60,7 +60,7 @@ export const unitService = {
  */
 export const subUnitService = {
     getAll: async () => {
-        const { data, error } = await supabase.from('sub_units').select('*').order('name');
+        const { data, error } = await supabase.from('sub_units').select('*').order('display_order', { ascending: true });
         if (error) throw error;
         return data as SubUnit[];
     },

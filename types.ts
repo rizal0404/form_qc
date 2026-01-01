@@ -6,12 +6,14 @@
 export type Plant = {
   id: string;
   name: string;
+  display_order?: number;
 };
 
 export type ProductionUnit = {
   id: string;
   plant_id: string;
   name: string; // Changed from enum to string for flexibility
+  display_order?: number;
 };
 
 // NEW: SubUnit type to represent the new hierarchy level
@@ -19,6 +21,7 @@ export type SubUnit = {
   id: string;
   unit_id: string;
   name: string;
+  display_order?: number;
 };
 
 export type SampleCategory = string;
@@ -44,6 +47,7 @@ export type SampleDefinition = {
   schedule_interval_hours?: number; // e.g., 1 or 2
   schedule_start_time?: string; // e.g., "02:00" - when sampling should start, loops based on interval
   is_active?: boolean; // New status field
+  display_order?: number;
 };
 
 export type ParameterTemplateCategory = 'XRF' | 'Manual' | 'Production' | 'Calculated';
