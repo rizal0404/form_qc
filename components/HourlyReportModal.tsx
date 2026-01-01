@@ -17,6 +17,14 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
     const [templates, setTemplates] = useState<HourlyReportTemplate[]>([]);
     const [selectedTemplate, setSelectedTemplate] = useState<string>('');
     const [selectedHour, setSelectedHour] = useState<string>(''); // "07:00", "08:00" etc
+    const [selectedDate, setSelectedDate] = useState<string>(() => {
+        // Use local date to respect Asia/Makassar timezone
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    });
     const [reportText, setReportText] = useState('');
     const [loading, setLoading] = useState(false);
     const [copied, setCopied] = useState(false);
@@ -84,22 +92,11 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
             // Let's use `api.records.getRecent` 
             // or better: `getRawByDateRange` for a specific window.
 
-            const now = new Date();
             const [h, m] = selectedHour.split(':').map(Number);
 
-            // Determine the target date. If selected hour > current hour, maybe it's yesterday?
-            // Or just today's date with that hour?
-            // Most likely user generates report for "Just now" or "Previous hours".
-            // Let's assume Today.
-            let targetDate = new Date();
+            // Use selectedDate instead of today
+            let targetDate = new Date(selectedDate);
             targetDate.setHours(h, m, 0, 0);
-
-            // If target is in future, maybe they mean yesterday?
-            if (targetDate > now) {
-                // But maybe they are pre-generating? Or maybe just simple date logic
-                // Let's keeping it simple: Target Date is Today unless we provide a Date Picker.
-                // Given requirements "Hourly Report", usually implies "Current Shift".
-            }
 
             // We need to fetch data for ALL samples in the template.
             // Optimization: Fetch all recent records and filter in memory?
@@ -142,7 +139,11 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                 // Value Line
                 if (record) {
                     const values = item.parameters?.map(code => {
-                        let val = record.values[code] ?? record.production_values?.[code];
+                        // Check all possible storage locations for the parameter value
+                        let val = record.values?.[code];
+                        if (val === undefined) {
+                            val = record.production_values?.[code];
+                        }
                         if (typeof val === 'number') {
                             return val.toFixed(2);
                         }
@@ -263,7 +264,7 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
 
                 <div className="p-6 space-y-4 overflow-y-auto flex-1">
                     {/* Controls */}
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-3 gap-3">
                         <div>
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Template</label>
                             <select
@@ -275,6 +276,15 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                                 {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                                 {templates.length === 0 && <option value="">Tidak ada template</option>}
                             </select>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Tanggal</label>
+                            <input
+                                type="date"
+                                value={selectedDate}
+                                onChange={(e) => setSelectedDate(e.target.value)}
+                                className="w-full text-sm border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium text-slate-700"
+                            />
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Jam</label>

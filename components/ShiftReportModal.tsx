@@ -139,7 +139,14 @@ export const ShiftReportModal: React.FC<ShiftReportModalProps> = ({
                 if (records && records.length > 0) {
                     const avgValues = item.parameters?.map(code => {
                         const values = records
-                            .map(r => r.values[code] ?? r.production_values?.[code])
+                            .map(r => {
+                                // Check all possible storage locations
+                                let val = r.values?.[code];
+                                if (val === undefined) {
+                                    val = r.production_values?.[code];
+                                }
+                                return val;
+                            })
                             .filter(v => typeof v === 'number') as number[];
 
                         if (values.length === 0) return '';

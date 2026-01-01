@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Save, ClipboardList, ChevronUp, ChevronDown, Check, Settings, X, Pencil } from 'lucide-react';
+import { Plus, Trash2, Save, ClipboardList, ChevronUp, ChevronDown, ChevronRight, Check, Settings, X, Pencil } from 'lucide-react';
 import { api } from '../../services/api';
 import { Plant, SampleDefinition, AnalysisParameter, HourlyReportTemplate, HourlyReportItem } from '../../types';
 
@@ -25,6 +25,7 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
     const [isParamModalOpen, setIsParamModalOpen] = useState(false);
     const [isSetpointModalOpen, setIsSetpointModalOpen] = useState(false);
     const [currentEditingItemIndex, setCurrentEditingItemIndex] = useState<number | null>(null);
+    const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
 
     // Initialize selected plant
     useEffect(() => {
@@ -237,26 +238,32 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
         let newParams;
 
         if (currentParams.includes(code)) {
+            // Remove parameter
             newParams = currentParams.filter(c => c !== code);
         } else {
+            // Add parameter at the end - preserve user's selection order
             newParams = [...currentParams, code];
         }
 
-        // Sort parameters to match definition order if possible? 
-        // Or just keep selection order. User might want specific order.
-        // Let's just keep selection order, but maybe provide ability to reorder? 
-        // For MVP, just selection. To keep consistent order with sample def, we can sort.
+        handleUpdateItem(currentEditingItemIndex, { parameters: newParams });
+    };
 
-        // Sort based on global parameters order (or sample specific order)
-        const sampleParams = parameters.filter(p => p.sample_definition_id === item.sample_id);
-        const sortedParams = newParams.sort((a, b) => {
-            const idxA = sampleParams.findIndex(p => p.code === a);
-            const idxB = sampleParams.findIndex(p => p.code === b);
-            // If not found (shouldn't happen), push to end
-            return (idxA === -1 ? 999 : sampleParams[idxA].order_index) - (idxB === -1 ? 999 : sampleParams[idxB].order_index);
-        });
+    // Move parameter order in the list
+    const moveParameterOrder = (paramCode: string, direction: 'up' | 'down') => {
+        if (currentEditingItemIndex === null) return;
 
-        handleUpdateItem(currentEditingItemIndex, { parameters: sortedParams });
+        const item = templateItems[currentEditingItemIndex];
+        const currentParams = [...(item.parameters || [])];
+        const currentIndex = currentParams.indexOf(paramCode);
+
+        if (currentIndex === -1) return;
+        if (direction === 'up' && currentIndex === 0) return;
+        if (direction === 'down' && currentIndex === currentParams.length - 1) return;
+
+        const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+        [currentParams[currentIndex], currentParams[targetIndex]] = [currentParams[targetIndex], currentParams[currentIndex]];
+
+        handleUpdateItem(currentEditingItemIndex, { parameters: currentParams });
     };
 
     // --- SETPOINT PARAMETER SELECTION ---
@@ -275,24 +282,43 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
         if (currentParams.includes(code)) {
             newParams = currentParams.filter(c => c !== code);
         } else {
+            // Add at the end - preserve user's selection order
             newParams = [...currentParams, code];
         }
 
-        // Sort based on order_index
-        const sampleParams = parameters.filter(p => p.sample_definition_id === item.sample_id && p.parameter_type === 'production_input');
-        const sortedParams = newParams.sort((a, b) => {
-            const idxA = sampleParams.findIndex(p => p.code === a);
-            const idxB = sampleParams.findIndex(p => p.code === b);
-            return (idxA === -1 ? 999 : sampleParams[idxA].order_index) - (idxB === -1 ? 999 : sampleParams[idxB].order_index);
-        });
-
-        handleUpdateItem(currentEditingItemIndex, { setpoint_parameters: sortedParams });
+        handleUpdateItem(currentEditingItemIndex, { setpoint_parameters: newParams });
     };
 
-    // Quality parameters (non-production)
+    // Toggle category collapse state
+    const toggleCategoryCollapse = (category: string) => {
+        setCollapsedCategories(prev => ({
+            ...prev,
+            [category]: !prev[category]
+        }));
+    };
+
+    // ALL parameters for the sample (grouped by category in the modal)
     const currentItemSampleParams = currentEditingItemIndex !== null && templateItems[currentEditingItemIndex]
-        ? parameters.filter(p => p.sample_definition_id === templateItems[currentEditingItemIndex].sample_id && p.parameter_type !== 'production_input').sort((a, b) => a.order_index - b.order_index)
+        ? parameters.filter(p => p.sample_definition_id === templateItems[currentEditingItemIndex].sample_id).sort((a, b) => a.order_index - b.order_index)
         : [];
+
+    // Group parameters by category
+    const groupedParams = currentItemSampleParams.reduce<Record<string, typeof currentItemSampleParams>>((acc, param) => {
+        const category = param.category || 'Other';
+        if (!acc[category]) {
+            acc[category] = [];
+        }
+        acc[category].push(param);
+        return acc;
+    }, {});
+
+    // Order categories: XRF, Manual, Calculated, Production, Other
+    const categoryOrder = ['XRF', 'Manual', 'Calculated', 'Production', 'Other'];
+    const sortedCategories = Object.keys(groupedParams).sort((a, b) => {
+        const idxA = categoryOrder.indexOf(a);
+        const idxB = categoryOrder.indexOf(b);
+        return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
+    });
 
     // Production parameters (setpoint)
     const currentItemProductionParams = currentEditingItemIndex !== null && templateItems[currentEditingItemIndex]
@@ -481,14 +507,52 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
                                             </div>
                                         </div>
 
-                                        {/* Preview of selected params */}
+                                        {/* Preview of selected params with reorder controls */}
                                         {item.parameters && item.parameters.length > 0 && (
-                                            <div className="mt-2 flex flex-wrap gap-1">
-                                                {item.parameters.map(code => (
-                                                    <span key={code} className="text-[10px] px-1.5 py-0.5 bg-blue-50 text-blue-600 rounded border border-blue-100">
-                                                        {code}
-                                                    </span>
-                                                ))}
+                                            <div className="mt-3 p-2 bg-slate-50 rounded-lg border border-slate-200">
+                                                <div className="flex items-center justify-between mb-2">
+                                                    <span className="text-[10px] uppercase font-bold text-slate-400">Parameter Order (drag to reorder)</span>
+                                                    <span className="text-[10px] text-slate-400">{item.parameters.length} params</span>
+                                                </div>
+                                                <div className="flex flex-wrap gap-1">
+                                                    {item.parameters.map((code, paramIdx) => (
+                                                        <div key={code} className="flex items-center gap-0.5 bg-white border border-blue-200 rounded group hover:border-blue-400 transition-colors">
+                                                            <span className="text-[9px] px-1 text-blue-400 font-mono">{paramIdx + 1}</span>
+                                                            <span className="text-[10px] px-1 py-0.5 text-blue-700 font-medium">{code}</span>
+                                                            <div className="flex flex-col border-l border-blue-100">
+                                                                <button
+                                                                    onClick={() => {
+                                                                        // Reorder within main template items
+                                                                        const params = [...item.parameters];
+                                                                        if (paramIdx > 0) {
+                                                                            [params[paramIdx], params[paramIdx - 1]] = [params[paramIdx - 1], params[paramIdx]];
+                                                                            handleUpdateItem(idx, { parameters: params });
+                                                                        }
+                                                                    }}
+                                                                    disabled={paramIdx === 0}
+                                                                    className="p-0.5 hover:bg-blue-50 disabled:opacity-30 disabled:cursor-not-allowed"
+                                                                    title="Move up"
+                                                                >
+                                                                    <ChevronUp size={10} className="text-blue-500" />
+                                                                </button>
+                                                                <button
+                                                                    onClick={() => {
+                                                                        const params = [...item.parameters];
+                                                                        if (paramIdx < params.length - 1) {
+                                                                            [params[paramIdx], params[paramIdx + 1]] = [params[paramIdx + 1], params[paramIdx]];
+                                                                            handleUpdateItem(idx, { parameters: params });
+                                                                        }
+                                                                    }}
+                                                                    disabled={paramIdx === item.parameters.length - 1}
+                                                                    className="p-0.5 hover:bg-blue-50 disabled:opacity-30 disabled:cursor-not-allowed"
+                                                                    title="Move down"
+                                                                >
+                                                                    <ChevronDown size={10} className="text-blue-500" />
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
                                             </div>
                                         )}
 
@@ -535,14 +599,51 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
                                                     </div>
                                                 )}
 
-                                                {/* Preview setpoint params */}
+                                                {/* Preview setpoint params with reorder controls */}
                                                 {item.show_setpoint && item.setpoint_parameters && item.setpoint_parameters.length > 0 && (
-                                                    <div className="mt-2 flex flex-wrap gap-1">
-                                                        {item.setpoint_parameters.map(code => (
-                                                            <span key={code} className="text-[10px] px-1.5 py-0.5 bg-orange-100 text-orange-700 rounded border border-orange-200">
-                                                                {code}
-                                                            </span>
-                                                        ))}
+                                                    <div className="mt-2 p-2 bg-orange-50/50 rounded-lg border border-orange-100">
+                                                        <div className="flex items-center justify-between mb-2">
+                                                            <span className="text-[10px] uppercase font-bold text-orange-400">Setpoint Order</span>
+                                                            <span className="text-[10px] text-orange-400">{item.setpoint_parameters.length} params</span>
+                                                        </div>
+                                                        <div className="flex flex-wrap gap-1">
+                                                            {item.setpoint_parameters.map((code, paramIdx) => (
+                                                                <div key={code} className="flex items-center gap-0.5 bg-white border border-orange-200 rounded group hover:border-orange-400 transition-colors">
+                                                                    <span className="text-[9px] px-1 text-orange-400 font-mono">{paramIdx + 1}</span>
+                                                                    <span className="text-[10px] px-1 py-0.5 text-orange-700 font-medium">{code}</span>
+                                                                    <div className="flex flex-col border-l border-orange-100">
+                                                                        <button
+                                                                            onClick={() => {
+                                                                                const params = [...item.setpoint_parameters!];
+                                                                                if (paramIdx > 0) {
+                                                                                    [params[paramIdx], params[paramIdx - 1]] = [params[paramIdx - 1], params[paramIdx]];
+                                                                                    handleUpdateItem(idx, { setpoint_parameters: params });
+                                                                                }
+                                                                            }}
+                                                                            disabled={paramIdx === 0}
+                                                                            className="p-0.5 hover:bg-orange-50 disabled:opacity-30 disabled:cursor-not-allowed"
+                                                                            title="Move up"
+                                                                        >
+                                                                            <ChevronUp size={10} className="text-orange-500" />
+                                                                        </button>
+                                                                        <button
+                                                                            onClick={() => {
+                                                                                const params = [...item.setpoint_parameters!];
+                                                                                if (paramIdx < params.length - 1) {
+                                                                                    [params[paramIdx], params[paramIdx + 1]] = [params[paramIdx + 1], params[paramIdx]];
+                                                                                    handleUpdateItem(idx, { setpoint_parameters: params });
+                                                                                }
+                                                                            }}
+                                                                            disabled={paramIdx === item.setpoint_parameters.length - 1}
+                                                                            className="p-0.5 hover:bg-orange-50 disabled:opacity-30 disabled:cursor-not-allowed"
+                                                                            title="Move down"
+                                                                        >
+                                                                            <ChevronDown size={10} className="text-orange-500" />
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        </div>
                                                     </div>
                                                 )}
                                             </div>
@@ -571,31 +672,94 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
             {/* Parameter Selection Modal */}
             {isParamModalOpen && currentEditingItemIndex !== null && (
                 <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={() => setIsParamModalOpen(false)}>
-                    <div className="bg-white rounded-xl shadow-xl w-[400px] max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
+                    <div className="bg-white rounded-xl shadow-xl w-[450px] max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
                         <div className="p-4 border-b flex justify-between items-center bg-gray-50 rounded-t-xl">
-                            <h3 className="font-bold text-gray-700">Select Parameters</h3>
+                            <div>
+                                <h3 className="font-bold text-gray-700">Select Parameters</h3>
+                                <p className="text-xs text-gray-400 mt-0.5">
+                                    {templateItems[currentEditingItemIndex].parameters?.length || 0} parameter(s) selected
+                                </p>
+                            </div>
                             <button onClick={() => setIsParamModalOpen(false)}><X size={18} className="text-gray-400 hover:text-gray-600" /></button>
                         </div>
                         <div className="p-4 overflow-y-auto flex-1">
-                            {currentItemSampleParams.length > 0 ? (
-                                <div className="space-y-1">
-                                    {currentItemSampleParams.map(param => {
-                                        const isSelected = templateItems[currentEditingItemIndex].parameters?.includes(param.code);
+                            {sortedCategories.length > 0 ? (
+                                <div className="space-y-2">
+                                    {sortedCategories.map(category => {
+                                        const categoryParams = groupedParams[category];
+                                        const selectedInCategory = categoryParams.filter(p =>
+                                            templateItems[currentEditingItemIndex].parameters?.includes(p.code)
+                                        ).length;
+                                        const isCollapsed = collapsedCategories[category];
+
+                                        // Category color based on type
+                                        const getCategoryColor = (cat: string) => {
+                                            switch (cat) {
+                                                case 'XRF': return 'bg-purple-100 text-purple-700 border-purple-200';
+                                                case 'Manual': return 'bg-blue-100 text-blue-700 border-blue-200';
+                                                case 'Calculated': return 'bg-green-100 text-green-700 border-green-200';
+                                                case 'Production': return 'bg-orange-100 text-orange-700 border-orange-200';
+                                                default: return 'bg-gray-100 text-gray-700 border-gray-200';
+                                            }
+                                        };
+
                                         return (
-                                            <label
-                                                key={param.id}
-                                                className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded cursor-pointer border border-transparent hover:border-gray-100"
-                                                onClick={() => toggleParameter(param.code)}
-                                            >
-                                                <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${isSelected ? 'bg-blue-500 border-blue-500' : 'border-gray-300'}`}>
-                                                    {isSelected && <Check size={10} className="text-white" />}
-                                                </div>
-                                                <div>
-                                                    <div className="text-sm font-medium text-gray-700">{param.name} ({param.code})</div>
-                                                    <div className="text-[10px] text-gray-400">{param.category || 'No Category'} - {param.unit}</div>
-                                                </div>
-                                            </label>
-                                        )
+                                            <div key={category} className="border rounded-lg overflow-hidden">
+                                                {/* Category Header */}
+                                                <button
+                                                    onClick={() => toggleCategoryCollapse(category)}
+                                                    className={`w-full flex items-center justify-between p-3 hover:bg-gray-50 transition-colors ${getCategoryColor(category).replace('bg-', 'hover:bg-').split(' ')[0]}/30`}
+                                                >
+                                                    <div className="flex items-center gap-2">
+                                                        <ChevronRight
+                                                            size={16}
+                                                            className={`text-gray-400 transition-transform ${!isCollapsed ? 'rotate-90' : ''}`}
+                                                        />
+                                                        <span className={`text-xs font-bold px-2 py-0.5 rounded border ${getCategoryColor(category)}`}>
+                                                            {category}
+                                                        </span>
+                                                        <span className="text-xs text-gray-500">
+                                                            ({categoryParams.length} parameter{categoryParams.length !== 1 ? 's' : ''})
+                                                        </span>
+                                                    </div>
+                                                    {selectedInCategory > 0 && (
+                                                        <span className="text-xs bg-blue-500 text-white px-2 py-0.5 rounded-full">
+                                                            {selectedInCategory} selected
+                                                        </span>
+                                                    )}
+                                                </button>
+
+                                                {/* Category Items */}
+                                                {!isCollapsed && (
+                                                    <div className="border-t bg-white">
+                                                        {categoryParams.map(param => {
+                                                            const isSelected = templateItems[currentEditingItemIndex].parameters?.includes(param.code);
+                                                            return (
+                                                                <label
+                                                                    key={param.id}
+                                                                    className="flex items-center gap-3 p-2.5 pl-8 hover:bg-gray-50 cursor-pointer border-b border-gray-50 last:border-b-0"
+                                                                    onClick={() => toggleParameter(param.code)}
+                                                                >
+                                                                    <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${isSelected ? 'bg-blue-500 border-blue-500' : 'border-gray-300'}`}>
+                                                                        {isSelected && <Check size={10} className="text-white" />}
+                                                                    </div>
+                                                                    <div className="flex-1">
+                                                                        <div className="text-sm font-medium text-gray-700">{param.name} ({param.code})</div>
+                                                                        <div className="text-[10px] text-gray-400">{param.unit}</div>
+                                                                    </div>
+                                                                    {param.parameter_type === 'production_input' && (
+                                                                        <span className="text-[9px] bg-orange-50 text-orange-500 px-1.5 py-0.5 rounded">Production</span>
+                                                                    )}
+                                                                    {param.is_calculated && (
+                                                                        <span className="text-[9px] bg-green-50 text-green-500 px-1.5 py-0.5 rounded">Calc</span>
+                                                                    )}
+                                                                </label>
+                                                            )
+                                                        })}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
                                     })}
                                 </div>
                             ) : (
@@ -604,7 +768,13 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
                                 </div>
                             )}
                         </div>
-                        <div className="p-4 border-t bg-gray-50 rounded-b-xl flex justify-end">
+                        <div className="p-4 border-t bg-gray-50 rounded-b-xl flex justify-between items-center">
+                            <button
+                                onClick={() => setCollapsedCategories({})}
+                                className="text-xs text-gray-500 hover:text-gray-700"
+                            >
+                                Expand All
+                            </button>
                             <button onClick={() => setIsParamModalOpen(false)} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700">Done</button>
                         </div>
                     </div>
