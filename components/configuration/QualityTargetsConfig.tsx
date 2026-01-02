@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Target, Save, ChevronRight, Factory, RefreshCw } from 'lucide-react';
+import { Target, Save, ChevronRight, Factory, RefreshCw, Package } from 'lucide-react';
 import { api } from '../../services/api';
-import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, QualityTarget } from '../../types';
+import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, QualityTarget, TargetCategory } from '../../types';
 
 interface Props {
     plants: Plant[];
@@ -20,6 +20,31 @@ interface LocalTarget {
     isDirty: boolean;
 }
 
+// Clinker Export only allows these parameters (uppercase for matching)
+const CLINKER_EXPORT_PARAMS = ['C3S', 'FCAO'];
+
+/**
+ * Check if a sample is a clinker sample based on:
+ * - Category containing "Clinker"
+ * - Name containing "clinker" or "CL"
+ * - Unit/SubUnit containing "Kiln"
+ */
+const isClinkerSample = (
+    sample: SampleDefinition | undefined,
+    unit: ProductionUnit | undefined,
+    subUnit: SubUnit | undefined
+): boolean => {
+    if (!sample) return false;
+
+    const categoryMatch = sample.category?.toLowerCase().includes('clinker');
+    const nameMatch = sample.name?.toLowerCase().includes('clinker') ||
+        sample.name?.toUpperCase().includes('CL');
+    const unitMatch = unit?.name?.toLowerCase().includes('kiln');
+    const subUnitMatch = subUnit?.name?.toLowerCase().includes('kiln');
+
+    return categoryMatch || nameMatch || unitMatch || subUnitMatch;
+};
+
 export const QualityTargetsConfig: React.FC<Props> = ({
     plants,
     units,
@@ -33,6 +58,9 @@ export const QualityTargetsConfig: React.FC<Props> = ({
     const [saving, setSaving] = useState(false);
     const [qualityTargets, setQualityTargets] = useState<QualityTarget[]>([]);
     const [localTargets, setLocalTargets] = useState<Record<string, LocalTarget>>({});
+
+    // Category tab state
+    const [selectedCategory, setSelectedCategory] = useState<TargetCategory>('standard');
 
     // Selection state
     const [selectedPlantId, setSelectedPlantId] = useState<string>('');
@@ -83,19 +111,43 @@ export const QualityTargetsConfig: React.FC<Props> = ({
         }
     }, [selectedSubUnitId, samples]);
 
-    // Get parameters for selected sample
+    // Detect if current sample is clinker
+    const selectedSample = samples.find(s => s.id === selectedSampleId);
+    const selectedUnit = units.find(u => u.id === selectedUnitId);
+    const selectedSubUnit = subUnits.find(su => su.id === selectedSubUnitId);
+    const isCurrentSampleClinker = isClinkerSample(selectedSample, selectedUnit, selectedSubUnit);
+
+    // Reset to standard category if sample is not clinker
+    useEffect(() => {
+        if (!isCurrentSampleClinker && selectedCategory === 'clinker_export') {
+            setSelectedCategory('standard');
+        }
+    }, [isCurrentSampleClinker, selectedCategory]);
+
+    // Get parameters for selected sample, filtered by category
     const sampleParameters = useMemo(() => {
-        return parameters
+        let params = parameters
             .filter(p => p.sample_definition_id === selectedSampleId)
             .sort((a, b) => a.order_index - b.order_index);
-    }, [parameters, selectedSampleId]);
 
-    // Fetch quality targets when sample changes
+        // For clinker_export, only show C3S and FCaO
+        if (selectedCategory === 'clinker_export') {
+            params = params.filter(p =>
+                CLINKER_EXPORT_PARAMS.some(code =>
+                    p.code?.toUpperCase() === code || p.name?.toUpperCase() === code
+                )
+            );
+        }
+
+        return params;
+    }, [parameters, selectedSampleId, selectedCategory]);
+
+    // Fetch quality targets when sample or category changes
     useEffect(() => {
         if (selectedSampleId && sampleParameters.length > 0) {
             fetchQualityTargets();
         }
-    }, [selectedSampleId, sampleParameters]);
+    }, [selectedSampleId, sampleParameters, selectedCategory]);
 
     const fetchQualityTargets = async () => {
         if (sampleParameters.length === 0) return;
@@ -103,7 +155,7 @@ export const QualityTargetsConfig: React.FC<Props> = ({
         setLoading(true);
         try {
             const paramIds = sampleParameters.map(p => p.id);
-            const targets = await api.qualityTargets.getByParameterIds(paramIds);
+            const targets = await api.qualityTargets.getByParameterIds(paramIds, selectedCategory);
             setQualityTargets(targets);
 
             // Initialize local targets from fetched data
@@ -152,17 +204,18 @@ export const QualityTargetsConfig: React.FC<Props> = ({
 
                 // If both are empty, delete the target if it exists
                 if (minVal === null && maxVal === null) {
-                    await api.qualityTargets.deleteByParameterId(target.parameter_id);
+                    await api.qualityTargets.deleteByParameterId(target.parameter_id, selectedCategory);
                 } else {
                     await api.qualityTargets.upsert({
                         parameter_id: target.parameter_id,
                         min_value: minVal,
-                        max_value: maxVal
+                        max_value: maxVal,
+                        target_category: selectedCategory
                     });
                 }
             }
 
-            showMessage('success', `Saved ${dirtyTargets.length} quality target(s)`);
+            showMessage('success', `Saved ${dirtyTargets.length} quality target(s) for ${selectedCategory === 'clinker_export' ? 'Clinker Export' : 'Standard'}`);
             fetchQualityTargets();
         } catch (error: any) {
             console.error('Error saving quality targets:', error);
@@ -253,6 +306,44 @@ export const QualityTargetsConfig: React.FC<Props> = ({
                 </div>
             </div>
 
+            {/* Category Tabs - Only show for clinker samples */}
+            {isCurrentSampleClinker && (
+                <div className="flex gap-2">
+                    <button
+                        onClick={() => setSelectedCategory('standard')}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${selectedCategory === 'standard'
+                            ? 'bg-slate-900 text-white shadow-lg'
+                            : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                            }`}
+                    >
+                        <Target size={16} />
+                        Standard QAF
+                    </button>
+                    <button
+                        onClick={() => setSelectedCategory('clinker_export')}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${selectedCategory === 'clinker_export'
+                            ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20'
+                            : 'bg-white text-slate-600 border border-slate-200 hover:bg-orange-50'
+                            }`}
+                    >
+                        <Package size={16} />
+                        Clinker Export
+                        <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded">C3S, FCaO</span>
+                    </button>
+                </div>
+            )}
+
+            {/* Clinker Export Info */}
+            {selectedCategory === 'clinker_export' && (
+                <div className="bg-orange-50 border border-orange-100 rounded-xl p-3 flex items-center gap-3">
+                    <Package className="text-orange-500" size={18} />
+                    <p className="text-sm text-orange-700">
+                        <strong>Clinker Export:</strong> Hanya parameter <strong>C3S</strong> dan <strong>FCaO</strong> yang ditampilkan.
+                        Target ini digunakan untuk menghitung QAF khusus ekspor klinker.
+                    </p>
+                </div>
+            )}
+
             {/* Parameters Table */}
             <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
                 {loading ? (
@@ -264,11 +355,15 @@ export const QualityTargetsConfig: React.FC<Props> = ({
                     <div className="p-12 text-center text-slate-400">
                         <Target size={48} className="mx-auto opacity-20 mb-3" />
                         <p className="font-medium">No parameters found</p>
-                        <p className="text-sm mt-1">Select a sample with parameters to configure quality targets.</p>
+                        <p className="text-sm mt-1">
+                            {selectedCategory === 'clinker_export'
+                                ? 'No C3S or FCaO parameters found for this sample.'
+                                : 'Select a sample with parameters to configure quality targets.'}
+                        </p>
                     </div>
                 ) : (
                     <table className="w-full text-left">
-                        <thead className="bg-slate-50 border-b border-slate-200">
+                        <thead className={`border-b border-slate-200 ${selectedCategory === 'clinker_export' ? 'bg-orange-50' : 'bg-slate-50'}`}>
                             <tr>
                                 <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Parameter</th>
                                 <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider w-24 text-center">Unit</th>
@@ -295,7 +390,10 @@ export const QualityTargetsConfig: React.FC<Props> = ({
                                                 value={local?.min_value ?? ''}
                                                 onChange={e => handleInputChange(param.id, 'min_value', e.target.value)}
                                                 placeholder="Min"
-                                                className="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-center focus:ring-2 focus:ring-blue-500/20 outline-none"
+                                                className={`w-full border rounded-lg px-3 py-1.5 text-sm text-center focus:ring-2 outline-none ${selectedCategory === 'clinker_export'
+                                                    ? 'border-orange-200 focus:ring-orange-500/20'
+                                                    : 'border-slate-200 focus:ring-blue-500/20'
+                                                    }`}
                                             />
                                         </td>
                                         <td className="px-4 py-3">
@@ -305,7 +403,10 @@ export const QualityTargetsConfig: React.FC<Props> = ({
                                                 value={local?.max_value ?? ''}
                                                 onChange={e => handleInputChange(param.id, 'max_value', e.target.value)}
                                                 placeholder="Max"
-                                                className="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-center focus:ring-2 focus:ring-blue-500/20 outline-none"
+                                                className={`w-full border rounded-lg px-3 py-1.5 text-sm text-center focus:ring-2 outline-none ${selectedCategory === 'clinker_export'
+                                                    ? 'border-orange-200 focus:ring-orange-500/20'
+                                                    : 'border-slate-200 focus:ring-blue-500/20'
+                                                    }`}
                                             />
                                         </td>
                                     </tr>
@@ -317,8 +418,11 @@ export const QualityTargetsConfig: React.FC<Props> = ({
             </div>
 
             {hasDirtyTargets && (
-                <div className="text-center text-xs text-amber-600 bg-amber-50 border border-amber-100 rounded-lg py-2">
-                    You have unsaved changes. Click "Save Changes" to persist.
+                <div className={`text-center text-xs py-2 rounded-lg border ${selectedCategory === 'clinker_export'
+                    ? 'text-orange-600 bg-orange-50 border-orange-100'
+                    : 'text-amber-600 bg-amber-50 border-amber-100'
+                    }`}>
+                    You have unsaved changes for <strong>{selectedCategory === 'clinker_export' ? 'Clinker Export' : 'Standard'}</strong> targets. Click "Save Changes" to persist.
                 </div>
             )}
         </div>

@@ -37,11 +37,15 @@ export type ExportLog = {
 };
 
 // Quality Target for QAF calculation
+export type TargetCategory = 'standard' | 'clinker_export';
+
 export interface QualityTarget {
     id: string;
     parameter_id: string;
     min_value: number | null;
     max_value: number | null;
+    target_category: TargetCategory;
     created_at?: string;
     updated_at?: string;
 }
+

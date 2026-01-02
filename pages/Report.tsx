@@ -2,13 +2,38 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   FileDown, RefreshCw, Filter, Calendar,
   ChevronRight, Factory, Calculator, Table as TableIcon, Briefcase, ArrowUpDown,
-  Activity, Layers, FileSpreadsheet, Droplets
+  Activity, Layers, FileSpreadsheet, Droplets, Package
 } from 'lucide-react';
 import { api } from '../services/api';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, TimeSettings, Shift, UserProfile, QualityTarget } from '../types';
 import { Sidebar } from '../components/Sidebar';
 import { getAggregationKey } from '../services/timeUtils';
 import { MoistureReportTab } from '../components/reports/MoistureReportTab';
+
+// Clinker Export only tracks these parameters (uppercase for matching)
+const CLINKER_EXPORT_PARAMS = ['C3S', 'FCAO'];
+
+/**
+ * Check if a sample is a clinker sample based on:
+ * - Category containing "Clinker"
+ * - Name containing "clinker" or "CL"
+ * - Unit/SubUnit containing "Kiln"
+ */
+const isClinkerSample = (
+  sample: SampleDefinition | undefined,
+  unit: ProductionUnit | undefined,
+  subUnit: SubUnit | undefined
+): boolean => {
+  if (!sample) return false;
+
+  const categoryMatch = sample.category?.toLowerCase().includes('clinker');
+  const nameMatch = sample.name?.toLowerCase().includes('clinker') ||
+    sample.name?.toUpperCase().includes('CL');
+  const unitMatch = unit?.name?.toLowerCase().includes('kiln');
+  const subUnitMatch = subUnit?.name?.toLowerCase().includes('kiln');
+
+  return categoryMatch || nameMatch || unitMatch || subUnitMatch;
+};
 
 type AggregationMode = 'none' | 'hourly' | 'daily' | 'monthly';
 type DateRangeOption = 'today' | 'yesterday' | 'week' | 'month';
@@ -49,6 +74,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
   // Data
   const [processedData, setProcessedData] = useState<any[]>([]);
   const [qualityTargets, setQualityTargets] = useState<QualityTarget[]>([]);
+  const [clinkerExportTargets, setClinkerExportTargets] = useState<QualityTarget[]>([]);
 
   useEffect(() => {
     setAnimateIn(true);
@@ -211,24 +237,42 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
       .sort((a, b) => a.order_index - b.order_index);
   }, [selectedSampleId, parameters]);
 
+  // Detect if current sample is clinker
+  const selectedSample = samples.find(s => s.id === selectedSampleId);
+  const selectedUnit = units.find(u => u.id === selectedUnitId);
+  const selectedSubUnit = subUnits.find(su => su.id === selectedSubUnitId);
+  const isCurrentSampleClinker = isClinkerSample(selectedSample, selectedUnit, selectedSubUnit);
+
   // Fetch quality targets when active parameters change
   useEffect(() => {
     const fetchQualityTargets = async () => {
       if (activeParameters.length === 0) {
         setQualityTargets([]);
+        setClinkerExportTargets([]);
         return;
       }
       try {
         const paramIds = activeParameters.map(p => p.id);
-        const targets = await api.qualityTargets.getByParameterIds(paramIds);
-        setQualityTargets(targets);
+
+        // Fetch standard targets
+        const standardTargets = await api.qualityTargets.getByParameterIds(paramIds, 'standard');
+        setQualityTargets(standardTargets);
+
+        // Fetch clinker export targets if this is a clinker sample
+        if (isCurrentSampleClinker) {
+          const clinkerTargets = await api.qualityTargets.getByParameterIds(paramIds, 'clinker_export');
+          setClinkerExportTargets(clinkerTargets);
+        } else {
+          setClinkerExportTargets([]);
+        }
       } catch (e) {
         console.error('Error fetching quality targets:', e);
         setQualityTargets([]);
+        setClinkerExportTargets([]);
       }
     };
     fetchQualityTargets();
-  }, [activeParameters]);
+  }, [activeParameters, isCurrentSampleClinker]);
 
   const finalData = useMemo(() => {
     // Shift filtering is now done on the client-side after data retrieval
@@ -273,7 +317,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
     return stats;
   }, [finalData, activeParameters]);
 
-  // Calculate QAF (Quality Assurance Factor) for each parameter
+  // Calculate QAF (Quality Assurance Factor) for each parameter - Standard targets
   const qafStats = useMemo(() => {
     const qaf: Record<string, number | null> = {};
 
@@ -307,6 +351,53 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
 
     return qaf;
   }, [finalData, activeParameters, qualityTargets]);
+
+  // Calculate QAF Clinker Export (only for C3S and FCaO)
+  const qafClinkerExportStats = useMemo(() => {
+    if (!isCurrentSampleClinker || clinkerExportTargets.length === 0) {
+      return {};
+    }
+
+    const qaf: Record<string, number | null> = {};
+
+    activeParameters.forEach(param => {
+      // Only calculate for C3S and FCaO
+      const isClinkerParam = CLINKER_EXPORT_PARAMS.some(code =>
+        param.code?.toUpperCase() === code || param.name?.toUpperCase() === code
+      );
+
+      if (!isClinkerParam) {
+        qaf[param.code] = null;
+        return;
+      }
+
+      const target = clinkerExportTargets.find(t => t.parameter_id === param.id);
+
+      if (!target || (target.min_value === null && target.max_value === null)) {
+        qaf[param.code] = null;
+        return;
+      }
+
+      const values = finalData
+        .map(r => r.values[param.code] ?? r.production_values?.[param.code])
+        .filter(v => typeof v === 'number' && !isNaN(v));
+
+      if (values.length === 0) {
+        qaf[param.code] = null;
+        return;
+      }
+
+      const meetingTarget = values.filter(v => {
+        const meetsMin = target.min_value === null || v >= target.min_value;
+        const meetsMax = target.max_value === null || v <= target.max_value;
+        return meetsMin && meetsMax;
+      }).length;
+
+      qaf[param.code] = parseFloat(((meetingTarget / values.length) * 100).toFixed(2));
+    });
+
+    return qaf;
+  }, [finalData, activeParameters, clinkerExportTargets, isCurrentSampleClinker]);
 
   const handleExport = () => {
     const headers = ['Time', 'Status', ...activeParameters.map(p => p.name), 'Notes'];
@@ -359,13 +450,23 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
     }
   };
 
-  const statRows = [
-    { label: 'Average', key: 'avg', color: 'text-emerald-400' },
-    { label: 'Min', key: 'min', color: 'text-slate-300' },
-    { label: 'Max', key: 'max', color: 'text-slate-300' },
-    { label: 'SD', key: 'std', color: 'text-blue-400' },
-    { label: 'QAF (%)', key: 'qaf', color: 'text-amber-400' }
-  ] as const;
+  // Build stat rows - conditionally include Clinker Export row
+  const statRows = useMemo(() => {
+    const rows: Array<{ label: string; key: string; color: string; isClinkerExport?: boolean }> = [
+      { label: 'Average', key: 'avg', color: 'text-emerald-400' },
+      { label: 'Min', key: 'min', color: 'text-slate-300' },
+      { label: 'Max', key: 'max', color: 'text-slate-300' },
+      { label: 'SD', key: 'std', color: 'text-blue-400' },
+      { label: 'QAF (%)', key: 'qaf', color: 'text-amber-400' }
+    ];
+
+    // Add Clinker Export row if this is a clinker sample with targets configured
+    if (isCurrentSampleClinker && clinkerExportTargets.length > 0) {
+      rows.push({ label: 'QAF Clinker Export (%)', key: 'qaf_clinker', color: 'text-orange-400', isClinkerExport: true });
+    }
+
+    return rows;
+  }, [isCurrentSampleClinker, clinkerExportTargets]);
 
   return (
     <div className="flex h-screen bg-[#F8FAFC] font-sans text-slate-800 overflow-hidden selection:bg-blue-200">
@@ -513,10 +614,17 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
                           <tr key={row.key}>
                             <td className="px-2 py-1 text-xs font-bold text-slate-400 bg-slate-900 border-b border-slate-800/50 border-r border-slate-800">{row.label}</td>
                             {activeParameters.map(p => {
-                              // For QAF, use qafStats; for other stats, use statistics
-                              const val = row.key === 'qaf'
-                                ? qafStats[p.code]
-                                : (statistics[p.code] ? statistics[p.code][row.key as keyof typeof statistics[typeof p.code]] : null);
+                              // For QAF Clinker Export, use qafClinkerExportStats
+                              // For QAF Standard, use qafStats
+                              // For other stats, use statistics
+                              let val: number | null | undefined;
+                              if (row.key === 'qaf_clinker') {
+                                val = qafClinkerExportStats[p.code];
+                              } else if (row.key === 'qaf') {
+                                val = qafStats[p.code];
+                              } else {
+                                val = statistics[p.code] ? statistics[p.code][row.key as keyof typeof statistics[typeof p.code]] : null;
+                              }
                               return (
                                 <td key={p.id} className={`px-2 py-1 text-xs font-mono text-right bg-slate-900 border-b border-slate-800/50 border-r border-slate-800 ${row.color}`}>
                                   {val !== null && val !== undefined ? val : '-'}
