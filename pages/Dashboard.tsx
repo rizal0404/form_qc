@@ -10,6 +10,7 @@ import { api } from '../services/api';
 import { Sidebar } from '../components/Sidebar';
 import { DataEntryView } from '../components/dashboard/DataEntryView';
 import { TrendsView } from '../components/dashboard/TrendsView';
+import { useToast } from '../components/Toast';
 
 import { SpreadsheetView } from '../components/dashboard/SpreadsheetView';
 import { ViewSelectorModal } from '../components/dashboard/ViewSelectorModal';
@@ -48,6 +49,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
 
   // Session State (Sticky Operator/Shift)
   const [activeSession, setActiveSession] = useState<{ operator: string, shift: string }>({ operator: '', shift: '' });
+
+  // Toast notifications
+  const { showToast } = useToast();
 
   // Initial Data Fetch
   useEffect(() => {
@@ -192,7 +196,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
   const handleSaveRecord = async (updatedRecord: AnalysisRecord) => {
     // Permission check
     if (userProfile?.role === 'guest') {
-      alert("Guest users cannot save data.");
+      showToast('error', 'Guest users cannot save data.');
       return;
     }
 
@@ -210,9 +214,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
       if (savedData) {
         setRecords(prev => prev.map(r => r.id === updatedRecord.id ? savedData : r));
       }
+      showToast('success', 'Data saved successfully!');
     } catch (e) {
       console.error("Save failed", e);
-      alert("Failed to save record to database.");
+      showToast('error', 'Failed to save record to database.');
       // In a real app, you would revert the optimistic update here
     }
   };

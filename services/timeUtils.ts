@@ -1,4 +1,4 @@
-import { TimeSettings } from '../types';
+import { TimeSettings, Shift } from '../types';
 
 export type AggregationMode = 'none' | 'hourly' | 'daily' | 'monthly';
 
@@ -13,7 +13,7 @@ export type AggregationMode = 'none' | 'hourly' | 'daily' | 'monthly';
  */
 export const getProductionDate = (date: Date, changeoverTime: string): Date => {
   const [changeoverHours, changeoverMinutes] = changeoverTime.split(':').map(Number);
-  
+
   // Create a changeover threshold time for the *same calendar day* as the input date
   const threshold = new Date(date);
   threshold.setHours(changeoverHours, changeoverMinutes, 0, 0);
@@ -25,7 +25,7 @@ export const getProductionDate = (date: Date, changeoverTime: string): Date => {
   if (date.getTime() < threshold.getTime()) {
     productionDate.setDate(productionDate.getDate() - 1);
   }
-  
+
   // Return the date part only
   productionDate.setHours(0, 0, 0, 0);
   return productionDate;
@@ -45,7 +45,7 @@ export const getAggregationKey = (
   timeSettings: TimeSettings
 ): string => {
   const date = new Date(recordTimestamp);
-  
+
   // This is the core logic: determine the true "production day" first.
   const productionDate = getProductionDate(date, timeSettings.day_changeover_time);
 
@@ -69,6 +69,49 @@ export const getAggregationKey = (
   }
 };
 
+/**
+ * Determines which shift a given time belongs to based on shift definitions.
+ * Handles shifts that cross midnight (e.g., 23:00 to 07:00).
+ * 
+ * @param date The timestamp to check (as a Date object).
+ * @param shifts Array of shift definitions with start_time and end_time.
+ * @returns The matching Shift object, or undefined if no match found.
+ */
+export const getShiftForTime = (date: Date, shifts: Shift[]): Shift | undefined => {
+  const hour = date.getHours();
+  const minute = date.getMinutes();
+  const timeMinutes = hour * 60 + minute;
+
+  return shifts.find(shift => {
+    if (!shift.start_time || !shift.end_time) return false;
+
+    const [startH, startM] = shift.start_time.split(':').map(Number);
+    const [endH, endM] = shift.end_time.split(':').map(Number);
+    const startMinutes = startH * 60 + (startM || 0);
+    const endMinutes = endH * 60 + (endM || 0);
+
+    // Handle shifts that cross midnight (e.g., 23:00 to 07:00)
+    if (endMinutes <= startMinutes) {
+      return timeMinutes >= startMinutes || timeMinutes < endMinutes;
+    }
+
+    // Normal shift (e.g., 08:00 to 16:00)
+    return timeMinutes >= startMinutes && timeMinutes < endMinutes;
+  });
+};
+
+/**
+ * Gets the shift name for a given time. Convenience wrapper around getShiftForTime.
+ * 
+ * @param date The timestamp to check.
+ * @param shifts Array of shift definitions.
+ * @returns The shift name, or empty string if no match.
+ */
+export const getShiftNameForTime = (date: Date, shifts: Shift[]): string => {
+  const shift = getShiftForTime(date, shifts);
+  return shift?.name || '';
+};
+
 // List of common IANA timezones for the configuration dropdown.
 export const IANA_TIMEZONES = [
   "UTC",
@@ -88,3 +131,4 @@ export const IANA_TIMEZONES = [
   "America/Denver",
   "America/Los_Angeles"
 ];
+

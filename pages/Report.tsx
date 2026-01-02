@@ -275,18 +275,47 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
   }, [activeParameters, isCurrentSampleClinker]);
 
   const finalData = useMemo(() => {
-    // Shift filtering is now done on the client-side after data retrieval
-    // This is acceptable as the dataset is now much smaller (either raw for 1 day, or aggregated)
-    const data = (selectedShift === 'all' || aggregation !== 'none')
-      ? processedData
-      : processedData.filter(r => r.shift === selectedShift);
+    // Shift filtering: First try using stored shift field, then fallback to time-based calculation
+    // This handles records where shift field is empty/null
+    const filterByShift = () => {
+      if (selectedShift === 'all' || aggregation !== 'none') return processedData;
+
+      const selectedShiftDef = shifts.find(s => s.name === selectedShift);
+      if (!selectedShiftDef || !selectedShiftDef.start_time || !selectedShiftDef.end_time) {
+        // Fallback to string comparison if shift definition not found
+        return processedData.filter(r => r.shift === selectedShift);
+      }
+
+      const [startH, startM] = selectedShiftDef.start_time.split(':').map(Number);
+      const [endH, endM] = selectedShiftDef.end_time.split(':').map(Number);
+      const startMinutes = startH * 60 + (startM || 0);
+      const endMinutes = endH * 60 + (endM || 0);
+
+      return processedData.filter(r => {
+        // First, if record has shift field set and matches, include it
+        if (r.shift && r.shift === selectedShift) return true;
+
+        // Fallback: Calculate shift based on scheduled_time
+        const recordDate = new Date(r.scheduled_time);
+        const recordMinutes = recordDate.getHours() * 60 + recordDate.getMinutes();
+
+        // Handle shifts that cross midnight (e.g., 23:00 to 07:00)
+        if (endMinutes <= startMinutes) {
+          return recordMinutes >= startMinutes || recordMinutes < endMinutes;
+        }
+        // Normal shift (e.g., 08:00 to 16:00)
+        return recordMinutes >= startMinutes && recordMinutes < endMinutes;
+      });
+    };
+
+    const data = filterByShift();
 
     return [...data].sort((a, b) => {
       const timeA = new Date(a.scheduled_time || a.id).getTime(); // Fallback to ID for aggregated
       const timeB = new Date(b.scheduled_time || b.id).getTime();
       return sortOrder === 'asc' ? timeA - timeB : timeB - timeA;
     });
-  }, [processedData, selectedShift, aggregation, sortOrder]);
+  }, [processedData, selectedShift, aggregation, sortOrder, shifts]);
 
   const statistics = useMemo(() => {
     const stats: Record<string, { min: number, max: number, avg: number, std: number }> = {};

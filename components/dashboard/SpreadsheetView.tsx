@@ -7,6 +7,8 @@ import { Save, Lock, Unlock, Calendar, Clock, Search, Filter, AlertCircle } from
 import { AnalysisRecord, SampleDefinition, AnalysisParameter, ProductionUnit, SubUnit, Shift } from '../../types';
 import { api } from '../../services/api';
 import { calculateValues } from '../../services/formulaEngine';
+import { getShiftNameForTime } from '../../services/timeUtils';
+import { useToast } from '../Toast';
 
 // Register Handsontable modules
 registerAllModules();
@@ -34,6 +36,9 @@ export const SpreadsheetView: React.FC<Props> = ({
     const [filterSample, setFilterSample] = useState<string>('All');
     const [isEditMode, setIsEditMode] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+
+    // Toast notifications
+    const { showToast } = useToast();
 
     // Initialize default shift
     useEffect(() => {
@@ -267,6 +272,8 @@ export const SpreadsheetView: React.FC<Props> = ({
                     }
                     row[`${sample.id}_RECORD_ID`] = record.id;
                     row[`${sample.id}_STATUS`] = record.status;
+                    // Store full record reference for field preservation during save
+                    row[`${sample.id}_EXISTING_RECORD`] = record;
                 }
             });
         });
@@ -383,29 +390,40 @@ export const SpreadsheetView: React.FC<Props> = ({
                     const notes = row[`${sample.id}_NOTES`] || '';
                     const existingId = row[`${sample.id}_RECORD_ID`];
                     const existingStatus = row[`${sample.id}_STATUS`];
+                    const existingRecord = row[`${sample.id}_EXISTING_RECORD`] as AnalysisRecord | undefined;
 
                     if (hasValues || (existingId && (hasValues || notes))) {
                         let status = 'completed';
                         if (existingStatus === 'validated') status = 'validated';
                         else if (existingStatus === 'revision') status = 'revision';
 
+                        // Build payload preserving existing record fields
                         const recordPayload: any = {
                             sample_definition_id: sample.id,
                             scheduled_time: timeObj.toISOString(),
                             status: status,
-                            shift: shiftName,
+                            // Auto-calculate shift from scheduled_time for consistency
+                            shift: getShiftNameForTime(timeObj, shifts) || shiftName,
                             values: values,
                             production_values: productionValues,
                             notes: notes,
-                            collected_time: new Date().toISOString()
+                            collected_time: new Date().toISOString(),
+                            // Preserve fields from existing record that SpreadsheetView doesn't edit
+                            ...(existingRecord && {
+                                direction_values: existingRecord.direction_values,
+                                operator: existingRecord.operator,
+                                entered_by: existingRecord.entered_by,
+                                validated_by: existingRecord.validated_by,
+                                validation_status: existingRecord.validation_status,
+                                validation_notes: existingRecord.validation_notes,
+                                validated_at: existingRecord.validated_at
+                            })
                         };
 
                         if (existingId) {
                             recordPayload.id = existingId;
-                            updates.push(api.records.save(recordPayload));
-                        } else {
-                            updates.push(api.records.save(recordPayload));
                         }
+                        updates.push(api.records.save(recordPayload));
                     }
                 });
             });
@@ -415,11 +433,11 @@ export const SpreadsheetView: React.FC<Props> = ({
             onRecordsChange([]); // Signal parent to refetch
 
             setIsEditMode(false);
-            alert('Data saved successfully!');
+            showToast('success', `${updates.length} records saved successfully!`);
 
         } catch (error) {
             console.error("Save failed", error);
-            alert("Failed to save data.");
+            showToast('error', 'Failed to save data. Please try again.');
         } finally {
             setIsSaving(false);
         }

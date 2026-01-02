@@ -12,6 +12,7 @@ import { MobileLogin } from './pages/mobile/MobileLogin';
 import { api } from './services/api';
 import { UserProfile } from './types';
 import { supabase } from './services/supabaseClient';
+import { ToastProvider } from './components/Toast';
 
 // --- DEVELOPMENT CONFIG ---
 // Set to true to skip the Login screen and go straight to Dashboard
@@ -334,7 +335,7 @@ const App = () => {
     return <Report userProfile={userProfile} />;
   }
 
-  return <Dashboard userProfile={userProfile} />;
+  return <ToastProvider><Dashboard userProfile={userProfile} /></ToastProvider>;
 };
 
 

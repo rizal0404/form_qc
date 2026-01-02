@@ -50,13 +50,14 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
         const shiftStart = new Date(filterDate);
         const shiftEnd = new Date(filterDate);
 
-        // Handle shift crossing midnight (e.g., 23:00 - 07:00)
-        // If End Hour < Start Hour, the shift STARTS the day before
-        // This means when selecting a date, we see the night shift that ENDS on that date
-        if (endH < startH || (endH === startH && endM < startM)) {
-            shiftStart.setDate(shiftStart.getDate() - 1);
-        }
         shiftStart.setHours(startH, startM, 0, 0);
+
+        // Handle shift crossing midnight (e.g., 23:00 - 07:00)
+        // If End Hour < Start Hour, the shift ends on the NEXT day
+        // This means night shift on Jan 1 = 23:00 Jan 1 → 07:59 Jan 2
+        if (endH < startH || (endH === startH && endM < startM)) {
+            shiftEnd.setDate(shiftEnd.getDate() + 1);
+        }
         shiftEnd.setHours(endH, endM, 0, 0);
 
         // Get existing records for this sample in this window

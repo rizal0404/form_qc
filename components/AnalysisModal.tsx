@@ -4,6 +4,7 @@ import { X, Save, Activity, CheckCircle2, Clock, FlaskConical, AlertCircle, BarC
 import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator, UserRole, AccessRules, ParameterCategory, DirectionValues, SiloDestination, DustDestination } from '../types';
 import { calculateValues } from '../services/formulaEngine';
 import { api } from '../services/api';
+import { getShiftForTime, getShiftNameForTime } from '../services/timeUtils';
 
 interface Props {
     isOpen: boolean;
@@ -118,26 +119,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ label, value, unit, min, max })
     );
 };
 
-// ... (Shift helper remains same)
-const getShiftForTime = (date: Date, shifts: Shift[]) => {
-    const hour = date.getHours();
-    const minute = date.getMinutes();
-    const timeVal = hour * 60 + minute;
-
-    return shifts.find(s => {
-        if (!s.start_time || !s.end_time) return false;
-        const [sH, sM] = s.start_time.split(':').map(Number);
-        const [eH, eM] = s.end_time.split(':').map(Number);
-        const startVal = sH * 60 + sM;
-        const endVal = eH * 60 + eM;
-
-        if (endVal > startVal) {
-            return timeVal >= startVal && timeVal < endVal;
-        } else {
-            return timeVal >= startVal || timeVal < endVal;
-        }
-    });
-};
+// Shift helper function is now centralized in timeUtils.ts
 
 export const AnalysisModal: React.FC<Props> = ({
     isOpen, onClose, record, sampleDef, parameters, onSave,
@@ -419,13 +401,17 @@ export const AnalysisModal: React.FC<Props> = ({
         }
 
         setTimeout(() => {
+            // Auto-calculate shift from scheduled_time for consistency
+            const calculatedShift = getShiftNameForTime(new Date(record.scheduled_time), shifts);
+            const finalShift = calculatedShift || shift; // Fallback to manual selection if no match
+
             onSave({
                 ...record,
                 values: finalQualityValues,
                 production_values: finalProductionValues,
                 direction_values: directionValues,
                 status: status as any,
-                shift,
+                shift: finalShift,
                 operator,
                 notes,
                 collected_time: new Date().toISOString()
