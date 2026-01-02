@@ -1,7 +1,7 @@
 // Edge Function: export-daily-report
 // Deploy: supabase functions deploy export-daily-report --no-verify-jwt
 // Cron: 30 17 * * * (01:30 WITA / Asia/Makassar)
-// OPTIMIZED: Using batch API calls with proper error handling
+// Purpose: Export daily aggregated data to Google Sheets with two phases
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1"
@@ -47,11 +47,6 @@ function getDaysInMonth(year: number, month: number): number {
     return new Date(year, month + 1, 0).getDate();
 }
 
-// Helper: Format date as "DD-Mon-YY" (e.g., "01-Des-25")
-function formatDateLabel(day: number, monthShort: string, yearShort: string): string {
-    return `${day.toString().padStart(2, '0')}-${monthShort}-${yearShort}`;
-}
-
 // Helper: Get Indonesian month short name
 function getMonthShort(month: number): string {
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -85,7 +80,6 @@ const WRITE_DELAY_MS = 800;
 
 // Helper: Safely call Google API with error handling and rate limiting
 async function googleApiCall(url: string, options: RequestInit, description: string, isWrite: boolean = false): Promise<any> {
-    // Add delay before write operations to avoid rate limits
     if (isWrite) {
         await delay(WRITE_DELAY_MS);
     }
@@ -113,7 +107,6 @@ async function googleApiCallWithRetry(url: string, options: RequestInit, descrip
             return await googleApiCall(url, options, description, isWrite);
         } catch (e: any) {
             const msg = String(e?.message || e);
-            // Retry on 429 (Too Many Requests) or 5xx (Server Errors)
             const transient = msg.includes('429') ||
                 msg.includes('Rate Limit') ||
                 msg.includes('500') ||
@@ -123,7 +116,6 @@ async function googleApiCallWithRetry(url: string, options: RequestInit, descrip
 
             if (!transient || attempt === maxRetry) throw e;
 
-            // Exponential backoff with jitter: 500ms * 2^attempt + random(0-250ms)
             const backoff = 500 * Math.pow(2, attempt) + Math.floor(Math.random() * 250);
             console.log(`Retry ${attempt + 1}/${maxRetry} for "${description}" after ${backoff}ms`);
             await delay(backoff);
@@ -135,13 +127,44 @@ async function googleApiCallWithRetry(url: string, options: RequestInit, descrip
 function generateSafeSheetName(sampleName: string, sampleId: string): string {
     const base = sampleName.replace(/[:\\\/*?\[\]]/g, '_').trim();
     const suffix = sampleId.replace(/-/g, '').slice(0, 8);
-    // Google Sheets max length is 100, we use 90 to be safe
     const full = `${base}__${suffix}`;
     return full.length > 90 ? full.slice(0, 90) : full;
 }
 
+// Helper: Get value from JSON with aliases and case-insensitivity
+function getValueRobust(values: any, code: string): number | null {
+    if (!values) return null;
+
+    // 1. Try exact match
+    if (values[code] !== undefined && values[code] !== null) {
+        const val = parseFloat(values[code]);
+        return isNaN(val) ? null : val;
+    }
+
+    // 2. Try common aliases (Moisture/H2O/KA)
+    const upperCode = code.toUpperCase();
+    if (['H2O', 'KA', 'MOISTURE', 'KADARAIR'].includes(upperCode)) {
+        const aliases = ['H2O', 'KA', 'Moisture', 'Kadar Air', 'h2o', 'ka', 'moisture'];
+        for (const alias of aliases) {
+            if (values[alias] !== undefined && values[alias] !== null) {
+                const val = parseFloat(values[alias]);
+                return isNaN(val) ? null : val;
+            }
+        }
+    }
+
+    // 3. Try case-insensitive scan
+    const keys = Object.keys(values);
+    const foundKey = keys.find(k => k.toLowerCase() === code.toLowerCase());
+    if (foundKey && values[foundKey] !== undefined && values[foundKey] !== null) {
+        const val = parseFloat(values[foundKey]);
+        return isNaN(val) ? null : val;
+    }
+
+    return null;
+}
+
 serve(async (req) => {
-    // Global try-catch to ensure CORS headers are always returned
     try {
         if (req.method === 'OPTIONS') {
             return new Response('ok', { headers: corsHeaders });
@@ -166,7 +189,7 @@ serve(async (req) => {
                 // Empty body is fine, use defaults
             }
 
-            // 1. Fetch Google settings
+            // 1. Fetch settings from DB
             const { data: settings, error: settingsError } = await supabaseAdmin
                 .from('app_settings')
                 .select('key, value')
@@ -178,6 +201,7 @@ serve(async (req) => {
             const refreshToken = config.google_refresh_token;
             const folderId = config.google_drive_folder_id;
             const changeoverTime = config.day_changeover_time || '00:00';
+            const timezone = config.timezone || 'Asia/Makassar';
 
             if (!refreshToken || !folderId) {
                 return new Response(JSON.stringify({
@@ -207,10 +231,9 @@ serve(async (req) => {
             const accessToken = tokenData.access_token;
             const authHeader = { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' };
 
-            // 3. Determine dates to process (Self-Healing Logic)
+            // 3. Determine dates to process
             const now = new Date();
             const datesToProcess: Date[] = [];
-            const timezone = config.timezone || 'Asia/Makassar';
             const MAX_BACKFILL_DAYS = 5;
 
             if (requestBody.forDate) {
@@ -224,7 +247,7 @@ serve(async (req) => {
                 }).format(now);
                 datesToProcess.push(new Date(todayStr));
             } else {
-                // Auto / Cron mode
+                // Auto / Cron mode - process yesterday
                 const todayStr = new Intl.DateTimeFormat('en-CA', {
                     timeZone: timezone,
                     year: 'numeric',
@@ -232,11 +255,11 @@ serve(async (req) => {
                     day: '2-digit'
                 }).format(now);
 
-                const todayDate = new Date(todayStr); // UTC Midnight of local date
+                const todayDate = new Date(todayStr);
                 const yesterdayDate = new Date(todayDate);
                 yesterdayDate.setDate(yesterdayDate.getDate() - 1);
 
-                // 2. Check last successful export
+                // Self-healing: Check last successful export
                 const { data: lastLog } = await supabaseAdmin
                     .from('export_logs')
                     .select('target_date')
@@ -277,9 +300,6 @@ serve(async (req) => {
             }
 
             console.log(`Plan: Exporting dates: ${datesToProcess.map(d => d.toISOString().split('T')[0]).join(', ')}`);
-
-
-
 
             // 4. Fetch all plants
             let plantsQuery = supabaseAdmin.from('plants').select('id, name');
@@ -353,7 +373,6 @@ serve(async (req) => {
                 const targetDay = parseInt(dStr);
                 const monthFull = getMonthFull(targetMonth);
                 const monthShort = getMonthShort(targetMonth);
-                const yearShort = String(targetYear).substring(2);
                 const daysInMonth = getDaysInMonth(targetYear, targetMonth);
 
                 let dailyExportedCount = 0;
@@ -361,17 +380,15 @@ serve(async (req) => {
 
                 console.log(`\n=== Processing Date: ${targetDateStr} ===`);
 
-                // Determine which phase to run
                 const phase = requestBody.phase || 'all';
                 console.log(`Running phase: ${phase}`);
 
-                // Process each plant SEQUENTIALLY
+                // Process each plant
                 for (const plant of plants as PlantData[]) {
                     try {
                         console.log(`\n=== Processing plant: ${plant.name} ===`);
 
-                        // 3.1 Distributed Lock Check
-                        // Try to insert a lock for this plant/date/phase
+                        // Distributed Lock Check
                         const { error: lockError } = await supabaseAdmin
                             .from('export_run_locks')
                             .insert({
@@ -381,10 +398,7 @@ serve(async (req) => {
                             });
 
                         if (lockError) {
-                            // If lock exists (unique violation), we assume another job is running or ran recently
-                            // For simplicity, we skip. In production, you might check timestamps.
-                            console.log(`Lock exists for Plant ${plant.name} Date ${targetDateStr} Phase ${phase}. Skipping to prevent overlap.`);
-                            // Optionally log this as a non-error or a warning
+                            console.log(`Lock exists for Plant ${plant.name} Date ${targetDateStr} Phase ${phase}. Skipping.`);
                             errors.push(`Skipped ${plant.name} (locked)`);
                             continue;
                         }
@@ -408,8 +422,8 @@ serve(async (req) => {
 
                         console.log(`Found ${plantSamples.length} samples`);
 
-                        // 6a. Find or create spreadsheet for this plant (per month)
-                        const spreadsheetName = `DailyReport_${plant.name.replace(/\s+/g, '')}_${monthShort}-${targetYear}`;
+                        // File format: <MMM-YYYY>_<PlantName>
+                        const spreadsheetName = `${monthShort}-${targetYear}_${plant.name.replace(/\s+/g, '')}`;
 
                         const searchUrl = `${GOOGLE_DRIVE_API}/files?q='${folderId}' in parents and name='${spreadsheetName}' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false&fields=files(id)`;
                         const searchData = await googleApiCallWithRetry(searchUrl, { headers: authHeader }, `Search spreadsheet ${spreadsheetName}`);
@@ -426,7 +440,7 @@ serve(async (req) => {
                                     body: JSON.stringify({ properties: { title: spreadsheetName } }),
                                 },
                                 `Create spreadsheet ${spreadsheetName}`,
-                                true // isWrite
+                                true
                             );
                             spreadsheetId = createData.spreadsheetId;
 
@@ -442,7 +456,7 @@ serve(async (req) => {
 
                         spreadsheetNames.push(spreadsheetName);
 
-                        // 6b. Get existing sheets info
+                        // Get existing sheets info
                         const sheetInfoData = await googleApiCallWithRetry(
                             `${GOOGLE_SHEETS_API}/${spreadsheetId}?fields=sheets(properties(sheetId,title))`,
                             { headers: authHeader },
@@ -454,10 +468,7 @@ serve(async (req) => {
                         );
                         console.log(`Existing sheets: ${Array.from(existingSheets.keys()).join(', ')}`);
 
-                        // Phase already determined above
-                        // const phase = requestBody.phase || 'all';
-
-                        // 6c. PHASE 1 (init): Create ALL sheets for ALL samples first
+                        // PHASE 1 (init): Create sheets for all samples
                         if (phase === 'init' || phase === 'all') {
                             for (const sample of plantSamples) {
                                 try {
@@ -469,14 +480,12 @@ serve(async (req) => {
 
                                     const sheetName = generateSafeSheetName(sample.name, sample.id);
 
-                                    // Check if sheet already exists
                                     if (existingSheets.has(sheetName)) {
-                                        continue; // Sheet already exists, skip creation
+                                        continue; // Sheet already exists
                                     }
 
                                     console.log(`Creating sheet: ${sheetName}`);
 
-                                    // Create the sheet
                                     const addSheetData = await googleApiCallWithRetry(
                                         `${GOOGLE_SHEETS_API}/${spreadsheetId}:batchUpdate`,
                                         {
@@ -494,15 +503,16 @@ serve(async (req) => {
                                     existingSheets.set(sheetName, sheetId!);
                                     console.log(`Created sheet with ID: ${sheetId}`);
 
-                                    // Build initial sheet structure with all dates pre-filled
-                                    const titleRow = [`${sample.name} - Bulan ${monthFull}-${targetYear}`];
-                                    const headerRow = ['Tanggal', ...sampleParams.map(p => p.code)];
+                                    // Build initial sheet structure
+                                    // Row 1: Title
+                                    const titleRow = [`${sample.name} - ${monthFull} ${targetYear}`];
+                                    // Row 2: Header with Tgl and parameters (no sub-header)
+                                    const headerRow = ['Tgl', ...sampleParams.map(p => p.code)];
 
-                                    // Create all date rows (empty data)
+                                    // Rows 3-33 (or less): Date rows with empty data
                                     const dateRows: any[][] = [];
                                     for (let d = 1; d <= daysInMonth; d++) {
-                                        const dateLabel = formatDateLabel(d, monthShort, yearShort);
-                                        const row: (string | number)[] = [dateLabel];
+                                        const row: (string | number)[] = [d];
                                         sampleParams.forEach(() => row.push(''));
                                         dateRows.push(row);
                                     }
@@ -519,7 +529,6 @@ serve(async (req) => {
                                         ...statsRows
                                     ];
 
-                                    // Write initial structure
                                     await googleApiCallWithRetry(
                                         `${GOOGLE_SHEETS_API}/${spreadsheetId}/values/'${sheetName}'!A1?valueInputOption=USER_ENTERED`,
                                         {
@@ -540,45 +549,39 @@ serve(async (req) => {
                             }
 
                             console.log(`Phase 1 complete: ${existingSheets.size} sheets ready`);
-                        } // End of Phase 1 (init) conditional
+                        }
 
-                        // 6d. PHASE 2 (data): Update data for samples that have data
+                        // PHASE 2 (data): Update data for samples
                         if (phase === 'data' || phase === 'all') {
                             for (const sample of plantSamples) {
                                 try {
                                     const sampleParams = paramsBySample.get(sample.id) || [];
                                     if (sampleParams.length === 0) {
-                                        continue; // Already skipped in Phase 1
+                                        continue;
                                     }
 
                                     const sheetName = generateSafeSheetName(sample.name, sample.id);
 
-                                    // Sheet should already exist from Phase 1
                                     if (!existingSheets.has(sheetName)) {
                                         console.log(`Sheet ${sheetName} not found, skipping data update`);
                                         continue;
                                     }
 
-                                    // Calculate start and end times in the correct timezone
+                                    // Calculate start and end times
                                     const [coHour, coMinute] = changeoverTime.split(':').map(Number);
-
-                                    // Create DateTime in the target timezone
                                     const procDate = DateTime.fromISO(targetDateStr, { zone: timezone });
 
-                                    // Set start time: target date + changeover time
                                     const startTime = procDate.set({
                                         hour: coHour,
                                         minute: coMinute || 0,
                                         second: 0,
                                         millisecond: 0
                                     });
-
-                                    // End time is start time + 1 day
                                     const endTime = startTime.plus({ days: 1 });
 
                                     console.log(`Querying ${sample.name} from ${startTime.toISO()} to ${endTime.toISO()} (${timezone})`);
 
-                                    // Query daily aggregated data for this sample
+                                    // Query aggregated data using RPC
                                     const { data: dailyData, error: dailyError } = await supabaseAdmin.rpc('get_daily_report_for_export', {
                                         p_sample_id: sample.id,
                                         p_start_time: startTime.toISO(),
@@ -599,11 +602,11 @@ serve(async (req) => {
                                     const avgRow = dailyData[0];
                                     console.log(`Found data for ${sample.name}, record_count: ${avgRow.record_count}`);
 
-                                    // 6e. Update data for target date
+                                    // Build data row with average values
                                     const dataValues: (string | number)[] = [];
                                     sampleParams.forEach(p => {
-                                        const val = avgRow?.avg_values?.[p.code];
-                                        dataValues.push(typeof val === 'number' ? parseFloat(val.toFixed(2)) : '');
+                                        const val = getValueRobust(avgRow?.avg_values, p.code);
+                                        dataValues.push(val !== null ? parseFloat(val.toFixed(2)) : '');
                                     });
 
                                     // Row for target date: Row 2 + targetDay (header is row 2, so day 1 = row 3)
@@ -618,11 +621,11 @@ serve(async (req) => {
                                             body: JSON.stringify({ values: [dataValues] }),
                                         },
                                         `Update data for ${sheetName} row ${dateRowNumber}`,
-                                        true // isWrite
+                                        true
                                     );
                                     console.log(`Updated data row ${dateRowNumber}`);
 
-                                    // 6f. Recalculate and update stats
+                                    // Recalculate and update stats
                                     const dataStartRow = 3;
                                     const dataEndRow = 2 + daysInMonth;
                                     const allDataRange = `'${sheetName}'!B${dataStartRow}:${columnToLetter(sampleParams.length + 1)}${dataEndRow}`;
@@ -634,11 +637,9 @@ serve(async (req) => {
                                     );
                                     const allDataRows = allDataJson.values || [];
 
-                                    // Parse values for stats calculation
                                     const parsedData = parseDataRowsForStats(allDataRows, sampleParams);
                                     const statsRows = buildStatsRowsFromData(sampleParams, parsedData);
 
-                                    // Stats row starts after data rows + 1 empty row
                                     const statsStartRow = dataEndRow + 2;
                                     const statsRange = `'${sheetName}'!A${statsStartRow}`;
 
@@ -650,7 +651,7 @@ serve(async (req) => {
                                             body: JSON.stringify({ values: statsRows }),
                                         },
                                         `Update stats for ${sheetName}`,
-                                        true // isWrite
+                                        true
                                     );
                                     console.log(`Updated stats at row ${statsStartRow}`);
 
@@ -665,7 +666,7 @@ serve(async (req) => {
                             }
 
                             console.log(`Phase 2 complete for plant: ${plant.name}`);
-                        } // End of Phase 2 (data) conditional
+                        }
 
                         console.log(`Completed plant: ${plant.name}`);
 
@@ -676,7 +677,7 @@ serve(async (req) => {
                     }
                 }
 
-                // 7. Log export result (Per Date)
+                // Log export result
                 await supabaseAdmin.from('export_logs').insert({
                     target_date: targetDateStr,
                     status: dailyErrors.length > 0 ? 'partial' : 'success',
@@ -689,7 +690,7 @@ serve(async (req) => {
                 });
             }
 
-            // Final Response (Summary)
+            // Final Response
             const totalDuration = Date.now() - startTime;
             const phaseRan = requestBody.phase || 'all';
             return new Response(JSON.stringify({
@@ -711,7 +712,6 @@ serve(async (req) => {
         } catch (error: any) {
             console.error('Export error:', error);
 
-            // Log error
             try {
                 const supabaseAdmin = createClient(
                     Deno.env.get('SUPABASE_URL')!,
@@ -739,7 +739,6 @@ serve(async (req) => {
             });
         }
     } catch (globalError: any) {
-        // Global catch for any unexpected errors
         console.error('Global error:', globalError);
         return new Response(JSON.stringify({
             success: false,
@@ -753,21 +752,19 @@ serve(async (req) => {
 
 // Helper: Build empty stats rows for initial sheet creation
 function buildEmptyStatsRows(params: ParameterData[]): any[][] {
-    const avgRow: (string | number)[] = ['Avg'];
-    const minRow: (string | number)[] = ['Min'];
-    const maxRow: (string | number)[] = ['Max'];
-    const sdRow: (string | number)[] = ['SD'];
-    const countRow: (string | number)[] = ['n'];
+    const avgRow: (string | number)[] = ['average'];
+    const minRow: (string | number)[] = ['min'];
+    const maxRow: (string | number)[] = ['max'];
+    const sdRow: (string | number)[] = ['stad dev.'];
 
     params.forEach(() => {
         avgRow.push('');
         minRow.push('');
         maxRow.push('');
         sdRow.push('');
-        countRow.push(0);
     });
 
-    return [avgRow, minRow, maxRow, sdRow, countRow];
+    return [avgRow, minRow, maxRow, sdRow];
 }
 
 // Helper: Parse data rows from sheet for stats calculation
@@ -790,11 +787,10 @@ function parseDataRowsForStats(rows: any[][], params: ParameterData[]): Map<stri
 
 // Helper: Build stats rows from parsed sheet data
 function buildStatsRowsFromData(params: ParameterData[], data: Map<string, number[]>): any[][] {
-    const avgRow: (string | number)[] = ['Avg'];
-    const minRow: (string | number)[] = ['Min'];
-    const maxRow: (string | number)[] = ['Max'];
-    const sdRow: (string | number)[] = ['SD'];
-    const countRow: (string | number)[] = ['n'];
+    const avgRow: (string | number)[] = ['average'];
+    const minRow: (string | number)[] = ['min'];
+    const maxRow: (string | number)[] = ['max'];
+    const sdRow: (string | number)[] = ['stad dev.'];
 
     params.forEach(p => {
         const values = data.get(p.code) || [];
@@ -803,7 +799,6 @@ function buildStatsRowsFromData(params: ParameterData[], data: Map<string, numbe
             minRow.push('');
             maxRow.push('');
             sdRow.push('');
-            countRow.push(0);
             return;
         }
 
@@ -819,8 +814,7 @@ function buildStatsRowsFromData(params: ParameterData[], data: Map<string, numbe
         minRow.push(parseFloat(min.toFixed(2)));
         maxRow.push(parseFloat(max.toFixed(2)));
         sdRow.push(parseFloat(sd.toFixed(2)));
-        countRow.push(count);
     });
 
-    return [avgRow, minRow, maxRow, sdRow, countRow];
+    return [avgRow, minRow, maxRow, sdRow];
 }
