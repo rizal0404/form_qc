@@ -285,7 +285,7 @@ export const SpreadsheetView: React.FC<Props> = ({
         const changedRows = new Set<number>();
         changes.forEach(([row]) => changedRows.add(row));
 
-        const updates: [number, string, number][] = [];
+        const updates: [number, string, number | string][] = [];
 
         changedRows.forEach(rowIndex => {
             const rowSource = hot.getSourceDataAtRow(rowIndex);
@@ -314,11 +314,18 @@ export const SpreadsheetView: React.FC<Props> = ({
 
                 calculatedParams.forEach(p => {
                     const newValue = results[p.code];
+                    const currentVal = rowSource[`${sample.id}_${p.code}`];
+                    const cellKey = `${sample.id}_${p.code}`;
+
                     if (newValue !== undefined && newValue !== null) {
-                        const currentVal = rowSource[`${sample.id}_${p.code}`];
-                        // Compare as numbers
+                        // Valid calculated value - update if different
                         if (parseFloat(currentVal) !== newValue) {
-                            updates.push([rowIndex, `${sample.id}_${p.code}`, newValue]);
+                            updates.push([rowIndex, cellKey, newValue]);
+                        }
+                    } else {
+                        // Calculation returned null (input missing) - clear the cell if it has a value
+                        if (currentVal !== undefined && currentVal !== null && currentVal !== '') {
+                            updates.push([rowIndex, cellKey, '']);
                         }
                     }
                 });
