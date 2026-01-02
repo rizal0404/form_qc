@@ -36,7 +36,7 @@ const isClinkerSample = (
 };
 
 type AggregationMode = 'none' | 'hourly' | 'daily' | 'monthly';
-type DateRangeOption = 'today' | 'yesterday' | 'week' | 'month';
+type DateRangeOption = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
 type ReportTab = 'tabular' | 'moisture';
 
 interface ReportProps {
@@ -64,6 +64,8 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
 
   // Filter Options
   const [dateRange, setDateRange] = useState<DateRangeOption>('today');
+  const [customStartDate, setCustomStartDate] = useState<string>('');
+  const [customEndDate, setCustomEndDate] = useState<string>('');
   const [selectedShift, setSelectedShift] = useState<string>('all');
   const [aggregation, setAggregation] = useState<AggregationMode>('none');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
@@ -141,7 +143,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
     } else {
       setProcessedData([]);
     }
-  }, [selectedSampleId, dateRange, timeSettings, aggregation]);
+  }, [selectedSampleId, dateRange, timeSettings, aggregation, customStartDate, customEndDate]);
 
   const fetchMetadata = async () => {
     const [p, u, su, s, pm, ts, sh] = await Promise.all([
@@ -205,6 +207,27 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
           startDate.setMonth(startDate.getMonth() - 1);
           endDate = new Date(startOfCurrentProdDay);
           endDate.setDate(endDate.getDate() + 1);
+          break;
+        case 'custom':
+          if (customStartDate && customEndDate) {
+            // Parse custom dates and apply changeover time
+            startDate = new Date(customStartDate);
+            startDate.setHours(coHours, coMinutes, 0, 0);
+            endDate = new Date(customEndDate);
+            endDate.setDate(endDate.getDate() + 1); // Include the end date
+            endDate.setHours(coHours, coMinutes, 0, 0);
+          } else if (customStartDate) {
+            // Single date selected - show just that day
+            startDate = new Date(customStartDate);
+            startDate.setHours(coHours, coMinutes, 0, 0);
+            endDate = new Date(startDate);
+            endDate.setDate(endDate.getDate() + 1);
+          } else {
+            // Fallback to today if no dates selected
+            startDate = new Date(startOfCurrentProdDay);
+            endDate = new Date(startDate);
+            endDate.setDate(endDate.getDate() + 1);
+          }
           break;
       }
       return { startDate, endDate };
@@ -612,8 +635,54 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex gap-2">
-                    <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Calendar size={14} className="text-slate-400 group-focus-within:text-blue-500" /></div><select value={dateRange} onChange={(e) => setDateRange(e.target.value as any)} className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px]"><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="week">Week</option><option value="month">Month</option></select></div>
+                  <div className="flex gap-2 flex-wrap items-center">
+                    <div className="relative group">
+                      <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
+                        <Calendar size={14} className="text-slate-400 group-focus-within:text-blue-500" />
+                      </div>
+                      <select
+                        value={dateRange}
+                        onChange={(e) => {
+                          const val = e.target.value as DateRangeOption;
+                          setDateRange(val);
+                          // Reset custom dates when switching away from custom
+                          if (val !== 'custom') {
+                            setCustomStartDate('');
+                            setCustomEndDate('');
+                          }
+                        }}
+                        className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px]"
+                      >
+                        <option value="today">Today</option>
+                        <option value="yesterday">Yesterday</option>
+                        <option value="week">Week</option>
+                        <option value="month">Month</option>
+                        <option value="custom">Custom...</option>
+                      </select>
+                    </div>
+
+                    {/* Custom Date Picker */}
+                    {dateRange === 'custom' && (
+                      <div className="flex items-center gap-1.5 bg-blue-50 px-2 py-1 rounded-lg border border-blue-100">
+                        <input
+                          type="date"
+                          value={customStartDate}
+                          onChange={(e) => setCustomStartDate(e.target.value)}
+                          className="bg-transparent text-xs font-medium text-blue-700 outline-none w-[110px] cursor-pointer"
+                          title="Start Date"
+                        />
+                        <span className="text-blue-400 text-xs">→</span>
+                        <input
+                          type="date"
+                          value={customEndDate}
+                          onChange={(e) => setCustomEndDate(e.target.value)}
+                          min={customStartDate}
+                          className="bg-transparent text-xs font-medium text-blue-700 outline-none w-[110px] cursor-pointer"
+                          title="End Date (optional, leave empty for single day)"
+                          placeholder="Same day"
+                        />
+                      </div>
+                    )}
                     <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Briefcase size={14} className="text-slate-400 group-focus-within:text-blue-500" /></div><select value={selectedShift} onChange={(e) => setSelectedShift(e.target.value as any)} disabled={aggregation !== 'none'} className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px] disabled:opacity-50 disabled:bg-slate-50"><option value="all">All Shifts</option>{shifts.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}</select></div>
                     <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Filter size={14} className="text-slate-400 group-focus-within:text-blue-500" /></div><select value={aggregation} onChange={(e) => setAggregation(e.target.value as any)} className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px]"><option value="none">Raw</option><option value="hourly">Hourly</option><option value="daily">Daily</option><option value="monthly">Monthly</option></select></div>
                   </div>
