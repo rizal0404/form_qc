@@ -143,8 +143,8 @@ export const AnalysisModal: React.FC<Props> = ({
     isOpen, onClose, record, sampleDef, parameters, onSave,
     defaultOperator, defaultShift, onSessionUpdate, userRole, userFullName, userId, userAccessRules
 }) => {
-    const [qualityValues, setQualityValues] = useState<Record<string, number | string>>({});
-    const [productionValues, setProductionValues] = useState<Record<string, number | string>>({});
+    const [qualityValues, setQualityValues] = useState<Record<string, number | string | null>>({});
+    const [productionValues, setProductionValues] = useState<Record<string, number | string | null>>({});
 
     const [status, setStatus] = useState<string>('scheduled');
     const [initialRecordStatus, setInitialRecordStatus] = useState<string>('scheduled');
@@ -360,7 +360,7 @@ export const AnalysisModal: React.FC<Props> = ({
         }
     };
 
-    const handleInputPaste = (e: React.ClipboardEvent, startIndex: number, params: AnalysisParameter[], setter: React.Dispatch<React.SetStateAction<Record<string, string | number>>>) => {
+    const handleInputPaste = (e: React.ClipboardEvent, startIndex: number, params: AnalysisParameter[], setter: React.Dispatch<React.SetStateAction<Record<string, string | number | null>>>) => {
         e.preventDefault();
         const clipboardData = e.clipboardData.getData('text/plain');
         if (!clipboardData) return;
@@ -394,11 +394,25 @@ export const AnalysisModal: React.FC<Props> = ({
 
         setAnimate(false);
 
-        const finalQualityValues: Record<string, number> = {};
-        Object.entries(qualityValues).forEach(([k, v]) => finalQualityValues[k] = parseFloat(v as string) || 0);
+        const finalQualityValues: Record<string, number | null> = {};
+        Object.entries(qualityValues).forEach(([k, v]) => {
+            if (v === '' || v === null || v === undefined) {
+                finalQualityValues[k] = null;
+            } else {
+                const parsed = parseFloat(v as string);
+                finalQualityValues[k] = isFinite(parsed) ? parsed : null;
+            }
+        });
 
-        const finalProductionValues: Record<string, number> = {};
-        Object.entries(productionValues).forEach(([k, v]) => finalProductionValues[k] = parseFloat(v as string) || 0);
+        const finalProductionValues: Record<string, number | null> = {};
+        Object.entries(productionValues).forEach(([k, v]) => {
+            if (v === '' || v === null || v === undefined) {
+                finalProductionValues[k] = null;
+            } else {
+                const parsed = parseFloat(v as string);
+                finalProductionValues[k] = isFinite(parsed) ? parsed : null;
+            }
+        });
 
         if (onSessionUpdate && (operator !== defaultOperator || shift !== defaultShift)) {
             onSessionUpdate(operator, shift);

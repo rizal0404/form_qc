@@ -45,8 +45,8 @@ export type AnalysisRecord = {
     status: SampleStatus;
     shift: string; // Changed from literal union to string to support dynamic shifts
     operator?: string;
-    values: Record<string, number>; // { "SiO2": 12.5, "LSF": 98.2 }
-    production_values?: Record<string, number>; // NEW: { "% Clinker": 75, "Ton Semen": 150 }
+    values: Record<string, number | null>; // { "SiO2": 12.5, "LSF": 98.2 }
+    production_values?: Record<string, number | null>; // NEW: { "% Clinker": 75, "Ton Semen": 150 }
     direction_values?: DirectionValues; // For silo/dust routing info
     notes?: string;
     // Validation workflow fields
