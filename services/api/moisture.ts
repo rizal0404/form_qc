@@ -327,5 +327,42 @@ export const moistureService = {
             .eq('id', id);
 
         if (error) throw error;
+    },
+
+    /**
+     * Update a block material routing (admin only)
+     */
+    updateBlockMaterial: async (
+        id: string,
+        updates: Partial<Pick<MoistureBlockMaterial, 'display_label' | 'display_order' | 'block_display_label'>>
+    ): Promise<MoistureBlockMaterial> => {
+        const { data, error } = await supabase
+            .from('moisture_block_materials')
+            .update(updates)
+            .eq('id', id)
+            .select()
+            .single();
+
+        if (error) throw error;
+        return data;
+    },
+
+    /**
+     * Bulk update display_order for multiple block materials (for reordering)
+     */
+    updateBlockMaterialOrders: async (
+        updates: { id: string; display_order: number }[]
+    ): Promise<void> => {
+        // Execute updates in parallel
+        const promises = updates.map(({ id, display_order }) =>
+            supabase
+                .from('moisture_block_materials')
+                .update({ display_order })
+                .eq('id', id)
+        );
+
+        const results = await Promise.all(promises);
+        const errorResult = results.find(r => r.error);
+        if (errorResult?.error) throw errorResult.error;
     }
 };

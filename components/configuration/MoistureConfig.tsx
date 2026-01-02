@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Droplets, Plus, Trash2, ArrowRight, Save, LayoutGrid } from 'lucide-react';
+import { Droplets, Plus, Trash2, ArrowRight, Save, LayoutGrid, Edit2, ChevronUp, ChevronDown, X } from 'lucide-react';
 import { api } from '../../services/api';
 import { SampleDefinition, MoistureBlockMaterial } from '../../types';
 
@@ -19,6 +19,18 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
     const [displayLabel, setDisplayLabel] = useState('');
     const [displayOrder, setDisplayOrder] = useState<number>(1);
     const [blockDisplayLabel, setBlockDisplayLabel] = useState('');
+
+    // Edit Modal State (for materials)
+    const [editModalOpen, setEditModalOpen] = useState(false);
+    const [editingItem, setEditingItem] = useState<MoistureBlockMaterial | null>(null);
+    const [editDisplayLabel, setEditDisplayLabel] = useState('');
+    const [editDisplayOrder, setEditDisplayOrder] = useState<number>(1);
+    const [editBlockDisplayLabel, setEditBlockDisplayLabel] = useState('');
+
+    // Block Edit Modal State (for blocks/sections)
+    const [blockEditModalOpen, setBlockEditModalOpen] = useState(false);
+    const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
+    const [editingBlockName, setEditingBlockName] = useState('');
 
     // Filter samples by type to make selection easier
     // Assuming 'RawMaterial' category for blocks and materials, but letting user select any
@@ -82,8 +94,182 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
         }
     };
 
+    // Open edit modal for a specific item
+    const handleEdit = (item: MoistureBlockMaterial) => {
+        setEditingItem(item);
+        setEditDisplayLabel(item.display_label);
+        setEditDisplayOrder(item.display_order);
+        setEditBlockDisplayLabel(item.block_display_label || '');
+        setEditModalOpen(true);
+    };
+
+    // Update the item
+    const handleUpdate = async () => {
+        if (!editingItem || !editDisplayLabel) {
+            showMessage('error', 'Please fill in the display label');
+            return;
+        }
+
+        try {
+            await api.moisture.updateBlockMaterial(editingItem.id, {
+                display_label: editDisplayLabel,
+                display_order: editDisplayOrder,
+                block_display_label: editBlockDisplayLabel || null
+            });
+            showMessage('success', 'Mapping updated successfully');
+            setEditModalOpen(false);
+            setEditingItem(null);
+            fetchData();
+        } catch (error: any) {
+            showMessage('error', error.message || 'Failed to update mapping');
+        }
+    };
+
+    // Move item up within its block
+    const handleMoveUp = async (item: MoistureBlockMaterial, blockItems: MoistureBlockMaterial[]) => {
+        const sortedItems = [...blockItems].sort((a, b) => a.display_order - b.display_order);
+        const currentIndex = sortedItems.findIndex(i => i.id === item.id);
+
+        if (currentIndex <= 0) return; // Already at top
+
+        try {
+            const prevItem = sortedItems[currentIndex - 1];
+            const updates = [
+                { id: item.id, display_order: prevItem.display_order },
+                { id: prevItem.id, display_order: item.display_order }
+            ];
+            await api.moisture.updateBlockMaterialOrders(updates);
+            showMessage('success', 'Order updated');
+            fetchData();
+        } catch (error: any) {
+            showMessage('error', error.message || 'Failed to reorder');
+        }
+    };
+
+    // Move item down within its block
+    const handleMoveDown = async (item: MoistureBlockMaterial, blockItems: MoistureBlockMaterial[]) => {
+        const sortedItems = [...blockItems].sort((a, b) => a.display_order - b.display_order);
+        const currentIndex = sortedItems.findIndex(i => i.id === item.id);
+
+        if (currentIndex >= sortedItems.length - 1) return; // Already at bottom
+
+        try {
+            const nextItem = sortedItems[currentIndex + 1];
+            const updates = [
+                { id: item.id, display_order: nextItem.display_order },
+                { id: nextItem.id, display_order: item.display_order }
+            ];
+            await api.moisture.updateBlockMaterialOrders(updates);
+            showMessage('success', 'Order updated');
+            fetchData();
+        } catch (error: any) {
+            showMessage('error', error.message || 'Failed to reorder');
+        }
+    };
+
+    // Open edit modal for a block
+    const handleEditBlock = (blockId: string, currentName: string) => {
+        setEditingBlockId(blockId);
+        setEditingBlockName(currentName);
+        setBlockEditModalOpen(true);
+    };
+
+    // Update block name (applies to all items in the block)
+    const handleUpdateBlock = async () => {
+        if (!editingBlockId || !editingBlockName.trim()) {
+            showMessage('error', 'Please enter a block name');
+            return;
+        }
+
+        try {
+            // Update block_display_label for all items in this block
+            const itemsInBlock = blockMaterials.filter(m => m.block_sample_id === editingBlockId);
+            const updates = itemsInBlock.map(item => ({
+                id: item.id,
+                block_display_label: editingBlockName.trim()
+            }));
+
+            // Execute updates sequentially to avoid race conditions
+            for (const update of updates) {
+                await api.moisture.updateBlockMaterial(update.id, { block_display_label: update.block_display_label });
+            }
+
+            showMessage('success', 'Block renamed successfully');
+            setBlockEditModalOpen(false);
+            setEditingBlockId(null);
+            setEditingBlockName('');
+            fetchData();
+        } catch (error: any) {
+            showMessage('error', error.message || 'Failed to rename block');
+        }
+    };
+
+    // Move block up (swap min display_order with the previous block)
+    const handleMoveBlockUp = async (blockId: string, allBlocks: [string, { name: string; items: MoistureBlockMaterial[]; minOrder: number }][]) => {
+        const currentIndex = allBlocks.findIndex(([id]) => id === blockId);
+        if (currentIndex <= 0) return; // Already at top
+
+        try {
+            const currentBlock = allBlocks[currentIndex][1];
+            const prevBlock = allBlocks[currentIndex - 1][1];
+
+            // Swap the display_order of all items between blocks
+            const currentMinOrder = currentBlock.minOrder;
+            const prevMinOrder = prevBlock.minOrder;
+
+            const updates: { id: string; display_order: number }[] = [];
+
+            // Assign previous block's orders to current block's items
+            currentBlock.items.forEach((item, idx) => {
+                updates.push({ id: item.id, display_order: prevMinOrder + idx });
+            });
+
+            // Assign current block's orders to previous block's items (offset by current block length)
+            prevBlock.items.forEach((item, idx) => {
+                updates.push({ id: item.id, display_order: prevMinOrder + currentBlock.items.length + idx });
+            });
+
+            await api.moisture.updateBlockMaterialOrders(updates);
+            showMessage('success', 'Block order updated');
+            fetchData();
+        } catch (error: any) {
+            showMessage('error', error.message || 'Failed to reorder block');
+        }
+    };
+
+    // Move block down
+    const handleMoveBlockDown = async (blockId: string, allBlocks: [string, { name: string; items: MoistureBlockMaterial[]; minOrder: number }][]) => {
+        const currentIndex = allBlocks.findIndex(([id]) => id === blockId);
+        if (currentIndex >= allBlocks.length - 1) return; // Already at bottom
+
+        try {
+            const currentBlock = allBlocks[currentIndex][1];
+            const nextBlock = allBlocks[currentIndex + 1][1];
+
+            const currentMinOrder = currentBlock.minOrder;
+
+            const updates: { id: string; display_order: number }[] = [];
+
+            // Assign next block's start order to current block's items (after next block)
+            nextBlock.items.forEach((item, idx) => {
+                updates.push({ id: item.id, display_order: currentMinOrder + idx });
+            });
+
+            // Assign current block's items after next block
+            currentBlock.items.forEach((item, idx) => {
+                updates.push({ id: item.id, display_order: currentMinOrder + nextBlock.items.length + idx });
+            });
+
+            await api.moisture.updateBlockMaterialOrders(updates);
+            showMessage('success', 'Block order updated');
+            fetchData();
+        } catch (error: any) {
+            showMessage('error', error.message || 'Failed to reorder block');
+        }
+    };
+
     // Group current mappings by block for display
-    const groupedMappings = blockMaterials.reduce<Record<string, { name: string, items: MoistureBlockMaterial[] }>>((acc, curr) => {
+    const groupedMappings = blockMaterials.reduce<Record<string, { name: string, items: MoistureBlockMaterial[], minOrder: number }>>((acc, curr) => {
         const blockName = samples.find(s => s.id === curr.block_sample_id)?.name || 'Unknown Block';
         // Use custom label if available (prioritize latest added label if multiple exist for same block, 
         // though technically they should be consistent. We take the first non-null one found or just use the sample name)
@@ -92,16 +278,24 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
         if (!acc[curr.block_sample_id]) {
             acc[curr.block_sample_id] = {
                 name: finalBlockName,
-                items: []
+                items: [],
+                minOrder: curr.display_order
             };
-        } else if (curr.block_display_label) {
-            // Update name if we encounter a custom label
-            acc[curr.block_sample_id].name = curr.block_display_label;
+        } else {
+            if (curr.block_display_label) {
+                // Update name if we encounter a custom label
+                acc[curr.block_sample_id].name = curr.block_display_label;
+            }
+            // Track minimum order for block sorting
+            acc[curr.block_sample_id].minOrder = Math.min(acc[curr.block_sample_id].minOrder, curr.display_order);
         }
 
         acc[curr.block_sample_id].items.push(curr);
         return acc;
     }, {});
+
+    // Sort blocks by minOrder
+    const sortedBlockEntries = Object.entries(groupedMappings).sort((a, b) => a[1].minOrder - b[1].minOrder);
 
     return (
         <div className="space-y-6 animate-fade-in-up">
@@ -202,16 +396,47 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
 
             {/* Grouped List */}
             <div className="grid gap-6">
-                {Object.entries(groupedMappings).map(([blockId, group]) => (
+                {sortedBlockEntries.map(([blockId, group], blockIndex) => (
                     <div key={blockId} className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
                         <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <LayoutGrid size={18} className="text-slate-400" />
                                 <h4 className="font-bold text-slate-700">{group.name} {group.name !== samples.find(s => s.id === blockId)?.name && <span className="text-xs font-normal text-slate-400">({samples.find(s => s.id === blockId)?.name})</span>}</h4>
                             </div>
-                            <span className="text-xs bg-white border px-2 py-0.5 rounded text-slate-500">
-                                {group.items.length} samples
-                            </span>
+                            <div className="flex items-center gap-2">
+                                {/* Block reorder buttons */}
+                                <div className="flex items-center gap-0.5 mr-2">
+                                    <button
+                                        onClick={() => handleMoveBlockUp(blockId, sortedBlockEntries)}
+                                        disabled={blockIndex === 0}
+                                        className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                                        title="Move block up"
+                                    >
+                                        <ChevronUp size={16} />
+                                    </button>
+                                    <button
+                                        onClick={() => handleMoveBlockDown(blockId, sortedBlockEntries)}
+                                        disabled={blockIndex === sortedBlockEntries.length - 1}
+                                        className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                                        title="Move block down"
+                                    >
+                                        <ChevronDown size={16} />
+                                    </button>
+                                </div>
+
+                                {/* Block edit button */}
+                                <button
+                                    onClick={() => handleEditBlock(blockId, group.name)}
+                                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                                    title="Rename block"
+                                >
+                                    <Edit2 size={16} />
+                                </button>
+
+                                <span className="text-xs bg-white border px-2 py-0.5 rounded text-slate-500 ml-2">
+                                    {group.items.length} samples
+                                </span>
+                            </div>
                         </div>
 
                         <div className="divide-y divide-slate-100">
@@ -240,13 +465,41 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
                                                 </div>
                                             </div>
 
-                                            <button
-                                                onClick={() => handleDelete(item.id)}
-                                                className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                                title="Remove mapping"
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
+                                            <div className="flex items-center gap-1">
+                                                {/* Reorder buttons */}
+                                                <button
+                                                    onClick={() => handleMoveUp(item, group.items)}
+                                                    className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded transition-colors"
+                                                    title="Move up"
+                                                >
+                                                    <ChevronUp size={16} />
+                                                </button>
+                                                <button
+                                                    onClick={() => handleMoveDown(item, group.items)}
+                                                    className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded transition-colors"
+                                                    title="Move down"
+                                                >
+                                                    <ChevronDown size={16} />
+                                                </button>
+
+                                                {/* Edit button */}
+                                                <button
+                                                    onClick={() => handleEdit(item)}
+                                                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                                                    title="Edit mapping"
+                                                >
+                                                    <Edit2 size={16} />
+                                                </button>
+
+                                                {/* Delete button */}
+                                                <button
+                                                    onClick={() => handleDelete(item.id)}
+                                                    className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                                                    title="Remove mapping"
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </div>
                                         </div>
                                     );
                                 })}
@@ -262,6 +515,155 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
                     </div>
                 )}
             </div>
+
+            {/* Edit Modal */}
+            {editModalOpen && editingItem && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-md animate-fade-in-up">
+                        <div className="flex items-center justify-between p-4 border-b border-slate-200">
+                            <h3 className="font-bold text-lg text-slate-800">Edit Mapping</h3>
+                            <button
+                                onClick={() => {
+                                    setEditModalOpen(false);
+                                    setEditingItem(null);
+                                }}
+                                className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded transition-colors"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <div className="p-4 space-y-4">
+                            {/* Show current material info */}
+                            <div className="bg-slate-50 p-3 rounded-lg">
+                                <div className="text-xs text-slate-500 mb-1">Material Sample</div>
+                                <div className="font-medium text-slate-700">
+                                    {samples.find(s => s.id === editingItem.material_sample_id)?.name || 'Unknown Material'}
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 mb-1">Display Label</label>
+                                <input
+                                    type="text"
+                                    value={editDisplayLabel}
+                                    onChange={e => setEditDisplayLabel(e.target.value)}
+                                    placeholder="e.g. LS, Clay"
+                                    className="w-full border p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                                />
+                                <p className="text-xs text-slate-400 mt-1">Same label merges samples (Average)</p>
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 mb-1">Display Order</label>
+                                <input
+                                    type="number"
+                                    value={editDisplayOrder}
+                                    onChange={e => setEditDisplayOrder(parseInt(e.target.value) || 1)}
+                                    className="w-full border p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 mb-1">Block Alias (Optional)</label>
+                                <input
+                                    type="text"
+                                    value={editBlockDisplayLabel}
+                                    onChange={e => setEditBlockDisplayLabel(e.target.value)}
+                                    placeholder="e.g. Line 1"
+                                    className="w-full border p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                                />
+                                <p className="text-xs text-slate-400 mt-1">Custom name for the block header</p>
+                            </div>
+                        </div>
+
+                        <div className="flex gap-3 p-4 border-t border-slate-200">
+                            <button
+                                onClick={() => {
+                                    setEditModalOpen(false);
+                                    setEditingItem(null);
+                                }}
+                                className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleUpdate}
+                                disabled={!editDisplayLabel}
+                                className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors"
+                            >
+                                <Save size={16} />
+                                Save Changes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Block Edit Modal */}
+            {blockEditModalOpen && editingBlockId && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-md animate-fade-in-up">
+                        <div className="flex items-center justify-between p-4 border-b border-slate-200">
+                            <h3 className="font-bold text-lg text-slate-800">Rename Block</h3>
+                            <button
+                                onClick={() => {
+                                    setBlockEditModalOpen(false);
+                                    setEditingBlockId(null);
+                                    setEditingBlockName('');
+                                }}
+                                className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded transition-colors"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <div className="p-4 space-y-4">
+                            {/* Show original sample name */}
+                            <div className="bg-slate-50 p-3 rounded-lg">
+                                <div className="text-xs text-slate-500 mb-1">Original Sample</div>
+                                <div className="font-medium text-slate-700">
+                                    {samples.find(s => s.id === editingBlockId)?.name || 'Unknown Sample'}
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 mb-1">Block Display Name</label>
+                                <input
+                                    type="text"
+                                    value={editingBlockName}
+                                    onChange={e => setEditingBlockName(e.target.value)}
+                                    placeholder="e.g. Line 1, RM 411"
+                                    className="w-full border p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                                    autoFocus
+                                />
+                                <p className="text-xs text-slate-400 mt-1">This name will be shown in the Moisture Report header</p>
+                            </div>
+                        </div>
+
+                        <div className="flex gap-3 p-4 border-t border-slate-200">
+                            <button
+                                onClick={() => {
+                                    setBlockEditModalOpen(false);
+                                    setEditingBlockId(null);
+                                    setEditingBlockName('');
+                                }}
+                                className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleUpdateBlock}
+                                disabled={!editingBlockName.trim()}
+                                className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors"
+                            >
+                                <Save size={16} />
+                                Save Changes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
