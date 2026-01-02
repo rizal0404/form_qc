@@ -487,7 +487,7 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
                                                     type="text"
                                                     value={item.parameter_labels || ''}
                                                     onChange={(e) => handleUpdateItem(idx, { parameter_labels: e.target.value })}
-                                                    placeholder="e.g. LSF / SM / AM"
+                                                    placeholder="e.g. LSF | SM | AM"
                                                     className="w-full text-xs border border-gray-300 rounded p-1.5 focus:border-blue-500 outline-none"
                                                 />
                                                 <p className="text-[9px] text-gray-400 mt-0.5">Overrides auto-generated</p>
@@ -592,7 +592,7 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
                                                                 type="text"
                                                                 value={item.setpoint_labels || ''}
                                                                 onChange={(e) => handleUpdateItem(idx, { setpoint_labels: e.target.value })}
-                                                                placeholder="e.g. CL / LS / GY / FT / FA"
+                                                                placeholder="e.g. CL | LS | GY | FT | FA"
                                                                 className="w-full text-xs border border-orange-200 rounded p-1.5 focus:border-orange-500 outline-none"
                                                             />
                                                         </div>

@@ -35,3 +35,13 @@ export type ExportLog = {
     spreadsheet_name: string;
     message: string;
 };
+
+// Quality Target for QAF calculation
+export interface QualityTarget {
+    id: string;
+    parameter_id: string;
+    min_value: number | null;
+    max_value: number | null;
+    created_at?: string;
+    updated_at?: string;
+}

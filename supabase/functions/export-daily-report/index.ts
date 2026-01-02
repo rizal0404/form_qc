@@ -5,6 +5,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1"
+import { DateTime } from "https://esm.sh/luxon@3.2.1"
 
 declare const Deno: any;
 
@@ -103,6 +104,40 @@ async function googleApiCall(url: string, options: RequestInit, description: str
     }
 
     return data;
+}
+
+// Helper: API Call with Retry and Exponential Backoff
+async function googleApiCallWithRetry(url: string, options: RequestInit, description: string, isWrite: boolean = false, maxRetry = 5): Promise<any> {
+    for (let attempt = 0; attempt <= maxRetry; attempt++) {
+        try {
+            return await googleApiCall(url, options, description, isWrite);
+        } catch (e: any) {
+            const msg = String(e?.message || e);
+            // Retry on 429 (Too Many Requests) or 5xx (Server Errors)
+            const transient = msg.includes('429') ||
+                msg.includes('Rate Limit') ||
+                msg.includes('500') ||
+                msg.includes('502') ||
+                msg.includes('503') ||
+                msg.includes('504');
+
+            if (!transient || attempt === maxRetry) throw e;
+
+            // Exponential backoff with jitter: 500ms * 2^attempt + random(0-250ms)
+            const backoff = 500 * Math.pow(2, attempt) + Math.floor(Math.random() * 250);
+            console.log(`Retry ${attempt + 1}/${maxRetry} for "${description}" after ${backoff}ms`);
+            await delay(backoff);
+        }
+    }
+}
+
+// Helper: Generate safe and unique sheet name
+function generateSafeSheetName(sampleName: string, sampleId: string): string {
+    const base = sampleName.replace(/[:\\\/*?\[\]]/g, '_').trim();
+    const suffix = sampleId.replace(/-/g, '').slice(0, 8);
+    // Google Sheets max length is 100, we use 90 to be safe
+    const full = `${base}__${suffix}`;
+    return full.length > 90 ? full.slice(0, 90) : full;
 }
 
 serve(async (req) => {
@@ -326,10 +361,33 @@ serve(async (req) => {
 
                 console.log(`\n=== Processing Date: ${targetDateStr} ===`);
 
+                // Determine which phase to run
+                const phase = requestBody.phase || 'all';
+                console.log(`Running phase: ${phase}`);
+
                 // Process each plant SEQUENTIALLY
                 for (const plant of plants as PlantData[]) {
                     try {
                         console.log(`\n=== Processing plant: ${plant.name} ===`);
+
+                        // 3.1 Distributed Lock Check
+                        // Try to insert a lock for this plant/date/phase
+                        const { error: lockError } = await supabaseAdmin
+                            .from('export_run_locks')
+                            .insert({
+                                plant_id: plant.id,
+                                target_date: targetDateStr,
+                                phase: phase
+                            });
+
+                        if (lockError) {
+                            // If lock exists (unique violation), we assume another job is running or ran recently
+                            // For simplicity, we skip. In production, you might check timestamps.
+                            console.log(`Lock exists for Plant ${plant.name} Date ${targetDateStr} Phase ${phase}. Skipping to prevent overlap.`);
+                            // Optionally log this as a non-error or a warning
+                            errors.push(`Skipped ${plant.name} (locked)`);
+                            continue;
+                        }
 
                         // Get samples for this plant
                         const plantUnits = unitsByPlant.get(plant.id) || [];
@@ -354,13 +412,13 @@ serve(async (req) => {
                         const spreadsheetName = `DailyReport_${plant.name.replace(/\s+/g, '')}_${monthShort}-${targetYear}`;
 
                         const searchUrl = `${GOOGLE_DRIVE_API}/files?q='${folderId}' in parents and name='${spreadsheetName}' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false&fields=files(id)`;
-                        const searchData = await googleApiCall(searchUrl, { headers: authHeader }, `Search spreadsheet ${spreadsheetName}`);
+                        const searchData = await googleApiCallWithRetry(searchUrl, { headers: authHeader }, `Search spreadsheet ${spreadsheetName}`);
 
                         let spreadsheetId = searchData.files?.[0]?.id;
 
                         if (!spreadsheetId) {
                             console.log(`Creating new spreadsheet: ${spreadsheetName}`);
-                            const createData = await googleApiCall(
+                            const createData = await googleApiCallWithRetry(
                                 `${GOOGLE_SHEETS_API}`,
                                 {
                                     method: 'POST',
@@ -385,7 +443,7 @@ serve(async (req) => {
                         spreadsheetNames.push(spreadsheetName);
 
                         // 6b. Get existing sheets info
-                        const sheetInfoData = await googleApiCall(
+                        const sheetInfoData = await googleApiCallWithRetry(
                             `${GOOGLE_SHEETS_API}/${spreadsheetId}?fields=sheets(properties(sheetId,title))`,
                             { headers: authHeader },
                             `Get sheets info for ${spreadsheetName}`
@@ -396,9 +454,8 @@ serve(async (req) => {
                         );
                         console.log(`Existing sheets: ${Array.from(existingSheets.keys()).join(', ')}`);
 
-                        // Determine which phase to run
-                        const phase = requestBody.phase || 'all';
-                        console.log(`Running phase: ${phase}`);
+                        // Phase already determined above
+                        // const phase = requestBody.phase || 'all';
 
                         // 6c. PHASE 1 (init): Create ALL sheets for ALL samples first
                         if (phase === 'init' || phase === 'all') {
@@ -410,7 +467,7 @@ serve(async (req) => {
                                         continue;
                                     }
 
-                                    const sheetName = sample.name.replace(/[:\\\/*?\[\]]/g, '_');
+                                    const sheetName = generateSafeSheetName(sample.name, sample.id);
 
                                     // Check if sheet already exists
                                     if (existingSheets.has(sheetName)) {
@@ -420,7 +477,7 @@ serve(async (req) => {
                                     console.log(`Creating sheet: ${sheetName}`);
 
                                     // Create the sheet
-                                    const addSheetData = await googleApiCall(
+                                    const addSheetData = await googleApiCallWithRetry(
                                         `${GOOGLE_SHEETS_API}/${spreadsheetId}:batchUpdate`,
                                         {
                                             method: 'POST',
@@ -463,7 +520,7 @@ serve(async (req) => {
                                     ];
 
                                     // Write initial structure
-                                    await googleApiCall(
+                                    await googleApiCallWithRetry(
                                         `${GOOGLE_SHEETS_API}/${spreadsheetId}/values/'${sheetName}'!A1?valueInputOption=USER_ENTERED`,
                                         {
                                             method: 'PUT',
@@ -494,7 +551,7 @@ serve(async (req) => {
                                         continue; // Already skipped in Phase 1
                                     }
 
-                                    const sheetName = sample.name.replace(/[:\\\/*?\[\]]/g, '_');
+                                    const sheetName = generateSafeSheetName(sample.name, sample.id);
 
                                     // Sheet should already exist from Phase 1
                                     if (!existingSheets.has(sheetName)) {
@@ -502,11 +559,30 @@ serve(async (req) => {
                                         continue;
                                     }
 
+                                    // Calculate start and end times in the correct timezone
+                                    const [coHour, coMinute] = changeoverTime.split(':').map(Number);
+
+                                    // Create DateTime in the target timezone
+                                    const procDate = DateTime.fromISO(targetDateStr, { zone: timezone });
+
+                                    // Set start time: target date + changeover time
+                                    const startTime = procDate.set({
+                                        hour: coHour,
+                                        minute: coMinute || 0,
+                                        second: 0,
+                                        millisecond: 0
+                                    });
+
+                                    // End time is start time + 1 day
+                                    const endTime = startTime.plus({ days: 1 });
+
+                                    console.log(`Querying ${sample.name} from ${startTime.toISO()} to ${endTime.toISO()} (${timezone})`);
+
                                     // Query daily aggregated data for this sample
                                     const { data: dailyData, error: dailyError } = await supabaseAdmin.rpc('get_daily_report_for_export', {
                                         p_sample_id: sample.id,
-                                        p_target_date: targetDateStr,
-                                        p_changeover_time: changeoverTime
+                                        p_start_time: startTime.toISO(),
+                                        p_end_time: endTime.toISO()
                                     });
 
                                     if (dailyError) {
@@ -534,7 +610,7 @@ serve(async (req) => {
                                     const dateRowNumber = 2 + targetDay;
                                     const dataRange = `'${sheetName}'!B${dateRowNumber}:${columnToLetter(sampleParams.length + 1)}${dateRowNumber}`;
 
-                                    await googleApiCall(
+                                    await googleApiCallWithRetry(
                                         `${GOOGLE_SHEETS_API}/${spreadsheetId}/values/${encodeURIComponent(dataRange)}?valueInputOption=USER_ENTERED`,
                                         {
                                             method: 'PUT',
@@ -551,7 +627,7 @@ serve(async (req) => {
                                     const dataEndRow = 2 + daysInMonth;
                                     const allDataRange = `'${sheetName}'!B${dataStartRow}:${columnToLetter(sampleParams.length + 1)}${dataEndRow}`;
 
-                                    const allDataJson = await googleApiCall(
+                                    const allDataJson = await googleApiCallWithRetry(
                                         `${GOOGLE_SHEETS_API}/${spreadsheetId}/values/${encodeURIComponent(allDataRange)}`,
                                         { headers: authHeader },
                                         `Fetch data for stats ${sheetName}`
@@ -566,7 +642,7 @@ serve(async (req) => {
                                     const statsStartRow = dataEndRow + 2;
                                     const statsRange = `'${sheetName}'!A${statsStartRow}`;
 
-                                    await googleApiCall(
+                                    await googleApiCallWithRetry(
                                         `${GOOGLE_SHEETS_API}/${spreadsheetId}/values/${encodeURIComponent(statsRange)}?valueInputOption=USER_ENTERED`,
                                         {
                                             method: 'PUT',

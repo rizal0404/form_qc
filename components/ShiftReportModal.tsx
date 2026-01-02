@@ -133,8 +133,8 @@ export const ShiftReportModal: React.FC<ShiftReportModalProps> = ({
 
                 // Compute averages for each parameter
                 const paramLabels = item.parameter_labels
-                    ? item.parameter_labels
-                    : item.parameters?.join(' / ');
+                    ? item.parameter_labels.replace(/\//g, '|')
+                    : item.parameters?.join(' | ');
 
                 if (records && records.length > 0) {
                     const avgValues = item.parameters?.map(code => {
@@ -158,7 +158,7 @@ export const ShiftReportModal: React.FC<ShiftReportModalProps> = ({
 
                     if (hasData) {
                         reportLines.push(`${item.display_name} : ${paramLabels} :`);
-                        reportLines.push(`${item.display_name} : ${avgValues.join(' / ')}`);
+                        reportLines.push(`${item.display_name} : ${avgValues.join(' | ')}`);
                         reportLines.push(`(n=${records.length} data)`);
 
                         // Direction values based on sample category (use last record with direction)

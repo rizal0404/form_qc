@@ -2,13 +2,14 @@
 -- This function returns aggregated data for a single day with statistics
 
 -- Drop existing function if exists
+DROP FUNCTION IF EXISTS get_daily_report_for_export(uuid, timestamptz, timestamptz);
 DROP FUNCTION IF EXISTS get_daily_report_for_export(uuid, text, text);
 
 -- Create optimized RPC function for daily report export
 CREATE OR REPLACE FUNCTION get_daily_report_for_export(
     p_sample_id uuid,
-    p_target_date text,  -- YYYY-MM-DD format
-    p_changeover_time text  -- HH:MM format
+    p_start_time timestamptz,
+    p_end_time timestamptz
 )
 RETURNS TABLE(
     target_date date,
@@ -22,21 +23,7 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
-DECLARE
-    v_start_time timestamptz;
-    v_end_time timestamptz;
-    v_changeover_hours int;
-    v_changeover_minutes int;
 BEGIN
-    -- Parse changeover time
-    v_changeover_hours := SPLIT_PART(p_changeover_time, ':', 1)::int;
-    v_changeover_minutes := COALESCE(NULLIF(SPLIT_PART(p_changeover_time, ':', 2), '')::int, 0);
-    
-    -- Calculate production day boundaries
-    -- Production day starts at changeover time on the target date
-    v_start_time := (p_target_date::date + (v_changeover_hours || ' hours')::interval + (v_changeover_minutes || ' minutes')::interval)::timestamptz;
-    v_end_time := v_start_time + INTERVAL '1 day';
-    
     RETURN QUERY
     WITH records_in_day AS (
         SELECT
@@ -44,8 +31,8 @@ BEGIN
             ar.production_values
         FROM analysis_records ar
         WHERE ar.sample_definition_id = p_sample_id
-          AND ar.scheduled_time >= v_start_time
-          AND ar.scheduled_time < v_end_time
+          AND ar.scheduled_time >= p_start_time
+          AND ar.scheduled_time < p_end_time
           AND ar.status IN ('partial', 'validated')
     ),
     flattened_values AS (
@@ -76,7 +63,7 @@ BEGIN
         GROUP BY fv.key
     )
     SELECT
-        p_target_date::date AS target_date,
+        p_start_time::date AS target_date,
         (SELECT COUNT(*) FROM records_in_day) AS record_count,
         COALESCE(
             jsonb_object_agg(a.key, ROUND(a.avg_val::numeric, 2)),

@@ -2,15 +2,17 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   FileDown, RefreshCw, Filter, Calendar,
   ChevronRight, Factory, Calculator, Table as TableIcon, Briefcase, ArrowUpDown,
-  Activity, Layers, FileSpreadsheet
+  Activity, Layers, FileSpreadsheet, Droplets
 } from 'lucide-react';
 import { api } from '../services/api';
-import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, TimeSettings, Shift, UserProfile } from '../types';
+import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, TimeSettings, Shift, UserProfile, QualityTarget } from '../types';
 import { Sidebar } from '../components/Sidebar';
 import { getAggregationKey } from '../services/timeUtils';
+import { MoistureReportTab } from '../components/reports/MoistureReportTab';
 
 type AggregationMode = 'none' | 'hourly' | 'daily' | 'monthly';
 type DateRangeOption = 'today' | 'yesterday' | 'week' | 'month';
+type ReportTab = 'tabular' | 'moisture';
 
 interface ReportProps {
   userProfile: UserProfile | null;
@@ -42,9 +44,11 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [exportingDaily, setExportingDaily] = useState(false);
+  const [activeTab, setActiveTab] = useState<ReportTab>('tabular');
 
   // Data
   const [processedData, setProcessedData] = useState<any[]>([]);
+  const [qualityTargets, setQualityTargets] = useState<QualityTarget[]>([]);
 
   useEffect(() => {
     setAnimateIn(true);
@@ -207,6 +211,25 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
       .sort((a, b) => a.order_index - b.order_index);
   }, [selectedSampleId, parameters]);
 
+  // Fetch quality targets when active parameters change
+  useEffect(() => {
+    const fetchQualityTargets = async () => {
+      if (activeParameters.length === 0) {
+        setQualityTargets([]);
+        return;
+      }
+      try {
+        const paramIds = activeParameters.map(p => p.id);
+        const targets = await api.qualityTargets.getByParameterIds(paramIds);
+        setQualityTargets(targets);
+      } catch (e) {
+        console.error('Error fetching quality targets:', e);
+        setQualityTargets([]);
+      }
+    };
+    fetchQualityTargets();
+  }, [activeParameters]);
+
   const finalData = useMemo(() => {
     // Shift filtering is now done on the client-side after data retrieval
     // This is acceptable as the dataset is now much smaller (either raw for 1 day, or aggregated)
@@ -249,6 +272,41 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
     });
     return stats;
   }, [finalData, activeParameters]);
+
+  // Calculate QAF (Quality Assurance Factor) for each parameter
+  const qafStats = useMemo(() => {
+    const qaf: Record<string, number | null> = {};
+
+    activeParameters.forEach(param => {
+      const target = qualityTargets.find(t => t.parameter_id === param.id);
+
+      // If no target configured, QAF is null
+      if (!target || (target.min_value === null && target.max_value === null)) {
+        qaf[param.code] = null;
+        return;
+      }
+
+      const values = finalData
+        .map(r => r.values[param.code] ?? r.production_values?.[param.code])
+        .filter(v => typeof v === 'number' && !isNaN(v));
+
+      if (values.length === 0) {
+        qaf[param.code] = null;
+        return;
+      }
+
+      // Count values meeting the target threshold
+      const meetingTarget = values.filter(v => {
+        const meetsMin = target.min_value === null || v >= target.min_value;
+        const meetsMax = target.max_value === null || v <= target.max_value;
+        return meetsMin && meetsMax;
+      }).length;
+
+      qaf[param.code] = parseFloat(((meetingTarget / values.length) * 100).toFixed(2));
+    });
+
+    return qaf;
+  }, [finalData, activeParameters, qualityTargets]);
 
   const handleExport = () => {
     const headers = ['Time', 'Status', ...activeParameters.map(p => p.name), 'Notes'];
@@ -305,7 +363,8 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
     { label: 'Average', key: 'avg', color: 'text-emerald-400' },
     { label: 'Min', key: 'min', color: 'text-slate-300' },
     { label: 'Max', key: 'max', color: 'text-slate-300' },
-    { label: 'SD', key: 'std', color: 'text-blue-400' }
+    { label: 'SD', key: 'std', color: 'text-blue-400' },
+    { label: 'QAF (%)', key: 'qaf', color: 'text-amber-400' }
   ] as const;
 
   return (
@@ -359,81 +418,125 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
               >
                 <Factory size={20} />
               </button>
-              <span>Analysis</span><ChevronRight size={14} /><span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">Tabular Report</span>
+              <span>Analysis</span><ChevronRight size={14} /><span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">Report</span>
             </div>
             <h2 className="text-2xl font-bold text-slate-800">Quality Data Report</h2>
+          </div>
+
+          {/* Tab Navigation */}
+          <div className="flex gap-2">
+            <button
+              onClick={() => setActiveTab('tabular')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === 'tabular'
+                ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/20'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                }`}
+            >
+              <TableIcon size={16} />
+              Tabular Report
+            </button>
+            <button
+              onClick={() => setActiveTab('moisture')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === 'moisture'
+                ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/20'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                }`}
+            >
+              <Droplets size={16} />
+              Laporan Moisture Bahan
+            </button>
           </div>
         </header>
 
         <div className={`flex-1 overflow-hidden px-8 pb-8 flex flex-col gap-6 transition-all duration-700 ${animateIn ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
 
-          <div className="bg-white/60 backdrop-blur-sm rounded-3xl border border-white/40 shadow-xl shadow-slate-200/50 p-4 flex flex-row items-center justify-between gap-4 flex-wrap">
-            <div className="flex flex-wrap gap-2 items-center">
-              <div className="flex items-center gap-1 bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm"><Factory size={14} className="text-slate-400" />
-                {plants.length > 0 ? (
-                  <select value={selectedPlantId} onChange={e => setSelectedPlantId(e.target.value)} className="bg-transparent text-xs font-bold text-slate-700 outline-none w-28">
-                    {plants.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
-                ) : (
-                  <span className="text-xs italic text-gray-400 px-2">No Access</span>
-                )}
+          {/* Tabular Report Tab Content */}
+          {activeTab === 'tabular' && (
+            <>
+              <div className="bg-white/60 backdrop-blur-sm rounded-3xl border border-white/40 shadow-xl shadow-slate-200/50 p-4 flex flex-row items-center justify-between gap-4 flex-wrap">
+                <div className="flex flex-wrap gap-2 items-center">
+                  <div className="flex items-center gap-1 bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm"><Factory size={14} className="text-slate-400" />
+                    {plants.length > 0 ? (
+                      <select value={selectedPlantId} onChange={e => setSelectedPlantId(e.target.value)} className="bg-transparent text-xs font-bold text-slate-700 outline-none w-28">
+                        {plants.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                      </select>
+                    ) : (
+                      <span className="text-xs italic text-gray-400 px-2">No Access</span>
+                    )}
+                  </div>
+                  <ChevronRight size={14} className="text-slate-300" />
+                  <select value={selectedUnitId} onChange={e => setSelectedUnitId(e.target.value)} className="bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm text-xs font-bold text-slate-700 outline-none w-28">{units.filter(u => u.plant_id === selectedPlantId).map(u => (<option key={u.id} value={u.id}>{u.name}</option>))}</select>
+                  <ChevronRight size={14} className="text-slate-300" />
+                  <select value={selectedSubUnitId} onChange={e => setSelectedSubUnitId(e.target.value)} className="bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm text-xs font-bold text-slate-700 outline-none w-28">{subUnits.filter(su => su.unit_id === selectedUnitId).map(su => (<option key={su.id} value={su.id}>{su.name}</option>))}</select>
+                  <ChevronRight size={14} className="text-slate-300" />
+                  <div className="flex items-center gap-1 bg-blue-50 px-2 py-1.5 rounded-lg border border-blue-100 shadow-sm"><select value={selectedSampleId} onChange={e => setSelectedSampleId(e.target.value)} className="bg-transparent text-xs font-bold text-blue-700 outline-none w-32">{samples.filter(s => s.sub_unit_id === selectedSubUnitId).map(s => (<option key={s.id} value={s.id}>{s.name}</option>))}</select></div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex gap-2">
+                    <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Calendar size={14} className="text-slate-400 group-focus-within:text-blue-500" /></div><select value={dateRange} onChange={(e) => setDateRange(e.target.value as any)} className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px]"><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="week">Week</option><option value="month">Month</option></select></div>
+                    <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Briefcase size={14} className="text-slate-400 group-focus-within:text-blue-500" /></div><select value={selectedShift} onChange={(e) => setSelectedShift(e.target.value as any)} disabled={aggregation !== 'none'} className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px] disabled:opacity-50 disabled:bg-slate-50"><option value="all">All Shifts</option>{shifts.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}</select></div>
+                    <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Filter size={14} className="text-slate-400 group-focus-within:text-blue-500" /></div><select value={aggregation} onChange={(e) => setAggregation(e.target.value as any)} className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px]"><option value="none">Raw</option><option value="hourly">Hourly</option><option value="daily">Daily</option><option value="monthly">Monthly</option></select></div>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <button onClick={fetchData} disabled={loading} className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 hover:border-blue-100 transition-all shadow-sm" title="Refresh"><RefreshCw size={16} className={`${loading ? 'animate-spin' : ''}`} /></button>
+                    <button onClick={handleExport} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 hover:shadow-lg hover:shadow-slate-900/20 transition-all shadow-sm"><FileDown size={14} /><span>Export CSV</span></button>
+                    {canExportDaily && (
+                      <button
+                        onClick={handleExportDailyReport}
+                        disabled={exportingDaily}
+                        className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 hover:shadow-lg hover:shadow-emerald-600/20 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                        title="Export laporan harian ke Google Sheets"
+                      >
+                        <FileSpreadsheet size={14} className={exportingDaily ? 'animate-pulse' : ''} />
+                        <span>{exportingDaily ? 'Exporting...' : 'Export Harian'}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
-              <ChevronRight size={14} className="text-slate-300" />
-              <select value={selectedUnitId} onChange={e => setSelectedUnitId(e.target.value)} className="bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm text-xs font-bold text-slate-700 outline-none w-28">{units.filter(u => u.plant_id === selectedPlantId).map(u => (<option key={u.id} value={u.id}>{u.name}</option>))}</select>
-              <ChevronRight size={14} className="text-slate-300" />
-              <select value={selectedSubUnitId} onChange={e => setSelectedSubUnitId(e.target.value)} className="bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm text-xs font-bold text-slate-700 outline-none w-28">{subUnits.filter(su => su.unit_id === selectedUnitId).map(su => (<option key={su.id} value={su.id}>{su.name}</option>))}</select>
-              <ChevronRight size={14} className="text-slate-300" />
-              <div className="flex items-center gap-1 bg-blue-50 px-2 py-1.5 rounded-lg border border-blue-100 shadow-sm"><select value={selectedSampleId} onChange={e => setSelectedSampleId(e.target.value)} className="bg-transparent text-xs font-bold text-blue-700 outline-none w-32">{samples.filter(s => s.sub_unit_id === selectedSubUnitId).map(s => (<option key={s.id} value={s.id}>{s.name}</option>))}</select></div>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex gap-2">
-                <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Calendar size={14} className="text-slate-400 group-focus-within:text-blue-500" /></div><select value={dateRange} onChange={(e) => setDateRange(e.target.value as any)} className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px]"><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="week">Week</option><option value="month">Month</option></select></div>
-                <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Briefcase size={14} className="text-slate-400 group-focus-within:text-blue-500" /></div><select value={selectedShift} onChange={(e) => setSelectedShift(e.target.value as any)} disabled={aggregation !== 'none'} className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px] disabled:opacity-50 disabled:bg-slate-50"><option value="all">All Shifts</option>{shifts.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}</select></div>
-                <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Filter size={14} className="text-slate-400 group-focus-within:text-blue-500" /></div><select value={aggregation} onChange={(e) => setAggregation(e.target.value as any)} className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px]"><option value="none">Raw</option><option value="hourly">Hourly</option><option value="daily">Daily</option><option value="monthly">Monthly</option></select></div>
+              <div className="flex-1 bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden flex flex-col relative">
+                {loading && (<div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-30 flex items-center justify-center"><div className="flex flex-col items-center gap-3"><RefreshCw size={32} className="text-blue-500 animate-spin" /><span className="text-sm font-medium text-slate-500">Loading Analysis Data...</span></div></div>)}
+
+                <div className="overflow-auto flex-1">
+                  <table className="w-full text-left border-collapse">
+                    <thead className="bg-slate-50 sticky top-0 z-10 shadow-sm"><tr><th onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')} className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 border-b border-slate-100 cursor-pointer hover:bg-slate-100 transition-colors group flex items-center gap-1">Time <ArrowUpDown size={12} className={`transition-opacity ${sortOrder === 'asc' ? 'opacity-100 text-blue-500' : 'opacity-40 group-hover:opacity-70'}`} /></th>{activeParameters.map(p => (<th key={p.id} className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 text-right border-b border-slate-100">{p.name} <span className="text-[9px] text-slate-400">({p.unit})</span></th>))}<th className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 border-b border-slate-100">Notes</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {finalData.length > 0 ? finalData.map((row, idx) => (<tr key={idx} className="hover:bg-blue-50/30 transition-colors group"><td className="px-2 py-1 text-xs font-medium text-slate-700 whitespace-nowrap border-r border-slate-100">{row._timeLabel}</td>{activeParameters.map(p => { const val = row.values[p.code] ?? row.production_values?.[p.code]; return (<td key={p.id} className="px-2 py-1 text-xs font-mono text-slate-600 text-right group-hover:text-slate-900 border-r border-slate-100">{typeof val === 'number' ? val.toFixed(2) : <span className="text-slate-300">-</span>}</td>); })}<td className="px-2 py-1 text-xs text-slate-500 max-w-xs truncate">{row.notes}</td></tr>)) : (<tr><td colSpan={activeParameters.length + 3} className="p-12 text-center"><div className="flex flex-col items-center gap-2 text-slate-400"><TableIcon size={48} className="opacity-20" /><p>No records found for this period.</p></div></td></tr>)}
+                    </tbody>
+                    {finalData.length > 0 && (
+                      <tfoot className="bg-slate-900 border-t-2 border-slate-700 z-10 relative">
+                        <tr><td className="px-2 py-2 text-xs font-bold uppercase tracking-widest text-blue-400 bg-slate-900 border-b border-slate-800 flex items-center gap-2"><Calculator size={14} /> Statistical Summary</td>{activeParameters.map(p => (<td key={p.id} className="bg-slate-900 border-b border-slate-800"></td>))}<td className="bg-slate-900 border-b border-slate-800"></td></tr>
+                        {statRows.map(row => (
+                          <tr key={row.key}>
+                            <td className="px-2 py-1 text-xs font-bold text-slate-400 bg-slate-900 border-b border-slate-800/50 border-r border-slate-800">{row.label}</td>
+                            {activeParameters.map(p => {
+                              // For QAF, use qafStats; for other stats, use statistics
+                              const val = row.key === 'qaf'
+                                ? qafStats[p.code]
+                                : (statistics[p.code] ? statistics[p.code][row.key as keyof typeof statistics[typeof p.code]] : null);
+                              return (
+                                <td key={p.id} className={`px-2 py-1 text-xs font-mono text-right bg-slate-900 border-b border-slate-800/50 border-r border-slate-800 ${row.color}`}>
+                                  {val !== null && val !== undefined ? val : '-'}
+                                </td>
+                              );
+                            })}
+                            <td className="bg-slate-900 border-b border-slate-800/50"></td>
+                          </tr>))}
+                      </tfoot>
+                    )}
+                  </table>
+                </div>
               </div>
+            </>
+          )}
 
-              <div className="flex gap-2">
-                <button onClick={fetchData} disabled={loading} className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 hover:border-blue-100 transition-all shadow-sm" title="Refresh"><RefreshCw size={16} className={`${loading ? 'animate-spin' : ''}`} /></button>
-                <button onClick={handleExport} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 hover:shadow-lg hover:shadow-slate-900/20 transition-all shadow-sm"><FileDown size={14} /><span>Export CSV</span></button>
-                {canExportDaily && (
-                  <button
-                    onClick={handleExportDailyReport}
-                    disabled={exportingDaily}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 hover:shadow-lg hover:shadow-emerald-600/20 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Export laporan harian ke Google Sheets"
-                  >
-                    <FileSpreadsheet size={14} className={exportingDaily ? 'animate-pulse' : ''} />
-                    <span>{exportingDaily ? 'Exporting...' : 'Export Harian'}</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex-1 bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden flex flex-col relative">
-            {loading && (<div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-30 flex items-center justify-center"><div className="flex flex-col items-center gap-3"><RefreshCw size={32} className="text-blue-500 animate-spin" /><span className="text-sm font-medium text-slate-500">Loading Analysis Data...</span></div></div>)}
-
-            <div className="overflow-auto flex-1">
-              <table className="w-full text-left border-collapse">
-                <thead className="bg-slate-50 sticky top-0 z-10 shadow-sm"><tr><th onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')} className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 border-b border-slate-100 cursor-pointer hover:bg-slate-100 transition-colors group flex items-center gap-1">Time <ArrowUpDown size={12} className={`transition-opacity ${sortOrder === 'asc' ? 'opacity-100 text-blue-500' : 'opacity-40 group-hover:opacity-70'}`} /></th>{activeParameters.map(p => (<th key={p.id} className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 text-right border-b border-slate-100">{p.name} <span className="text-[9px] text-slate-400">({p.unit})</span></th>))}<th className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 border-b border-slate-100">Notes</th></tr></thead>
-                <tbody className="divide-y divide-slate-100">
-                  {finalData.length > 0 ? finalData.map((row, idx) => (<tr key={idx} className="hover:bg-blue-50/30 transition-colors group"><td className="px-2 py-1 text-xs font-medium text-slate-700 whitespace-nowrap border-r border-slate-100">{row._timeLabel}</td>{activeParameters.map(p => { const val = row.values[p.code] ?? row.production_values?.[p.code]; return (<td key={p.id} className="px-2 py-1 text-xs font-mono text-slate-600 text-right group-hover:text-slate-900 border-r border-slate-100">{typeof val === 'number' ? val.toFixed(2) : <span className="text-slate-300">-</span>}</td>); })}<td className="px-2 py-1 text-xs text-slate-500 max-w-xs truncate">{row.notes}</td></tr>)) : (<tr><td colSpan={activeParameters.length + 3} className="p-12 text-center"><div className="flex flex-col items-center gap-2 text-slate-400"><TableIcon size={48} className="opacity-20" /><p>No records found for this period.</p></div></td></tr>)}
-                </tbody>
-                {finalData.length > 0 && (
-                  <tfoot className="bg-slate-900 border-t-2 border-slate-700 z-10 relative">
-                    <tr><td className="px-2 py-2 text-xs font-bold uppercase tracking-widest text-blue-400 bg-slate-900 border-b border-slate-800 flex items-center gap-2"><Calculator size={14} /> Statistical Summary</td>{activeParameters.map(p => (<td key={p.id} className="bg-slate-900 border-b border-slate-800"></td>))}<td className="bg-slate-900 border-b border-slate-800"></td></tr>
-                    {statRows.map(row => (
-                      <tr key={row.key}>
-                        <td className="px-2 py-1 text-xs font-bold text-slate-400 bg-slate-900 border-b border-slate-800/50 border-r border-slate-800">{row.label}</td>
-                        {activeParameters.map(p => { const stats = statistics[p.code]; const val = stats ? stats[row.key as keyof typeof stats] : null; return (<td key={p.id} className={`px-2 py-1 text-xs font-mono text-right bg-slate-900 border-b border-slate-800/50 border-r border-slate-800 ${row.color}`}>{val !== null ? val : '-'}</td>); })}
-                        <td className="bg-slate-900 border-b border-slate-800/50"></td>
-                      </tr>))}
-                  </tfoot>
-                )}
-              </table>
-            </div>
-          </div>
+          {/* Moisture Report Tab Content */}
+          {activeTab === 'moisture' && (
+            <MoistureReportTab />
+          )}
 
         </div>
       </main>

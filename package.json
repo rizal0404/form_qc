@@ -11,6 +11,8 @@
   "dependencies": {
     "@handsontable/react": "^16.2.0",
     "@supabase/supabase-js": "^2.86.2",
+    "exceljs": "^4.4.0",
+    "file-saver": "^2.0.5",
     "handsontable": "^16.2.0",
     "lucide-react": "^0.556.0",
     "react": "^19.2.1",
@@ -18,6 +20,7 @@
     "uuid": "^13.0.0"
   },
   "devDependencies": {
+    "@types/file-saver": "^2.0.7",
     "@types/node": "^22.14.0",
     "@vitejs/plugin-react": "^5.0.0",
     "typescript": "~5.8.2",

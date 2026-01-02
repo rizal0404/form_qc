@@ -16,6 +16,8 @@ export { systemService } from './system';
 export { validationService } from './validation';
 export { hourlyReportService } from './hourlyReport';
 export { siloService } from './silo';
+export { moistureService } from './moisture';
+export { qualityTargetsService } from './qualityTargets';
 
 // Import for unified api object
 import { authService } from './auth';
@@ -28,6 +30,8 @@ import { systemService } from './system';
 import { validationService } from './validation';
 import { hourlyReportService } from './hourlyReport';
 import { siloService } from './silo';
+import { moistureService } from './moisture';
+import { qualityTargetsService } from './qualityTargets';
 
 /**
  * Unified API object for backward compatibility
@@ -47,5 +51,9 @@ export const api = {
     system: systemService,
     validations: validationService,
     reports: hourlyReportService,
-    silo: siloService
+    silo: siloService,
+    moisture: moistureService,
+    qualityTargets: qualityTargetsService
 };
+
+

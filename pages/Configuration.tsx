@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Database, ArrowLeft, Factory,
-  Settings2, AlertCircle, CheckCircle, FlaskConical, Users, Archive, Library, UserCog, ClipboardList, Container
+  Settings2, AlertCircle, CheckCircle, FlaskConical, Users, Archive, Library, UserCog, ClipboardList, Container, Droplets, Target
 } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import {
@@ -18,9 +18,11 @@ import { UserManagement } from '../components/configuration/UserManagement';
 import { api } from '../services/api';
 import { HourlyReportConfig } from '../components/configuration/HourlyReportConfig';
 import { SiloAndDustConfig } from '../components/configuration/SiloAndDustConfig';
+import { MoistureConfig } from '../components/configuration/MoistureConfig';
+import { QualityTargetsConfig } from '../components/configuration/QualityTargetsConfig';
 
 export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const [activeTab, setActiveTab] = useState<'structure' | 'samples' | 'parameters' | 'library' | 'organization' | 'archiving' | 'users' | 'hourly' | 'silo'>('structure');
+  const [activeTab, setActiveTab] = useState<'structure' | 'samples' | 'parameters' | 'library' | 'organization' | 'archiving' | 'users' | 'hourly' | 'silo' | 'moisture' | 'targets'>('structure');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
@@ -136,6 +138,8 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             <TabButton isActive={activeTab === 'library'} onClick={() => setActiveTab('library')} icon={Library} label="Parameter Library" />
             <TabButton isActive={activeTab === 'parameters'} onClick={() => setActiveTab('parameters')} icon={Settings2} label="Sample Parameters" />
             <TabButton isActive={activeTab === 'hourly'} onClick={() => setActiveTab('hourly')} icon={ClipboardList} label="Hourly Report" />
+            <TabButton isActive={activeTab === 'moisture'} onClick={() => setActiveTab('moisture')} icon={Droplets} label="Moisture Report" />
+            <TabButton isActive={activeTab === 'targets'} onClick={() => setActiveTab('targets')} icon={Target} label="Quality Targets" />
 
             <div className="border-t border-gray-200 my-2 pt-2"></div>
             <div className="px-2 text-xs font-bold text-gray-400 uppercase mb-1">General</div>
@@ -227,6 +231,26 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
             {!loading && activeTab === 'silo' && (
               <SiloAndDustConfig
+                onRefresh={fetchData}
+                showMessage={showMessage}
+              />
+            )}
+
+            {!loading && activeTab === 'moisture' && (
+              <MoistureConfig
+                samples={samples}
+                onRefresh={fetchData}
+                showMessage={showMessage}
+              />
+            )}
+
+            {!loading && activeTab === 'targets' && (
+              <QualityTargetsConfig
+                plants={plants}
+                units={units}
+                subUnits={subUnits}
+                samples={samples}
+                parameters={parameters}
                 onRefresh={fetchData}
                 showMessage={showMessage}
               />

@@ -100,7 +100,22 @@ serve(async (req) => {
 
     const [{ data: records }, { data: samples }, { data: parameters }] = await Promise.all([
       supabaseAdmin.from('analysis_records').select('*').gte('created_at', yesterday.toISOString()),
-      supabaseAdmin.from('sample_definitions').select('id, name'),
+      supabaseAdmin.from('sample_definitions').select(`
+        id, 
+        name,
+        sub_unit:sub_units!inner(
+          id,
+          name,
+          unit:units!inner(
+            id,
+            name,
+            plant:plants!inner(
+              id,
+              name
+            )
+          )
+        )
+      `),
       supabaseAdmin.from('parameters').select('code, name, unit')
     ]);
 
@@ -112,14 +127,32 @@ serve(async (req) => {
 
     // 5. Prepare data for sheets
     const allParamCodes = [...new Set(parameters.map(p => p.code))].sort();
-    const sampleMap = new Map(samples.map(s => [s.id, s.name]));
 
-    const headers = ['Timestamp', 'Sample', 'Operator', 'Shift', ...allParamCodes];
+    // Build sample info map with plant, unit, sub-unit hierarchy
+    const sampleInfoMap = new Map(samples.map(s => [s.id, {
+      name: s.name,
+      subUnitName: s.sub_unit?.name || '',
+      unitName: s.sub_unit?.unit?.name || '',
+      plantName: s.sub_unit?.unit?.plant?.name || ''
+    }]));
+
+    const headers = ['Timestamp', 'Plant', 'Unit', 'Sub-Unit', 'Sample', 'Operator', 'Shift', ...allParamCodes];
 
     const rows = records.map(record => {
+      const sampleInfo: { name: string; subUnitName: string; unitName: string; plantName: string } =
+        sampleInfoMap.get(record.sample_definition_id) as any || {
+          name: record.sample_definition_id,
+          subUnitName: '',
+          unitName: '',
+          plantName: ''
+        };
+
       const rowData: (string | number)[] = [
-        new Date(record.scheduled_time).toLocaleString(),
-        sampleMap.get(record.sample_definition_id) || record.sample_definition_id,
+        new Date(record.scheduled_time).toLocaleString('id-ID', { timeZone: 'Asia/Makassar' }),
+        sampleInfo.plantName,
+        sampleInfo.unitName,
+        sampleInfo.subUnitName,
+        sampleInfo.name,
         record.operator || '',
         record.shift || '',
       ];

@@ -133,8 +133,8 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
 
                 // Prepare labels
                 const paramLabels = item.parameter_labels
-                    ? item.parameter_labels
-                    : item.parameters?.join(' / ');
+                    ? item.parameter_labels.replace(/\//g, '|')
+                    : item.parameters?.join(' | ');
 
                 // Value Line
                 if (record) {
@@ -160,11 +160,11 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                         }
                         // Then add item header and values
                         reportLines.push(`${item.display_name} : ${paramLabels} :`);
-                        reportLines.push(`${item.display_name} : ${values.join(' / ')}`);
+                        reportLines.push(`${item.display_name} : ${values.join(' | ')}`);
 
                         // Setpoint Row for Cement samples
                         if (item.show_setpoint && item.setpoint_parameters && item.setpoint_parameters.length > 0) {
-                            const setpointLabels = item.setpoint_labels || item.setpoint_parameters.join(' / ');
+                            const setpointLabels = item.setpoint_labels ? item.setpoint_labels.replace(/\//g, '|') : item.setpoint_parameters.join(' | ');
                             reportLines.push(`Setpoint : ${setpointLabels}`);
 
                             const setpointValues = item.setpoint_parameters.map(code => {
@@ -174,7 +174,7 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                                 }
                                 return '';
                             });
-                            reportLines.push(`Setpoint : ${setpointValues.join(' / ')}`);
+                            reportLines.push(`Setpoint : ${setpointValues.join(' | ')}`);
                         }
 
                         if (item.show_estimasi_indeks) {
