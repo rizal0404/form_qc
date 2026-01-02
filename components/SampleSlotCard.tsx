@@ -90,7 +90,7 @@ export const SampleSlotCard: React.FC<Props> = ({ record, sampleDef, onClick, is
         val: record.values ? record.values[p.code] : undefined,
         min: p.min_valid,
         max: p.max_valid
-      })).filter(item => item.val !== undefined) as any;
+      })).filter(item => item.val !== undefined && item.val !== null) as any;
     } else {
       const targetParams = ['LSF', 'SM', 'AM', 'C3S', 'FCaO', 'R90', 'LW'];
       const availableParams = targetParams.filter(k => record.values && record.values[k] !== undefined);
