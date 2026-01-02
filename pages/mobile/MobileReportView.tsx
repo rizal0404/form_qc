@@ -176,7 +176,7 @@ export const MobileReportView: React.FC<Props> = ({ userProfile }) => {
             let data = [];
             if (aggregation === 'none') {
                 const raw = await api.records.getRawByDateRange(selectedSampleId, startDate, endDate);
-                data = raw.map((r: any) => ({ ...r, _timeLabel: new Date(r.scheduled_time).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) }));
+                data = raw.map((r: any) => ({ ...r, _timeLabel: new Date(r.scheduled_time).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Makassar' }) }));
             } else {
                 const [hours] = timeSettings.day_changeover_time.split(':');
                 data = await api.records.getAggregatedReport(selectedSampleId, startDate, endDate, aggregation, hours);

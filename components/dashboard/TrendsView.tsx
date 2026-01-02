@@ -152,8 +152,8 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                         .filter(r => r.values && r.values[param.code] !== undefined)
                         .map(r => ({
                             label: trendRange > 1
-                                ? new Date(r.scheduled_time).toLocaleString('id-ID', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
-                                : new Date(r.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }),
+                                ? new Date(r.scheduled_time).toLocaleString('id-ID', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' })
+                                : new Date(r.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' }),
                             value: r.values[param.code],
                             timestamp: new Date(r.scheduled_time).getTime()
                         }));

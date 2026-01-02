@@ -66,9 +66,10 @@ serve(async (req) => {
     const accessToken = tokenData.access_token;
     const authHeader = { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' };
 
-    // 3. Determine filename and find/create spreadsheet
+    // 3. Determine filename and find/create spreadsheet (using Asia/Makassar timezone)
     const now = new Date();
-    const fileName = now.toLocaleString('default', { month: 'long' }) + '-' + now.getFullYear();
+    const timezone = 'Asia/Makassar';
+    const fileName = now.toLocaleString('id-ID', { month: 'long', timeZone: timezone }) + '-' + now.toLocaleString('en-CA', { year: 'numeric', timeZone: timezone });
 
     const searchUrl = `${GOOGLE_DRIVE_API}/files?q='${folderId}' in parents and name='${fileName}' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false&fields=files(id)`;
     const searchRes = await fetch(searchUrl, { headers: authHeader });
