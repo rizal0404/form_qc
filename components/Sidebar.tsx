@@ -121,12 +121,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, 
           </div>
         )}
 
-        {/* Navigation */}
-        <div className="px-6 mb-2 mt-2 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Input Data</div>
+        {/* Navigation - Hidden for guests since they can only access Report */}
+        {userProfile?.role !== 'guest' && (
+          <>
+            <div className="px-6 mb-2 mt-2 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Input Data</div>
 
-        <nav className="flex-1 px-3 space-y-1 overflow-y-auto scrollbar-hide">
-          {children}
-        </nav>
+            <nav className="flex-1 px-3 space-y-1 overflow-y-auto scrollbar-hide">
+              {children}
+            </nav>
+          </>
+        )}
+
+        {/* Spacer for guests to push footer to bottom */}
+        {userProfile?.role === 'guest' && (
+          <div className="flex-1" />
+        )}
 
         {/* Footer / Status */}
         <div className="mt-auto border-t border-white/10 pt-4 pb-4 bg-[#0B1120]/50">
