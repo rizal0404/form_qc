@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { X, Copy, RefreshCw, ClipboardList, Check } from 'lucide-react';
+import { X, Copy, RefreshCw, ClipboardList, Check, Send, MessageCircle } from 'lucide-react';
 import { api } from '../services/api';
 import { HourlyReportTemplate, HourlyReportItem, SampleDefinition } from '../types';
+import { useToast } from './Toast';
 
 interface HourlyReportModalProps {
     isOpen: boolean;
@@ -29,6 +30,9 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
     const [loading, setLoading] = useState(false);
     const [copied, setCopied] = useState(false);
     const [showEmptyItems, setShowEmptyItems] = useState(false); // Default: hide empty items
+    const [waEnabled, setWaEnabled] = useState(false); // WhatsApp toggle
+    const [sending, setSending] = useState(false); // Sending state
+    const { showToast } = useToast();
 
     // Load templates on open
     useEffect(() => {
@@ -241,6 +245,37 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
         setTimeout(() => setCopied(false), 2000);
     };
 
+    const handleSendToWA = async () => {
+        if (!reportText || !selectedTemplate) return;
+
+        setSending(true);
+        try {
+            const result = await api.reports.sendToWhatsApp({
+                templateId: selectedTemplate,
+                targetHour: selectedHour,
+                targetDate: selectedDate,
+                reportText: reportText
+            });
+
+            // Check results
+            const sent = result?.filter((r: any) => r.status === 'sent')?.length || 0;
+            const failed = result?.filter((r: any) => r.status === 'failed')?.length || 0;
+
+            if (sent > 0) {
+                showToast('success', `Laporan berhasil dikirim ke ${sent} penerima${failed > 0 ? `, ${failed} gagal` : ''}.`);
+            } else if (failed > 0) {
+                showToast('error', `Gagal mengirim ke semua penerima (${failed}).`);
+            } else {
+                showToast('warning', 'Tidak ada penerima yang aktif.');
+            }
+        } catch (e: any) {
+            console.error('Failed to send to WA:', e);
+            showToast('error', `Gagal mengirim: ${e.message || 'Unknown error'}`);
+        } finally {
+            setSending(false);
+        }
+    };
+
     if (!isOpen) return null;
 
     return (
@@ -309,6 +344,18 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                         <span className="text-xs text-slate-600">Tampilkan item tanpa data (Unit Stop)</span>
                     </label>
 
+                    {/* WhatsApp toggle */}
+                    <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={waEnabled}
+                            onChange={(e) => setWaEnabled(e.target.checked)}
+                            className="rounded text-green-600 focus:ring-green-500"
+                        />
+                        <MessageCircle size={16} className="text-green-600" />
+                        <span className="text-xs text-slate-600">Aktifkan Kirim ke WhatsApp</span>
+                    </label>
+
                     <button
                         onClick={generateReport}
                         disabled={loading || !selectedTemplate}
@@ -317,6 +364,18 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                         <RefreshCw size={18} className={`group-hover:rotate-180 transition-transform duration-500 ${loading ? 'animate-spin' : ''}`} />
                         {loading ? 'Membuat...' : 'Buat Laporan'}
                     </button>
+
+                    {/* WhatsApp Send Button */}
+                    {waEnabled && reportText && (
+                        <button
+                            onClick={handleSendToWA}
+                            disabled={sending || loading}
+                            className="w-full py-2.5 bg-green-600 hover:bg-green-700 active:bg-green-800 text-white rounded-xl font-medium shadow-sm shadow-green-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            <Send size={18} className={sending ? 'animate-pulse' : ''} />
+                            {sending ? 'Mengirim...' : 'Kirim ke WhatsApp'}
+                        </button>
+                    )}
 
                     {/* Preview Area */}
                     <div className="relative">

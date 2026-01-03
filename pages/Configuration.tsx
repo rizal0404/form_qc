@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Database, ArrowLeft, Factory,
-  Settings2, AlertCircle, CheckCircle, FlaskConical, Users, Archive, Library, UserCog, ClipboardList, Container, Droplets, Target
+  Settings2, AlertCircle, CheckCircle, FlaskConical, Users, Archive, Library, UserCog, ClipboardList, Container, Droplets, Target, MessageCircle
 } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import {
@@ -20,9 +20,10 @@ import { HourlyReportConfig } from '../components/configuration/HourlyReportConf
 import { SiloAndDustConfig } from '../components/configuration/SiloAndDustConfig';
 import { MoistureConfig } from '../components/configuration/MoistureConfig';
 import { QualityTargetsConfig } from '../components/configuration/QualityTargetsConfig';
+import { WhatsAppRecipientsConfig } from '../components/configuration/WhatsAppRecipientsConfig';
 
 export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const [activeTab, setActiveTab] = useState<'structure' | 'samples' | 'parameters' | 'library' | 'organization' | 'archiving' | 'users' | 'hourly' | 'silo' | 'moisture' | 'targets'>('structure');
+  const [activeTab, setActiveTab] = useState<'structure' | 'samples' | 'parameters' | 'library' | 'organization' | 'archiving' | 'users' | 'hourly' | 'silo' | 'moisture' | 'targets' | 'whatsapp'>('structure');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
@@ -147,6 +148,7 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             <TabButton isActive={activeTab === 'silo'} onClick={() => setActiveTab('silo')} icon={Container} label="Silo & Dust" />
             <TabButton isActive={activeTab === 'users'} onClick={() => setActiveTab('users')} icon={UserCog} label="User Management" />
             <TabButton isActive={activeTab === 'archiving'} onClick={() => setActiveTab('archiving')} icon={Archive} label="System & Data" />
+            <TabButton isActive={activeTab === 'whatsapp'} onClick={() => setActiveTab('whatsapp')} icon={MessageCircle} label="WhatsApp" />
           </div>
 
           {/* Content Area */}
@@ -252,6 +254,12 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 samples={samples}
                 parameters={parameters}
                 onRefresh={fetchData}
+                showMessage={showMessage}
+              />
+            )}
+
+            {!loading && activeTab === 'whatsapp' && (
+              <WhatsAppRecipientsConfig
                 showMessage={showMessage}
               />
             )}
