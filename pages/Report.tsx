@@ -9,6 +9,7 @@ import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, An
 import { Sidebar } from '../components/Sidebar';
 import { getAggregationKey } from '../services/timeUtils';
 import { MoistureReportTab } from '../components/reports/MoistureReportTab';
+import { QAFClinkerReportTab } from '../components/reports/QAFClinkerReportTab';
 
 // Clinker Export only tracks these parameters (uppercase for matching)
 const CLINKER_EXPORT_PARAMS = ['C3S', 'FCAO'];
@@ -37,7 +38,7 @@ const isClinkerSample = (
 
 type AggregationMode = 'none' | 'hourly' | 'daily' | 'monthly';
 type DateRangeOption = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
-type ReportTab = 'tabular' | 'moisture';
+type ReportTab = 'tabular' | 'moisture' | 'qafClinker';
 
 interface ReportProps {
   userProfile: UserProfile | null;
@@ -607,6 +608,16 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
               <Droplets size={16} />
               Laporan Moisture Bahan
             </button>
+            <button
+              onClick={() => setActiveTab('qafClinker')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === 'qafClinker'
+                ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/20'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                }`}
+            >
+              <Package size={16} />
+              Laporan QAF Clinker
+            </button>
           </div>
         </header>
 
@@ -751,6 +762,11 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
           {/* Moisture Report Tab Content */}
           {activeTab === 'moisture' && (
             <MoistureReportTab />
+          )}
+
+          {/* QAF Clinker Report Tab Content */}
+          {activeTab === 'qafClinker' && (
+            <QAFClinkerReportTab />
           )}
 
         </div>

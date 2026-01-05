@@ -18,6 +18,7 @@ export { hourlyReportService } from './hourlyReport';
 export { siloService } from './silo';
 export { moistureService } from './moisture';
 export { qualityTargetsService } from './qualityTargets';
+export { qafClinkerService } from './qafClinker';
 
 // Import for unified api object
 import { authService } from './auth';
@@ -32,6 +33,7 @@ import { hourlyReportService } from './hourlyReport';
 import { siloService } from './silo';
 import { moistureService } from './moisture';
 import { qualityTargetsService } from './qualityTargets';
+import { qafClinkerService } from './qafClinker';
 
 /**
  * Unified API object for backward compatibility
@@ -53,7 +55,8 @@ export const api = {
     reports: hourlyReportService,
     silo: siloService,
     moisture: moistureService,
-    qualityTargets: qualityTargetsService
+    qualityTargets: qualityTargetsService,
+    qafClinker: qafClinkerService
 };
 
 
