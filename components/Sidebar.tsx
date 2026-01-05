@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server } from 'lucide-react';
+import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server, ChevronDown, ChevronRight, Droplets, Package } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import { UserProfile } from '../types';
 
@@ -20,7 +20,7 @@ const SidebarItem = ({ icon: Icon, label, active, onClick, isSubItem = false }: 
       ${active
         ? 'bg-blue-600 shadow-lg shadow-blue-900/30 text-white'
         : 'text-slate-300 hover:bg-white/5 hover:text-white'
-      } ${isSubItem ? 'pl-10 py-2' : ''}`}
+      } ${isSubItem ? 'px-3 py-1.5' : ''}`}
   >
     {Icon && <Icon size={isSubItem ? 16 : 18} className={`transition-transform duration-300 ${active ? 'scale-110 text-white' : 'group-hover:scale-110 text-slate-400 group-hover:text-blue-300'}`} />}
     {isSubItem && !Icon && <div className={`w-1.5 h-1.5 rounded-full mr-1 transition-colors ${active ? 'bg-white' : 'bg-slate-500 group-hover:bg-blue-400'}`} />}
@@ -155,12 +155,60 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, 
           </div>
 
           <div className="px-4 pb-2 mb-2">
-            <SidebarItem
-              icon={TableIcon}
-              label="Report"
-              active={currentHash === '#report'}
-              onClick={() => onNavigate('#report')}
-            />
+            {/* Report Menu with Subitems */}
+            <div className="mb-1">
+              <button
+                onClick={() => {
+                  if (currentHash.startsWith('#report')) {
+                    // toggle if already active
+                    // We need a local state for expansion if we want to toggle independent of nav, 
+                    // but typically sidebar acts as nav. Let's make it simple: 
+                    // If clicking main "Report", default to tabular.
+                    onNavigate('#report/tabular');
+                  } else {
+                    onNavigate('#report/tabular');
+                  }
+                }}
+                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-300 group
+                  ${currentHash.startsWith('#report')
+                    ? 'bg-blue-600 shadow-lg shadow-blue-900/30 text-white'
+                    : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                  }`}
+              >
+                <TableIcon size={18} className={`transition-transform duration-300 ${currentHash.startsWith('#report') ? 'scale-110 text-white' : 'group-hover:scale-110 text-slate-400 group-hover:text-blue-300'}`} />
+                <span className="font-medium text-sm tracking-wide flex-1 text-left">Report</span>
+                <ChevronDown size={14} className={`transition-transform duration-300 ${currentHash.startsWith('#report') ? 'rotate-180 text-white' : 'text-slate-500'}`} />
+              </button>
+
+              {/* Submenu */}
+              <div className={`overflow-hidden transition-all duration-300 ease-in-out ${currentHash.startsWith('#report') ? 'max-h-40 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+                <div className="flex flex-col gap-0.5 ml-4 pl-4 border-l border-white/10">
+                  <SidebarItem
+                    label="Tabular Report"
+                    active={currentHash === '#report' || currentHash === '#report/tabular'}
+                    onClick={() => onNavigate('#report/tabular')}
+                    isSubItem={true}
+                  />
+                  <SidebarItem
+                    label="Moisture Report"
+                    active={currentHash === '#report/moisture'}
+                    onClick={() => onNavigate('#report/moisture')}
+                    isSubItem={true}
+                  />
+                  <SidebarItem
+                    label="QAF Clinker"
+                    onClick={() => onNavigate('#report/clinker-qaf')}
+                    isSubItem={true}
+                  />
+                  <SidebarItem
+                    label="Histogram"
+                    active={currentHash === '#report/histogram'}
+                    onClick={() => onNavigate('#report/histogram')}
+                    isSubItem={true}
+                  />
+                </div>
+              </div>
+            </div>
 
             {userProfile?.role === 'admin' && (
               <SidebarItem

@@ -1,0 +1,266 @@
+
+import React, { useState, useRef, useMemo } from 'react';
+
+interface HistogramChartProps {
+    data: number[];
+    targets: { min: number | null; max: number | null };
+    label: string;
+    unit?: string;
+    xConfig?: { min?: number; max?: number; auto?: boolean };
+}
+
+export const HistogramChart: React.FC<HistogramChartProps> = ({
+    data,
+    targets,
+    label,
+    unit = '',
+    xConfig = { auto: true }
+}) => {
+    const [hoveredBin, setHoveredBin] = useState<number | null>(null);
+    const svgRef = useRef<SVGSVGElement>(null);
+
+    // Filter valid numbers
+    const validData = useMemo(() => data.filter(d => typeof d === 'number' && !isNaN(d)), [data]);
+
+    // Statistics
+    const stats = useMemo(() => {
+        if (validData.length === 0) return { min: 0, max: 0, avg: 0, std: 0, count: 0 };
+        const min = Math.min(...validData);
+        const max = Math.max(...validData);
+        const sum = validData.reduce((a, b) => a + b, 0);
+        const avg = sum / validData.length;
+        const variance = validData.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / validData.length;
+        const std = Math.sqrt(variance);
+        return { min, max, avg, std, count: validData.length };
+    }, [validData]);
+
+    // Calculate Bins
+    const bins = useMemo(() => {
+        if (validData.length === 0) return [];
+
+        // Determine range
+        let minRange = xConfig.auto ? stats.min : (xConfig.min ?? stats.min);
+        let maxRange = xConfig.auto ? stats.max : (xConfig.max ?? stats.max);
+
+        // Add padding if auto
+        if (xConfig.auto) {
+            const rangeSpan = maxRange - minRange || 1;
+            minRange -= rangeSpan * 0.1;
+            maxRange += rangeSpan * 0.1;
+        }
+
+        // Determine bin count (sturges' rule or fixed)
+        const binCount = Math.max(5, Math.min(20, Math.ceil(Math.sqrt(validData.length))));
+        const binSize = (maxRange - minRange) / binCount;
+
+        const calculatedBins = Array.from({ length: binCount }, (_, i) => {
+            const start = minRange + (i * binSize);
+            const end = start + binSize;
+            return {
+                start,
+                end,
+                mid: (start + end) / 2,
+                count: 0
+            };
+        });
+
+        // Fill bins
+        validData.forEach(val => {
+            // Find appropriate bin
+            const binIndex = Math.floor((val - minRange) / binSize);
+            if (binIndex >= 0 && binIndex < binCount) {
+                calculatedBins[binIndex].count++;
+            } else if (val === maxRange) {
+                // Handle edge case where value equals exactly max range
+                calculatedBins[binCount - 1].count++;
+            }
+        });
+
+        return calculatedBins;
+    }, [validData, xConfig, stats]);
+
+    // Chart Dimensions
+    const width = 400;
+    const height = 220;
+    const padding = { top: 20, right: 20, bottom: 40, left: 40 };
+    const chartWidth = width - padding.left - padding.right;
+    const chartHeight = height - padding.top - padding.bottom;
+
+    // Scales
+    const maxCount = Math.max(...bins.map(b => b.count), 0) || 5;
+    const yMax = maxCount * 1.2; // Add headroom
+
+    const getX = (val: number) => {
+        const minRange = bins.length > 0 ? bins[0].start : 0;
+        const maxRange = bins.length > 0 ? bins[bins.length - 1].end : 1;
+        const range = maxRange - minRange || 1;
+        return padding.left + ((val - minRange) / range) * chartWidth;
+    };
+
+    const getY = (count: number) => {
+        return padding.top + chartHeight - (count / yMax) * chartHeight;
+    };
+
+    // Generate Normal Distribution Curve Points
+    const normalCurvePoints = useMemo(() => {
+        if (bins.length === 0 || stats.std === 0) return '';
+
+        const minX = bins[0].start;
+        const maxX = bins[bins.length - 1].end;
+        const step = (maxX - minX) / 50;
+
+        // Total area of histogram = total_count * bin_width
+        // Normal PDF area = 1.
+        // To scale PDF to match histogram: y = pdf(x) * total_count * bin_width
+        const binWidth = bins[0].end - bins[0].start;
+        const scaleFactor = stats.count * binWidth;
+
+        let d = '';
+        for (let x = minX; x <= maxX; x += step) {
+            const exponent = -0.5 * Math.pow((x - stats.avg) / stats.std, 2);
+            const pdf = (1 / (stats.std * Math.sqrt(2 * Math.PI))) * Math.exp(exponent);
+            const yVal = pdf * scaleFactor;
+
+            const px = getX(x);
+            const py = getY(yVal);
+
+            d += `${x === minX ? 'M' : 'L'} ${px} ${py} `;
+        }
+        return d;
+    }, [bins, stats]);
+
+    if (validData.length === 0) {
+        return (
+            <div className="flex items-center justify-center bg-slate-50 rounded-xl border border-slate-200 h-[220px] text-slate-400 text-xs">
+                No data
+            </div>
+        );
+    }
+
+
+
+    return (
+        <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <div className="flex justify-between items-start mb-2">
+                <div>
+                    <h4 className="font-bold text-slate-700 text-sm">{label}</h4>
+                    <div className="text-[10px] text-slate-400 flex gap-2">
+                        <span>n: {stats.count}</span>
+                        <span>Avg: {stats.avg.toFixed(2)}</span>
+                        <span>Std: {stats.std.toFixed(2)}</span>
+                    </div>
+                </div>
+                {targets.min !== null && targets.max !== null && (
+                    <div className="text-[10px] font-mono bg-slate-100 px-2 py-1 rounded text-slate-500">
+                        Limit: {targets.min} - {targets.max}
+                    </div>
+                )}
+            </div>
+
+            <div className="relative">
+                <svg
+                    ref={svgRef}
+                    viewBox={`0 0 ${width} ${height}`}
+                    className="w-full h-auto overflow-visible"
+                >
+                    {/* Bars */}
+                    {bins.map((bin, i) => {
+                        const x = getX(bin.start);
+                        const w = getX(bin.end) - x - 1; // -1 for gap
+                        const y = getY(bin.count);
+                        const h = getY(0) - y;
+
+                        return (
+                            <rect
+                                key={i}
+                                x={x}
+                                y={y}
+                                width={Math.max(w, 0)}
+                                height={Math.max(h, 0)}
+                                fill={hoveredBin === i ? "#60a5fa" : "#93c5fd"}
+                                className="transition-colors cursor-pointer"
+                                onMouseEnter={() => setHoveredBin(i)}
+                                onMouseLeave={() => setHoveredBin(null)}
+                            />
+                        );
+                    })}
+
+                    {/* Normal Curve */}
+                    <path
+                        d={normalCurvePoints}
+                        fill="none"
+                        stroke="#f59e0b"
+                        strokeWidth="2"
+                        opacity="0.8"
+                    />
+
+                    {/* Target Lines */}
+                    {targets.min !== null && (
+                        <line
+                            x1={getX(targets.min)} y1={padding.top}
+                            x2={getX(targets.min)} y2={height - padding.bottom}
+                            stroke="#ef4444" strokeWidth="1.5" strokeDasharray="4 4"
+                        />
+                    )}
+                    {targets.max !== null && (
+                        <line
+                            x1={getX(targets.max)} y1={padding.top}
+                            x2={getX(targets.max)} y2={height - padding.bottom}
+                            stroke="#ef4444" strokeWidth="1.5" strokeDasharray="4 4"
+                        />
+                    )}
+
+                    {/* Axes */}
+                    <line x1={padding.left} y1={height - padding.bottom} x2={width - padding.right} y2={height - padding.bottom} stroke="#e2e8f0" />
+                    <line x1={padding.left} y1={padding.top} x2={padding.left} y2={height - padding.bottom} stroke="#e2e8f0" />
+
+                    {/* X Labels */}
+                    {bins.filter((_, i) => i % Math.ceil(bins.length / 5) === 0).map((bin, i) => (
+                        <text
+                            key={i}
+                            x={getX(bin.mid)}
+                            y={height - padding.bottom + 15}
+                            fontSize="10"
+                            fill="#64748b"
+                            textAnchor="middle"
+                        >
+                            {bin.mid.toFixed(1)}
+                        </text>
+                    ))}
+
+                    {/* Y Labels */}
+                    {[0, 0.5, 1].map(pct => {
+                        const val = maxCount * pct;
+                        return (
+                            <text
+                                key={pct}
+                                x={padding.left - 5}
+                                y={getY(val) + 3}
+                                fontSize="10"
+                                fill="#64748b"
+                                textAnchor="end"
+                            >
+                                {val.toFixed(0)}
+                            </text>
+                        );
+                    })}
+                </svg>
+
+                {/* Tooltip */}
+                {hoveredBin !== null && bins[hoveredBin] && (
+                    <div
+                        className="absolute bg-slate-800 text-white text-[10px] p-2 rounded pointer-events-none transform -translate-x-1/2 -translate-y-full"
+                        style={{
+                            left: `${(getX(bins[hoveredBin].mid) / width) * 100}%`,
+                            top: `${(getY(bins[hoveredBin].count) / height) * 100}%`,
+                            marginTop: '-8px'
+                        }}
+                    >
+                        <div>Range: {bins[hoveredBin].start.toFixed(2)} - {bins[hoveredBin].end.toFixed(2)}</div>
+                        <div>Count: {bins[hoveredBin].count} ({((bins[hoveredBin].count / stats.count) * 100).toFixed(1)}%)</div>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};

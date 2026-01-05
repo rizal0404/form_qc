@@ -331,7 +331,7 @@ const App = () => {
     }
   }
 
-  if (currentHash === '#report') {
+  if (currentHash.startsWith('#report')) {
     return <Report userProfile={userProfile} />;
   }
 
@@ -339,7 +339,7 @@ const App = () => {
   // Redirect guest users from Dashboard (or any other protected route) to Report
   if (userProfile?.role === 'guest') {
     // If guest tries to access any route other than report, redirect them
-    if (currentHash !== '#report') {
+    if (!currentHash.startsWith('#report')) {
       window.location.hash = '#report';
       return null;
     }

@@ -1,0 +1,117 @@
+
+import React, { useState, useRef, useEffect } from 'react';
+import { ChevronDown, Check, X } from 'lucide-react';
+
+export interface Option {
+    value: string;
+    label: string;
+}
+
+interface MultiSelectProps {
+    options: Option[];
+    value: string[];
+    onChange: (selected: string[]) => void;
+    placeholder?: string;
+    className?: string;
+}
+
+export const MultiSelect: React.FC<MultiSelectProps> = ({
+    options,
+    value,
+    onChange,
+    placeholder = 'Select...',
+    className = ''
+}) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const containerRef = useRef<HTMLDivElement>(null);
+
+    // Close when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const handleToggle = (optionValue: string) => {
+        if (value.includes(optionValue)) {
+            onChange(value.filter(v => v !== optionValue));
+        } else {
+            onChange([...value, optionValue]);
+        }
+    };
+
+    const removeItem = (e: React.MouseEvent, optionValue: string) => {
+        e.stopPropagation();
+        onChange(value.filter(v => v !== optionValue));
+    }
+
+    const selectedLabels = options
+        .filter(o => value.includes(o.value))
+        .map(o => o.label);
+
+    return (
+        <div className={`relative ${className}`} ref={containerRef}>
+            <div
+                className="flex items-center justify-between min-h-[34px] px-2 py-1 bg-white border border-slate-200 rounded-lg shadow-sm cursor-pointer hover:border-slate-300 transition-colors"
+                onClick={() => setIsOpen(!isOpen)}
+            >
+                <div className="flex flex-wrap gap-1 max-w-[calc(100%-20px)]">
+                    {selectedLabels.length === 0 ? (
+                        <span className="text-xs text-slate-400 select-none">{placeholder}</span>
+                    ) : (
+                        selectedLabels.map((label, idx) => (
+                            // Only show first 2 items to prevent huge expansion, or show count
+                            value.length > 2 && idx === 1 ? (
+                                <span key="more" className="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded flex items-center">
+                                    +{value.length - 1} more
+                                </span>
+                            ) : value.length <= 2 || idx === 0 ? (
+                                <span key={idx} className="bg-blue-50 text-blue-700 text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 border border-blue-100">
+                                    {label}
+                                    <div role="button" onClick={(e) => removeItem(e, value[idx])} className="hover:text-blue-900">
+                                        <X size={10} />
+                                    </div>
+                                </span>
+                            ) : null
+                        ))
+                    )}
+                </div>
+                <ChevronDown size={14} className={`text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+            </div>
+
+            {isOpen && (
+                <div className="absolute top-full left-0 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 max-h-60 overflow-auto animate-in fade-in zoom-in-95 duration-100">
+                    <div className="p-1">
+                        {options.length === 0 ? (
+                            <div className="px-3 py-2 text-xs text-slate-400 text-center">No options</div>
+                        ) : (
+                            options.map(option => {
+                                const isSelected = value.includes(option.value);
+                                return (
+                                    <div
+                                        key={option.value}
+                                        onClick={() => handleToggle(option.value)}
+                                        className={`flex items-center gap-2 px-3 py-2 text-xs rounded-lg cursor-pointer transition-colors ${isSelected
+                                                ? 'bg-blue-50 text-blue-700 font-medium'
+                                                : 'text-slate-600 hover:bg-slate-50'
+                                            }`}
+                                    >
+                                        <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-colors ${isSelected ? 'bg-blue-500 border-blue-500' : 'border-slate-300'
+                                            }`}>
+                                            {isSelected && <Check size={10} className="text-white" />}
+                                        </div>
+                                        {option.label}
+                                    </div>
+                                );
+                            })
+                        )}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};

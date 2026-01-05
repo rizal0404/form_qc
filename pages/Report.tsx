@@ -10,6 +10,7 @@ import { Sidebar } from '../components/Sidebar';
 import { getAggregationKey } from '../services/timeUtils';
 import { MoistureReportTab } from '../components/reports/MoistureReportTab';
 import { QAFClinkerReportTab } from '../components/reports/QAFClinkerReportTab';
+import { HistogramReportTab } from '../components/reports/HistogramReportTab';
 
 // Clinker Export only tracks these parameters (uppercase for matching)
 const CLINKER_EXPORT_PARAMS = ['C3S', 'FCAO'];
@@ -38,7 +39,7 @@ const isClinkerSample = (
 
 type AggregationMode = 'none' | 'hourly' | 'daily' | 'monthly';
 type DateRangeOption = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
-type ReportTab = 'tabular' | 'moisture' | 'qafClinker';
+type ReportTab = 'tabular' | 'moisture' | 'qafClinker' | 'histogram';
 
 interface ReportProps {
   userProfile: UserProfile | null;
@@ -72,7 +73,21 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [exportingDaily, setExportingDaily] = useState(false);
-  const [activeTab, setActiveTab] = useState<ReportTab>('tabular');
+  const [currentHash, setCurrentHash] = useState(window.location.hash);
+
+  // Sync hash changes
+  useEffect(() => {
+    const handleHashChange = () => setCurrentHash(window.location.hash);
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const activeTab: ReportTab = useMemo(() => {
+    if (currentHash.includes('moisture')) return 'moisture';
+    if (currentHash.includes('clinker-qaf')) return 'qafClinker';
+    if (currentHash.includes('histogram')) return 'histogram';
+    return 'tabular';
+  }, [currentHash]);
 
   // Data
   const [processedData, setProcessedData] = useState<any[]>([]);
@@ -534,7 +549,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
     <div className="flex h-screen bg-[#F8FAFC] font-sans text-slate-800 overflow-hidden selection:bg-blue-200">
 
       <Sidebar
-        currentHash="#report"
+        currentHash={currentHash}
         onNavigate={(hash) => window.location.hash = hash}
         userProfile={userProfile}
         isOpen={isSidebarOpen}
@@ -583,41 +598,17 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
               </button>
               <span>Analysis</span><ChevronRight size={14} /><span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">Report</span>
             </div>
-            <h2 className="text-2xl font-bold text-slate-800">Quality Data Report</h2>
+            <h2 className="text-2xl font-bold text-slate-800">
+              {activeTab === 'tabular' && "Quality Data Report"}
+              {activeTab === 'moisture' && "Laporan Moisture Bahan"}
+              {activeTab === 'qafClinker' && "Laporan QAF Clinker"}
+              {activeTab === 'histogram' && "Laporan Histogram Quality"}
+            </h2>
           </div>
 
-          {/* Tab Navigation */}
+          {/* Tab Navigation Removed - Moves to Sidebar */}
           <div className="flex gap-2">
-            <button
-              onClick={() => setActiveTab('tabular')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === 'tabular'
-                ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/20'
-                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-                }`}
-            >
-              <TableIcon size={16} />
-              Tabular Report
-            </button>
-            <button
-              onClick={() => setActiveTab('moisture')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === 'moisture'
-                ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/20'
-                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-                }`}
-            >
-              <Droplets size={16} />
-              Laporan Moisture Bahan
-            </button>
-            <button
-              onClick={() => setActiveTab('qafClinker')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === 'qafClinker'
-                ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/20'
-                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-                }`}
-            >
-              <Package size={16} />
-              Laporan QAF Clinker
-            </button>
+            {/* Visual spacer or actions if needed */}
           </div>
         </header>
 
@@ -767,6 +758,11 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
           {/* QAF Clinker Report Tab Content */}
           {activeTab === 'qafClinker' && (
             <QAFClinkerReportTab />
+          )}
+
+          {/* Histogram Report Tab Content */}
+          {activeTab === 'histogram' && (
+            <HistogramReportTab />
           )}
 
         </div>
