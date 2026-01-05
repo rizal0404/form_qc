@@ -31,9 +31,15 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
     const { showToast } = useToast();
 
     // Sync paramAxisConfig with parameters prop (DB source of truth)
+    // Reset fully when sample changes to avoid stale config from previous sample
     useEffect(() => {
+        if (!selectedSampleId) return;
+
+        // Only process parameters for the currently selected sample
+        const sampleParameters = parameters.filter(p => p.sample_definition_id === selectedSampleId);
         const config: Record<string, { yMode: 'auto' | 'manual', yMin: number, yMax: number }> = {};
-        parameters.forEach(p => {
+
+        sampleParameters.forEach(p => {
             const hasManualLimits = p.min_valid !== null && p.min_valid !== undefined && p.max_valid !== null && p.max_valid !== undefined;
             config[p.code] = {
                 yMode: hasManualLimits ? 'manual' : 'auto',
@@ -41,8 +47,12 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                 yMax: p.max_valid ?? 100
             };
         });
-        setParamAxisConfig(prev => ({ ...prev, ...config }));
-    }, [parameters]);
+
+        // Reset fully instead of merging to avoid stale config
+        setParamAxisConfig(config);
+    }, [parameters, selectedSampleId]);
+
+
 
     const updateParameterConfig = async (paramId: string, paramCode: string, updates: { min_valid?: number | null, max_valid?: number | null }) => {
         try {
@@ -409,14 +419,26 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {sampleParams.filter(p => currentVisibleParams.includes(p.code)).map(param => {
                     const chartData = sampleRecords
-                        .filter(r => r.values && r.values[param.code] !== undefined)
-                        .map(r => ({
-                            label: trendRange > 1
-                                ? new Date(r.scheduled_time).toLocaleString('id-ID', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' })
-                                : new Date(r.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' }),
-                            value: r.values[param.code],
-                            timestamp: new Date(r.scheduled_time).getTime()
-                        }));
+                        .filter(r => {
+                            // Check both values and production_values
+                            const hasQualityValue = r.values && r.values[param.code] !== undefined && r.values[param.code] !== null;
+                            const hasProductionValue = r.production_values && r.production_values[param.code] !== undefined && r.production_values[param.code] !== null;
+                            return hasQualityValue || hasProductionValue;
+                        })
+                        .map(r => {
+                            // Get value from either values or production_values
+                            const value = (r.values && r.values[param.code] !== undefined && r.values[param.code] !== null)
+                                ? r.values[param.code]
+                                : (r.production_values && r.production_values[param.code]);
+                            return {
+                                label: trendRange > 1
+                                    ? new Date(r.scheduled_time).toLocaleString('id-ID', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' })
+                                    : new Date(r.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' }),
+                                value: value as number,
+                                timestamp: new Date(r.scheduled_time).getTime()
+                            };
+                        });
+
 
                     return (
                         <TrendChart

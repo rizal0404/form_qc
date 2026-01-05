@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState, useRef } from 'react';
 
 interface DataPoint {
   label: string; // Time or DateTime
@@ -24,6 +24,9 @@ export const TrendChart: React.FC<Props> = ({
   title, data, minValid, maxValid, unit, color = '#475569',
   yMode = 'auto', yMin = 0, yMax = 100, xMode = 'auto'
 }) => {
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+
   if (data.length === 0) {
     return (
       <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 h-64 flex items-center justify-center text-gray-400 text-sm">
@@ -35,12 +38,12 @@ export const TrendChart: React.FC<Props> = ({
   // Dimensions
   const width = 600;
   const height = 220;
-  const padding = { top: 20, right: 20, bottom: 40, left: 40 };
+  const padding = { top: 20, right: 20, bottom: 40, left: 50 };
   const graphWidth = width - padding.left - padding.right;
   const graphHeight = height - padding.top - padding.bottom;
 
   // Scales
-  const values = data.map(d => d.value);
+  const values = data.map(d => d.value).filter(v => v !== null && v !== undefined);
   const allValues = [...values];
   if (minValid !== undefined) allValues.push(minValid);
   if (maxValid !== undefined) allValues.push(maxValid);
@@ -55,7 +58,6 @@ export const TrendChart: React.FC<Props> = ({
     const minVal = Math.min(...allValues);
     const maxVal = Math.max(...allValues);
     const range = maxVal - minVal || 1;
-    // Add 15% padding to Y axis for breathing room
     yMinFinal = minVal - (range * 0.15);
     yMaxFinal = maxVal + (range * 0.15);
   }
@@ -76,10 +78,15 @@ export const TrendChart: React.FC<Props> = ({
   const lastValue = data[data.length - 1].value;
   const isLastValid = (minValid === undefined || lastValue >= minValid) && (maxValid === undefined || lastValue <= maxValid);
 
+  // Y-Axis Labels (5 labels)
+  const yLabels = [0, 0.25, 0.5, 0.75, 1].map(pct => {
+    const value = yMinFinal + (pct * yRange);
+    return { pct, value, y: padding.top + graphHeight - (pct * graphHeight) };
+  });
+
   // X Axis Labels logic
   const renderXLabels = () => {
     if (xMode === 'detail' && data.length > 2) {
-      // Show ~5 labels if possible
       const step = Math.max(1, Math.floor(data.length / 4));
       const indices = [];
       for (let i = 0; i < data.length; i += step) {
@@ -104,7 +111,6 @@ export const TrendChart: React.FC<Props> = ({
       ));
     }
 
-    // Default: 3 labels (Start, Middle, End)
     return (
       <>
         <text x={padding.left} y={height - 10} fontSize="9" fill="#94a3b8" textAnchor="start" fontWeight="500">
@@ -124,6 +130,40 @@ export const TrendChart: React.FC<Props> = ({
     );
   };
 
+  // Handle mouse move for hover detection
+  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (!svgRef.current || data.length === 0) return;
+
+    const rect = svgRef.current.getBoundingClientRect();
+    const mouseX = ((e.clientX - rect.left) / rect.width) * width;
+
+    // Find closest data point
+    let closestIndex = 0;
+    let closestDistance = Infinity;
+
+    data.forEach((_, i) => {
+      const pointX = getX(i);
+      const distance = Math.abs(mouseX - pointX);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestIndex = i;
+      }
+    });
+
+    // Only show if within reasonable distance (20px in SVG coords)
+    if (closestDistance < 30) {
+      setHoveredIndex(closestIndex);
+    } else {
+      setHoveredIndex(null);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    setHoveredIndex(null);
+  };
+
+  const hoveredPoint = hoveredIndex !== null ? data[hoveredIndex] : null;
+
   return (
     <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
       <div className="flex justify-between items-start mb-4">
@@ -136,18 +176,38 @@ export const TrendChart: React.FC<Props> = ({
         <div className={`px-3 py-1 rounded-lg text-right ${isLastValid ? 'bg-emerald-50 border border-emerald-100' : 'bg-amber-50 border border-amber-100'}`}>
           <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Latest</div>
           <div className={`font-mono font-bold text-lg leading-none ${isLastValid ? 'text-emerald-600' : 'text-amber-500'}`}>
-            {lastValue.toFixed(2)} <span className="text-xs text-gray-400 ml-0.5">{unit}</span>
+            {lastValue !== null && lastValue !== undefined ? lastValue.toFixed(2) : '-'} <span className="text-xs text-gray-400 ml-0.5">{unit}</span>
           </div>
         </div>
       </div>
 
-      <div className="relative w-full aspect-[3/1] overflow-hidden">
-        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full overflow-visible">
+      <div className="relative w-full aspect-[3/1] overflow-visible">
+        <svg
+          ref={svgRef}
+          viewBox={`0 0 ${width} ${height}`}
+          className="w-full h-full overflow-visible cursor-crosshair"
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+        >
           {/* Background Grid Lines */}
-          {[0, 0.25, 0.5, 0.75, 1].map(pct => {
-            const y = padding.top + graphHeight - (pct * graphHeight);
-            return <line key={pct} x1={padding.left} y1={y} x2={width - padding.right} y2={y} stroke="#f1f5f9" strokeWidth="1" />;
-          })}
+          {yLabels.map(({ pct, y }) => (
+            <line key={pct} x1={padding.left} y1={y} x2={width - padding.right} y2={y} stroke="#f1f5f9" strokeWidth="1" />
+          ))}
+
+          {/* Y-Axis Labels */}
+          {yLabels.map(({ pct, value, y }) => (
+            <text
+              key={pct}
+              x={padding.left - 8}
+              y={y + 3}
+              fontSize="9"
+              fill="#94a3b8"
+              textAnchor="end"
+              fontWeight="500"
+            >
+              {value.toFixed(1)}
+            </text>
+          ))}
 
           {/* Reference Lines (Min/Max) */}
           {maxValid !== undefined && (
@@ -175,18 +235,20 @@ export const TrendChart: React.FC<Props> = ({
           {/* Data Line */}
           <path d={pathD} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
 
-          {/* Data Points (Only show if less than 100 points to avoid clutter, or always show last) */}
+          {/* Data Points */}
           {data.length < 100 && data.map((d, i) => (
             <circle
               key={i}
               cx={getX(i)}
               cy={getY(d.value)}
-              r="2.5"
-              fill="white"
+              r={hoveredIndex === i ? 5 : 2.5}
+              fill={hoveredIndex === i ? color : "white"}
               stroke={color}
-              strokeWidth="1.5"
+              strokeWidth={hoveredIndex === i ? 2 : 1.5}
+              className="transition-all duration-150"
             />
           ))}
+
           {/* Always show last point */}
           <circle
             cx={getX(data.length - 1)}
@@ -196,6 +258,54 @@ export const TrendChart: React.FC<Props> = ({
             stroke={isLastValid ? '#10b981' : '#f59e0b'}
             strokeWidth="2.5"
           />
+
+          {/* Hover Vertical Line */}
+          {hoveredIndex !== null && hoveredPoint && (
+            <line
+              x1={getX(hoveredIndex)}
+              y1={padding.top}
+              x2={getX(hoveredIndex)}
+              y2={height - padding.bottom}
+              stroke="#94a3b8"
+              strokeWidth="1"
+              strokeDasharray="3 3"
+              opacity="0.5"
+            />
+          )}
+
+          {/* Tooltip */}
+          {hoveredIndex !== null && hoveredPoint && (
+            <g>
+              <rect
+                x={getX(hoveredIndex) - 40}
+                y={getY(hoveredPoint.value) - 35}
+                width="80"
+                height="28"
+                rx="6"
+                fill="#1e293b"
+                fillOpacity="0.95"
+              />
+              <text
+                x={getX(hoveredIndex)}
+                y={getY(hoveredPoint.value) - 22}
+                fontSize="10"
+                fill="white"
+                textAnchor="middle"
+                fontWeight="600"
+              >
+                {hoveredPoint.value?.toFixed(2)} {unit}
+              </text>
+              <text
+                x={getX(hoveredIndex)}
+                y={getY(hoveredPoint.value) - 11}
+                fontSize="8"
+                fill="#94a3b8"
+                textAnchor="middle"
+              >
+                {hoveredPoint.label}
+              </text>
+            </g>
+          )}
 
           {/* X Axis Labels */}
           <g>
