@@ -1,8 +1,11 @@
 
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord } from '../../types';
 import { TrendChart } from '../TrendChart';
-import { Layers, FlaskConical, Calendar, Clock } from 'lucide-react';
+import { Layers, FlaskConical, Calendar, Clock, Settings, X, ChevronDown, ChevronUp, Check } from 'lucide-react';
+import { api } from '../../services/api';
+import { useToast } from '../Toast';
 
 interface Props {
     units: ProductionUnit[];
@@ -18,6 +21,82 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
     const [selectedUnitId, setSelectedUnitId] = useState('');
     const [selectedSubUnitId, setSelectedSubUnitId] = useState('');
     const [selectedSampleId, setSelectedSampleId] = useState('');
+    const [configOpen, setConfigOpen] = useState(false);
+    const [globalConfig, setGlobalConfig] = useState({
+        xMode: 'auto' as 'auto' | 'detail'
+    });
+    // Initialize from props
+    const [paramAxisConfig, setParamAxisConfig] = useState<Record<string, { yMode: 'auto' | 'manual', yMin: number, yMax: number }>>({});
+
+    const { showToast } = useToast();
+
+    // Sync paramAxisConfig with parameters prop (DB source of truth)
+    useEffect(() => {
+        const config: Record<string, { yMode: 'auto' | 'manual', yMin: number, yMax: number }> = {};
+        parameters.forEach(p => {
+            const hasManualLimits = p.min_valid !== null && p.min_valid !== undefined && p.max_valid !== null && p.max_valid !== undefined;
+            config[p.code] = {
+                yMode: hasManualLimits ? 'manual' : 'auto',
+                yMin: p.min_valid ?? 0,
+                yMax: p.max_valid ?? 100
+            };
+        });
+        setParamAxisConfig(prev => ({ ...prev, ...config }));
+    }, [parameters]);
+
+    const updateParameterConfig = async (paramId: string, paramCode: string, updates: { min_valid?: number | null, max_valid?: number | null }) => {
+        try {
+            await api.parameters.update(paramId, updates);
+            showToast('success', 'Parameter configuration saved');
+            // We don't need to manually update state here because the parent should refetch parameters, 
+            // OR we rely on the optimistic local state update we already did.
+            // Ideally parent refetches, but for now local state is enough for UI response.
+        } catch (error) {
+            console.error('Failed to update parameter config:', error);
+            showToast('error', 'Failed to save configuration');
+        }
+    };
+
+    const handleModeChange = (param: AnalysisParameter, mode: 'auto' | 'manual') => {
+        const currentConfig = paramAxisConfig[param.code];
+        setParamAxisConfig(prev => ({ ...prev, [param.code]: { ...currentConfig, yMode: mode } }));
+
+        if (mode === 'auto') {
+            updateParameterConfig(param.id, param.code, { min_valid: null, max_valid: null });
+        } else {
+            // When switching to manual, default to current 0-100 or existing values
+            // We effectively implicitly save the current input values (or defaults) to DB
+            updateParameterConfig(param.id, param.code, {
+                min_valid: currentConfig.yMin,
+                max_valid: currentConfig.yMax
+            });
+        }
+    };
+
+    const handleLimitChange = (param: AnalysisParameter, field: 'yMin' | 'yMax', value: number) => {
+        // Update local state immediately for UI responsiveness
+        setParamAxisConfig(prev => ({
+            ...prev,
+            [param.code]: {
+                ...prev[param.code],
+                [field]: value
+            }
+        }));
+    };
+
+    const handleLimitBlur = (param: AnalysisParameter) => {
+        const config = paramAxisConfig[param.code];
+        if (config.yMode === 'manual') {
+            updateParameterConfig(param.id, param.code, {
+                min_valid: config.yMin,
+                max_valid: config.yMax
+            });
+        }
+    };
+
+    const [visibleParams, setVisibleParams] = useState<Record<string, string[]>>({});
+    const [activeTab, setActiveTab] = useState<'global' | 'params'>('global');
+    const [editingParamY, setEditingParamY] = useState<string | null>(null);
 
     // Auto-select Unit
     useEffect(() => {
@@ -71,6 +150,18 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
     const sampleRecords = records
         .filter(r => r.sample_definition_id === activeSample.id)
         .sort((a, b) => new Date(a.scheduled_time).getTime() - new Date(b.scheduled_time).getTime());
+
+    const currentVisibleParams = visibleParams[activeSample.id] || sampleParams.map(p => p.code);
+
+    const toggleParamVisibility = (paramCode: string) => {
+        setVisibleParams(prev => {
+            const current = prev[activeSample.id] || sampleParams.map(p => p.code);
+            const next = current.includes(paramCode)
+                ? current.filter(c => c !== paramCode)
+                : [...current, paramCode];
+            return { ...prev, [activeSample.id]: next };
+        });
+    };
 
     return (
         <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-sm m-6 animate-fade-in-up">
@@ -142,12 +233,181 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                             </button>
                         ))}
                     </div>
+
+                    <button
+                        onClick={() => setConfigOpen(true)}
+                        className="p-2.5 bg-white border border-slate-200 rounded-lg text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all shadow-sm"
+                        title="Configuration"
+                    >
+                        <Settings size={18} />
+                    </button>
                 </div>
 
             </div>
 
+            {configOpen && createPortal(
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in" style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh' }}>
+                    <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200 animate-scale-in relative">
+                        <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-blue-600 rounded-xl text-white shadow-lg shadow-blue-200">
+                                    <Settings size={20} />
+                                </div>
+                                <h3 className="text-lg font-bold text-slate-800 tracking-tight">Chart Configuration</h3>
+                            </div>
+                            <button onClick={() => setConfigOpen(false)} className="p-2 hover:bg-slate-200 rounded-full transition-colors text-slate-400">
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <div className="flex border-b border-slate-100">
+                            <button
+                                onClick={() => setActiveTab('global')}
+                                className={`flex-1 py-3 text-sm font-bold transition-all border-b-2 ${activeTab === 'global' ? 'border-blue-600 text-blue-600 bg-blue-50/30' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+                            >
+                                Global
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('params')}
+                                className={`flex-1 py-3 text-sm font-bold transition-all border-b-2 ${activeTab === 'params' ? 'border-blue-600 text-blue-600 bg-blue-50/30' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+                            >
+                                Parameters
+                            </button>
+                        </div>
+
+                        <div className="p-6 max-h-[70vh] overflow-y-auto">
+                            {activeTab === 'global' ? (
+                                <div className="space-y-6">
+                                    <div className="space-y-3">
+                                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest px-1">X-Axis Labels</label>
+                                        <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                                            <button
+                                                onClick={() => setGlobalConfig(prev => ({ ...prev, xMode: 'auto' }))}
+                                                className={`py-2 text-sm font-bold rounded-lg transition-all ${globalConfig.xMode === 'auto' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:bg-slate-200/50'}`}
+                                            >
+                                                Auto (Clean)
+                                            </button>
+                                            <button
+                                                onClick={() => setGlobalConfig(prev => ({ ...prev, xMode: 'detail' }))}
+                                                className={`py-2 text-sm font-bold rounded-lg transition-all ${globalConfig.xMode === 'detail' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:bg-slate-200/50'}`}
+                                            >
+                                                Show Detail
+                                            </button>
+                                        </div>
+                                        <p className="text-[10px] text-slate-400 px-1">Detail mode will show more time labels along the X-axis.</p>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="space-y-4">
+                                    <div className="flex justify-between items-center mb-2">
+                                        <span className="text-xs font-bold text-slate-400 uppercase tracking-widest px-1">Configure Parameters</span>
+                                        <button
+                                            onClick={() => setVisibleParams(prev => ({ ...prev, [activeSample.id]: sampleParams.map(p => p.code) }))}
+                                            className="text-[10px] font-bold text-blue-600 hover:text-blue-700 uppercase"
+                                        >
+                                            Reset All
+                                        </button>
+                                    </div>
+                                    <div className="grid gap-3">
+                                        {sampleParams.map(param => {
+                                            const isVisible = currentVisibleParams.includes(param.code);
+                                            const yConfig = paramAxisConfig[param.code] || { yMode: 'auto', yMin: 0, yMax: 100 };
+                                            const isEditingY = editingParamY === param.code;
+
+                                            return (
+                                                <div key={param.id} className={`rounded-2xl border transition-all ${isVisible ? 'bg-white border-slate-200 shadow-sm' : 'bg-slate-50 border-slate-100 opacity-60'}`}>
+                                                    <div className="flex items-center justify-between p-3">
+                                                        <div className="flex items-center gap-3">
+                                                            <button
+                                                                onClick={() => toggleParamVisibility(param.code)}
+                                                                className={`w-5 h-5 rounded-md flex items-center justify-center transition-all ${isVisible ? 'bg-blue-600 text-white' : 'bg-slate-200 text-transparent'}`}
+                                                            >
+                                                                <Check size={12} strokeWidth={4} />
+                                                            </button>
+                                                            <div className="flex flex-col">
+                                                                <span className="text-sm font-bold text-slate-700">{param.name}</span>
+                                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{param.code}</span>
+                                                            </div>
+                                                        </div>
+
+                                                        <button
+                                                            onClick={() => setEditingParamY(isEditingY ? null : param.code)}
+                                                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${yConfig.yMode === 'manual' ? 'bg-amber-100 text-amber-700 hover:bg-amber-200' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}
+                                                        >
+                                                            Y: {yConfig.yMode === 'auto' ? 'Auto' : `Manual (${yConfig.yMin}-${yConfig.yMax})`}
+                                                            {isEditingY ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                                                        </button>
+                                                    </div>
+
+                                                    {isEditingY && (isVisible) && (
+                                                        <div className="p-4 bg-slate-50/50 border-t border-slate-100 space-y-4 animate-slide-down">
+                                                            <div className="space-y-2">
+                                                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Y-Axis Scale Mode</label>
+                                                                <div className="grid grid-cols-2 gap-2 p-1 bg-white border border-slate-200 rounded-xl">
+                                                                    <button
+                                                                        onClick={() => handleModeChange(param, 'auto')}
+                                                                        className={`py-1.5 text-xs font-bold rounded-lg transition-all ${yConfig.yMode === 'auto' ? 'bg-slate-800 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100'}`}
+                                                                    >
+                                                                        Automatic
+                                                                    </button>
+                                                                    <button
+                                                                        onClick={() => handleModeChange(param, 'manual')}
+                                                                        className={`py-1.5 text-xs font-bold rounded-lg transition-all ${yConfig.yMode === 'manual' ? 'bg-slate-800 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100'}`}
+                                                                    >
+                                                                        Manual
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+
+                                                            {yConfig.yMode === 'manual' && (
+                                                                <div className="grid grid-cols-2 gap-3">
+                                                                    <div className="space-y-1">
+                                                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Min</label>
+                                                                        <input
+                                                                            type="number"
+                                                                            value={yConfig.yMin}
+                                                                            onChange={e => handleLimitChange(param, 'yMin', parseFloat(e.target.value) || 0)}
+                                                                            onBlur={() => handleLimitBlur(param)}
+                                                                            className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 outline-none"
+                                                                        />
+                                                                    </div>
+                                                                    <div className="space-y-1">
+                                                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Max</label>
+                                                                        <input
+                                                                            type="number"
+                                                                            value={yConfig.yMax}
+                                                                            onChange={e => handleLimitChange(param, 'yMax', parseFloat(e.target.value) || 100)}
+                                                                            onBlur={() => handleLimitBlur(param)}
+                                                                            className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 outline-none"
+                                                                        />
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end">
+                            <button
+                                onClick={() => setConfigOpen(false)}
+                                className="px-8 py-2.5 bg-slate-800 text-white rounded-xl font-bold text-sm hover:bg-slate-900 transition-all shadow-lg active:scale-95"
+                            >
+                                Done
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {sampleParams.map(param => {
+                {sampleParams.filter(p => currentVisibleParams.includes(p.code)).map(param => {
                     const chartData = sampleRecords
                         .filter(r => r.values && r.values[param.code] !== undefined)
                         .map(r => ({
@@ -167,6 +427,10 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                             minValid={param.min_valid}
                             maxValid={param.max_valid}
                             color="#0f172a"
+                            yMode={paramAxisConfig[param.code]?.yMode || 'auto'}
+                            yMin={paramAxisConfig[param.code]?.yMin || 0}
+                            yMax={paramAxisConfig[param.code]?.yMax || 100}
+                            xMode={globalConfig.xMode}
                         />
                     );
                 })}
