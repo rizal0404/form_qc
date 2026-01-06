@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { RefreshCw, Calendar, ChevronRight, Settings, BarChart2, SplitSquareHorizontal, Filter } from 'lucide-react';
+import { RefreshCw, Calendar, ChevronRight, Settings, BarChart2, SplitSquareHorizontal, Filter, Plus, X } from 'lucide-react';
 import { api } from '../../services/api';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter } from '../../types';
 import { HistogramChart } from '../HistogramChart';
@@ -68,33 +68,65 @@ export const HistogramReportTab: React.FC = () => {
     };
 
     // Auto-selection logic (Single Select cascades)
+    // When plant changes, reset unit and conditionally clear sample selection
     useEffect(() => {
         if (selectedPlantId && units.length > 0) {
             const plantUnits = units.filter(u => u.plant_id === selectedPlantId);
             if (plantUnits.length > 0 && !plantUnits.find(u => u.id === selectedUnitId)) {
                 setSelectedUnitId(plantUnits[0].id);
             }
+            // Only clear sample selection when NOT in compare mode
+            // In compare mode, users navigate to add samples from different plants
+            if (!isCompareMode) {
+                setSelectedSampleIds([]);
+                setHistogramData({});
+            }
         }
-    }, [selectedPlantId, units]);
+    }, [selectedPlantId, units, isCompareMode]);
 
+    // When unit changes, reset sub-unit and conditionally clear sample selection
     useEffect(() => {
         if (selectedUnitId && subUnits.length > 0) {
             const unitSubUnits = subUnits.filter(su => su.unit_id === selectedUnitId);
             if (unitSubUnits.length > 0 && !unitSubUnits.find(su => su.id === selectedSubUnitId)) {
                 setSelectedSubUnitId(unitSubUnits[0].id);
             }
-        }
-    }, [selectedUnitId, subUnits]);
-
-    // Initial Sample Selection
-    useEffect(() => {
-        if (selectedSubUnitId && samples.length > 0 && selectedSampleIds.length === 0) {
-            const subUnitSamples = samples.filter(s => s.sub_unit_id === selectedSubUnitId && s.is_active !== false);
-            if (subUnitSamples.length > 0) {
-                setSelectedSampleIds([subUnitSamples[0].id]);
+            // Only clear sample selection when NOT in compare mode
+            if (!isCompareMode) {
+                setSelectedSampleIds([]);
+                setHistogramData({});
             }
         }
-    }, [selectedSubUnitId, samples]);
+    }, [selectedUnitId, subUnits, isCompareMode]);
+
+    // Sample Selection - Auto-select first sample when sub-unit changes (non-compare mode only)
+    useEffect(() => {
+        if (selectedSubUnitId && samples.length > 0) {
+            const subUnitSamples = samples.filter(s => s.sub_unit_id === selectedSubUnitId && s.is_active !== false);
+
+            // In compare mode, don't auto-change selection - let user pick via MultiSelect
+            if (isCompareMode) {
+                return;
+            }
+
+            if (subUnitSamples.length > 0) {
+                // Always update to the first available sample for this sub-unit
+                const newSampleId = subUnitSamples[0].id;
+                // Only update if the currently selected sample is not in this sub-unit's samples
+                const currentSampleIsValid = selectedSampleIds.length > 0 &&
+                    subUnitSamples.some(s => s.id === selectedSampleIds[0]);
+                if (!currentSampleIsValid) {
+                    setSelectedSampleIds([newSampleId]);
+                    // Clear cached histogram data for fresh fetch
+                    setHistogramData({});
+                }
+            } else {
+                // No samples available for this sub-unit
+                setSelectedSampleIds([]);
+                setHistogramData({});
+            }
+        }
+    }, [selectedSubUnitId, samples, isCompareMode]);
 
     // Fetch Data Trigger
     useEffect(() => {
@@ -218,20 +250,51 @@ export const HistogramReportTab: React.FC = () => {
         }));
     };
 
-    // Helper to get samples available for selection (depends on Plant/Unit/SubUnit context?)
-    // If Compare Mode is ON, maybe allow selecting ANY sample from current SubUnit?
-    // User request: "RM 411, KF 41...". These might be in different units.
-    // For now let's constrain to current SubUnit to keep UI simple, or flatten list if requested.
-    // "Comparative view between... RM 411, KF 41".
+    // Helper to get samples available for selection (current sub-unit only)
+    const availableSamples = samples.filter(s => s.sub_unit_id === selectedSubUnitId && s.is_active !== false);
 
-    // Let's assume selection is within the currently filtered hierarchy for simplicity first.
-    const availableSamples = samples.filter(s => s.sub_unit_id === selectedSubUnitId);
-    const multiSelectOptions = availableSamples.map(s => ({ value: s.id, label: s.name }));
+    // Helper to get full sample label (Plant - Sample Name)
+    const getSampleLabel = (sampleId: string) => {
+        const sample = samples.find(s => s.id === sampleId);
+        if (!sample) return 'Unknown';
+        const subUnit = subUnits.find(su => su.id === sample.sub_unit_id);
+        if (!subUnit) return sample.name;
+        const unit = units.find(u => u.id === subUnit.unit_id);
+        if (!unit) return sample.name;
+        const plant = plants.find(p => p.id === unit.plant_id);
+        return plant ? `${plant.name} - ${sample.name}` : sample.name;
+    };
+
+    // Current sample for "Add" in compare mode (first available sample in current sub-unit not already selected)
+    const [currentSampleToAdd, setCurrentSampleToAdd] = useState<string>('');
+
+    // Update currentSampleToAdd when availableSamples change
+    useEffect(() => {
+        if (isCompareMode && availableSamples.length > 0) {
+            const notYetSelected = availableSamples.find(s => !selectedSampleIds.includes(s.id));
+            setCurrentSampleToAdd(notYetSelected?.id || availableSamples[0]?.id || '');
+        }
+    }, [availableSamples, selectedSampleIds, isCompareMode]);
+
+    // Add sample to comparison
+    const addSampleToComparison = () => {
+        if (currentSampleToAdd && !selectedSampleIds.includes(currentSampleToAdd)) {
+            setSelectedSampleIds([...selectedSampleIds, currentSampleToAdd]);
+            // Reset to next available sample
+            const remaining = availableSamples.filter(s => !selectedSampleIds.includes(s.id) && s.id !== currentSampleToAdd);
+            setCurrentSampleToAdd(remaining[0]?.id || '');
+        }
+    };
+
+    // Remove sample from comparison
+    const removeSampleFromComparison = (sampleId: string) => {
+        setSelectedSampleIds(selectedSampleIds.filter(id => id !== sampleId));
+    };
 
     return (
         <div className="flex flex-col h-full gap-6">
             {/* Filters */}
-            <div className="bg-white/60 backdrop-blur-sm rounded-3xl border border-white/40 shadow-xl shadow-slate-200/50 p-4 flex flex-col gap-4">
+            <div className="bg-white/60 backdrop-blur-sm rounded-3xl border border-white/40 shadow-xl shadow-slate-200/50 p-4 flex flex-col gap-4 relative z-20">
 
                 {/* Top Row: Hierarchy & Compare Toggle */}
                 <div className="flex flex-wrap items-center justify-between gap-4">
@@ -257,13 +320,29 @@ export const HistogramReportTab: React.FC = () => {
                         {/* Sample Selection */}
                         <div className="flex items-center gap-2">
                             {isCompareMode ? (
-                                <MultiSelect
-                                    options={multiSelectOptions}
-                                    value={selectedSampleIds}
-                                    onChange={setSelectedSampleIds}
-                                    className="w-64"
-                                    placeholder="Select samples..."
-                                />
+                                /* Compare Mode: Sample dropdown + Add button */
+                                <div className="flex items-center gap-2">
+                                    <select
+                                        value={currentSampleToAdd}
+                                        onChange={e => setCurrentSampleToAdd(e.target.value)}
+                                        className="bg-white px-2 py-1.5 rounded-lg border border-purple-200 shadow-sm text-xs font-bold text-purple-700 outline-none w-32"
+                                    >
+                                        {availableSamples.map(s => (
+                                            <option key={s.id} value={s.id} disabled={selectedSampleIds.includes(s.id)}>
+                                                {s.name} {selectedSampleIds.includes(s.id) ? '✓' : ''}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <button
+                                        onClick={addSampleToComparison}
+                                        disabled={!currentSampleToAdd || selectedSampleIds.includes(currentSampleToAdd)}
+                                        className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-purple-500 text-white text-xs font-medium hover:bg-purple-600 disabled:bg-slate-200 disabled:text-slate-400 transition-colors shadow-sm"
+                                        title="Add to comparison"
+                                    >
+                                        <Plus size={14} />
+                                        Add
+                                    </button>
+                                </div>
                             ) : (
                                 <div className="flex items-center gap-1 bg-blue-50 px-2 py-1.5 rounded-lg border border-blue-100 shadow-sm">
                                     <select
@@ -302,6 +381,36 @@ export const HistogramReportTab: React.FC = () => {
                         {isCompareMode ? 'Compare Mode: ON' : 'Compare Mode: OFF'}
                     </button>
                 </div>
+
+                {/* Compare Mode: Selected Samples Chips */}
+                {isCompareMode && selectedSampleIds.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                        <span className="text-xs text-slate-500 mr-1">Comparing:</span>
+                        {selectedSampleIds.map(sampleId => (
+                            <div
+                                key={sampleId}
+                                className="flex items-center gap-1.5 bg-purple-50 text-purple-700 text-xs px-2.5 py-1 rounded-full border border-purple-100 animate-in fade-in zoom-in-95 duration-200"
+                            >
+                                <span className="font-medium">{getSampleLabel(sampleId)}</span>
+                                <button
+                                    onClick={() => removeSampleFromComparison(sampleId)}
+                                    className="p-0.5 hover:bg-purple-200 rounded-full transition-colors"
+                                    title="Remove from comparison"
+                                >
+                                    <X size={12} />
+                                </button>
+                            </div>
+                        ))}
+                        {selectedSampleIds.length > 1 && (
+                            <button
+                                onClick={() => setSelectedSampleIds([])}
+                                className="text-[10px] text-slate-400 hover:text-red-500 ml-2 transition-colors"
+                            >
+                                Clear all
+                            </button>
+                        )}
+                    </div>
+                )}
 
                 {/* Bottom Row: Date Filter & Refresh */}
                 <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
