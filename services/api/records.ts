@@ -1,14 +1,12 @@
 import { supabase } from '../supabaseClient';
-import { archiveClient } from '../archiveClient';
 import { AnalysisRecord } from '../../types';
 
-// Configuration: Data older than this stays in Supabase, older moves to Archive
-// Note: This is now a fallback, actual value comes from app_settings DB
-const DEFAULT_RETENTION_DAYS = 30;
-
 /**
- * ANALYSIS RECORD SERVICE (HYBRID HOT/COLD)
- * Manages analysis records with tiered storage support
+ * ANALYSIS RECORD SERVICE
+ * 
+ * With redundant backup architecture, all data remains in Supabase.
+ * No more Hot/Cold split - query Supabase directly.
+ * Backup data in Neon is only used for disaster recovery.
  */
 export const recordService = {
     getRecent: async (sampleIds: string[], days: number = 1) => {
@@ -26,66 +24,28 @@ export const recordService = {
         return data as AnalysisRecord[];
     },
 
+    /**
+     * Fetch raw records by date range - direct query to Supabase
+     * No more Hot/Cold split since all data stays in Supabase (redundant backup mode)
+     */
     getRawByDateRange: async (sampleDefinitionId: string, startDate: Date, endDate: Date) => {
-        let retentionDays = DEFAULT_RETENTION_DAYS;
         try {
-            const { data } = await supabase.from('app_settings').select('value').eq('key', 'retention_days').maybeSingle();
-            if (data) retentionDays = parseInt(data.value);
-        } catch (e) {
-            console.warn('Using default retention');
-        }
+            const { data, error } = await supabase
+                .from('analysis_records')
+                .select('*')
+                .eq('sample_definition_id', sampleDefinitionId)
+                .gte('scheduled_time', startDate.toISOString())
+                .lt('scheduled_time', endDate.toISOString())
+                .order('scheduled_time', { ascending: false });
 
-        const cutoffDate = new Date();
-        cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
-
-        let hotRecords: AnalysisRecord[] = [];
-        let coldRecords: AnalysisRecord[] = [];
-
-        const needsCold = startDate < cutoffDate;
-        const needsHot = endDate > cutoffDate;
-
-        try {
-            const promises = [];
-
-            if (needsHot) {
-                const hotStart = startDate > cutoffDate ? startDate : cutoffDate;
-                promises.push(
-                    supabase
-                        .from('analysis_records')
-                        .select('*')
-                        .eq('sample_definition_id', sampleDefinitionId)
-                        .gte('scheduled_time', hotStart.toISOString())
-                        .lt('scheduled_time', endDate.toISOString())
-                        .order('scheduled_time', { ascending: false })
-                        .then(res => {
-                            if (res.error) throw res.error;
-                            hotRecords = res.data as AnalysisRecord[];
-                        })
-                );
-            }
-
-            if (needsCold) {
-                const coldEnd = endDate < cutoffDate ? endDate : cutoffDate;
-                promises.push(
-                    archiveClient.getRecords(sampleDefinitionId, startDate, coldEnd)
-                        .then(data => {
-                            coldRecords = data;
-                        })
-                );
-            }
-
-            await Promise.all(promises);
-
-            const combined = [...hotRecords, ...coldRecords];
-            return combined.sort((a, b) =>
-                new Date(b.scheduled_time).getTime() - new Date(a.scheduled_time).getTime()
-            );
-
+            if (error) throw error;
+            return data as AnalysisRecord[];
         } catch (error) {
-            console.error("Hybrid Fetch Error:", error);
+            console.error("Fetch Error:", error);
             throw error;
         }
     },
+
 
     getAggregatedReport: async (sampleId: string, startDate: Date, endDate: Date, interval: 'hourly' | 'daily' | 'monthly', changeoverTime: string) => {
         const { data, error } = await supabase.rpc('get_aggregated_report', {

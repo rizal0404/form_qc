@@ -43,10 +43,15 @@ export const systemService = {
         if (error) throw error;
     },
 
-    // --- Archiving ---
-    getArchivingLogs: async () => {
-        const { data, error } = await supabase.from('archiving_logs').select('*').order('executed_at', { ascending: false }).limit(5);
-        if (error) throw error;
+    // --- Backup Sync (formerly Archiving) ---
+    getBackupSyncLogs: async () => {
+        const { data, error } = await supabase.from('backup_sync_logs').select('*').order('executed_at', { ascending: false }).limit(5);
+        if (error) {
+            // Fallback to old table name if migration hasn't run yet
+            const { data: fallbackData, error: fallbackError } = await supabase.from('archiving_logs').select('*').order('executed_at', { ascending: false }).limit(5);
+            if (fallbackError) throw fallbackError;
+            return fallbackData as ArchivingLog[];
+        }
         return data as ArchivingLog[];
     },
     getExportLogs: async (): Promise<ExportLog[]> => {
@@ -54,13 +59,67 @@ export const systemService = {
         if (error) throw error;
         return data as ExportLog[];
     },
-    runManualArchiver: async () => {
-        const { data, error } = await supabase.functions.invoke('archiver', {
+    getLastBackupSync: async (): Promise<string | null> => {
+        const { data } = await supabase.from('app_settings').select('value').eq('key', 'last_backup_sync').maybeSingle();
+        return data?.value || null;
+    },
+    runManualBackupSync: async () => {
+        const { data, error } = await supabase.functions.invoke('replicator', {
             body: { manual: true }
         });
         if (error) throw error;
         return data;
     },
+    // Legacy alias for compatibility
+    getArchivingLogs: async () => {
+        return systemService.getBackupSyncLogs();
+    },
+    runManualArchiver: async () => {
+        return systemService.runManualBackupSync();
+    },
+
+    // --- Data Cleanup (Manual deletion) ---
+    getRecordsToDeleteCount: async (beforeDate: Date, sampleId?: string): Promise<{ count: number; oldestDate: string | null }> => {
+        let query = supabase
+            .from('analysis_records')
+            .select('scheduled_time', { count: 'exact', head: true })
+            .lt('scheduled_time', beforeDate.toISOString());
+
+        if (sampleId) {
+            query = query.eq('sample_definition_id', sampleId);
+        }
+
+        const { count, error } = await query;
+        if (error) throw error;
+
+        // Get oldest record date for preview
+        let oldestQuery = supabase
+            .from('analysis_records')
+            .select('scheduled_time')
+            .lt('scheduled_time', beforeDate.toISOString())
+            .order('scheduled_time', { ascending: true })
+            .limit(1);
+
+        if (sampleId) {
+            oldestQuery = oldestQuery.eq('sample_definition_id', sampleId);
+        }
+
+        const { data: oldestData } = await oldestQuery;
+
+        return {
+            count: count || 0,
+            oldestDate: oldestData?.[0]?.scheduled_time || null
+        };
+    },
+    deleteOldRecords: async (beforeDate: Date, sampleId?: string) => {
+        const { data, error } = await supabase.rpc('delete_old_records', {
+            p_before_date: beforeDate.toISOString(),
+            p_sample_id: sampleId || null
+        });
+        if (error) throw error;
+        return data;
+    },
+
 
     // --- Google Integration ---
     getGoogleSettings: async (): Promise<GoogleSettings> => {

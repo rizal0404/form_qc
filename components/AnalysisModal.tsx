@@ -152,6 +152,7 @@ export const AnalysisModal: React.FC<Props> = ({
     const allowedCategories = userAccessRules?.allowed_categories || [];
 
     const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+    const productionInputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
     useEffect(() => {
         if (isOpen) {
@@ -522,40 +523,21 @@ export const AnalysisModal: React.FC<Props> = ({
                             </div>
                         )}
 
-                        {/* Direction Inputs - Dust for Clinker */}
                         {isClinkerCategory && dustOptions.length > 0 && (
-                            <div className="space-y-3">
-                                <div className="space-y-1.5">
-                                    <label className="text-[11px] font-bold text-orange-500 uppercase tracking-widest pl-1 flex items-center gap-1.5">
-                                        <span className="w-3.5 h-3.5 rounded bg-orange-100 flex items-center justify-center text-[9px]">↗</span>
-                                        Arah CKD/EP Dust
-                                    </label>
-                                    <select
-                                        disabled={isInputLocked}
-                                        value={directionValues.dust_destination || ''}
-                                        onChange={(e) => setDirectionValues({ ...directionValues, dust_destination: e.target.value })}
-                                        className="w-full bg-white border-2 border-orange-100 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-300 transition-all"
-                                    >
-                                        <option value="">Pilih Tujuan...</option>
-                                        {dustOptions.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
-                                    </select>
-                                </div>
-                                <div className="space-y-1.5">
-                                    <label className="text-[11px] font-bold text-orange-500 uppercase tracking-widest pl-1">
-                                        Persentase Dust (%)
-                                    </label>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        max="100"
-                                        step="0.1"
-                                        disabled={isInputLocked}
-                                        value={directionValues.dust_percentage ?? ''}
-                                        onChange={(e) => setDirectionValues({ ...directionValues, dust_percentage: parseFloat(e.target.value) || undefined })}
-                                        className="w-full bg-white border-2 border-orange-100 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-300 transition-all placeholder:text-slate-300"
-                                        placeholder="0.0"
-                                    />
-                                </div>
+                            <div className="space-y-1.5">
+                                <label className="text-[11px] font-bold text-orange-500 uppercase tracking-widest pl-1 flex items-center gap-1.5">
+                                    <span className="w-3.5 h-3.5 rounded bg-orange-100 flex items-center justify-center text-[9px]">↗</span>
+                                    Arah CKD/EP Dust
+                                </label>
+                                <select
+                                    disabled={isInputLocked}
+                                    value={directionValues.dust_destination || ''}
+                                    onChange={(e) => setDirectionValues({ ...directionValues, dust_destination: e.target.value })}
+                                    className="w-full bg-white border-2 border-orange-100 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-300 transition-all"
+                                >
+                                    <option value="">Pilih Tujuan...</option>
+                                    {dustOptions.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
+                                </select>
                             </div>
                         )}
 
@@ -612,7 +594,17 @@ export const AnalysisModal: React.FC<Props> = ({
                                 </h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                     {manualProdParams.map((param, index) => (
-                                        <ChemicalInput key={param.id} label={`${param.name} (${param.unit})`} value={productionValues[param.code] ?? ''} onChange={(v: string) => handleInputChange(param.code, v, 'production')} onKeyDown={() => { }} onPaste={() => { }} placeholder="..." disabled={isInputLocked || status === 'stopped' || !canAnalystEditParam(param)} />
+                                        <ChemicalInput
+                                            key={param.id}
+                                            ref={(el: HTMLInputElement | null) => { productionInputRefs.current[index] = el }}
+                                            label={`${param.name} (${param.unit})`}
+                                            value={productionValues[param.code] ?? ''}
+                                            onChange={(v: string) => handleInputChange(param.code, v, 'production')}
+                                            onKeyDown={(e) => handleInputKeyDown(e, index, productionInputRefs)}
+                                            onPaste={(e) => handleInputPaste(e, index, manualProdParams, setProductionValues)}
+                                            placeholder="..."
+                                            disabled={isInputLocked || status === 'stopped' || !canAnalystEditParam(param)}
+                                        />
                                     ))}
                                 </div>
                             </div>

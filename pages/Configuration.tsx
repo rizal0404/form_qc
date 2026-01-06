@@ -226,6 +226,7 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 googleSettings={googleSettings}
                 exportLogs={exportLogs}
                 timeSettings={timeSettings}
+                samples={samples}
                 onRefresh={fetchData}
                 showMessage={showMessage}
               />
