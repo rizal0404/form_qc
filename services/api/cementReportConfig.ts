@@ -1,0 +1,53 @@
+import { supabase } from '../supabaseClient';
+
+export interface FeederConfigItem {
+    sampleId: string;
+    paramCodes: string[];
+}
+
+export interface CementReportConfig {
+    id?: string;
+    sample_id: string;
+    hidden_param_codes: string[];
+    moisture_sample_ids: string[]; // Deprecated but kept for type compat if needed, prefer feeder_config
+    feeder_config?: FeederConfigItem[]; // New flexible config
+}
+
+export const cementReportConfig = {
+    getConfig: async (sampleId: string): Promise<CementReportConfig | null> => {
+        const { data, error } = await supabase
+            .from('cement_report_conf')
+            .select('*')
+            .eq('sample_id', sampleId)
+            .single();
+
+        if (error) {
+            if (error.code === 'PGRST116') return null; // Not found
+            console.error('Error fetching config:', error);
+            throw error;
+        }
+
+        return data;
+    },
+
+    saveConfig: async (sampleId: string, config: { hidden_param_codes: string[], moisture_sample_ids: string[], feeder_config?: FeederConfigItem[] }): Promise<CementReportConfig> => {
+        const { data, error } = await supabase
+            .from('cement_report_conf')
+            .upsert({
+                sample_id: sampleId,
+                hidden_param_codes: config.hidden_param_codes,
+                moisture_sample_ids: config.moisture_sample_ids,
+                feeder_config: config.feeder_config || []
+                // updated_by triggers automatically or handle manually if auth needed explicitly
+            }, { onConflict: 'sample_id' })
+            .select()
+            .single();
+
+        if (error) {
+            console.error('Error saving config:', error);
+            throw error;
+        }
+
+        return data;
+    }
+};

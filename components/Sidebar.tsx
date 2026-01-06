@@ -190,6 +190,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, 
                     isSubItem={true}
                   />
                   <SidebarItem
+                    label="Mutu Semen"
+                    active={currentHash === '#report/cement-quality'}
+                    onClick={() => onNavigate('#report/cement-quality')}
+                    isSubItem={true}
+                  />
+                  <SidebarItem
                     label="Moisture Report"
                     active={currentHash === '#report/moisture'}
                     onClick={() => onNavigate('#report/moisture')}

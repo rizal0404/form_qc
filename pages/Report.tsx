@@ -11,6 +11,7 @@ import { getAggregationKey } from '../services/timeUtils';
 import { MoistureReportTab } from '../components/reports/MoistureReportTab';
 import { QAFClinkerReportTab } from '../components/reports/QAFClinkerReportTab';
 import { HistogramReportTab } from '../components/reports/HistogramReportTab';
+import { CementQualityReportTab } from '../components/reports/CementQualityReportTab';
 
 // Clinker Export only tracks these parameters (uppercase for matching)
 const CLINKER_EXPORT_PARAMS = ['C3S', 'FCAO'];
@@ -39,7 +40,7 @@ const isClinkerSample = (
 
 type AggregationMode = 'none' | 'hourly' | 'daily' | 'monthly';
 type DateRangeOption = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
-type ReportTab = 'tabular' | 'moisture' | 'qafClinker' | 'histogram';
+type ReportTab = 'tabular' | 'moisture' | 'qafClinker' | 'histogram' | 'cementQuality';
 
 interface ReportProps {
   userProfile: UserProfile | null;
@@ -84,6 +85,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
 
   const activeTab: ReportTab = useMemo(() => {
     if (currentHash.includes('moisture')) return 'moisture';
+    if (currentHash.includes('cement-quality')) return 'cementQuality';
     if (currentHash.includes('clinker-qaf')) return 'qafClinker';
     if (currentHash.includes('histogram')) return 'histogram';
     return 'tabular';
@@ -601,6 +603,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
             <h2 className="text-2xl font-bold text-slate-800">
               {activeTab === 'tabular' && "Quality Data Report"}
               {activeTab === 'moisture' && "Laporan Moisture Bahan"}
+              {activeTab === 'cementQuality' && "Laporan Mutu Semen"}
               {activeTab === 'qafClinker' && "Laporan QAF Clinker"}
               {activeTab === 'histogram' && "Laporan Histogram Quality"}
             </h2>
@@ -763,6 +766,11 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
           {/* Histogram Report Tab Content */}
           {activeTab === 'histogram' && (
             <HistogramReportTab />
+          )}
+
+          {/* Cement Quality Report Tab Content */}
+          {activeTab === 'cementQuality' && (
+            <CementQualityReportTab />
           )}
 
         </div>
