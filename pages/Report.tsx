@@ -770,7 +770,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
 
           {/* Cement Quality Report Tab Content */}
           {activeTab === 'cementQuality' && (
-            <CementQualityReportTab />
+            <CementQualityReportTab userProfile={userProfile} />
           )}
 
         </div>

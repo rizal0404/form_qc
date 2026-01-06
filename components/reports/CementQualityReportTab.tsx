@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Calendar, RefreshCw, FileDown, Factory, AlertCircle, TestTube, Settings } from 'lucide-react';
 import { api } from '../../services/api';
-import { SampleDefinition, AnalysisParameter } from '../../types';
+import { SampleDefinition, AnalysisParameter, UserProfile } from '../../types';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { CementReportConfigModal } from './CementReportConfigModal';
@@ -14,7 +14,13 @@ interface CementReportConfig {
     feederConfig?: FeederConfigItem[];
 }
 
-export const CementQualityReportTab: React.FC = () => {
+interface Props {
+    userProfile: UserProfile | null;
+}
+
+export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
+    // Admin-only access check for configuration
+    const isAdmin = userProfile?.role === 'admin';
     const [loading, setLoading] = useState(false);
     const [exporting, setExporting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -667,14 +673,16 @@ export const CementQualityReportTab: React.FC = () => {
                             )}
                         </div>
 
-                        <button
-                            onClick={() => setConfigModalOpen(true)}
-                            disabled={!activeSampleId}
-                            className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-all shadow-sm disabled:opacity-50"
-                            title="Configure Report"
-                        >
-                            <Settings size={16} />
-                        </button>
+                        {isAdmin && (
+                            <button
+                                onClick={() => setConfigModalOpen(true)}
+                                disabled={!activeSampleId}
+                                className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-all shadow-sm disabled:opacity-50"
+                                title="Configure Report"
+                            >
+                                <Settings size={16} />
+                            </button>
+                        )}
 
                         <button
                             onClick={handleExportExcel}
