@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Calendar, RefreshCw, FileDown, Factory, AlertCircle, TestTube, Settings } from 'lucide-react';
 import { api } from '../../services/api';
-import { SampleDefinition, AnalysisParameter, AnalysisRecord } from '../../types';
+import { SampleDefinition, AnalysisParameter } from '../../types';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { CementReportConfigModal } from './CementReportConfigModal';
@@ -20,7 +20,9 @@ export const CementQualityReportTab: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
 
     // Filter State
+    const [viewMode, setViewMode] = useState<'hourly' | 'daily'>('hourly');
     const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]); // YYYY-MM-DD
+    const [selectedMonth, setSelectedMonth] = useState<string>(new Date().toISOString().slice(0, 7)); // YYYY-MM
     const [activeSampleId, setActiveSampleId] = useState<string>('');
 
     // Data State
@@ -28,10 +30,10 @@ export const CementQualityReportTab: React.FC = () => {
     const [allSamples, setAllSamples] = useState<SampleDefinition[]>([]); // For moisture picker
     const [parameters, setParameters] = useState<AnalysisParameter[]>([]);
     const [allParameters, setAllParameters] = useState<AnalysisParameter[]>([]); // New: Fetch all for modal
-    const [records, setRecords] = useState<any[]>([]);
+    const [records, setRecords] = useState<any[]>([]); // Stores either 24 hourly rows or N daily rows
 
-    // Moisture Data State
-    const [moistureRecords, setMoistureRecords] = useState<Record<string, any[]>>({}); // sampleId -> hourly rows
+    // Moisture/Feeder Data State
+    const [moistureRecords, setMoistureRecords] = useState<Record<string, any[]>>({}); // sampleId -> rows (hourly or daily)
 
     // Config State
     const [configModalOpen, setConfigModalOpen] = useState(false);
@@ -58,11 +60,6 @@ export const CementQualityReportTab: React.FC = () => {
                 setAllSamples(allSamplesData);
 
                 // Filter for Cement samples.
-                // Logic: 
-                // 1. Name contains "Cement" or "Semen"
-                // 2. Unit or SubUnit name contains "Cement", "Semen", "CM", or "Finish Mill"
-                // 3. Category contains "Cement"
-
                 const cementSamples = allSamplesData.filter(s => {
                     if (s.is_active === false) return false;
 
@@ -106,9 +103,7 @@ export const CementQualityReportTab: React.FC = () => {
 
         const loadConfig = async () => {
             try {
-                // Try to get from DB first
                 const dbConfig = await api.cementReportConfig.getConfig(activeSampleId);
-
                 if (dbConfig) {
                     setConfig({
                         hiddenParamCodes: dbConfig.hidden_param_codes || [],
@@ -116,12 +111,10 @@ export const CementQualityReportTab: React.FC = () => {
                         feederConfig: dbConfig.feeder_config || []
                     });
                 } else {
-                    // Fallback to defaults
                     setConfig({ hiddenParamCodes: [], moistureSampleIds: [], feederConfig: [] });
                 }
             } catch (e) {
                 console.error("Error loading config:", e);
-                // On error, maybe fallback to local or just init empty
                 setConfig({ hiddenParamCodes: [], moistureSampleIds: [], feederConfig: [] });
             }
         };
@@ -131,9 +124,7 @@ export const CementQualityReportTab: React.FC = () => {
 
     // Save Config helper
     const saveConfig = async (newConfig: CementReportConfig) => {
-        // Optimistic update
         setConfig(newConfig);
-
         if (activeSampleId) {
             try {
                 await api.cementReportConfig.saveConfig(activeSampleId, {
@@ -149,7 +140,6 @@ export const CementQualityReportTab: React.FC = () => {
 
     // Fetch Parameters when active sample changes
     useEffect(() => {
-        // Fetch ALL parameters once on mount
         const fetchAllParams = async () => {
             const all = await api.parameters.getAll();
             setAllParameters(all);
@@ -159,20 +149,23 @@ export const CementQualityReportTab: React.FC = () => {
 
     useEffect(() => {
         if (!activeSampleId) return;
-        // Filter params for current active sample
         const sampleParams = allParameters
             .filter(p => p.sample_definition_id === activeSampleId)
             .sort((a, b) => a.order_index - b.order_index);
         setParameters(sampleParams);
     }, [activeSampleId, allParameters]);
 
-    // Fetch Data when Date, Sample, or Config (moisture samples) changes
+    // Fetch Data
     useEffect(() => {
-        if (!activeSampleId || !selectedDate) return;
-        // Deep compare or just depend on length/content of feederConfig? 
-        // stringify for simplicity
+        if (!activeSampleId) return;
+        if (viewMode === 'hourly' && !selectedDate) return;
+        if (viewMode === 'daily' && !selectedMonth) return;
+
+        // Debounce slightly or just run
         fetchReportData();
-    }, [activeSampleId, selectedDate, JSON.stringify(config.feederConfig)]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [activeSampleId, selectedDate, selectedMonth, viewMode, JSON.stringify(config.feederConfig)]);
+
 
     const processHourlyData = (data: any[]) => {
         const hourlyMap: Record<string, any> = {};
@@ -197,6 +190,75 @@ export const CementQualityReportTab: React.FC = () => {
         return Array.from({ length: 24 }, (_, i) => hourlyMap[i] || null);
     };
 
+    const processDailyData = (data: any[], year: number, month: number) => {
+        // month is 1-indexed for the 'lastDay' calculation standard in JS: new Date(y, m, 0) -> last day of prev month.
+        // We pass 'month' as 1-12. So new Date(year, month, 0) gives last day of 'month'.
+        const lastDay = new Date(year, month, 0).getDate();
+
+        const dailyMap: Record<number, { count: number, sums: Record<string, number>, productionSums: Record<string, number> }> = {};
+
+        data.forEach(record => {
+            try {
+                // Get Date in Timezone
+                // Note: records are in UTC usually.
+                const dateObj = new Date(record.scheduled_time);
+                // We need date in Report Timezone
+                const dateStr = dateObj.toLocaleDateString('en-US', {
+                    day: 'numeric',
+                    timeZone: TIMEZONE
+                });
+                const day = parseInt(dateStr);
+
+                if (!dailyMap[day]) {
+                    dailyMap[day] = { count: 0, sums: {}, productionSums: {} };
+                }
+                const entry = dailyMap[day];
+                entry.count++;
+
+                // Sum Values
+                if (record.values) {
+                    Object.entries(record.values).forEach(([key, val]) => {
+                        if (typeof val === 'number') {
+                            entry.sums[key] = (entry.sums[key] || 0) + val;
+                        }
+                    });
+                }
+                if (record.production_values) {
+                    Object.entries(record.production_values).forEach(([key, val]) => {
+                        if (typeof val === 'number') {
+                            entry.productionSums[key] = (entry.productionSums[key] || 0) + val;
+                        }
+                    });
+                }
+            } catch (e) { /* ignore */ }
+        });
+
+        const dailyRows = [];
+        for (let d = 1; d <= lastDay; d++) {
+            const dayData = dailyMap[d];
+            if (dayData && dayData.count > 0) {
+                const avgValues: Record<string, number> = {};
+                Object.entries(dayData.sums).forEach(([key, sum]) => {
+                    avgValues[key] = sum / dayData.count;
+                });
+                const avgProdValues: Record<string, number> = {};
+                Object.entries(dayData.productionSums).forEach(([key, sum]) => {
+                    avgProdValues[key] = sum / dayData.count;
+                });
+
+                dailyRows.push({
+                    displayLabel: d, // 1, 2, 3...
+                    values: avgValues,
+                    production_values: avgProdValues,
+                    isAggregated: true
+                });
+            } else {
+                dailyRows.push(null);
+            }
+        }
+        return dailyRows;
+    }
+
     const fetchReportData = async () => {
         if (!activeSampleId) return;
 
@@ -204,22 +266,48 @@ export const CementQualityReportTab: React.FC = () => {
             setLoading(true);
             setError(null);
 
-            const startDateTime = new Date(`${selectedDate}T00:00:00`);
-            const endDateTime = new Date(`${selectedDate}T23:59:59`);
+            let startDateTime: Date;
+            let endDateTime: Date;
+            let targetYear = 0;
+            let targetMonth = 0; // 1-12
+
+            if (viewMode === 'hourly') {
+                startDateTime = new Date(`${selectedDate}T00:00:00`);
+                endDateTime = new Date(`${selectedDate}T23:59:59`);
+            } else {
+                // Daily
+                const [y, m] = selectedMonth.split('-').map(Number);
+                targetYear = y;
+                targetMonth = m;
+                // Start of month: 1st day 00:00
+                // Note: JS Date month is 0-indexed
+                startDateTime = new Date(y, m - 1, 1, 0, 0, 0);
+                // End of month: Last day 23:59
+                endDateTime = new Date(y, m, 0, 23, 59, 59);
+            }
 
             // 1. Fetch Main Sample Data
+            // Note: getRawByDateRange handles hot/cold storage
             const data = await api.records.getRawByDateRange(activeSampleId, startDateTime, endDateTime);
-            setRecords(processHourlyData(data));
+
+            if (viewMode === 'hourly') {
+                setRecords(processHourlyData(data));
+            } else {
+                setRecords(processDailyData(data, targetYear, targetMonth));
+            }
 
             // 2. Fetch Moisture/Feeder Data
             const moistureDataMap: Record<string, any[]> = {};
             const feederSampleIds = config.feederConfig?.map(f => f.sampleId) || [];
-            // Legacy support if needed: ...config.moistureSampleIds 
             const uniqueFeederIds = Array.from(new Set([...feederSampleIds, ...config.moistureSampleIds]));
 
             await Promise.all(uniqueFeederIds.map(async (moisId) => {
                 const moisData = await api.records.getRawByDateRange(moisId, startDateTime, endDateTime);
-                moistureDataMap[moisId] = processHourlyData(moisData);
+                if (viewMode === 'hourly') {
+                    moistureDataMap[moisId] = processHourlyData(moisData);
+                } else {
+                    moistureDataMap[moisId] = processDailyData(moisData, targetYear, targetMonth);
+                }
             }));
 
             setMoistureRecords(moistureDataMap);
@@ -276,11 +364,6 @@ export const CementQualityReportTab: React.FC = () => {
             });
         });
 
-        // Legacy Moisture Stats (if any still in use)
-        config.moistureSampleIds.forEach(moisId => {
-            // ... (keep if needed, or assume migrated)
-        });
-
         return stats;
     }, [records, parameters, config, moistureRecords]);
 
@@ -303,8 +386,6 @@ export const CementQualityReportTab: React.FC = () => {
             const workbook = new ExcelJS.Workbook();
 
             for (const sample of samples) {
-                // Load config for this sample to respect visibility & moisture columns
-                // Note: User might not have open every tab, so we need to default or try loading localstorage
                 // Load config for this sample
                 let sampleConfig: CementReportConfig = { hiddenParamCodes: [], moistureSampleIds: [] };
                 try {
@@ -316,9 +397,7 @@ export const CementQualityReportTab: React.FC = () => {
                             feederConfig: dbConfig.feeder_config || []
                         };
                     }
-                } catch (e) {
-                    // ...
-                }
+                } catch (e) { }
 
                 const sheet = workbook.addWorksheet(sample.name.substring(0, 30));
 
@@ -329,25 +408,49 @@ export const CementQualityReportTab: React.FC = () => {
 
                 const visibleParams = sampleParams.filter(p => !sampleConfig.hiddenParamCodes.includes(p.code));
 
-                // Fetch Data
-                const startDateTime = new Date(`${selectedDate}T00:00:00`);
-                const endDateTime = new Date(`${selectedDate}T23:59:59`);
+                // Determine Date Range & Mode
+                let startDateTime: Date;
+                let endDateTime: Date;
+                let targetYear = 0;
+                let targetMonth = 0;
+                let daysInLoop = 24;
+
+                if (viewMode === 'hourly') {
+                    startDateTime = new Date(`${selectedDate}T00:00:00`);
+                    endDateTime = new Date(`${selectedDate}T23:59:59`);
+                    daysInLoop = 24;
+                } else {
+                    const [y, m] = selectedMonth.split('-').map(Number);
+                    targetYear = y;
+                    targetMonth = m;
+                    startDateTime = new Date(y, m - 1, 1, 0, 0, 0);
+                    endDateTime = new Date(y, m, 0, 23, 59, 59);
+                    daysInLoop = endDateTime.getDate();
+                }
+
+                // Fetch & Process Data
                 const rawData = await api.records.getRawByDateRange(sample.id, startDateTime, endDateTime);
-                const sampleRows = processHourlyData(rawData);
+                let sampleRows: any[] = [];
+                if (viewMode === 'hourly') {
+                    sampleRows = processHourlyData(rawData);
+                } else {
+                    sampleRows = processDailyData(rawData, targetYear, targetMonth);
+                }
 
-                // Fetch Moisture/Feeder Data for this sample's config
+                // Fetch Moisture/Feeder
                 const moistureCols: { id: string, name: string, rows: any[], paramCode: string }[] = [];
-
-                // Process feederConfig
                 const feeders = sampleConfig.feederConfig || [];
-                // If legacy moistureSampleIds exists AND feederConfig is empty, maybe fallback? 
-                // But for now let's iterate feederConfig
 
                 for (const feeder of feeders) {
                     const mSample = allSamples.find(s => s.id === feeder.sampleId);
                     if (mSample) {
                         const mData = await api.records.getRawByDateRange(feeder.sampleId, startDateTime, endDateTime);
-                        const processedRows = processHourlyData(mData);
+                        let processedRows: any[] = [];
+                        if (viewMode === 'hourly') {
+                            processedRows = processHourlyData(mData);
+                        } else {
+                            processedRows = processDailyData(mData, targetYear, targetMonth);
+                        }
 
                         feeder.paramCodes.forEach(pCode => {
                             moistureCols.push({
@@ -372,27 +475,25 @@ export const CementQualityReportTab: React.FC = () => {
 
                 // Titles
                 const totalCols = 1 + visibleParams.length + moistureCols.length;
-
                 sheet.mergeCells(1, 1, 1, totalCols);
                 const titleCell = sheet.getCell(1, 1);
-                titleCell.value = `Laporan Mutu Semen - ${sample.name}`;
+                titleCell.value = `Laporan Mutu Semen - ${sample.name} (${viewMode === 'daily' ? 'Daily Average' : 'Hourly'})`;
                 titleCell.font = { ...headerFont, size: 14 };
                 titleCell.alignment = { horizontal: 'center' };
 
                 sheet.mergeCells(2, 1, 2, totalCols);
                 const dateCell = sheet.getCell(2, 1);
-                dateCell.value = `Tanggal: ${selectedDate}`;
+                dateCell.value = viewMode === 'hourly' ? `Tanggal: ${selectedDate}` : `Bulan: ${selectedMonth}`;
                 dateCell.font = headerFont;
                 dateCell.alignment = { horizontal: 'center' };
 
                 // Header Row
                 const headerRow = sheet.getRow(4);
-                headerRow.getCell(1).value = 'Jam';
+                headerRow.getCell(1).value = viewMode === 'hourly' ? 'Jam' : 'Tanggal'; // CHANGE
                 headerRow.getCell(1).border = borderStyle;
                 headerRow.getCell(1).font = headerFont;
 
                 let colIdx = 2;
-                // Quality Params
                 visibleParams.forEach(p => {
                     const cell = headerRow.getCell(colIdx++);
                     cell.value = p.name;
@@ -401,31 +502,35 @@ export const CementQualityReportTab: React.FC = () => {
                     cell.alignment = { horizontal: 'center' };
                     sheet.getColumn(colIdx - 1).width = 12;
                 });
-                // Moisture Params
                 moistureCols.forEach(m => {
                     const cell = headerRow.getCell(colIdx++);
-                    cell.value = m.name; // Header
+                    cell.value = m.name;
                     cell.border = borderStyle;
-                    cell.font = { ...headerFont, color: { argb: 'FF0000FF' } }; // Blue hint
+                    cell.font = { ...headerFont, color: { argb: 'FF0000FF' } };
                     cell.alignment = { horizontal: 'center' };
                     sheet.getColumn(colIdx - 1).width = 15;
                 });
 
                 // Data Rows
-                for (let h = 0; h < 24; h++) {
-                    const rIdx = 5 + h;
+                for (let i = 0; i < daysInLoop; i++) {
+                    const rIdx = 5 + i;
                     const row = sheet.getRow(rIdx);
 
-                    // Time
+                    // Time/Date Label
                     const timeCell = row.getCell(1);
-                    timeCell.value = `${String(h).padStart(2, '0')}:00`;
+                    if (viewMode === 'hourly') {
+                        timeCell.value = `${String(i).padStart(2, '0')}:00`;
+                    } else {
+                        // For daily, i=0 corresponds to Day 1
+                        timeCell.value = String(i + 1); // 1, 2, 3...
+                    }
                     timeCell.border = borderStyle;
                     timeCell.alignment = { horizontal: 'center' };
 
                     colIdx = 2;
+                    const record = sampleRows[i];
 
-                    // Quality Values
-                    const record = sampleRows[h];
+                    // Quality
                     visibleParams.forEach(p => {
                         const cell = row.getCell(colIdx++);
                         cell.border = borderStyle;
@@ -439,12 +544,12 @@ export const CementQualityReportTab: React.FC = () => {
                         }
                     });
 
-                    // Moisture Values
+                    // Moisture
                     moistureCols.forEach(m => {
                         const cell = row.getCell(colIdx++);
                         cell.border = borderStyle;
                         cell.alignment = { horizontal: 'center' };
-                        const mRecord = m.rows[h];
+                        const mRecord = m.rows[i];
                         if (mRecord && mRecord.values) {
                             const val = mRecord.values[m.paramCode];
                             if (typeof val === 'number') {
@@ -455,11 +560,12 @@ export const CementQualityReportTab: React.FC = () => {
                     });
                 }
 
-                // Stats Footer
+                // Stats
+                // ... (Use logic similar to render, re-calc stats from sampleRows/moistureCols)
                 const statsLabels = ['Min', 'Max', 'Average', 'SD'];
                 const statsKeys = ['min', 'max', 'avg', 'std'] as const;
 
-                let fRow = 29;
+                let fRow = 5 + daysInLoop + 1;
                 statsLabels.forEach((label, sIdx) => {
                     const row = sheet.getRow(fRow + sIdx);
                     row.getCell(1).value = label;
@@ -467,42 +573,31 @@ export const CementQualityReportTab: React.FC = () => {
                     row.getCell(1).font = { ...headerFont, italic: true };
 
                     colIdx = 2;
-                    // Quality Stats
                     visibleParams.forEach(p => {
-                        // Calc stats on the fly since we aren't using the main state
                         const vals = sampleRows.filter(r => r).map(r => r?.values[p.code] ?? r?.production_values?.[p.code]).filter(v => typeof v === 'number');
                         const stats = vals.length > 0 ? calcStats(vals) : { min: null, max: null, avg: null, std: null };
-
                         const cell = row.getCell(colIdx++);
                         cell.border = borderStyle;
                         cell.alignment = { horizontal: 'center' };
                         const val = stats[statsKeys[sIdx]];
-                        if (val !== null) {
-                            cell.value = val;
-                            cell.numFmt = '0.00';
-                        }
+                        if (val !== null) { cell.value = val; cell.numFmt = '0.00'; }
                     });
 
-                    // Moisture Stats
                     moistureCols.forEach(m => {
                         const vals = m.rows.filter(r => r).map(r => r?.values?.[m.paramCode]).filter(v => typeof v === 'number');
                         const stats = vals.length > 0 ? calcStats(vals) : { min: null, max: null, avg: null, std: null };
-
                         const cell = row.getCell(colIdx++);
                         cell.border = borderStyle;
                         cell.alignment = { horizontal: 'center' };
                         const val = stats[statsKeys[sIdx]];
-                        if (val !== null) {
-                            cell.value = val;
-                            cell.numFmt = '0.00';
-                        }
+                        if (val !== null) { cell.value = val; cell.numFmt = '0.00'; }
                     });
                 });
             }
 
             const buf = await workbook.xlsx.writeBuffer();
             const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-            saveAs(blob, `Laporan_Mutu_Semen_${selectedDate}.xlsx`);
+            saveAs(blob, `Laporan_Mutu_Semen_${viewMode}_${viewMode === 'hourly' ? selectedDate : selectedMonth}.xlsx`);
 
         } catch (err) {
             console.error("Export failed:", err);
@@ -511,6 +606,8 @@ export const CementQualityReportTab: React.FC = () => {
             setExporting(false);
         }
     };
+
+    const rowCount = viewMode === 'hourly' ? 24 : (records.length || 31);
 
     return (
         <div className="flex flex-col h-full space-y-4">
@@ -523,21 +620,51 @@ export const CementQualityReportTab: React.FC = () => {
                         </div>
                         <div>
                             <h3 className="font-bold text-slate-800">Laporan Mutu Semen</h3>
-                            <p className="text-xs text-slate-500">Hourly Quality Report (00:00 - 23:00)</p>
+                            <p className="text-xs text-slate-500">
+                                {viewMode === 'hourly' ? 'Hourly Quality Report (00:00 - 23:00)' : 'Daily Average Quality Report'}
+                            </p>
                         </div>
                     </div>
 
                     <div className="flex items-center gap-3">
+
+                        {/* Toggle Mode */}
+                        <div className="flex items-center bg-white border border-slate-200 rounded-lg p-1 mr-2 shadow-sm">
+                            <button
+                                onClick={() => setViewMode('hourly')}
+                                className={`px-2 py-1 text-xs font-medium rounded-md transition-colors ${viewMode === 'hourly' ? 'bg-emerald-100 text-emerald-700' : 'text-slate-500 hover:text-slate-700'}`}
+                            >
+                                Hourly
+                            </button>
+                            <button
+                                onClick={() => setViewMode('daily')}
+                                className={`px-2 py-1 text-xs font-medium rounded-md transition-colors ${viewMode === 'daily' ? 'bg-emerald-100 text-emerald-700' : 'text-slate-500 hover:text-slate-700'}`}
+                            >
+                                Daily
+                            </button>
+                        </div>
+
+                        {/* Date/Month Picker */}
                         <div className="relative group">
                             <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
                                 <Calendar size={14} className="text-slate-400" />
                             </div>
-                            <input
-                                type="date"
-                                value={selectedDate}
-                                onChange={(e) => setSelectedDate(e.target.value)}
-                                className="pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-emerald-500/20 outline-none hover:border-slate-300"
-                            />
+                            {viewMode === 'hourly' ? (
+                                <input
+                                    type="date"
+                                    value={selectedDate}
+                                    onChange={(e) => setSelectedDate(e.target.value)}
+                                    className="pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-emerald-500/20 outline-none hover:border-slate-300"
+                                />
+                            ) : (
+                                <input
+                                    type="month"
+                                    value={selectedMonth}
+                                    onChange={(e) => setSelectedMonth(e.target.value)}
+                                    className="pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-emerald-500/20 outline-none hover:border-slate-300"
+                                    lang="en-US"
+                                />
+                            )}
                         </div>
 
                         <button
@@ -617,7 +744,9 @@ export const CementQualityReportTab: React.FC = () => {
                     <table className="w-full text-left border-collapse">
                         <thead className="bg-slate-50 sticky top-0 z-10 shadow-sm">
                             <tr>
-                                <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap border-r border-b border-slate-200 w-20 text-center">Jam</th>
+                                <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap border-r border-b border-slate-200 w-20 text-center">
+                                    {viewMode === 'hourly' ? 'Jam' : 'Tanggal'}
+                                </th>
 
                                 {/* Visible Quality Params */}
                                 {parameters.map(p => {
@@ -641,8 +770,14 @@ export const CementQualityReportTab: React.FC = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                            {Array.from({ length: 24 }).map((_, idx) => {
-                                const timeLabel = `${String(idx).padStart(2, '0')}:00`;
+                            {Array.from({ length: rowCount }).map((_, idx) => {
+                                let timeLabel = '';
+                                if (viewMode === 'hourly') {
+                                    timeLabel = `${String(idx).padStart(2, '0')}:00`;
+                                } else {
+                                    timeLabel = String(idx + 1); // 1, 2, ...
+                                }
+
                                 const rowData = records[idx];
                                 return (
                                     <tr key={idx} className="hover:bg-slate-50 transition-colors">

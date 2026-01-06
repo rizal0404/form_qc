@@ -181,7 +181,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, 
               </button>
 
               {/* Submenu */}
-              <div className={`overflow-hidden transition-all duration-300 ease-in-out ${currentHash.startsWith('#report') ? 'max-h-40 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+              <div className={`overflow-hidden transition-all duration-300 ease-in-out ${currentHash.startsWith('#report') ? 'max-h-80 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
                 <div className="flex flex-col gap-0.5 ml-4 pl-4 border-l border-white/10">
                   <SidebarItem
                     label="Tabular Report"
@@ -203,6 +203,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, 
                   />
                   <SidebarItem
                     label="QAF Clinker"
+                    active={currentHash === '#report/clinker-qaf'}
                     onClick={() => onNavigate('#report/clinker-qaf')}
                     isSubItem={true}
                   />
