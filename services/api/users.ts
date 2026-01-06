@@ -1,5 +1,5 @@
 import { supabase } from '../supabaseClient';
-import { UserProfile, UserRole, AccessRules } from '../../types';
+import { UserProfile, UserRole, AccessRules, UserLoginRecord } from '../../types';
 
 /**
  * USER MANAGEMENT SERVICE (ADMIN)
@@ -19,5 +19,16 @@ export const userService = {
     updateAccess: async (userId: string, rules: AccessRules) => {
         const { error } = await supabase.from('user_profiles').update({ access_rules: rules }).eq('id', userId);
         if (error) throw error;
+    },
+    // Get login history for a user
+    getLoginHistory: async (userId: string, limit = 20) => {
+        const { data, error } = await supabase
+            .from('user_login_history')
+            .select('*')
+            .eq('user_id', userId)
+            .order('signed_in_at', { ascending: false })
+            .limit(limit);
+        if (error) throw error;
+        return data as UserLoginRecord[];
     }
 };

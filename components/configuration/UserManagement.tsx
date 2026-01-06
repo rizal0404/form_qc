@@ -1,8 +1,8 @@
 
 import React, { useEffect, useState } from 'react';
-import { UserCog, Shield, AlertTriangle, User, Plus, X, Loader2, Factory, CheckSquare, Square, FlaskConical } from 'lucide-react';
+import { UserCog, Shield, AlertTriangle, User, Plus, X, Loader2, Factory, CheckSquare, Square, FlaskConical, Clock, History } from 'lucide-react';
 import { api } from '../../services/api';
-import { UserProfile, UserRole, Plant, ParameterCategory } from '../../types';
+import { UserProfile, UserRole, Plant, ParameterCategory, UserLoginRecord } from '../../types';
 
 interface Props {
     onRefresh: () => void;
@@ -28,6 +28,11 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage }) => {
     const [editingCategoryUser, setEditingCategoryUser] = useState<UserProfile | null>(null);
     const [selectedCategories, setSelectedCategories] = useState<ParameterCategory[]>([]);
     const availableCategories: ParameterCategory[] = ['XRF', 'Manual', 'Production', 'Calculated'];
+
+    // Login History Modal
+    const [historyUser, setHistoryUser] = useState<UserProfile | null>(null);
+    const [loginHistory, setLoginHistory] = useState<UserLoginRecord[]>([]);
+    const [loadingHistory, setLoadingHistory] = useState(false);
 
     useEffect(() => {
         fetchUsersAndPlants();
@@ -146,6 +151,38 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage }) => {
         }
     };
 
+    // Format relative time (e.g., "2 hours ago")
+    const formatRelativeTime = (dateString?: string) => {
+        if (!dateString) return 'Never';
+        const date = new Date(dateString);
+        const now = new Date();
+        const diffMs = now.getTime() - date.getTime();
+        const diffMins = Math.floor(diffMs / 60000);
+        const diffHours = Math.floor(diffMs / 3600000);
+        const diffDays = Math.floor(diffMs / 86400000);
+
+        if (diffMins < 1) return 'Just now';
+        if (diffMins < 60) return `${diffMins}m ago`;
+        if (diffHours < 24) return `${diffHours}h ago`;
+        if (diffDays < 7) return `${diffDays}d ago`;
+        return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    };
+
+    // Open login history modal
+    const openHistoryModal = async (user: UserProfile) => {
+        setHistoryUser(user);
+        setLoadingHistory(true);
+        try {
+            const history = await api.users.getLoginHistory(user.id);
+            setLoginHistory(history || []);
+        } catch (e: any) {
+            showMessage('error', 'Failed to load login history: ' + e.message);
+            setLoginHistory([]);
+        } finally {
+            setLoadingHistory(false);
+        }
+    };
+
     const openCategoryModal = (user: UserProfile) => {
         setEditingCategoryUser(user);
         const currentCategories = (user.access_rules?.allowed_categories || []) as ParameterCategory[];
@@ -199,13 +236,14 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage }) => {
                         <tr>
                             <th className="p-4 font-bold text-gray-600">Full Name / Identifier</th>
                             <th className="p-4 font-bold text-gray-600">Role</th>
+                            <th className="p-4 font-bold text-gray-600">Last Login</th>
                             <th className="p-4 font-bold text-gray-600">Scope Access</th>
                             <th className="p-4 font-bold text-gray-600 text-right">Action</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y">
                         {loading && (
-                            <tr><td colSpan={4} className="p-8 text-center text-gray-400">Loading users...</td></tr>
+                            <tr><td colSpan={5} className="p-8 text-center text-gray-400">Loading users...</td></tr>
                         )}
                         {!loading && users.map(user => (
                             <tr key={user.id} className={`hover:bg-gray-50 ${user.id === currentUserId ? 'bg-blue-50/50' : ''}`}>
@@ -228,6 +266,12 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage }) => {
                                         {user.role === 'admin' && <Shield size={10} />}
                                         {user.role}
                                     </span>
+                                </td>
+                                <td className="p-4">
+                                    <div className="flex items-center gap-2 text-xs text-gray-500">
+                                        <Clock size={12} className="text-gray-400" />
+                                        {formatRelativeTime(user.last_sign_in_at)}
+                                    </div>
                                 </td>
                                 <td className="p-4">
                                     {user.role === 'admin' ? (
@@ -286,6 +330,13 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage }) => {
                                                 <FlaskConical size={14} />
                                             </button>
                                         )}
+                                        <button
+                                            onClick={() => openHistoryModal(user)}
+                                            className="p-1 text-gray-600 hover:bg-gray-100 rounded border border-gray-200"
+                                            title="View Login History"
+                                        >
+                                            <History size={14} />
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -453,6 +504,72 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage }) => {
                         <div className="flex justify-end gap-3">
                             <button onClick={() => setEditingCategoryUser(null)} className="px-4 py-2 text-gray-500 hover:bg-gray-100 rounded-lg text-sm font-medium">Cancel</button>
                             <button onClick={saveCategoryAccess} className="px-4 py-2 bg-purple-600 text-white hover:bg-purple-700 rounded-lg text-sm font-medium">Save Categories</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Login History Modal */}
+            {historyUser && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
+                    <div className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6 animate-zoom-in">
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                                <History size={18} className="text-gray-600" /> Login History
+                            </h3>
+                            <button onClick={() => setHistoryUser(null)} className="text-gray-400 hover:text-gray-600">
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <p className="text-sm text-gray-500 mb-4">
+                            Recent login activity for <strong>{historyUser.full_name}</strong>
+                        </p>
+
+                        {loadingHistory ? (
+                            <div className="flex items-center justify-center py-8 text-gray-400">
+                                <Loader2 size={24} className="animate-spin mr-2" /> Loading...
+                            </div>
+                        ) : loginHistory.length === 0 ? (
+                            <div className="text-center py-8 text-gray-400 text-sm">
+                                No login history available yet.
+                            </div>
+                        ) : (
+                            <div className="max-h-80 overflow-y-auto space-y-2">
+                                {loginHistory.map(record => (
+                                    <div key={record.id} className="p-3 border rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors">
+                                        <div className="flex items-center justify-between mb-1">
+                                            <span className="text-sm font-bold text-gray-700">
+                                                {new Date(record.signed_in_at).toLocaleString('id-ID', {
+                                                    day: 'numeric',
+                                                    month: 'short',
+                                                    year: 'numeric',
+                                                    hour: '2-digit',
+                                                    minute: '2-digit'
+                                                })}
+                                            </span>
+                                            <span className="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-medium">
+                                                {record.provider || 'email'}
+                                            </span>
+                                        </div>
+                                        <div className="text-xs text-gray-500 space-y-0.5">
+                                            {record.ip_address && record.ip_address !== 'unknown' && (
+                                                <div>IP: <span className="font-mono">{record.ip_address}</span></div>
+                                            )}
+                                            {record.user_agent && record.user_agent !== 'unknown' && (
+                                                <div className="truncate" title={record.user_agent}>
+                                                    {record.user_agent.length > 60 ? record.user_agent.slice(0, 60) + '...' : record.user_agent}
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        <div className="flex justify-end mt-4">
+                            <button onClick={() => setHistoryUser(null)} className="px-4 py-2 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-sm font-medium">
+                                Close
+                            </button>
                         </div>
                     </div>
                 </div>

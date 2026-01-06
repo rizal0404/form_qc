@@ -24,4 +24,14 @@ export type UserProfile = {
     role: UserRole;
     access_rules?: AccessRules;
     updated_at?: string;
+    last_sign_in_at?: string;
+};
+
+export type UserLoginRecord = {
+    id: string;
+    user_id: string;
+    signed_in_at: string;
+    ip_address?: string;
+    user_agent?: string;
+    provider?: string;
 };
