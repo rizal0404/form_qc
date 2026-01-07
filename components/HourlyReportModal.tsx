@@ -36,12 +36,16 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
 
     // Load templates on open
     useEffect(() => {
-        if (isOpen && plantId) {
-            loadTemplates();
+        if (isOpen) {
             // Set default hour to current hour
             const now = new Date();
             const currentHour = now.getHours().toString().padStart(2, '0') + ':00';
             setSelectedHour(currentHour);
+
+            // Load templates if plantId is available
+            if (plantId) {
+                loadTemplates();
+            }
         }
     }, [isOpen, plantId]);
 

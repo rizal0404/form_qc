@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { ViewSelectorModal } from './ViewSelectorModal';
 import { DataEntryView } from './DataEntryView';
 import { SpreadsheetView } from './SpreadsheetView';
-import { Settings, RefreshCw, FileText } from 'lucide-react';
+import { HourlyReportModal } from '../HourlyReportModal';
+import { ShiftReportModal } from '../ShiftReportModal';
+import { Settings, RefreshCw, FileText, Clock, Calendar } from 'lucide-react';
 import { t } from '../../utils/i18n';
 import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, Shift } from '../../types';
 
@@ -20,6 +22,7 @@ interface InputDataProps {
     onRefresh: () => void;
     userRole?: string;
     targetSubUnitId?: string | null; // New prop for external navigation
+    plantId?: string; // For report modals
 }
 
 export const InputData: React.FC<InputDataProps> = ({
@@ -35,11 +38,14 @@ export const InputData: React.FC<InputDataProps> = ({
     shifts,
     onRefresh,
     userRole,
-    targetSubUnitId
+    targetSubUnitId,
+    plantId
 }) => {
     const [dataEntryMode, setDataEntryMode] = useState<'entry' | 'spreadsheet'>('entry');
     const [isViewSelectorOpen, setIsViewSelectorOpen] = useState(false);
     const [selectedSubUnitId, setSelectedSubUnitId] = useState<string>('');
+    const [isHourlyReportOpen, setIsHourlyReportOpen] = useState(false);
+    const [isShiftReportOpen, setIsShiftReportOpen] = useState(false);
 
     // Handle scroll to subunit for Card View
     const handleSubUnitSelect = (subUnitId: string) => {
@@ -118,10 +124,7 @@ export const InputData: React.FC<InputDataProps> = ({
                 ) : (
                     <DataEntryView
                         units={currentUnits}
-                        subUnits={subUnits} // Pass all subunits to allow filtering inside? 
-                        // Actually Dashboard.tsx passed subUnits (all) but filtered active for display?
-                        // Wait, DataEntryView takes units (which contains subUnits).
-                        // Dashboard passed `currentUnits`.
+                        subUnits={subUnits}
                         samples={samples}
                         parameters={parameters}
                         records={records}
@@ -140,6 +143,37 @@ export const InputData: React.FC<InputDataProps> = ({
                     setIsViewSelectorOpen(false);
                 }}
                 currentMode={dataEntryMode}
+            />
+
+            {/* Floating Action Buttons for Reports */}
+            <div className="fixed bottom-8 right-8 z-50 flex flex-col gap-3">
+                <button
+                    onClick={() => setIsHourlyReportOpen(true)}
+                    className="group w-14 h-14 rounded-full bg-blue-600 text-white shadow-lg shadow-blue-600/30 flex items-center justify-center hover:bg-blue-700 hover:shadow-xl hover:shadow-blue-600/40 transition-all hover:scale-105"
+                    title="Hourly Report"
+                >
+                    <Clock size={24} />
+                </button>
+                <button
+                    onClick={() => setIsShiftReportOpen(true)}
+                    className="group w-14 h-14 rounded-full bg-purple-600 text-white shadow-lg shadow-purple-600/30 flex items-center justify-center hover:bg-purple-700 hover:shadow-xl hover:shadow-purple-600/40 transition-all hover:scale-105"
+                    title="Shift Report"
+                >
+                    <Calendar size={24} />
+                </button>
+            </div>
+
+            {/* Report Modals */}
+            <HourlyReportModal
+                isOpen={isHourlyReportOpen}
+                onClose={() => setIsHourlyReportOpen(false)}
+                plantId={plantId || ''}
+            />
+            <ShiftReportModal
+                isOpen={isShiftReportOpen}
+                onClose={() => setIsShiftReportOpen(false)}
+                plantId={plantId || ''}
+                shifts={shifts || []}
             />
         </div>
     );

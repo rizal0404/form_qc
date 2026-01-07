@@ -310,10 +310,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
             {userProfile && (
               <div className="flex items-center gap-2 bg-white rounded-xl shadow-sm border border-slate-200 px-3 py-1.5">
                 <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${userProfile.role === 'admin'
-                    ? 'bg-purple-100 text-purple-700'
-                    : userProfile.role === 'operator'
-                      ? 'bg-emerald-100 text-emerald-700'
-                      : 'bg-amber-100 text-amber-700'
+                  ? 'bg-purple-100 text-purple-700'
+                  : userProfile.role === 'operator'
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-amber-100 text-amber-700'
                   }`}>
                   {userProfile.role.toUpperCase()}
                 </span>
@@ -355,6 +355,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
               onRefresh={fetchRecords}
               userRole={userProfile?.role}
               targetSubUnitId={targetSubUnitId}
+              plantId={selectedPlantId}
             />
           ) : viewState.view === 'analysis' ? (
             <Analysis
