@@ -225,6 +225,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, 
                 onClick={() => onNavigate('#config')}
               />
             )}
+
+            {/* Data QA - Admin and Operator only */}
+            {(userProfile?.role === 'admin' || userProfile?.role === 'operator') && (
+              <SidebarItem
+                icon={Database}
+                label="Data QA"
+                active={currentHash === '#data-qa'}
+                onClick={() => onNavigate('#data-qa')}
+              />
+            )}
           </div>
 
           <div className="px-6 flex justify-between items-center text-[10px] font-bold text-slate-500 uppercase tracking-widest">

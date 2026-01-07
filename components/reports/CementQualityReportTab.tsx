@@ -752,6 +752,11 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                     <table className="w-full text-left border-collapse">
                         <thead className="bg-slate-50 sticky top-0 z-10 shadow-sm">
                             <tr>
+                                {viewMode === 'hourly' && (
+                                    <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap border-r border-b border-slate-200 w-20 text-center">
+                                        Tgl
+                                    </th>
+                                )}
                                 <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap border-r border-b border-slate-200 w-20 text-center">
                                     {viewMode === 'hourly' ? 'Jam' : 'Tanggal'}
                                 </th>
@@ -789,6 +794,11 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                                 const rowData = records[idx];
                                 return (
                                     <tr key={idx} className="hover:bg-slate-50 transition-colors">
+                                        {viewMode === 'hourly' && (
+                                            <td className="px-4 py-2 text-xs font-medium text-slate-700 text-center border-r border-slate-100 bg-slate-50/50">
+                                                {selectedDate.split('-').reverse().map((p, i) => i === 2 ? p.slice(2) : p).join('/')}
+                                            </td>
+                                        )}
                                         <td className="px-4 py-2 text-xs font-medium text-slate-700 text-center border-r border-slate-100 bg-slate-50/50">
                                             {timeLabel}
                                         </td>
@@ -826,7 +836,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                                 { label: 'SD', key: 'std' }
                             ].map((stat) => (
                                 <tr key={stat.key}>
-                                    <td className="px-4 py-2 text-xs font-bold text-emerald-400 bg-slate-900 border-r border-slate-800 text-center uppercase tracking-wider">
+                                    <td colSpan={viewMode === 'hourly' ? 2 : 1} className="px-4 py-2 text-xs font-bold text-emerald-400 bg-slate-900 border-r border-slate-800 text-center uppercase tracking-wider">
                                         {stat.label}
                                     </td>
 

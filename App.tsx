@@ -6,6 +6,7 @@ import { Login } from './pages/Login';
 import { LandingPage } from './pages/LandingPage';
 import { Configuration } from './pages/Configuration';
 import { Report } from './pages/Report';
+import { DataQA } from './pages/DataQA';
 import { Legal } from './pages/Legal';
 import { MobileDashboard } from './pages/mobile/MobileDashboard';
 import { MobileLogin } from './pages/mobile/MobileLogin';
@@ -326,6 +327,16 @@ const App = () => {
       return <Configuration onBack={() => window.location.hash = ''} />;
     } else {
       // Redirect unauthorized users back to dashboard
+      window.location.hash = '';
+      return null;
+    }
+  }
+
+  // Data QA - Admin and Operator only
+  if (currentHash === '#data-qa') {
+    if (userProfile?.role === 'admin' || userProfile?.role === 'operator') {
+      return <DataQA userProfile={userProfile} />;
+    } else {
       window.location.hash = '';
       return null;
     }
