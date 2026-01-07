@@ -11,7 +11,9 @@ import {
     Legend,
     ChartArea,
     ScriptableContext,
-    ScatterController
+    ScatterController,
+    LineController,
+    BarController
 } from 'chart.js';
 import { Chart } from 'react-chartjs-2';
 import { api } from '../../services/api';
@@ -28,7 +30,9 @@ ChartJS.register(
     Title,
     Tooltip,
     Legend,
-    ScatterController
+    ScatterController,
+    LineController,
+    BarController
 );
 
 const calculateQisiScore = (qisi: number | null): number => {
