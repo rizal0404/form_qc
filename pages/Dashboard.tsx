@@ -305,6 +305,37 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
                 {activeSession.shift || <span className="italic text-slate-400">{t('dashboard.noShift')}</span>}
               </div>
             </div>
+
+            {/* Role Badge & Logout */}
+            {userProfile && (
+              <div className="flex items-center gap-2 bg-white rounded-xl shadow-sm border border-slate-200 px-3 py-1.5">
+                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${userProfile.role === 'admin'
+                    ? 'bg-purple-100 text-purple-700'
+                    : userProfile.role === 'operator'
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-amber-100 text-amber-700'
+                  }`}>
+                  {userProfile.role.toUpperCase()}
+                </span>
+                <button
+                  onClick={async () => {
+                    try {
+                      const { error } = await (await import('../services/supabaseClient')).supabase.auth.signOut();
+                      if (error) console.warn("Logout warning:", error.message);
+                    } catch (err) {
+                      console.error("Logout failed:", err);
+                    } finally {
+                      localStorage.clear();
+                      window.location.href = '/';
+                    }
+                  }}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all"
+                  title="Sign Out"
+                >
+                  <LogOut size={16} />
+                </button>
+              </div>
+            )}
           </div>
         </header>
 

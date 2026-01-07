@@ -101,35 +101,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
 
-        {/* User / Role Section */}
-        {userProfile && (
-          <div className="mx-4 mb-4 px-3 py-2 bg-white/5 rounded-xl border border-white/10 flex items-center justify-between group hover:bg-white/10 transition-colors">
-            <div className="flex flex-col">
-              <span className="text-[8px] uppercase text-slate-400 font-extrabold tracking-[0.1em] mb-0.5">Role</span>
-              <span className={`text-xs font-black tracking-wide ${userProfile.role === 'admin' ? 'text-purple-300' : userProfile.role === 'operator' ? 'text-emerald-300' : 'text-amber-300'}`}>
-                {userProfile.role.toUpperCase()}
-              </span>
-            </div>
-            <button
-              onClick={async () => {
-                try {
-                  const { error } = await supabase.auth.signOut();
-                  if (error) console.warn("Logout warning:", error.message);
-                } catch (err) {
-                  console.error("Logout failed:", err);
-                } finally {
-                  localStorage.clear();
-                  window.location.href = '/';
-                }
-              }}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-all"
-              title="Sign Out"
-            >
-              <LogOut size={14} />
-            </button>
-          </div>
-        )}
-
         {/* Navigation - Visible to all, but items restricted */}
         <nav className="flex-1 px-3 space-y-1 overflow-y-auto scrollbar-hide">
           {userProfile?.role !== 'guest' && (
