@@ -1,0 +1,86 @@
+import React, { useState } from 'react';
+import { TrendsView } from './TrendsView';
+import { HistogramReportTab } from '../reports/HistogramReportTab';
+import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord } from '../../types';
+import { TrendingUp, BarChart2 } from 'lucide-react';
+
+interface AnalysisProps {
+    units: ProductionUnit[];
+    subUnits: SubUnit[];
+    samples: SampleDefinition[];
+    parameters: AnalysisParameter[];
+    records: AnalysisRecord[];
+    activeTab?: 'trends' | 'histogram'; // Controlled by parent
+}
+
+export const Analysis: React.FC<AnalysisProps> = ({
+    units,
+    subUnits,
+    samples,
+    parameters,
+    records,
+    activeTab = 'trends'
+}) => {
+    const [trendRange, setTrendRange] = useState<number>(1);
+
+    // If we want internal navigation within Analysis without changing URL, we can use local state.
+    // But the request implies the Sidebar (URL) drives this.
+    // So we just use the prop. But what if user clicks the button?
+    // We should probably update the URL hash.
+
+    const handleTabChange = (tab: 'trends' | 'histogram') => {
+        window.location.hash = `#analysis/${tab}`;
+    };
+
+    return (
+        <div className="space-y-6">
+            <div className="flex items-center justify-between">
+                <div>
+                    <h2 className="text-2xl font-bold text-slate-800">Analysis</h2>
+                    <p className="text-slate-500 text-sm">Visualize trends and distribution of quality data.</p>
+                </div>
+
+                <div className="bg-white p-1 rounded-xl border border-slate-200 shadow-sm flex items-center">
+                    <button
+                        onClick={() => handleTabChange('trends')}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'trends'
+                                ? 'bg-blue-600 text-white shadow-md'
+                                : 'text-slate-500 hover:bg-slate-50'
+                            }`}
+                    >
+                        <TrendingUp size={16} />
+                        Trends
+                    </button>
+                    <button
+                        onClick={() => handleTabChange('histogram')}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'histogram'
+                                ? 'bg-blue-600 text-white shadow-md'
+                                : 'text-slate-500 hover:bg-slate-50'
+                            }`}
+                    >
+                        <BarChart2 size={16} />
+                        Histogram
+                    </button>
+                </div>
+            </div>
+
+            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+                {activeTab === 'trends' ? (
+                    <TrendsView
+                        units={units}
+                        subUnits={subUnits}
+                        samples={samples}
+                        parameters={parameters}
+                        records={records}
+                        trendRange={trendRange}
+                        onTrendRangeChange={setTrendRange}
+                    />
+                ) : (
+                    <div className="bg-white rounded-3xl border border-slate-200/60 shadow-sm p-6">
+                        <HistogramReportTab />
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};

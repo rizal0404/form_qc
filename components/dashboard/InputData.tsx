@@ -1,0 +1,146 @@
+import React, { useState, useEffect } from 'react';
+import { ViewSelectorModal } from './ViewSelectorModal';
+import { DataEntryView } from './DataEntryView';
+import { SpreadsheetView } from './SpreadsheetView';
+import { Settings, RefreshCw, FileText } from 'lucide-react';
+import { t } from '../../utils/i18n';
+import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, Shift } from '../../types';
+
+interface InputDataProps {
+    units: ProductionUnit[];
+    subUnits: SubUnit[]; // All subunits
+    samples: SampleDefinition[];
+    parameters: AnalysisParameter[];
+    records: AnalysisRecord[];
+    currentUnits: ProductionUnit[]; // Filtered units for the current plant
+    currentSubUnits: SubUnit[]; // Filtered subunits for the current plant/units
+    onSlotClick: (record: AnalysisRecord, sample: SampleDefinition) => void;
+    getCurrentShiftName: () => string;
+    shifts: Shift[];
+    onRefresh: () => void;
+    userRole?: string;
+    targetSubUnitId?: string | null; // New prop for external navigation
+}
+
+export const InputData: React.FC<InputDataProps> = ({
+    units,
+    subUnits,
+    samples,
+    parameters,
+    records,
+    currentUnits,
+    currentSubUnits,
+    onSlotClick,
+    getCurrentShiftName,
+    shifts,
+    onRefresh,
+    userRole,
+    targetSubUnitId
+}) => {
+    const [dataEntryMode, setDataEntryMode] = useState<'entry' | 'spreadsheet'>('entry');
+    const [isViewSelectorOpen, setIsViewSelectorOpen] = useState(false);
+    const [selectedSubUnitId, setSelectedSubUnitId] = useState<string>('');
+
+    // Handle scroll to subunit for Card View
+    const handleSubUnitSelect = (subUnitId: string) => {
+        setSelectedSubUnitId(subUnitId);
+
+        if (dataEntryMode === 'entry') {
+            const element = document.getElementById(`subunit-${subUnitId}`);
+            if (element) {
+                const headerOffset = 180;
+                const elementPosition = element.getBoundingClientRect().top;
+                const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+
+                const container = document.querySelector('main > div.overflow-y-auto'); // Adjust selector as needed based on Dashboard layout
+                if (container) {
+                    // Calculate relative position top of the element inside the container
+                    // This can be tricky with offsets. simple scrollIntoView is easiest.
+                    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                    // Fallback
+                    window.scrollTo({
+                        top: offsetPosition,
+                        behavior: "smooth"
+                    });
+                }
+            }
+        }
+    };
+
+    // Watch for targetSubUnitId prop changes
+    useEffect(() => {
+        if (targetSubUnitId) {
+            // Need a slight delay to ensure DOM is rendered if we just switched views
+            setTimeout(() => {
+                handleSubUnitSelect(targetSubUnitId);
+            }, 300);
+        }
+    }, [targetSubUnitId, dataEntryMode]);
+
+    return (
+        <div className="space-y-6">
+            <div className="flex items-center justify-between">
+                <div>
+                    <h2 className="text-2xl font-bold text-slate-800">Input Data</h2>
+                    <p className="text-slate-500 text-sm">Manage and record quality analysis data.</p>
+                </div>
+                <div className="flex items-center gap-3">
+                    <div className="flex bg-white rounded-xl p-1 shadow-sm border border-slate-200">
+                        <button
+                            onClick={() => setIsViewSelectorOpen(true)}
+                            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${dataEntryMode === 'entry' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-500 hover:text-slate-800'}`}
+                        >
+                            <Settings size={14} className={dataEntryMode === 'entry' ? 'text-blue-400' : 'text-slate-400'} />
+                            <span>{dataEntryMode === 'entry' ? 'Card View' : 'Grid View'}</span>
+                        </button>
+                    </div>
+
+                    <button onClick={onRefresh} className="w-10 h-10 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all">
+                        <RefreshCw size={18} />
+                    </button>
+                </div>
+            </div>
+
+            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+                {dataEntryMode === 'spreadsheet' ? (
+                    <SpreadsheetView
+                        units={currentUnits}
+                        subUnits={currentSubUnits}
+                        samples={samples}
+                        parameters={parameters}
+                        records={records}
+                        shifts={shifts}
+                        getCurrentShiftName={getCurrentShiftName}
+                        onRecordsChange={onRefresh}
+                        externalSubUnitId={selectedSubUnitId}
+                    />
+                ) : (
+                    <DataEntryView
+                        units={currentUnits}
+                        subUnits={subUnits} // Pass all subunits to allow filtering inside? 
+                        // Actually Dashboard.tsx passed subUnits (all) but filtered active for display?
+                        // Wait, DataEntryView takes units (which contains subUnits).
+                        // Dashboard passed `currentUnits`.
+                        samples={samples}
+                        parameters={parameters}
+                        records={records}
+                        onSlotClick={onSlotClick}
+                        getCurrentShiftName={getCurrentShiftName}
+                        shifts={shifts}
+                    />
+                )}
+            </div>
+
+            <ViewSelectorModal
+                isOpen={isViewSelectorOpen}
+                onClose={() => setIsViewSelectorOpen(false)}
+                onSelect={(mode) => {
+                    setDataEntryMode(mode);
+                    setIsViewSelectorOpen(false);
+                }}
+                currentMode={dataEntryMode}
+            />
+        </div>
+    );
+};
