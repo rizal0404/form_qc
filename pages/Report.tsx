@@ -11,7 +11,9 @@ import { getAggregationKey } from '../services/timeUtils';
 import { MoistureReportTab } from '../components/reports/MoistureReportTab';
 import { QAFClinkerReportTab } from '../components/reports/QAFClinkerReportTab';
 import { HistogramReportTab } from '../components/reports/HistogramReportTab';
+
 import { CementQualityReportTab } from '../components/reports/CementQualityReportTab';
+import { QISIDashboard } from '../components/reports/QISIDashboard';
 
 // Clinker Export only tracks these parameters (uppercase for matching)
 const CLINKER_EXPORT_PARAMS = ['C3S', 'FCAO'];
@@ -40,7 +42,7 @@ const isClinkerSample = (
 
 type AggregationMode = 'none' | 'hourly' | 'daily' | 'monthly';
 type DateRangeOption = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
-type ReportTab = 'tabular' | 'moisture' | 'qafClinker' | 'histogram' | 'cementQuality';
+type ReportTab = 'tabular' | 'moisture' | 'qafClinker' | 'histogram' | 'cementQuality' | 'qisi';
 
 interface ReportProps {
   userProfile: UserProfile | null;
@@ -87,6 +89,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
     if (currentHash.includes('moisture')) return 'moisture';
     if (currentHash.includes('cement-quality')) return 'cementQuality';
     if (currentHash.includes('clinker-qaf')) return 'qafClinker';
+    if (currentHash.includes('QISI')) return 'qisi';
     if (currentHash.includes('histogram')) return 'histogram';
     return 'tabular';
   }, [currentHash]);
@@ -605,6 +608,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
               {activeTab === 'moisture' && "Laporan Moisture Bahan"}
               {activeTab === 'cementQuality' && "Laporan Mutu Semen"}
               {activeTab === 'qafClinker' && "Laporan QAF Clinker"}
+              {activeTab === 'qisi' && "QISI Dashboard"}
               {activeTab === 'histogram' && "Laporan Histogram Quality"}
             </h2>
           </div>
@@ -771,6 +775,11 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
           {/* Cement Quality Report Tab Content */}
           {activeTab === 'cementQuality' && (
             <CementQualityReportTab userProfile={userProfile} />
+          )}
+
+          {/* QISI Dashboard Tab Content */}
+          {activeTab === 'qisi' && (
+            <QISIDashboard />
           )}
 
         </div>

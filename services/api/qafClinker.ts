@@ -111,7 +111,12 @@ export const qafClinkerService = {
                     c3sLt58: null,
                     c3sLt60: null,
                     fcaoGt15: null,
-                    fcaoGt2: null
+                    fcaoGt2: null,
+                    avgC3S: null,
+                    avgFCaO: null,
+                    avgLSF: null,
+                    qafC3S: null,
+                    qafFCaO: null
                 });
             }
 
@@ -135,7 +140,40 @@ export const qafClinkerService = {
                 recordsByDay.get(day)!.push({ c3s, fcao, lsf });
             }
 
-            // Calculate QAF metrics for each day (all as percentages)
+            // --- Fetch Targets for this sample ---
+            const c3sParams = await supabase.from('parameters')
+                .select('id').eq('sample_definition_id', sample.sampleId).or('name.ilike.C3S,name.eq.C3S');
+            const fcaoParams = await supabase.from('parameters')
+                .select('id').eq('sample_definition_id', sample.sampleId).or('name.ilike.FCaO,name.eq.FCAO');
+
+            const c3sParamId = c3sParams.data?.[0]?.id;
+            const fcaoParamId = fcaoParams.data?.[0]?.id;
+
+            let c3sTargetMin: number | null = null;
+            let c3sTargetMax: number | null = null;
+            let fcaoTargetMin: number | null = null;
+            let fcaoTargetMax: number | null = null;
+
+            if (c3sParamId) {
+                const t = await supabase.from('quality_targets')
+                    .select('min_value, max_value').eq('parameter_id', c3sParamId).eq('target_category', 'clinker_export').single();
+                if (t.data) { c3sTargetMin = t.data.min_value; c3sTargetMax = t.data.max_value; }
+            }
+            if (fcaoParamId) {
+                const t = await supabase.from('quality_targets')
+                    .select('min_value, max_value').eq('parameter_id', fcaoParamId).eq('target_category', 'clinker_export').single();
+                if (t.data) { fcaoTargetMin = t.data.min_value; fcaoTargetMax = t.data.max_value; }
+            }
+
+            // Helper to check target compliance
+            const isWithinTarget = (val: number | null, min: number | null, max: number | null): boolean => {
+                if (val === null) return false;
+                if (min !== null && val < min) return false;
+                if (max !== null && val > max) return false;
+                return true;
+            };
+
+            // Calculate QAF metrics and Statistics for each day
             for (const [day, dayRecords] of recordsByDay.entries()) {
                 if (dayRecords.length === 0) continue;
 
@@ -217,11 +255,52 @@ export const qafClinkerService = {
                 dayRow.fcaoGt2 = totalFcao > 0
                     ? parseFloat(((fcaoGt2Count / totalFcao) * 100).toFixed(2))
                     : null;
+
+                // --- Daily Averages for Scatter Plots ---
+
+                // Average C3S
+                const validC3S = dayRecords.map(r => r.c3s).filter((v): v is number => v !== null);
+                dayRow.avgC3S = validC3S.length > 0
+                    ? parseFloat((validC3S.reduce((a, b) => a + b, 0) / validC3S.length).toFixed(2))
+                    : null;
+
+                // Average FCaO
+                const validFCaO = dayRecords.map(r => r.fcao).filter((v): v is number => v !== null);
+                dayRow.avgFCaO = validFCaO.length > 0
+                    ? parseFloat((validFCaO.reduce((a, b) => a + b, 0) / validFCaO.length).toFixed(2))
+                    : null;
+
+                // Average LSF
+                const validLSF = dayRecords.map(r => r.lsf).filter((v): v is number => v !== null);
+                dayRow.avgLSF = validLSF.length > 0
+                    ? parseFloat((validLSF.reduce((a, b) => a + b, 0) / validLSF.length).toFixed(2))
+                    : null;
+
+                // --- NEW: Calculate QAF Percentages based on Targets ---
+
+                // QAF C3S: % of values within clinker_export target
+                if (totalC3s > 0 && (c3sTargetMin !== null || c3sTargetMax !== null)) {
+                    const inSpecCount = dayRecords.filter(r => isWithinTarget(r.c3s, c3sTargetMin, c3sTargetMax)).length;
+                    dayRow.qafC3S = parseFloat(((inSpecCount / totalC3s) * 100).toFixed(2));
+                } else {
+                    // If no target, default to null or 0? 
+                    // User request implies these are "QAF" scores, checking compliance. 
+                    // If no target is set, compliance is undefined. 
+                    dayRow.qafC3S = null;
+                }
+
+                // QAF FCaO: % of values within clinker_export target
+                if (totalFcao > 0 && (fcaoTargetMin !== null || fcaoTargetMax !== null)) {
+                    const inSpecCount = dayRecords.filter(r => isWithinTarget(r.fcao, fcaoTargetMin, fcaoTargetMax)).length;
+                    dayRow.qafFCaO = parseFloat(((inSpecCount / totalFcao) * 100).toFixed(2));
+                } else {
+                    dayRow.qafFCaO = null;
+                }
             }
 
             // Calculate statistics
             const daysWithData = Array.from(dayData.values()).filter(d =>
-                d.sig !== null || d.export !== null || d.qisi !== null
+                d.sig !== null || d.export !== null || d.qisi !== null || d.qafC3S !== null || d.qafFCaO !== null
             );
 
             const statistics = calculateStatistics(daysWithData);
@@ -269,17 +348,20 @@ function calculateStatistics(days: QAFClinkerDayRow[]): {
     stdDev: QAFClinkerStats;
 } {
     const keys: (keyof QAFClinkerStats)[] = [
-        'sig', 'export', 'qisi', 'c3sLt58', 'c3sLt60', 'fcaoGt15', 'fcaoGt2'
+        'sig', 'export', 'qisi', 'c3sLt58', 'c3sLt60', 'fcaoGt15', 'fcaoGt2',
+        'avgC3S', 'avgFCaO', 'avgLSF', 'qafC3S', 'qafFCaO'
     ];
 
     const average: QAFClinkerStats = {
         sig: null, export: null, qisi: null,
-        c3sLt58: null, c3sLt60: null, fcaoGt15: null, fcaoGt2: null
+        c3sLt58: null, c3sLt60: null, fcaoGt15: null, fcaoGt2: null,
+        avgC3S: null, avgFCaO: null, avgLSF: null, qafC3S: null, qafFCaO: null
     };
 
     const stdDev: QAFClinkerStats = {
         sig: null, export: null, qisi: null,
-        c3sLt58: null, c3sLt60: null, fcaoGt15: null, fcaoGt2: null
+        c3sLt58: null, c3sLt60: null, fcaoGt15: null, fcaoGt2: null,
+        avgC3S: null, avgFCaO: null, avgLSF: null, qafC3S: null, qafFCaO: null
     };
 
     for (const key of keys) {

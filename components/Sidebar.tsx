@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server, ChevronDown, ChevronRight, Droplets, Package } from 'lucide-react';
+import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server, ChevronDown, ChevronRight, Droplets, Package, FileSpreadsheet } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import { UserProfile } from '../types';
 
@@ -208,6 +208,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, 
                     isSubItem={true}
                   />
                   <SidebarItem
+                    label="QISI Dashboard"
+                    active={currentHash === '#report/QISI'}
+                    onClick={() => onNavigate('#report/QISI')}
+                    isSubItem={true}
+                  />
+                  <SidebarItem
                     label="Histogram"
                     active={currentHash === '#report/histogram'}
                     onClick={() => onNavigate('#report/histogram')}
@@ -233,6 +239,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash = '', onNavigate, 
                 label="Data QA"
                 active={currentHash === '#data-qa'}
                 onClick={() => onNavigate('#data-qa')}
+              />
+            )}
+
+            {/* Offline Input - Available to everyone */}
+            {userProfile?.role !== 'guest' && (
+              <SidebarItem
+                icon={FileSpreadsheet}
+                label="Offline Input"
+                active={currentHash === '#offline-entry'}
+                onClick={() => onNavigate('#offline-entry')}
               />
             )}
           </div>

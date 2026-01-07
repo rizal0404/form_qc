@@ -25,4 +25,4 @@ export type SampleDefinition = {
 };
 
 // Simplified Statuses as requested
-export type SampleStatus = 'scheduled' | 'partial' | 'validated' | 'stopped';
+export type SampleStatus = 'scheduled' | 'partial' | 'completed' | 'validated' | 'revision' | 'stopped';

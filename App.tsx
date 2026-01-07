@@ -7,6 +7,7 @@ import { LandingPage } from './pages/LandingPage';
 import { Configuration } from './pages/Configuration';
 import { Report } from './pages/Report';
 import { DataQA } from './pages/DataQA';
+import { OfflineData } from './pages/OfflineData';
 import { Legal } from './pages/Legal';
 import { MobileDashboard } from './pages/mobile/MobileDashboard';
 import { MobileLogin } from './pages/mobile/MobileLogin';
@@ -340,6 +341,11 @@ const App = () => {
       window.location.hash = '';
       return null;
     }
+  }
+
+  // Offline Data Entry - Available to everyone
+  if (currentHash === '#offline-entry') {
+    return <OfflineData />;
   }
 
   if (currentHash.startsWith('#report')) {

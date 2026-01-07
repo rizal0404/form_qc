@@ -19,6 +19,11 @@ export interface QAFClinkerDayRow {
     c3sLt60: number | null;   // Count C3S < 60
     fcaoGt15: number | null;  // Count FCaO > 1.5
     fcaoGt2: number | null;   // Count FCaO > 2
+    avgC3S: number | null;    // Average of raw C3S values
+    avgFCaO: number | null;   // Average of raw FCaO values
+    avgLSF: number | null;    // Average of raw LSF values
+    qafC3S: number | null;    // % of C3S within target
+    qafFCaO: number | null;   // % of FCaO within target
 }
 
 // Statistics row (same structure without day)
@@ -30,6 +35,11 @@ export interface QAFClinkerStats {
     c3sLt60: number | null;
     fcaoGt15: number | null;
     fcaoGt2: number | null;
+    avgC3S: number | null;
+    avgFCaO: number | null;
+    avgLSF: number | null;
+    qafC3S: number | null;
+    qafFCaO: number | null;
 }
 
 // Block data for one clinker sample
