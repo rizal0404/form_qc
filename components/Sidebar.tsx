@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server, ChevronDown, ChevronRight, Droplets, Package, FileSpreadsheet, Keyboard, Factory, Layers, TrendingUp, BarChart2 } from 'lucide-react';
+import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server, ChevronDown, ChevronRight, Droplets, Package, FileSpreadsheet, Keyboard, Factory, Layers, TrendingUp, BarChart2, GitCompare } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import { UserProfile, Plant, ProductionUnit, SubUnit } from '../types';
 
@@ -268,6 +268,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   label="QISI Dashboard"
                   active={currentHash === '#report/QISI'}
                   onClick={() => onNavigate('#report/QISI')}
+                  isSubItem={true}
+                />
+                <SidebarItem
+                  icon={GitCompare}
+                  label="Komparasi QA-QC"
+                  active={currentHash === '#report/lab-comparison'}
+                  onClick={() => onNavigate('#report/lab-comparison')}
                   isSubItem={true}
                 />
               </div>

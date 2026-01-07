@@ -14,6 +14,7 @@ import { HistogramReportTab } from '../components/reports/HistogramReportTab';
 
 import { CementQualityReportTab } from '../components/reports/CementQualityReportTab';
 import { QISIDashboard } from '../components/reports/QISIDashboard';
+import { LabComparisonReportTab } from '../components/reports/LabComparisonReportTab';
 
 // Clinker Export only tracks these parameters (uppercase for matching)
 const CLINKER_EXPORT_PARAMS = ['C3S', 'FCAO'];
@@ -42,7 +43,7 @@ const isClinkerSample = (
 
 type AggregationMode = 'none' | 'hourly' | 'daily' | 'monthly';
 type DateRangeOption = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
-type ReportTab = 'tabular' | 'moisture' | 'qafClinker' | 'histogram' | 'cementQuality' | 'qisi';
+type ReportTab = 'tabular' | 'moisture' | 'qafClinker' | 'histogram' | 'cementQuality' | 'qisi' | 'labComparison';
 
 interface ReportProps {
   userProfile: UserProfile | null;
@@ -90,6 +91,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
     if (currentHash.includes('cement-quality')) return 'cementQuality';
     if (currentHash.includes('clinker-qaf')) return 'qafClinker';
     if (currentHash.includes('QISI')) return 'qisi';
+    if (currentHash.includes('lab-comparison')) return 'labComparison';
     if (currentHash.includes('histogram')) return 'histogram';
     return 'tabular';
   }, [currentHash]);
@@ -609,6 +611,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
               {activeTab === 'cementQuality' && "Laporan Mutu Semen"}
               {activeTab === 'qafClinker' && "Laporan QAF Clinker"}
               {activeTab === 'qisi' && "QISI Dashboard"}
+              {activeTab === 'labComparison' && "Komparasi QA vs QC"}
               {activeTab === 'histogram' && "Laporan Histogram Quality"}
             </h2>
           </div>
@@ -780,6 +783,11 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
           {/* QISI Dashboard Tab Content */}
           {activeTab === 'qisi' && (
             <QISIDashboard />
+          )}
+
+          {/* Lab Comparison Report Tab Content */}
+          {activeTab === 'labComparison' && (
+            <LabComparisonReportTab />
           )}
 
         </div>
