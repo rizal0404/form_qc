@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import Papa from 'papaparse';
+import ExcelJS from 'exceljs';
 import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Loader2, ArrowLeft, Database, Trash2 } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import { SUPABASE_URL } from '../constants';
@@ -9,7 +9,7 @@ interface DataQAProps {
     userProfile?: UserProfile | null;
 }
 
-interface CsvRow {
+interface XlsxRow {
     Date: string;
     day: string | number;
     Unit: string;
@@ -33,10 +33,50 @@ interface UploadStats {
     errors: string[];
 }
 
-function normalize(r: CsvRow): NormalizedRow {
-    const date = (r.Date ?? "").toString().slice(0, 10);
+function formatDate(dateValue: any): string {
+    if (!dateValue) return "";
+
+    // If it's already a Date object (from ExcelJS)
+    if (dateValue instanceof Date) {
+        const year = dateValue.getFullYear();
+        const month = String(dateValue.getMonth() + 1).padStart(2, '0');
+        const day = String(dateValue.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    // If it's an Excel serial date number
+    if (typeof dateValue === 'number') {
+        // Excel serial date: days since 1899-12-30
+        const excelEpoch = new Date(1899, 11, 30);
+        const date = new Date(excelEpoch.getTime() + dateValue * 86400000);
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    // If it's already a string, try to parse it
+    const str = String(dateValue);
+    // Check if already in YYYY-MM-DD format
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+        return str;
+    }
+
+    // Try to parse other date formats
+    const parsed = new Date(str);
+    if (!isNaN(parsed.getTime())) {
+        const year = parsed.getFullYear();
+        const month = String(parsed.getMonth() + 1).padStart(2, '0');
+        const day = String(parsed.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    return str.slice(0, 10);
+}
+
+function normalize(r: XlsxRow): NormalizedRow {
     return {
-        date,
+        date: formatDate(r.Date),
         day: r.day === "" || r.day == null ? null : Number(r.day),
         unit: (r.Unit ?? "").toString().trim(),
         parameter_uji: (r["Parameter Uji"] ?? "").toString().trim(),
@@ -57,7 +97,7 @@ export const DataQA: React.FC<DataQAProps> = ({ userProfile }) => {
     const [uploadComplete, setUploadComplete] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const selectedFile = e.target.files?.[0];
         if (!selectedFile) return;
 
@@ -65,34 +105,64 @@ export const DataQA: React.FC<DataQAProps> = ({ userProfile }) => {
         setUploadComplete(false);
         setStats(null);
 
-        Papa.parse<CsvRow>(selectedFile, {
-            header: true,
-            skipEmptyLines: true,
-            complete: (result) => {
-                const normalized = result.data.map(normalize);
-                const valid = normalized.filter(isValidRow);
-                const invalid = normalized.filter(r => !isValidRow(r));
+        try {
+            const arrayBuffer = await selectedFile.arrayBuffer();
+            const workbook = new ExcelJS.Workbook();
+            await workbook.xlsx.load(arrayBuffer);
 
-                setParsedData(normalized);
-                setStats({
-                    total: normalized.length,
-                    valid: valid.length,
-                    invalid: invalid.length,
-                    uploaded: 0,
-                    errors: [],
+            const worksheet = workbook.worksheets[0];
+            if (!worksheet) {
+                throw new Error('No worksheet found in the file');
+            }
+
+            // Get header row
+            const headerRow = worksheet.getRow(1);
+            const headers: string[] = [];
+            headerRow.eachCell((cell, colNumber) => {
+                headers[colNumber - 1] = cell.value?.toString() ?? '';
+            });
+
+            // Parse data rows
+            const rows: XlsxRow[] = [];
+            worksheet.eachRow((row, rowNumber) => {
+                if (rowNumber === 1) return; // Skip header
+
+                const rowData: Record<string, any> = {};
+                row.eachCell((cell, colNumber) => {
+                    const header = headers[colNumber - 1];
+                    if (header) {
+                        rowData[header] = cell.value;
+                    }
                 });
-            },
-            error: (error) => {
-                console.error('CSV parse error:', error);
-                setStats({
-                    total: 0,
-                    valid: 0,
-                    invalid: 0,
-                    uploaded: 0,
-                    errors: [`Parse error: ${error.message}`],
-                });
-            },
-        });
+
+                // Only add if row has data
+                if (Object.keys(rowData).length > 0) {
+                    rows.push(rowData as XlsxRow);
+                }
+            });
+
+            const normalized = rows.map(normalize);
+            const valid = normalized.filter(isValidRow);
+            const invalid = normalized.filter(r => !isValidRow(r));
+
+            setParsedData(normalized);
+            setStats({
+                total: normalized.length,
+                valid: valid.length,
+                invalid: invalid.length,
+                uploaded: 0,
+                errors: [],
+            });
+        } catch (error: any) {
+            console.error('XLSX parse error:', error);
+            setStats({
+                total: 0,
+                valid: 0,
+                invalid: 0,
+                uploaded: 0,
+                errors: [`Parse error: ${error.message}`],
+            });
+        }
     };
 
     const handleUpload = async () => {
@@ -182,7 +252,7 @@ export const DataQA: React.FC<DataQAProps> = ({ userProfile }) => {
                             </div>
                             <div>
                                 <h1 className="text-xl font-bold">Data QA</h1>
-                                <p className="text-xs text-slate-400">Import Lab Results from CSV</p>
+                                <p className="text-xs text-slate-400">Import Lab Results from XLSX</p>
                             </div>
                         </div>
                     </div>
@@ -200,7 +270,7 @@ export const DataQA: React.FC<DataQAProps> = ({ userProfile }) => {
                 <div className="bg-slate-800/50 rounded-2xl border border-white/10 p-6 mb-6">
                     <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
                         <FileSpreadsheet size={20} className="text-blue-400" />
-                        Upload CSV File
+                        Upload XLSX File
                     </h2>
 
                     <div className="flex items-center gap-4">
@@ -208,14 +278,14 @@ export const DataQA: React.FC<DataQAProps> = ({ userProfile }) => {
                             <input
                                 ref={fileInputRef}
                                 type="file"
-                                accept=".csv"
+                                accept=".xlsx"
                                 onChange={handleFileSelect}
                                 className="hidden"
                             />
                             <div className="border-2 border-dashed border-slate-600 hover:border-blue-500 rounded-xl p-8 text-center transition-colors">
                                 <Upload size={40} className="mx-auto mb-3 text-slate-400" />
                                 <p className="text-slate-300 font-medium">
-                                    {file ? file.name : 'Click to select CSV file'}
+                                    {file ? file.name : 'Click to select XLSX file'}
                                 </p>
                                 <p className="text-xs text-slate-500 mt-1">
                                     Expected columns: Date, day, Unit, Parameter Uji, Value
