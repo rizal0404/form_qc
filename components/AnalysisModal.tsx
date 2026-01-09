@@ -390,7 +390,7 @@ export const AnalysisModal: React.FC<Props> = ({
             const invalidParams: string[] = [];
 
             // Check Quality Values
-            parameters.filter(p => p.parameter_type === 'quality').forEach(p => {
+            parameters.filter(p => p.parameter_type === 'quality' && !p.is_calculated).forEach(p => {
                 const val = qualityValues[p.code];
                 if (val !== undefined && val !== null && val !== '') {
                     const numVal = parseFloat(val as string);
@@ -662,6 +662,8 @@ export const AnalysisModal: React.FC<Props> = ({
                                             onKeyDown={(e) => handleInputKeyDown(e, index, productionInputRefs)}
                                             onPaste={(e) => handleInputPaste(e, index, manualProdParams, setProductionValues)}
                                             placeholder="..."
+                                            min={param.min_valid}
+                                            max={param.max_valid}
                                             disabled={isInputLocked || status === 'stopped' || !canAnalystEditParam(param)}
                                         />
                                     ))}
