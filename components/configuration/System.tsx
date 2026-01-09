@@ -1,10 +1,10 @@
 
 
 import React, { useState, useEffect } from 'react';
-import { Archive, Save, Clock, RefreshCw, Play, Database, Eraser, Sheet, Link as LinkIcon, CheckCircle, XCircle, AlertTriangle, FileUp, Trash2, Search, CloudOff } from 'lucide-react';
+import { Archive, Save, Clock, RefreshCw, Play, Sheet, Link as LinkIcon, CheckCircle, XCircle, AlertTriangle, FileUp, Trash2, Search, CloudOff } from 'lucide-react';
 import { supabase } from '../../services/supabaseClient';
 import { api } from '../../services/api';
-import { MOCK_PLANTS, MOCK_UNITS, MOCK_SUB_UNITS, MOCK_SAMPLES, MOCK_PARAMS, MOCK_TEMPLATES, MOCK_SHIFTS, MOCK_OPERATORS } from '../../constants';
+
 import { ArchivingLog, GoogleSettings, ExportLog, TimeSettings, SampleDefinition } from '../../types';
 import { IANA_TIMEZONES } from '../../services/timeUtils';
 
@@ -20,8 +20,7 @@ interface Props {
 export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettings, samples, onRefresh, showMessage }) => {
   const [backupSyncLogs, setBackupSyncLogs] = useState<ArchivingLog[]>([]);
   const [runningSync, setRunningSync] = useState(false);
-  const [seeding, setSeeding] = useState(false);
-  const [loading, setLoading] = useState(false);
+
   const [lastBackupSync, setLastBackupSync] = useState<string | null>(null);
 
   const [localTimeSettings, setLocalTimeSettings] = useState<TimeSettings>({ timezone: 'UTC', day_changeover_time: '00:00' });
@@ -178,136 +177,9 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
     }
   };
 
-  const handleSeedData = async () => {
-    setSeeding(true);
-    try {
-      const idMap: Record<string, string> = {};
 
-      const { data: existingTemplates } = await supabase.from('parameter_templates').select('code');
-      const existingCodes = new Set(existingTemplates?.map(t => t.code));
-      for (const t of MOCK_TEMPLATES) {
-        if (!existingCodes.has(t.code)) {
-          await supabase.from('parameter_templates').insert({
-            name: t.name, code: t.code, unit: t.unit, is_calculated: t.is_calculated, formula: t.formula
-          });
-        }
-      }
 
-      const { data: existingShifts } = await supabase.from('shifts').select('code');
-      const existingShiftCodes = new Set(existingShifts?.map(s => s.code));
-      for (const sh of MOCK_SHIFTS) {
-        if (!existingShiftCodes.has(sh.code)) {
-          await supabase.from('shifts').insert({ name: sh.name, code: sh.code, start_time: sh.start_time, end_time: sh.end_time });
-        }
-      }
 
-      const { data: existingOps } = await supabase.from('operators').select('name');
-      const existingOpNames = new Set(existingOps?.map(o => o.name));
-      for (const op of MOCK_OPERATORS) {
-        if (!existingOpNames.has(op.name)) {
-          await supabase.from('operators').insert({ name: op.name, employee_code: op.employee_code, is_active: op.is_active });
-        }
-      }
-
-      for (const p of MOCK_PLANTS) {
-        const { data: existing } = await supabase.from('plants').select('id').eq('name', p.name).maybeSingle();
-        if (existing) idMap[p.id] = existing.id;
-        else {
-          const { data, error } = await supabase.from('plants').insert({ name: p.name }).select().single();
-          if (error) throw error;
-          idMap[p.id] = data.id;
-        }
-      }
-
-      for (const u of MOCK_UNITS) {
-        const realPlantId = idMap[u.plant_id];
-        if (!realPlantId) continue;
-        const { data: existing } = await supabase.from('units').select('id').eq('plant_id', realPlantId).eq('name', u.name).maybeSingle();
-        if (existing) idMap[u.id] = existing.id;
-        else {
-          const { data, error } = await supabase.from('units').insert({ plant_id: realPlantId, name: u.name }).select().single();
-          if (error) throw error;
-          idMap[u.id] = data.id;
-        }
-      }
-
-      for (const su of MOCK_SUB_UNITS) {
-        const realUnitId = idMap[su.unit_id];
-        if (!realUnitId) continue;
-        const { data: existing } = await supabase.from('sub_units').select('id').eq('unit_id', realUnitId).eq('name', su.name).maybeSingle();
-        if (existing) idMap[su.id] = existing.id;
-        else {
-          const { data, error } = await supabase.from('sub_units').insert({ unit_id: realUnitId, name: su.name }).select().single();
-          if (error) throw error;
-          idMap[su.id] = data.id;
-        }
-      }
-
-      for (const s of MOCK_SAMPLES) {
-        const realSubUnitId = idMap[s.sub_unit_id];
-        if (!realSubUnitId) continue;
-        const { data: existing } = await supabase.from('sample_definitions').select('id').eq('sub_unit_id', realSubUnitId).eq('name', s.name).maybeSingle();
-        if (existing) idMap[s.id] = existing.id;
-        else {
-          const { data, error } = await supabase.from('sample_definitions').insert({
-            sub_unit_id: realSubUnitId, name: s.name, category: s.category, product_type: s.product_type, schedule_interval_hours: s.schedule_interval_hours, is_active: true
-          }).select().single();
-          if (error) throw error;
-          idMap[s.id] = data.id;
-        }
-      }
-
-      for (const p of MOCK_PARAMS) {
-        const realSampleId = idMap[p.sample_definition_id];
-        if (realSampleId) {
-          const { count } = await supabase.from('parameters').select('*', { count: 'exact', head: true }).eq('sample_definition_id', realSampleId).eq('code', p.code);
-          if (count === 0) {
-            await supabase.from('parameters').insert({
-              sample_definition_id: realSampleId, name: p.name, code: p.code, unit: p.unit, is_calculated: p.is_calculated, formula: p.formula, order_index: p.order_index, min_valid: p.min_valid, max_valid: p.max_valid, is_displayed_on_card: p.is_displayed_on_card, parameter_type: p.parameter_type
-            });
-          }
-        }
-      }
-      showMessage('success', 'Database seeded/updated successfully!');
-      onRefresh();
-    } catch (e: any) {
-      showMessage('error', e.message);
-    } finally {
-      setSeeding(false);
-    }
-  };
-
-  const handleCleanLibraryDuplicates = async () => {
-    setLoading(true);
-    try {
-      const { data: allTemplates } = await supabase.from('parameter_templates').select('*');
-      if (!allTemplates) { setLoading(false); return; }
-
-      const seenCodes = new Set();
-      const duplicates: string[] = [];
-
-      for (const t of allTemplates) {
-        if (seenCodes.has(t.code)) {
-          duplicates.push(t.id);
-        } else {
-          seenCodes.add(t.code);
-        }
-      }
-
-      if (duplicates.length > 0) {
-        const { error } = await supabase.from('parameter_templates').delete().in('id', duplicates);
-        if (error) throw error;
-        showMessage('success', `Removed ${duplicates.length} duplicate templates.`);
-        onRefresh();
-      } else {
-        showMessage('success', 'No duplicates found.');
-      }
-    } catch (e: any) {
-      showMessage('error', e.message);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <div className="space-y-8">
@@ -523,13 +395,7 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
         </div>
       </div>
 
-      <div className="border-t pt-8">
-        <h3 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2"><Database size={20} className="text-cement-600" /> Data Management</h3>
-        <div className="space-y-6 max-w-lg">
-          <div className="bg-blue-50 p-6 rounded-lg border border-blue-100"><h3 className="font-bold text-blue-900 mb-2">Initialize Database</h3><p className="text-sm text-blue-700 mb-4">If your database is empty, use this to populate it with a standard Cement Factory template (Semen Tonasa).</p><button onClick={handleSeedData} disabled={seeding} className="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 disabled:opacity-50 transition-colors">{seeding ? 'Seeding...' : 'Seed Mock Data'}</button></div>
-          <div className="bg-amber-50 p-6 rounded-lg border border-amber-100"><h3 className="font-bold text-amber-900 mb-2">Clean Up</h3><p className="text-sm text-amber-700 mb-4">Scan the Parameter Library for duplicates and remove them, keeping only one instance of each code.</p><button onClick={handleCleanLibraryDuplicates} disabled={loading} className="bg-white border border-amber-200 text-amber-800 px-4 py-2 rounded shadow-sm hover:bg-amber-50 flex items-center gap-2"><Eraser size={16} /> Clean Library Duplicates</button></div>
-        </div>
-      </div>
+
     </div>
   );
 };

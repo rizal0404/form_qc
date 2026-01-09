@@ -117,6 +117,29 @@ export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, 
         }
     };
 
+    const handleDeleteAllParameters = async () => {
+        if (!selectedSampleId || localParams.length === 0) return;
+
+        const sample = samples.find(s => s.id === selectedSampleId);
+        if (!window.confirm(
+            `Are you sure you want to delete ALL ${localParams.length} parameters from "${sample?.name}"? This cannot be undone.`
+        )) return;
+
+        const idsToDelete = localParams.map(p => p.id);
+
+        // Optimistic UI delete
+        setLocalParams([]);
+        setParameters(prev => prev.filter(p => p.sample_definition_id !== selectedSampleId));
+
+        try {
+            await api.parameters.deleteBulk(idsToDelete);
+            showMessage('success', `Deleted ${idsToDelete.length} parameters.`);
+        } catch (e: any) {
+            showMessage('error', `Delete failed: ${e.message}`);
+            onRefresh(); // Revert on error
+        }
+    };
+
 
     const handleAssignFromLibrary = async () => {
         if (!selectedSampleId || !selectedTemplateId) return;
@@ -225,128 +248,140 @@ export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, 
 
     return (
         <div className="h-full flex flex-col bg-slate-50/50">
-            {/* Top Filters */}
-            <div className="bg-white border-b border-gray-200 px-6 py-4 grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Filter by Plant</label>
-                    <select
-                        className="w-full border border-gray-200 p-2.5 rounded-lg bg-gray-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-medium transition-all"
-                        value={selectedPlantIdFilter}
-                        onChange={handlePlantFilterChange}
-                    >
-                        {plants.map(p => (
-                            <option key={p.id} value={p.id}>{p.name}</option>
-                        ))}
-                    </select>
-                </div>
-                <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Filter by Unit</label>
-                    <select
-                        className="w-full border border-gray-200 p-2.5 rounded-lg bg-gray-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-medium transition-all"
-                        value={selectedUnitIdFilter}
-                        onChange={handleUnitFilterChange}
-                        disabled={!selectedPlantIdFilter}
-                    >
-                        <option value="">-- All Units in Plant --</option>
-                        {filteredUnits.map(u => (
-                            <option key={u.id} value={u.id}>{u.name}</option>
-                        ))}
-                    </select>
-                </div>
-            </div>
-
-            {/* Sample Selection */}
-            <div className="px-6 py-4">
-                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Select Sample Definition</label>
-                <select
-                    className="w-full md:max-w-md border border-gray-200 p-3 rounded-xl bg-white shadow-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-bold text-slate-700 transition-all"
-                    value={selectedSampleId}
-                    onChange={e => setSelectedSampleId(e.target.value)}
-                    disabled={!selectedPlantIdFilter}
-                >
-                    <option value="">-- Select Sample to Configure --</option>
-                    {filteredSamples.map(s => (
-                        <option key={s.id} value={s.id}>
-                            {getSampleLabel(s)}
-                        </option>
-                    ))}
-                </select>
-            </div>
-
-            {selectedSampleId ? (
-                <div className="flex-1 flex flex-col min-h-0 px-6 pb-6 gap-4">
-                    {/* Actions Bar */}
-                    <div className="flex flex-col md:flex-row gap-4 bg-white p-4 rounded-xl border border-gray-200 shadow-sm items-end md:items-center">
-                        {/* Add From Library */}
-                        <div className="flex-1 w-full md:w-auto">
-                            <label className="block text-xs font-bold text-gray-400 mb-1.5 uppercase">Add from Library</label>
-                            <div className="flex gap-2">
-                                <div className="relative flex-1">
-                                    <select
-                                        className="w-full border border-gray-200 p-2 rounded-lg text-sm bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none pr-8"
-                                        value={selectedTemplateId}
-                                        onChange={(e) => setSelectedTemplateId(e.target.value)}
-                                    >
-                                        <option value="">-- Select Template --</option>
-                                        {sortedMainCategories.map(main => (
-                                            <optgroup key={main} label={main}>
-                                                {groupedTemplates[main].sort((a, b) => a.name.localeCompare(b.name)).map(t => (
-                                                    <option key={t.id} value={t.id}>
-                                                        {t.category !== 'Manual' ? `[${t.category}] ` : ''}{t.name} ({t.code})
-                                                    </option>
-                                                ))}
-                                            </optgroup>
-                                        ))}
-                                    </select>
-                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
-                                        <ArrowRight size={14} className="rotate-90" />
-                                    </div>
-                                </div>
-                                <button
-                                    onClick={handleAssignFromLibrary}
-                                    disabled={!selectedTemplateId}
-                                    className="bg-cement-800 text-white px-4 py-2 rounded-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-cement-900 transition-colors text-sm font-medium shadow-sm"
-                                >
-                                    <Plus size={16} /> Add
-                                </button>
-                            </div>
+            {/* Compact Header */}
+            <div className="bg-white border-b border-gray-200 px-4 py-3 shadow-sm z-10">
+                <div className="flex flex-col gap-3">
+                    {/* Row 1: Filters & Sample Selection */}
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                        {/* Plant */}
+                        <div className="md:col-span-2">
+                            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Plant</label>
+                            <select
+                                className="w-full border border-gray-200 px-2 py-1.5 rounded-lg bg-gray-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 text-xs font-semibold focus:border-blue-500 outline-none transition-all"
+                                value={selectedPlantIdFilter}
+                                onChange={handlePlantFilterChange}
+                            >
+                                {plants.map(p => (
+                                    <option key={p.id} value={p.id}>{p.name}</option>
+                                ))}
+                            </select>
                         </div>
-
-                        <div className="hidden md:block w-px h-10 bg-gray-200 mx-2"></div>
-
-                        {/* Import */}
-                        <div className="flex-1 w-full md:w-auto">
-                            <label className="block text-xs font-bold text-gray-400 mb-1.5 uppercase">Copy All from Another</label>
-                            <div className="flex gap-2">
-                                <div className="relative flex-1">
-                                    <select
-                                        className="w-full border border-gray-200 p-2 rounded-lg text-sm bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none pr-8"
-                                        value={importSourceSampleId}
-                                        onChange={(e) => setImportSourceSampleId(e.target.value)}
-                                    >
-                                        <option value="">-- Select Source Sample --</option>
-                                        {samples.filter(s => s.id !== selectedSampleId).map(s => (
-                                            <option key={s.id} value={s.id}>{getSampleLabel(s)}</option>
-                                        ))}
-                                    </select>
-                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
-                                        <ArrowRight size={14} className="rotate-90" />
-                                    </div>
-                                </div>
-                                <button
-                                    onClick={handleImportParameters}
-                                    disabled={!importSourceSampleId}
-                                    className="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-50 flex items-center gap-2 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
-                                >
-                                    <Import size={16} /> Import
-                                </button>
-                            </div>
+                        {/* Unit */}
+                        <div className="md:col-span-2">
+                            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Unit</label>
+                            <select
+                                className="w-full border border-gray-200 px-2 py-1.5 rounded-lg bg-gray-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 text-xs font-semibold focus:border-blue-500 outline-none transition-all"
+                                value={selectedUnitIdFilter}
+                                onChange={handleUnitFilterChange}
+                                disabled={!selectedPlantIdFilter}
+                            >
+                                <option value="">All Units</option>
+                                {filteredUnits.map(u => (
+                                    <option key={u.id} value={u.id}>{u.name}</option>
+                                ))}
+                            </select>
+                        </div>
+                        {/* Sample Definition - Takes larger space */}
+                        <div className="md:col-span-8">
+                            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Sample Definition</label>
+                            <select
+                                className="w-full border border-gray-200 px-3 py-1.5 rounded-lg bg-white focus:ring-2 focus:ring-blue-500/20 text-sm font-bold text-slate-700 focus:border-blue-500 outline-none transition-all"
+                                value={selectedSampleId}
+                                onChange={e => setSelectedSampleId(e.target.value)}
+                                disabled={!selectedPlantIdFilter}
+                            >
+                                <option value="">-- Select Sample to Configure --</option>
+                                {[...filteredSamples]
+                                    .sort((a, b) => getSampleLabel(a).localeCompare(getSampleLabel(b)))
+                                    .map(s => (
+                                        <option key={s.id} value={s.id}>
+                                            {getSampleLabel(s)}
+                                        </option>
+                                    ))}
+                            </select>
                         </div>
                     </div>
 
+                    {/* Row 2: Actions & Tools (Conditional) */}
+                    {selectedSampleId && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-gray-100">
+                            {/* Add From Library */}
+                            <div className="flex items-center gap-2">
+                                <span className="text-[10px] font-bold text-gray-400 uppercase whitespace-nowrap hidden lg:block">Add New:</span>
+                                <div className="flex-1 flex gap-2">
+                                    <div className="relative flex-1">
+                                        <select
+                                            className="w-full border border-gray-200 pl-2 pr-6 py-1.5 rounded-lg text-xs bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none"
+                                            value={selectedTemplateId}
+                                            onChange={(e) => setSelectedTemplateId(e.target.value)}
+                                        >
+                                            <option value="">Select Template...</option>
+                                            {sortedMainCategories.map(main => (
+                                                <optgroup key={main} label={main}>
+                                                    {groupedTemplates[main].sort((a, b) => a.name.localeCompare(b.name)).map(t => (
+                                                        <option key={t.id} value={t.id}>
+                                                            {t.category !== 'Manual' ? `[${t.category}] ` : ''}{t.name} ({t.code})
+                                                        </option>
+                                                    ))}
+                                                </optgroup>
+                                            ))}
+                                        </select>
+                                        <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+                                            <ArrowRight size={12} className="rotate-90" />
+                                        </div>
+                                    </div>
+                                    <button
+                                        onClick={handleAssignFromLibrary}
+                                        disabled={!selectedTemplateId}
+                                        className="bg-cement-800 text-white px-3 py-1.5 rounded-lg flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-cement-900 transition-colors text-xs font-semibold shadow-sm"
+                                    >
+                                        <Plus size={14} /> Add
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Import / Copy */}
+                            <div className="flex items-center gap-2">
+                                <span className="text-[10px] font-bold text-gray-400 uppercase whitespace-nowrap hidden lg:block">Copy From:</span>
+                                <div className="flex-1 flex gap-2">
+                                    <div className="relative flex-1">
+                                        <select
+                                            className="w-full border border-gray-200 pl-2 pr-6 py-1.5 rounded-lg text-xs bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none"
+                                            value={importSourceSampleId}
+                                            onChange={(e) => setImportSourceSampleId(e.target.value)}
+                                        >
+                                            <option value="">Select Source Sample...</option>
+                                            {samples
+                                                .filter(s => s.id !== selectedSampleId)
+                                                .sort((a, b) => getSampleLabel(a).localeCompare(getSampleLabel(b)))
+                                                .map(s => (
+                                                    <option key={s.id} value={s.id}>{getSampleLabel(s)}</option>
+                                                ))}
+                                        </select>
+                                        <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+                                            <ArrowRight size={12} className="rotate-90" />
+                                        </div>
+                                    </div>
+                                    <button
+                                        onClick={handleImportParameters}
+                                        disabled={!importSourceSampleId}
+                                        className="bg-white border border-gray-300 text-gray-700 px-3 py-1.5 rounded-lg hover:bg-gray-50 flex items-center gap-1.5 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
+                                    >
+                                        <Import size={14} /> Import
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Content Area */}
+            {selectedSampleId ? (
+                <div className="flex-1 flex flex-col min-h-0 px-4 pb-4 pt-4">
                     {/* Parameters Table */}
                     <div className="flex-1 bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden flex flex-col">
-                        <div className="grid grid-cols-12 gap-4 bg-gray-50 border-b border-gray-200 px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                        <div className="grid grid-cols-12 gap-4 bg-gray-50 border-b border-gray-200 px-4 py-2.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider">
                             <div className="col-span-1 text-center">Order</div>
                             <div className="col-span-3">Name & Code</div>
                             <div className="col-span-1 text-center">Unit</div>
@@ -356,30 +391,35 @@ export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, 
                             <div className="col-span-1 text-right">Action</div>
                         </div>
 
-                        <div className="overflow-y-auto flex-1 p-2 space-y-1 bg-slate-50/30">
-                            {localParams.map(param => (
-                                <div key={param.id} className={`grid grid-cols-12 gap-4 items-center p-3 rounded-lg border transition-all hover:shadow-md ${getParamBgColor(param.parameter_type)}`}>
+                        <div className="overflow-y-auto flex-1 p-0 space-y-0">
+                            {localParams.map((param, idx) => (
+                                <div key={param.id} className={`grid grid-cols-12 gap-4 items-center px-4 py-2 border-b border-gray-50 hover:bg-slate-50 transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/30'}`}>
                                     <div className="col-span-1">
                                         <input
                                             type="number"
-                                            className="w-full border border-gray-200 rounded p-1.5 text-center bg-white/80 focus:ring-2 focus:ring-blue-500/20 outline-none text-sm font-mono"
+                                            className="w-full border border-gray-200 rounded p-1 text-center bg-transparent focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none text-xs font-mono"
                                             value={param.order_index}
                                             onChange={(e) => handleParameterChange(param.id, { order_index: parseInt(e.target.value) })}
                                             onBlur={() => handleUpdateParameter(param.id, { order_index: param.order_index })}
                                         />
                                     </div>
                                     <div className="col-span-3">
-                                        <input
-                                            className="w-full font-bold text-sm bg-transparent outline-none focus:bg-white/50 rounded px-1 -ml-1 text-slate-700"
-                                            value={param.name}
-                                            onChange={(e) => handleParameterChange(param.id, { name: e.target.value })}
-                                            onBlur={() => handleUpdateParameter(param.id, { name: param.name })}
-                                        />
-                                        <div className="text-[10px] text-gray-400 font-mono mt-0.5 px-1">{param.code}</div>
+                                        <div className="flex flex-col">
+                                            <input
+                                                className="w-full font-bold text-sm bg-transparent outline-none focus:bg-white rounded px-1 -ml-1 text-slate-700"
+                                                value={param.name}
+                                                onChange={(e) => handleParameterChange(param.id, { name: e.target.value })}
+                                                onBlur={() => handleUpdateParameter(param.id, { name: param.name })}
+                                            />
+                                            <div className="text-[10px] text-gray-400 font-mono flex items-center gap-1">
+                                                <span className="px-1">{param.code}</span>
+                                                <div className={`w-1.5 h-1.5 rounded-full ${param.parameter_type === 'production_input' ? 'bg-emerald-400' : param.parameter_type === 'production_calculated' ? 'bg-cyan-400' : 'bg-blue-400'}`}></div>
+                                            </div>
+                                        </div>
                                     </div>
                                     <div className="col-span-1">
                                         <input
-                                            className="w-full border border-gray-200 rounded p-1.5 text-center bg-white/80 focus:ring-2 focus:ring-blue-500/20 outline-none text-sm"
+                                            className="w-full border border-gray-200 rounded p-1 text-center bg-transparent focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none text-xs"
                                             value={param.unit}
                                             onChange={(e) => handleParameterChange(param.id, { unit: e.target.value })}
                                             onBlur={() => handleUpdateParameter(param.id, { unit: param.unit })}
@@ -394,20 +434,20 @@ export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, 
                                                 handleParameterChange(param.id, updates);
                                                 handleUpdateParameter(param.id, updates);
                                             }}
-                                            className="w-full border border-gray-200 rounded p-1.5 text-xs bg-white/80 focus:ring-2 focus:ring-blue-500/20 outline-none font-medium text-slate-600"
+                                            className="w-full border border-gray-200 rounded p-1 text-[11px] bg-transparent focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none font-medium text-slate-600"
                                         >
                                             <option value="quality">Quality</option>
-                                            <option value="production_input">Production Input</option>
-                                            <option value="production_calculated">Production Calc</option>
+                                            <option value="production_input">Input</option>
+                                            <option value="production_calculated">Calc</option>
                                         </select>
                                     </div>
                                     <div className="col-span-1 flex justify-center">
                                         <button
                                             onClick={() => { const newValue = !param.is_displayed_on_card; handleParameterChange(param.id, { is_displayed_on_card: newValue }); handleUpdateParameter(param.id, { is_displayed_on_card: newValue }); }}
-                                            className={`p-2 rounded-lg transition-colors ${param.is_displayed_on_card ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-400 hover:bg-gray-200'}`}
+                                            className={`p-1.5 rounded-md transition-colors ${param.is_displayed_on_card ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-400 hover:bg-gray-200'}`}
                                             title="Show on Dashboard Card"
                                         >
-                                            <LayoutTemplate size={16} />
+                                            <LayoutTemplate size={14} />
                                         </button>
                                     </div>
                                     <div className="col-span-3">
@@ -415,7 +455,7 @@ export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, 
                                             <div className="relative group">
                                                 <Calculator size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-blue-500" />
                                                 <input
-                                                    className="w-full border border-blue-200 rounded p-1.5 pl-7 text-xs font-mono bg-blue-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none text-slate-600 truncate group-hover:bg-white transition-colors"
+                                                    className="w-full border border-blue-200 rounded p-1 pl-7 text-[11px] font-mono bg-blue-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none text-slate-600 truncate group-hover:bg-white transition-colors"
                                                     value={param.formula || ''}
                                                     placeholder="Formula..."
                                                     onChange={(e) => handleParameterChange(param.id, { formula: e.target.value })}
@@ -426,7 +466,7 @@ export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, 
                                         ) : (
                                             <div className="flex gap-2">
                                                 <input
-                                                    className="w-1/2 border border-gray-200 rounded p-1.5 text-xs bg-white/80 focus:ring-2 focus:ring-blue-500/20 outline-none"
+                                                    className="w-1/2 border border-gray-200 rounded p-1 text-[11px] bg-transparent focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
                                                     placeholder="Min"
                                                     type="number"
                                                     step="0.1"
@@ -435,7 +475,7 @@ export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, 
                                                     onBlur={() => handleUpdateParameter(param.id, { min_valid: param.min_valid })}
                                                 />
                                                 <input
-                                                    className="w-1/2 border border-gray-200 rounded p-1.5 text-xs bg-white/80 focus:ring-2 focus:ring-blue-500/20 outline-none"
+                                                    className="w-1/2 border border-gray-200 rounded p-1 text-[11px] bg-transparent focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
                                                     placeholder="Max"
                                                     type="number"
                                                     step="0.1"
@@ -449,22 +489,33 @@ export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, 
                                     <div className="col-span-1 text-right">
                                         <button
                                             onClick={() => handleDeleteParameter(param.id)}
-                                            className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                            className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                                         >
-                                            <Trash2 size={16} />
+                                            <Trash2 size={14} />
                                         </button>
                                     </div>
                                 </div>
                             ))}
 
                             {localParams.length === 0 && (
-                                <div className="flex flex-col items-center justify-center py-16 text-gray-400 bg-white border border-dashed border-gray-200 rounded-lg m-2">
+                                <div className="flex flex-col items-center justify-center py-16 text-gray-400">
                                     <AlertCircle size={32} className="mb-2 opacity-50" />
                                     <p className="text-sm font-medium">No parameters defined for this sample.</p>
                                     <p className="text-xs mt-1">Add from library or copy from another sample.</p>
                                 </div>
                             )}
                         </div>
+                        {localParams.length > 0 && (
+                            <div className="px-4 py-2 border-t border-gray-200 bg-gray-50/50 flex justify-end">
+                                <button
+                                    onClick={handleDeleteAllParameters}
+                                    className="text-red-500 hover:text-red-700 hover:bg-red-50 px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-2 transition-colors"
+                                >
+                                    <Trash2 size={14} />
+                                    Delete All ({localParams.length})
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
             ) : (

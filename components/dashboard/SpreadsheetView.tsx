@@ -3,7 +3,7 @@ import { HotTable } from '@handsontable/react';
 import { textRenderer } from 'handsontable/renderers/textRenderer';
 import { registerAllModules } from 'handsontable/registry';
 import 'handsontable/dist/handsontable.full.css';
-import { Save, Lock, Unlock, Calendar, Clock, Search, Filter, AlertCircle } from 'lucide-react';
+import { Save, Lock, Unlock, Calendar, Clock, Search, Filter, AlertCircle, ShieldCheck } from 'lucide-react';
 import { AnalysisRecord, SampleDefinition, AnalysisParameter, ProductionUnit, SubUnit, Shift } from '../../types';
 import { api } from '../../services/api';
 import { calculateValues } from '../../services/formulaEngine';
@@ -36,6 +36,16 @@ export const SpreadsheetView: React.FC<Props> = ({
     const [filterSample, setFilterSample] = useState<string>('All');
     const [isEditMode, setIsEditMode] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+
+    // Strict Mode State
+    const [isStrictMode, setIsStrictMode] = useState<boolean>(() => {
+        const stored = localStorage.getItem('spreadsheet_strict_mode');
+        return stored !== null ? stored === 'true' : true;
+    });
+
+    useEffect(() => {
+        localStorage.setItem('spreadsheet_strict_mode', isStrictMode.toString());
+    }, [isStrictMode]);
 
     // Toast notifications
     const { showToast } = useToast();
@@ -361,6 +371,40 @@ export const SpreadsheetView: React.FC<Props> = ({
             if (filterProductType !== 'All') subunitSamples = subunitSamples.filter(s => s.product_type === filterProductType);
             if (filterSample !== 'All') subunitSamples = subunitSamples.filter(s => s.id === filterSample);
 
+            // Strict Mode Validation Check
+            if (isStrictMode) {
+                const invalidCells: string[] = [];
+                data.forEach((row: any) => {
+                    subunitSamples.forEach(sample => {
+                        const sampleParams = parameters.filter(p => p.sample_definition_id === sample.id);
+                        sampleParams.forEach(p => {
+                            const val = row[`${sample.id}_${p.code}`];
+                            if (val !== undefined && val !== null && val !== '') {
+                                const num = parseFloat(val);
+                                if (!isNaN(num)) {
+                                    if ((p.min_valid !== undefined && num < p.min_valid) ||
+                                        (p.max_valid !== undefined && num > p.max_valid)) {
+                                        invalidCells.push(`${sample.name} - ${p.name}: ${val}`);
+                                    }
+                                }
+                            }
+                        });
+                    });
+                });
+
+                if (invalidCells.length > 0) {
+                    // Limit error message length
+                    const displayedErrors = invalidCells.slice(0, 5);
+                    const moreCount = invalidCells.length - 5;
+                    const errorMsg = `Strict Mode: Found ${invalidCells.length} invalid values:\n${displayedErrors.join('\n')}${moreCount > 0 ? `\n...and ${moreCount} more` : ''}`;
+
+                    showToast('error', 'Validation failed. Please correct red cells.');
+                    alert(errorMsg);
+                    setIsSaving(false);
+                    return;
+                }
+            }
+
             // Iterate rows and samples to extract data
             data.forEach((row: any) => {
                 const timeObj = row.timeObj as Date;
@@ -515,6 +559,23 @@ export const SpreadsheetView: React.FC<Props> = ({
                             ))}
                         </select>
                     </div>
+
+                    {/* Strict Mode Toggle */}
+                    <button
+                        onClick={() => setIsStrictMode(!isStrictMode)}
+                        className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition-all ${isStrictMode
+                                ? 'bg-blue-50 border-blue-200 text-blue-700'
+                                : 'bg-slate-50 border-slate-200 text-slate-500'
+                            }`}
+                        title={isStrictMode ? "Strict Mode: Prevents saving out-of-range values" : "Warning Mode: Allows saving out-of-range values"}
+                    >
+                        <ShieldCheck size={16} className={isStrictMode ? 'text-blue-600' : 'text-slate-400'} />
+                        <span className="text-xs font-bold uppercase hidden xl:inline">{isStrictMode ? 'Strict' : 'Warning'}</span>
+                        <div className={`w-8 h-4 rounded-full relative transition-colors ${isStrictMode ? 'bg-blue-500' : 'bg-slate-300'}`}>
+                            <div className={`absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white transition-transform ${isStrictMode ? 'translate-x-4' : 'translate-x-0'}`} />
+                        </div>
+                    </button>
+
                 </div>
 
                 <div className="flex items-center gap-3">

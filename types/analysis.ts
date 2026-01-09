@@ -14,6 +14,7 @@ export type ParameterTemplate = {
     is_calculated: boolean;
     formula?: string;
     category?: ParameterTemplateCategory;
+    main_category?: string;
 };
 
 export type ParameterType = 'quality' | 'production_input' | 'production_calculated';

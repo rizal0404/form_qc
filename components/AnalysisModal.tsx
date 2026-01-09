@@ -143,6 +143,16 @@ export const AnalysisModal: React.FC<Props> = ({
     const [siloOptions, setSiloOptions] = useState<SiloDestination[]>([]);
     const [dustOptions, setDustOptions] = useState<DustDestination[]>([]);
 
+    // Strict Mode State
+    const [isStrictMode, setIsStrictMode] = useState<boolean>(() => {
+        const stored = localStorage.getItem('analysis_strict_mode');
+        return stored !== null ? stored === 'true' : true;
+    });
+
+    useEffect(() => {
+        localStorage.setItem('analysis_strict_mode', isStrictMode.toString());
+    }, [isStrictMode]);
+
     const isGuest = userRole === 'guest';
     const isOperatorRole = userRole === 'operator';
     const isAnalyst = userRole === 'analyst';
@@ -375,6 +385,44 @@ export const AnalysisModal: React.FC<Props> = ({
             return;
         }
 
+        // Strict Mode Validation
+        if (isStrictMode) {
+            const invalidParams: string[] = [];
+
+            // Check Quality Values
+            parameters.filter(p => p.parameter_type === 'quality').forEach(p => {
+                const val = qualityValues[p.code];
+                if (val !== undefined && val !== null && val !== '') {
+                    const numVal = parseFloat(val as string);
+                    if (!isNaN(numVal)) {
+                        if ((p.min_valid !== undefined && numVal < p.min_valid) ||
+                            (p.max_valid !== undefined && numVal > p.max_valid)) {
+                            invalidParams.push(`${p.name} (${val})`);
+                        }
+                    }
+                }
+            });
+
+            // Check Production Values
+            parameters.filter(p => p.parameter_type === 'production_input').forEach(p => {
+                const val = productionValues[p.code];
+                if (val !== undefined && val !== null && val !== '') {
+                    const numVal = parseFloat(val as string);
+                    if (!isNaN(numVal)) {
+                        if ((p.min_valid !== undefined && numVal < p.min_valid) ||
+                            (p.max_valid !== undefined && numVal > p.max_valid)) {
+                            invalidParams.push(`${p.name} (${val})`);
+                        }
+                    }
+                }
+            });
+
+            if (invalidParams.length > 0) {
+                alert(`Cannot save in Strict Mode. The following parameters are out of range:\n\n${invalidParams.join('\n')}\n\nPlease correct them or switch to Warning Only mode.`);
+                return;
+            }
+        }
+
         setAnimate(false);
 
         const finalQualityValues: Record<string, number | null> = {};
@@ -463,6 +511,17 @@ export const AnalysisModal: React.FC<Props> = ({
                                 <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Scheduled Time</div>
                                 <div className="text-slate-800 font-bold text-sm tracking-tight">{new Date(record.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })}</div>
                                 <div className="text-xs text-slate-400 font-medium">{new Date(record.scheduled_time).toLocaleDateString()}</div>
+                            </div>
+                        </div>
+
+                        {/* Validation Mode Toggle */}
+                        <div className={`p-3 rounded-xl border-2 flex items-center justify-between cursor-pointer transition-all ${isStrictMode ? 'bg-blue-50 border-blue-200' : 'bg-slate-50 border-slate-100'}`} onClick={() => setIsStrictMode(!isStrictMode)}>
+                            <div className="flex flex-col">
+                                <span className={`text-[10px] font-bold uppercase tracking-wider ${isStrictMode ? 'text-blue-600' : 'text-slate-400'}`}>Validation Mode</span>
+                                <span className={`text-xs font-bold ${isStrictMode ? 'text-blue-700' : 'text-slate-600'}`}>{isStrictMode ? 'Strict Constraint' : 'Warning Only'}</span>
+                            </div>
+                            <div className={`relative w-10 h-6 rounded-full transition-colors ${isStrictMode ? 'bg-blue-500' : 'bg-slate-300'}`}>
+                                <div className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white shadow-sm transition-transform ${isStrictMode ? 'translate-x-4' : 'translate-x-0'}`} />
                             </div>
                         </div>
 
@@ -635,6 +694,6 @@ export const AnalysisModal: React.FC<Props> = ({
                 </div>
 
             </div>
-        </div>
+        </div >
     );
 };

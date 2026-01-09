@@ -82,7 +82,7 @@ export const systemService = {
     getRecordsToDeleteCount: async (beforeDate: Date, sampleId?: string): Promise<{ count: number; oldestDate: string | null }> => {
         let query = supabase
             .from('analysis_records')
-            .select('scheduled_time', { count: 'exact', head: true })
+            .select('*', { count: 'exact', head: true })
             .lt('scheduled_time', beforeDate.toISOString());
 
         if (sampleId) {
