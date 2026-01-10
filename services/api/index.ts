@@ -21,6 +21,7 @@ export { qualityTargetsService } from './qualityTargets';
 export { qafClinkerService } from './qafClinker';
 export { cementReportConfig } from './cementReportConfig';
 export { labComparisonService } from './labComparison';
+export { executiveReport } from './executiveReport';
 
 // Import for unified api object
 import { authService } from './auth';
@@ -38,6 +39,7 @@ import { qualityTargetsService } from './qualityTargets';
 import { qafClinkerService } from './qafClinker';
 import { cementReportConfig } from './cementReportConfig';
 import { labComparisonService } from './labComparison';
+import { executiveReport } from './executiveReport';
 
 /**
  * Unified API object for backward compatibility
@@ -62,7 +64,8 @@ export const api = {
     qualityTargets: qualityTargetsService,
     qafClinker: qafClinkerService,
     cementReportConfig: cementReportConfig,
-    labComparison: labComparisonService
+    labComparison: labComparisonService,
+    executiveReport: executiveReport
 };
 
 

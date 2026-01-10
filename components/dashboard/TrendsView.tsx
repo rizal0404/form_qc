@@ -1,9 +1,9 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord } from '../../types';
 import { TrendChart } from '../TrendChart';
-import { Layers, FlaskConical, Calendar, Clock, Settings, X, ChevronDown, ChevronUp, Check } from 'lucide-react';
+import { Layers, FlaskConical, Calendar, Settings, X, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { api } from '../../services/api';
 import { useToast } from '../Toast';
 
@@ -28,7 +28,24 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
     // Initialize from props
     const [paramAxisConfig, setParamAxisConfig] = useState<Record<string, { yMode: 'auto' | 'manual', yMin: number, yMax: number }>>({});
 
+    // Date range state - like HistogramReportTab
+    const [dateRange, setDateRange] = useState<'today' | 'week' | 'month' | 'custom'>('week');
+    const [customStartDate, setCustomStartDate] = useState<string>(new Date().toISOString().split('T')[0]);
+    const [customEndDate, setCustomEndDate] = useState<string>(new Date().toISOString().split('T')[0]);
+
     const { showToast } = useToast();
+
+    // Sync dateRange with trendRange prop and vice versa
+    useEffect(() => {
+        if (dateRange === 'today') {
+            onTrendRangeChange(1);
+        } else if (dateRange === 'week') {
+            onTrendRangeChange(7);
+        } else if (dateRange === 'month') {
+            onTrendRangeChange(30);
+        }
+        // For 'custom', we don't change trendRange as the parent may not support custom dates
+    }, [dateRange]);
 
     // Sync paramAxisConfig with parameters prop (DB source of truth)
     // Reset fully when sample changes to avoid stale config from previous sample
@@ -151,15 +168,47 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
 
     const activeSample = samples.find(s => s.id === selectedSampleId);
 
+    // Calculate filtered records based on date range - must be before conditional return
+    const sampleRecords = useMemo(() => {
+        if (!activeSample) return [];
+
+        // Calculate date range boundaries
+        let startDate = new Date();
+        let endDate = new Date();
+
+        if (dateRange === 'custom') {
+            startDate = new Date(customStartDate);
+            startDate.setHours(0, 0, 0, 0);
+
+            endDate = new Date(customEndDate);
+            endDate.setHours(23, 59, 59, 999);
+        } else {
+            endDate.setHours(23, 59, 59, 999);
+            startDate.setHours(0, 0, 0, 0);
+
+            if (dateRange === 'today') {
+                // Today only
+            } else if (dateRange === 'week') {
+                startDate.setDate(startDate.getDate() - 7);
+            } else if (dateRange === 'month') {
+                startDate.setDate(startDate.getDate() - 30);
+            }
+        }
+
+        return records
+            .filter(r => {
+                if (r.sample_definition_id !== activeSample.id) return false;
+                const recordTime = new Date(r.scheduled_time).getTime();
+                return recordTime >= startDate.getTime() && recordTime <= endDate.getTime();
+            })
+            .sort((a, b) => new Date(a.scheduled_time).getTime() - new Date(b.scheduled_time).getTime());
+    }, [records, activeSample?.id, dateRange, customStartDate, customEndDate]);
+
     if (!activeSample) return <div className="p-8 text-gray-500 text-center bg-white rounded-3xl m-6 border border-slate-200">Please select a sample stream to view trends.</div>;
 
     const sampleParams = parameters
         .filter(p => p.sample_definition_id === activeSample.id)
         .sort((a, b) => a.order_index - b.order_index);
-
-    const sampleRecords = records
-        .filter(r => r.sample_definition_id === activeSample.id)
-        .sort((a, b) => new Date(a.scheduled_time).getTime() - new Date(b.scheduled_time).getTime());
 
     const currentVisibleParams = visibleParams[activeSample.id] || sampleParams.map(p => p.code);
 
@@ -223,25 +272,40 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                     </div>
                 </div>
 
-                {/* Date Range Filter */}
+                {/* Date Range Filter - Dropdown Style */}
                 <div className="flex items-center gap-3 ml-auto pl-4 border-l border-slate-200">
-                    <div className="text-right hidden md:block">
-                        <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Time Range</div>
-                        <div className="text-xs font-semibold text-slate-600 flex items-center justify-end gap-1">
-                            <Clock size={10} />
-                            {trendRange === 1 ? 'Last 24 Hours' : `Last ${trendRange} Days`}
-                        </div>
-                    </div>
-                    <div className="flex bg-white rounded-lg border border-slate-200 p-1 shadow-sm">
-                        {[1, 7, 30].map(days => (
-                            <button
-                                key={days}
-                                onClick={() => onTrendRangeChange(days)}
-                                className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all ${trendRange === days ? 'bg-slate-800 text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`}
+                    <div className="flex items-center gap-2">
+                        <div className="relative group flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2 shadow-sm">
+                            <Calendar size={14} className="text-slate-400" />
+                            <select
+                                value={dateRange}
+                                onChange={(e) => setDateRange(e.target.value as 'today' | 'week' | 'month' | 'custom')}
+                                className="bg-transparent text-xs font-medium text-slate-700 outline-none cursor-pointer min-w-[120px]"
                             >
-                                {days === 1 ? '24h' : `${days}d`}
-                            </button>
-                        ))}
+                                <option value="today">Hari Ini</option>
+                                <option value="week">7 Hari Terakhir</option>
+                                <option value="month">30 Hari Terakhir</option>
+                                <option value="custom">Rentang Kustom</option>
+                            </select>
+                        </div>
+
+                        {dateRange === 'custom' && (
+                            <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2 shadow-sm animate-in fade-in slide-in-from-right-4 duration-300">
+                                <input
+                                    type="date"
+                                    value={customStartDate}
+                                    onChange={e => setCustomStartDate(e.target.value)}
+                                    className="text-xs text-slate-600 outline-none"
+                                />
+                                <span className="text-slate-300">-</span>
+                                <input
+                                    type="date"
+                                    value={customEndDate}
+                                    onChange={e => setCustomEndDate(e.target.value)}
+                                    className="text-xs text-slate-600 outline-none"
+                                />
+                            </div>
+                        )}
                     </div>
 
                     <button
@@ -431,7 +495,7 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                                 ? r.values[param.code]
                                 : (r.production_values && r.production_values[param.code]);
                             return {
-                                label: trendRange > 1
+                                label: dateRange !== 'today'
                                     ? new Date(r.scheduled_time).toLocaleString('id-ID', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' })
                                     : new Date(r.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' }),
                                 value: value as number,

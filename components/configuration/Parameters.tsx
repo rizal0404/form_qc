@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Plus, Trash2, Import, LayoutTemplate, Calculator, AlertCircle, Check, ArrowRight } from 'lucide-react';
+import { Plus, Trash2, Import, LayoutTemplate, Calculator, AlertCircle, Check, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { api } from '../../services/api';
 import { SampleDefinition, ProductionUnit, SubUnit, AnalysisParameter, ParameterTemplate, Plant } from '../../types';
 
@@ -381,9 +381,10 @@ export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, 
                 <div className="flex-1 flex flex-col min-h-0 px-4 pb-4 pt-4">
                     {/* Parameters Table */}
                     <div className="flex-1 bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden flex flex-col">
-                        <div className="grid grid-cols-12 gap-4 bg-gray-50 border-b border-gray-200 px-4 py-2.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                        <div className="grid grid-cols-12 gap-3 bg-gray-50 border-b border-gray-200 px-4 py-2.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider">
                             <div className="col-span-1 text-center">Order</div>
-                            <div className="col-span-3">Name & Code</div>
+                            <div className="col-span-1 text-center" title="Order for SpreadsheetView">View</div>
+                            <div className="col-span-2">Name & Code</div>
                             <div className="col-span-1 text-center">Unit</div>
                             <div className="col-span-2">Type</div>
                             <div className="col-span-1 text-center">Card?</div>
@@ -393,7 +394,7 @@ export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, 
 
                         <div className="overflow-y-auto flex-1 p-0 space-y-0">
                             {localParams.map((param, idx) => (
-                                <div key={param.id} className={`grid grid-cols-12 gap-4 items-center px-4 py-2 border-b border-gray-50 hover:bg-slate-50 transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/30'}`}>
+                                <div key={param.id} className={`grid grid-cols-12 gap-3 items-center px-4 py-2 border-b border-gray-50 hover:bg-slate-50 transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/30'}`}>
                                     <div className="col-span-1">
                                         <input
                                             type="number"
@@ -403,7 +404,34 @@ export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, 
                                             onBlur={() => handleUpdateParameter(param.id, { order_index: param.order_index })}
                                         />
                                     </div>
-                                    <div className="col-span-3">
+                                    <div className="col-span-1">
+                                        <div className="flex items-center gap-1">
+                                            <input
+                                                type="number"
+                                                className="w-10 border border-blue-200 rounded p-1 text-center bg-blue-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none text-xs font-mono"
+                                                value={param.spreadsheetview_order ?? ''}
+                                                placeholder="-"
+                                                title="SpreadsheetView column order"
+                                                onChange={(e) => handleParameterChange(param.id, { spreadsheetview_order: e.target.value ? parseInt(e.target.value) : undefined })}
+                                                onBlur={() => handleUpdateParameter(param.id, { spreadsheetview_order: param.spreadsheetview_order })}
+                                            />
+                                            <button
+                                                onClick={() => {
+                                                    const newValue = param.is_visible_in_spreadsheet === false ? true : false;
+                                                    handleParameterChange(param.id, { is_visible_in_spreadsheet: newValue });
+                                                    handleUpdateParameter(param.id, { is_visible_in_spreadsheet: newValue });
+                                                }}
+                                                className={`p-1 rounded transition-colors ${param.is_visible_in_spreadsheet !== false
+                                                    ? 'text-blue-600 hover:bg-blue-50'
+                                                    : 'text-gray-300 hover:bg-gray-100'
+                                                    }`}
+                                                title={param.is_visible_in_spreadsheet !== false ? "Visible in SpreadsheetView (click to hide)" : "Hidden in SpreadsheetView (click to show)"}
+                                            >
+                                                {param.is_visible_in_spreadsheet !== false ? <Eye size={14} /> : <EyeOff size={14} />}
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div className="col-span-2">
                                         <div className="flex flex-col">
                                             <input
                                                 className="w-full font-bold text-sm bg-transparent outline-none focus:bg-white rounded px-1 -ml-1 text-slate-700"

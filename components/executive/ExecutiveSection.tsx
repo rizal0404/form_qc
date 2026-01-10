@@ -1,0 +1,516 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { TrendChart } from '../TrendChart';
+import { BoxPlotChart, BoxPlotDataPoint } from '../BoxPlotChart';
+
+import { api } from '../../services/api';
+import { ExecutiveReportConfigItem } from '../../services/api/executiveReport';
+import { AnalysisParameter, QualityTarget, SampleDefinition } from '../../types';
+import { Edit2, Save } from 'lucide-react';
+
+interface Props {
+    plantId: string;
+    section: string;
+    date: Date;
+    config: ExecutiveReportConfigItem; // Full config item for this section
+    allParameters: AnalysisParameter[];
+    allSamples: SampleDefinition[];
+    noteContent: string;
+    onSaveNote: (content: string) => void;
+    isPrinting: boolean;
+    dayChangeover: string; // "HH:mm"
+    viewMode: 'line' | 'boxplot';
+    // NEW: Notes from analysis_records
+    recordNotes?: string[];
+    // NEW: Locally edited note (from localStorage)
+    editedNote?: string;
+    // NEW: Handler to save local edits (to localStorage)
+    onLocalNoteChange?: (content: string) => void;
+}
+
+export const ExecutiveSection: React.FC<Props> = ({
+    plantId, section, date, config, allParameters, allSamples, noteContent, onSaveNote, isPrinting, dayChangeover, viewMode,
+    recordNotes = [], editedNote, onLocalNoteChange
+}) => {
+    const [trendData, setTrendData] = useState<Record<string, any[]>>({});
+    const [boxPlotTrendData, setBoxPlotTrendData] = useState<Record<string, BoxPlotDataPoint[]>>({});
+    const [dailyData, setDailyData] = useState<any[]>([]); // For Summary Stats of the DATE
+    const [monthData, setMonthData] = useState<any[]>([]); // For QAF
+    const [targets, setTargets] = useState<QualityTarget[]>([]);
+    const [loading, setLoading] = useState(false);
+
+    const [note, setNote] = useState(noteContent);
+    const [localNote, setLocalNote] = useState(editedNote || '');
+    const [isEditingNote, setIsEditingNote] = useState(false);
+
+    // Combine recordNotes into a single string for display (when not editing)
+    const combinedRecordNotes = recordNotes.length > 0 ? recordNotes.join('\n• ') : '';
+    const displayNote = editedNote !== undefined ? editedNote : combinedRecordNotes;
+
+    useEffect(() => {
+        setNote(noteContent);
+    }, [noteContent]);
+
+    useEffect(() => {
+        // Initialize local note with edited note or combined record notes
+        if (editedNote !== undefined) {
+            setLocalNote(editedNote);
+        } else if (recordNotes.length > 0) {
+            setLocalNote('• ' + recordNotes.join('\n• '));
+        } else {
+            setLocalNote('');
+        }
+    }, [editedNote, recordNotes]);
+
+    useEffect(() => {
+        fetchData();
+    }, [plantId, section, date, config, viewMode]);
+
+
+    const fetchData = async () => {
+        if (!config) return;
+        setLoading(true);
+
+        try {
+            // 1. Identify all unique parameters needed
+            const allParamIds = new Set([
+                ...config.chart_parameter_ids,
+                ...config.summary_parameter_ids,
+                ...config.qaf_parameter_ids
+            ]);
+            const paramIds = Array.from(allParamIds);
+
+            if (paramIds.length === 0) {
+                setLoading(false);
+                return;
+            }
+
+            // 2. Fetch Targets
+            // We assume standard targets for now
+            const qualityTargets = await api.qualityTargets.getByParameterIds(paramIds, 'standard');
+            setTargets(qualityTargets);
+
+            // 3. Calculation Dates
+            const year = date.getFullYear();
+            const month = date.getMonth();
+            const day = date.getDate();
+
+            // Trend: Last 30 days ending on 'date'
+            const trendStartDate = new Date(date);
+            trendStartDate.setDate(date.getDate() - 30);
+
+            // Month to Date: 1st of Month to 'date'
+            const mtdStartDate = new Date(year, month, 1);
+
+            // Determine earliest start date for fetching
+            const fetchStart = trendStartDate < mtdStartDate ? trendStartDate : mtdStartDate;
+            const fetchEnd = new Date(date);
+            fetchEnd.setHours(23, 59, 59, 999);
+
+            // Group parameters by Sample ID to batch requests
+            // This is a bit complex because params might belong to different samples
+            const paramsBySample: Record<string, string[]> = {};
+            paramIds.forEach(pid => {
+                const p = allParameters.find(ap => ap.id === pid);
+                if (p) {
+                    if (!paramsBySample[p.sample_definition_id]) paramsBySample[p.sample_definition_id] = [];
+                    paramsBySample[p.sample_definition_id].push(p.code);
+                }
+            });
+
+            const sampleIds = Object.keys(paramsBySample);
+
+            const newTrendData: Record<string, any[]> = {};
+            const newDailyData: any[] = []; // merged daily data for Summary
+            const newMonthData: any[] = []; // merged month data for QAF
+
+            // Fetch aggregated daily data for each sample
+            await Promise.all(sampleIds.map(async (sid) => {
+                // Fetch Daily Aggregates
+                const [changeoverHour] = (dayChangeover || '00:00').split(':');
+                const data = await api.records.getAggregatedReport(sid, fetchStart, fetchEnd, 'daily', changeoverHour);
+
+                // Map to trend data
+                config.chart_parameter_ids.forEach(pid => {
+                    const p = allParameters.find(ap => ap.id === pid);
+                    if (p && p.sample_definition_id === sid) {
+                        if (!newTrendData[pid]) newTrendData[pid] = [];
+                        // Filter for 30 days window
+                        const series = data
+                            .filter(d => new Date(d.id) >= trendStartDate)
+                            .map(d => ({
+                                label: new Date(d.id).toLocaleDateString('id-ID', { day: 'numeric', month: 'numeric' }),
+                                value: d.values?.[p.code] ?? d.production_values?.[p.code],
+                                timestamp: new Date(d.id).getTime()
+                            })).filter(d => typeof d.value === 'number');
+                        newTrendData[pid] = series;
+                    }
+                });
+
+                // Process for QAF (MTD)
+                // Filter data from 1st of month
+                const mtd = data.filter(d => new Date(d.id) >= mtdStartDate);
+                mtd.forEach(d => {
+                    // Merge into global Month Data array (simplified: we just store values per param)
+                    // Actually better to store stats directly
+                });
+
+                config.qaf_parameter_ids.forEach(pid => {
+                    const p = allParameters.find(ap => ap.id === pid);
+                    if (p && p.sample_definition_id === sid) {
+                        // Collect values for this param
+                        const values = mtd.map(d => d.values?.[p.code] ?? d.production_values?.[p.code]).filter((v): v is number => typeof v === 'number');
+                        // Store somewhere? We can calc QAF later in render or here.
+                        // Let's store in a map: qafValues[pid] = number[]
+                        if (!newMonthData[pid as any]) newMonthData[pid as any] = [];
+                        newMonthData[pid as any] = values;
+                    }
+                });
+
+                // Process for Summary (Selected Date Only)
+                // Aggregated data for the specific date
+                const dateStr = date.toISOString().split('T')[0];
+                // api.records.getAggregatedReport returns ID as 'YYYY-MM-DD'
+                // Ideally we want HOURLY data for SD calculation of "Yesterday".
+                // "Summary Quality: Avg & SD" -> usually implies SD of individual samples (Hourly/Raw), NOT SD of Daily averages (which is singular for one day).
+                // So we need Raw/Hourly data for the specific DATE.
+
+                // Fetch Raw Data for the specific DATE
+                // Fetch Raw Data for the specific DATE
+                const [coH, coM] = (dayChangeover || '00:00').split(':').map(Number);
+
+                const specificDayStart = new Date(date);
+                specificDayStart.setHours(coH, coM, 0, 0);
+
+                const specificDayEnd = new Date(specificDayStart);
+                specificDayEnd.setDate(specificDayEnd.getDate() + 1); // 24h window
+
+                const rawDayData = await api.records.getRawByDateRange(sid, specificDayStart, specificDayEnd);
+
+                config.summary_parameter_ids.forEach(pid => {
+                    const p = allParameters.find(ap => ap.id === pid);
+                    if (p && p.sample_definition_id === sid) {
+                        const values = rawDayData.map(d => d.values?.[p.code] ?? d.production_values?.[p.code]).filter((v): v is number => typeof v === 'number');
+                        if (!newDailyData[pid as any]) newDailyData[pid as any] = values; // Store raw values array
+                    }
+                });
+
+            }));
+
+            // If Boxplot mode, fetch raw history for charts
+            if (viewMode === 'boxplot' && config.chart_parameter_ids.length > 0) {
+                const newBoxPlotTrendData: Record<string, BoxPlotDataPoint[]> = {};
+
+                await Promise.all(sampleIds.map(async (sid) => {
+                    // Fetch Raw Data for 30 days
+                    const rawHistory = await api.records.getRawByDateRange(sid, fetchStart, fetchEnd);
+
+                    // Group by Logical Day (respecting changeover)
+                    const groups: Record<string, number[]> = {};
+                    const [coH, coM] = (dayChangeover || '00:00').split(':').map(Number);
+
+                    config.chart_parameter_ids.forEach(pid => {
+                        const p = allParameters.find(ap => ap.id === pid);
+                        if (!p || p.sample_definition_id !== sid) return;
+
+                        const valuesByDay: Record<string, { val: number, time: number }[]> = {};
+
+                        rawHistory.forEach(r => {
+                            const val = r.values?.[p.code] ?? r.production_values?.[p.code];
+                            if (typeof val !== 'number') return;
+
+                            const t = new Date(r.scheduled_time);
+                            // Adjust for changeover to find logical date
+                            // Logical Date = (Time - ChangeoverTime).Date
+                            const adj = new Date(t);
+                            adj.setHours(adj.getHours() - coH);
+                            adj.setMinutes(adj.getMinutes() - coM);
+                            const dayStr = adj.toISOString().split('T')[0];
+
+                            if (!valuesByDay[dayStr]) valuesByDay[dayStr] = [];
+                            valuesByDay[dayStr].push({ val, time: t.getTime() });
+                        });
+
+                        // Calc stats per day
+                        const points: BoxPlotDataPoint[] = [];
+                        Object.entries(valuesByDay).sort((a, b) => a[0].localeCompare(b[0])).forEach(([day, items]) => {
+                            const vals = items.map(i => i.val).sort((a, b) => a - b);
+                            if (vals.length === 0) return;
+
+                            const min = vals[0];
+                            const max = vals[vals.length - 1];
+                            const median = vals[Math.floor(vals.length * 0.5)]; // Simplified Median
+                            const q1 = vals[Math.floor(vals.length * 0.25)];
+                            const q3 = vals[Math.floor(vals.length * 0.75)];
+                            const sum = vals.reduce((a, b) => a + b, 0);
+                            const avg = sum / vals.length;
+
+                            // Proper Quartile (interpolation)?
+                            // For visualization, simple percentile is usually fine unless N is very small.
+                            // Let's use simple index for robustness.
+
+                            points.push({
+                                label: new Date(day).toLocaleDateString('id-ID', { day: 'numeric', month: 'numeric' }),
+                                min, q1, median, q3, max, avg,
+                                timestamp: new Date(day).getTime()
+                            });
+                        });
+
+                        // Filter to range (since raw fetch might include extra hours due to simple date range)
+                        // Actually fetchStart/End align with dates, but raw query uses local time?
+                        // The raw query uses ISO string.
+                        // Just filter 'points' to match trendStartDate -> date
+                        const finalPoints = points.filter(pt => pt.timestamp >= trendStartDate.getTime());
+                        newBoxPlotTrendData[pid] = finalPoints;
+                    });
+                }));
+                setBoxPlotTrendData(newBoxPlotTrendData);
+            }
+
+            setTrendData(newTrendData);
+            setDailyData(newDailyData);
+
+            setMonthData(newMonthData);
+
+        } catch (e) {
+            console.error("Error fetching section data", e);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Helper to calc stats
+    const calcStats = (values: number[]) => {
+        if (!values || values.length === 0) return { avg: '-', std: '-' };
+        const sum = values.reduce((a, b) => a + b, 0);
+        const avg = sum / values.length;
+        const squareDiffs = values.map(value => Math.pow(value - avg, 2));
+        const avgSquareDiff = squareDiffs.reduce((a, b) => a + b, 0) / values.length;
+        const std = Math.sqrt(avgSquareDiff);
+        return { avg: avg.toFixed(2), std: std.toFixed(2) };
+    };
+
+    const calcQAF = (values: number[], target?: QualityTarget) => {
+        if (!values || values.length === 0 || !target) return 0;
+        const meeting = values.filter(v => {
+            const min = target.min_value ?? -Infinity;
+            const max = target.max_value ?? Infinity;
+            return v >= min && v <= max;
+        }).length;
+        return ((meeting / values.length) * 100);
+    };
+
+    return (
+        <div className={`pdf-export-section mb-8 break-inside-avoid ${isPrinting ? 'mb-4' : ''}`}>
+            <div className={`bg-gradient-to-r from-slate-800 to-slate-700 text-white px-4 py-2 rounded-t-xl flex justify-between items-center ${isPrinting ? 'py-1' : ''}`}>
+                <h3 className="font-bold text-lg uppercase tracking-widest">{section === 'rawmeal' ? 'Raw Meal' : section === 'kilnfeed' ? 'Kiln Feed' : section}</h3>
+                {/* Notes Field in Header (or below?) Requirement says separate point 4. But layout wise it fits nicely or side by side. 
+                Let's put notes at bottom of section or side.
+            */}
+            </div>
+
+            <div className="bg-white border-x border-b border-slate-200 p-4 rounded-b-xl shadow-sm">
+                {loading && <div className="text-center text-xs text-slate-400 py-4">Loading Data...</div>}
+
+                {!loading && (
+                    <div className="flex flex-col gap-6">
+
+                        {/* Group parameters by Sample for rendering sub-sections */}
+                        {(() => {
+                            // Find all unique sample IDs in the config
+                            const relevantParamIds = new Set([
+                                ...config.chart_parameter_ids,
+                                ...config.summary_parameter_ids,
+                                ...config.qaf_parameter_ids
+                            ]);
+
+                            const relevantSamples = new Set<string>();
+                            relevantParamIds.forEach(pid => {
+                                const p = allParameters.find(ap => ap.id === pid);
+                                if (p) relevantSamples.add(p.sample_definition_id);
+                            });
+
+                            const sampleIds = Array.from(relevantSamples).sort((a, b) => {
+                                const sa = allSamples.find(s => s.id === a);
+                                const sb = allSamples.find(s => s.id === b);
+                                return (sa?.name || '').localeCompare(sb?.name || '');
+                            });
+
+                            return (
+                                <div className="space-y-12">
+                                    {sampleIds.map(sampleId => {
+                                        const sample = allSamples.find(s => s.id === sampleId);
+                                        if (!sample) return null;
+
+                                        // Filter params for this sample
+                                        const startParamIds = config.qaf_parameter_ids.filter(pid => allParameters.find(p => p.id === pid)?.sample_definition_id === sampleId);
+                                        const summaryParamIds = config.summary_parameter_ids.filter(pid => allParameters.find(p => p.id === pid)?.sample_definition_id === sampleId);
+                                        const trendParamIds = config.chart_parameter_ids.filter(pid => allParameters.find(p => p.id === pid)?.sample_definition_id === sampleId);
+
+                                        // Skip if no params for this part
+                                        if (startParamIds.length === 0 && summaryParamIds.length === 0 && trendParamIds.length === 0) return null;
+
+                                        return (
+                                            <div key={sampleId} className="border-b border-slate-100 pb-12 last:border-0 last:pb-0">
+                                                <div>
+                                                    <h4 className="text-sm font-black text-slate-800 uppercase mb-4 pl-2 border-l-4 border-slate-500">
+                                                        {sample.name}
+                                                    </h4>
+
+                                                    {/* QAF & Summary */}
+                                                    <div className="flex flex-col md:flex-row gap-6 mb-6">
+                                                        {/* QAF */}
+                                                        {startParamIds.length > 0 && (
+                                                            <div className="flex-1 min-w-[300px]">
+                                                                <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Fulfillment QAF (MTD)</h5>
+                                                                <div className="space-y-3">
+                                                                    {startParamIds.map(pid => {
+                                                                        const param = allParameters.find(p => p.id === pid);
+                                                                        if (!param) return null;
+                                                                        const target = targets.find(t => t.parameter_id === pid);
+                                                                        const val = calcQAF(monthData[pid as any], target);
+                                                                        return (
+                                                                            <div key={pid}>
+                                                                                <div className="flex justify-between text-xs font-bold mb-1">
+                                                                                    <span className="text-slate-700">{param.name}</span>
+                                                                                    <span className={val >= 100 ? 'text-emerald-600' : val >= 80 ? 'text-blue-600' : 'text-amber-600'}>{val.toFixed(1)}%</span>
+                                                                                </div>
+                                                                                <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                                                                                    <div className={`h-full rounded-full transition-all duration-500 ${val >= 100 ? 'bg-emerald-500' : val >= 80 ? 'bg-blue-500' : 'bg-amber-500'}`} style={{ width: `${Math.min(val, 100)}%` }} />
+                                                                                </div>
+                                                                            </div>
+                                                                        );
+                                                                    })}
+                                                                </div>
+                                                            </div>
+                                                        )}
+
+                                                        {/* Summary */}
+                                                        {summaryParamIds.length > 0 && (
+                                                            <div className="flex-1">
+                                                                <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Quality Summary ({date.toLocaleDateString()})</h5>
+                                                                <table className="w-full text-xs">
+                                                                    <thead>
+                                                                        <tr className="border-b border-slate-200">
+                                                                            <th className="text-left py-2 text-slate-500 font-medium">Param</th>
+                                                                            <th className="text-right py-2 text-slate-500 font-medium">Avg</th>
+                                                                            <th className="text-right py-2 text-slate-500 font-medium">SD</th>
+                                                                            <th className="text-right py-2 text-slate-500 font-medium">Target</th>
+                                                                        </tr>
+                                                                    </thead>
+                                                                    <tbody className='divide-y divide-slate-50'>
+                                                                        {summaryParamIds.map(pid => {
+                                                                            const param = allParameters.find(p => p.id === pid);
+                                                                            if (!param) return null;
+                                                                            const stats = calcStats(dailyData[pid as any]);
+                                                                            const target = targets.find(t => t.parameter_id === pid);
+                                                                            const targetStr = target ? `${target.min_value ?? ''} - ${target.max_value ?? ''}` : '-';
+                                                                            return (
+                                                                                <tr key={pid}>
+                                                                                    <td className="py-2 font-bold text-slate-700">{param.name}</td>
+                                                                                    <td className="py-2 text-right font-mono text-slate-600">{stats.avg}</td>
+                                                                                    <td className="py-2 text-right font-mono text-slate-600">{stats.std}</td>
+                                                                                    <td className="py-2 text-right text-slate-400">{targetStr}</td>
+                                                                                </tr>
+                                                                            );
+                                                                        })}
+                                                                    </tbody>
+                                                                </table>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {/* Trends */}
+                                                {trendParamIds.length > 0 && (
+                                                    <div>
+                                                        <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Daily Trends (30 Days)</h5>
+                                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12">
+                                                            {trendParamIds.map(pid => {
+                                                                const param = allParameters.find(p => p.id === pid);
+                                                                if (!param) return null;
+                                                                const target = targets.find(t => t.parameter_id === pid);
+                                                                return (
+                                                                    <div key={pid}>
+                                                                        {viewMode === 'boxplot' ? (
+                                                                            <BoxPlotChart
+                                                                                title={param.name}
+                                                                                unit={param.unit || ''}
+                                                                                data={boxPlotTrendData[pid] || []}
+                                                                                minValid={target?.min_value ?? undefined}
+                                                                                maxValid={target?.max_value ?? undefined}
+                                                                                color="#0f172a"
+                                                                            />
+                                                                        ) : (
+                                                                            <TrendChart
+                                                                                title={param.name}
+                                                                                unit={param.unit || ''}
+                                                                                data={trendData[pid] || []}
+                                                                                minValid={target?.min_value ?? undefined}
+                                                                                maxValid={target?.max_value ?? undefined}
+                                                                                color="#0f172a"
+                                                                            />
+                                                                        )}
+                                                                    </div>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            );
+                        })()}
+
+                        {/* Notes Section */}
+                        <div className="mt-2 bg-yellow-50/50 border border-yellow-100 rounded-xl p-4">
+                            <div className="flex justify-between items-center mb-2">
+                                <h4 className="text-xs font-bold text-yellow-700 uppercase tracking-wider flex items-center gap-2">
+                                    ⚠️ Abnormalities / Notes
+                                </h4>
+                                {!isPrinting && !isEditingNote && (
+                                    <button onClick={() => setIsEditingNote(true)} className="p-1 text-yellow-600 hover:bg-yellow-100 rounded transition-colors">
+                                        <Edit2 size={14} />
+                                    </button>
+                                )}
+                                {!isPrinting && isEditingNote && (
+                                    <button
+                                        onClick={() => {
+                                            // Save to localStorage via parent callback
+                                            if (onLocalNoteChange) {
+                                                onLocalNoteChange(localNote);
+                                            }
+                                            setIsEditingNote(false);
+                                        }}
+                                        className="p-1 text-emerald-600 hover:bg-emerald-100 rounded transition-colors"
+                                    >
+                                        <Save size={14} />
+                                    </button>
+                                )}
+                            </div>
+                            {isEditingNote ? (
+                                <textarea
+                                    className="w-full bg-white border border-yellow-200 rounded-lg p-2 text-sm text-slate-700 focus:ring-2 focus:ring-yellow-400 outline-none"
+                                    rows={4}
+                                    value={localNote}
+                                    onChange={(e) => setLocalNote(e.target.value)}
+                                    placeholder="Enter daily notes or abnormalities..."
+                                />
+                            ) : (
+                                <div className="text-sm text-slate-700 whitespace-pre-wrap min-h-[1.5rem]">
+                                    {displayNote ? (
+                                        <span>{displayNote.startsWith('• ') ? displayNote : '• ' + displayNote}</span>
+                                    ) : (
+                                        <span className="italic text-slate-400">No notes recorded.</span>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+
+                    </div>
+                )}
+            </div>
+        </div >
+    );
+};

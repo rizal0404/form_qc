@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Activity, Database, Server, Calendar, TrendingUp, AlertCircle, CheckCircle2, HardDrive } from 'lucide-react';
 import { supabase } from '../../services/supabaseClient';
-import { t } from '../../utils/i18n';
+import { qafClinkerService } from '../../services/api/qafClinker';
 
 interface SimpleStatCardProps {
     label: string;
@@ -10,9 +10,10 @@ interface SimpleStatCardProps {
     trendUp?: boolean;
     icon?: any;
     color?: string;
+    loading?: boolean;
 }
 
-const SimpleStatCard: React.FC<SimpleStatCardProps> = ({ label, value, trend, trendUp, icon: Icon, color = "blue" }) => (
+const SimpleStatCard: React.FC<SimpleStatCardProps> = ({ label, value, trend, trendUp, icon: Icon, color = "blue", loading = false }) => (
     <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
         <div className="flex justify-between items-start mb-4">
             <div className={`p-3 rounded-xl bg-${color}-50 text-${color}-600`}>
@@ -27,7 +28,11 @@ const SimpleStatCard: React.FC<SimpleStatCardProps> = ({ label, value, trend, tr
         </div>
         <div className="space-y-1">
             <h4 className="text-slate-500 text-sm font-medium">{label}</h4>
-            <div className="text-2xl font-bold text-slate-800">{value}</div>
+            {loading ? (
+                <div className="h-8 w-24 bg-slate-100 rounded animate-pulse" />
+            ) : (
+                <div className="text-2xl font-bold text-slate-800">{value}</div>
+            )}
         </div>
     </div>
 );
@@ -88,7 +93,7 @@ const StorageBar = ({ label, icon: Icon, iconColor, usedBytes, limitBytes, isOnl
                     </div>
                 </>
             ) : (
-                <div className="text-xs text-slate-400 italic">Loading...</div>
+                <div className="text-xs text-slate-400 italic">Memuat...</div>
             )}
         </div>
     );
@@ -98,7 +103,12 @@ export const MainDashboard: React.FC = () => {
     const [supabaseStatus, setSupabaseStatus] = useState(true);
     const [neonStatus, setNeonStatus] = useState(true);
     const [storageStats, setStorageStats] = useState<StorageStats | null>(null);
-    const [loadingStats, setLoadingStats] = useState(true);
+
+    // Data stats state
+    const [qafExport, setQafExport] = useState<number | null>(null);
+    const [qisiScore, setQisiScore] = useState<number | null>(null);
+    const [samplesToday, setSamplesToday] = useState<number | null>(null);
+    const [loadingData, setLoadingData] = useState(true);
 
     useEffect(() => {
         const checkConnection = async () => {
@@ -123,8 +133,6 @@ export const MainDashboard: React.FC = () => {
                 }
             } catch (err) {
                 console.error('Failed to fetch storage stats:', err);
-            } finally {
-                setLoadingStats(false);
             }
         };
 
@@ -134,27 +142,78 @@ export const MainDashboard: React.FC = () => {
         return () => clearInterval(interval);
     }, []);
 
-    // Placeholder data - in a real implementation this would come from an API
-    const summaryData = {
-        yesterdayQuality: 98.5,
-        monthQuality: 97.2,
-        samplesProcessed: 142,
-        pendingValidations: 3
-    };
+    // Fetch Dashboard Data (QAF, QISI, Samples)
+    useEffect(() => {
+        const fetchDashboardData = async () => {
+            setLoadingData(true);
+            try {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = now.getMonth() + 1;
+
+                // 1. Fetch QAF & QISI Data
+                const clinkerSamples = await qafClinkerService.getClinkerSamples();
+                const qafData = await qafClinkerService.getQAFClinkerData(clinkerSamples, year, month);
+
+                // Calculate weighted averages or simple averages across all kilns
+                let totalExport = 0;
+                let countExport = 0;
+                let totalQisi = 0;
+                let countQisi = 0;
+
+                qafData.forEach(item => {
+                    if (item.statistics.average.export !== null) {
+                        totalExport += item.statistics.average.export;
+                        countExport++;
+                    }
+                    if (item.statistics.average.qisi !== null) {
+                        totalQisi += item.statistics.average.qisi;
+                        countQisi++;
+                    }
+                });
+
+                setQafExport(countExport > 0 ? parseFloat((totalExport / countExport).toFixed(2)) : null);
+                setQisiScore(countQisi > 0 ? parseFloat((totalQisi / countQisi).toFixed(2)) : null);
+
+                // 2. Fetch Samples Processed Today
+                const startOfDay = new Date();
+                startOfDay.setHours(0, 0, 0, 0);
+
+                const { count, error: samplesError } = await supabase
+                    .from('analysis_records')
+                    .select('*', { count: 'exact', head: true })
+                    .gte('scheduled_time', startOfDay.toISOString());
+
+                if (!samplesError && count !== null) {
+                    setSamplesToday(count);
+                }
+
+            } catch (err) {
+                console.error('Error fetching dashboard data:', err);
+            } finally {
+                setLoadingData(false);
+            }
+        };
+
+        fetchDashboardData();
+        // Refresh every 5 minutes
+        const interval = setInterval(fetchDashboardData, 5 * 60 * 1000);
+        return () => clearInterval(interval);
+    }, []);
 
     return (
         <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
             {/* Header Section */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div>
-                    <h2 className="text-3xl font-bold text-slate-800 mb-2">Dashboard Overview</h2>
-                    <p className="text-slate-500">Welcome back! Here's what's happening in the lab today.</p>
+                    <h2 className="text-3xl font-bold text-slate-800 mb-2">Ringkasan Dasbor</h2>
+                    <p className="text-slate-500">Selamat datang kembali! Berikut adalah ringkasan aktivitas laboratorium hari ini.</p>
                 </div>
                 <div className="flex gap-2">
                     {/* System Status Indicators moved here */}
                     <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm">
                         <div className={`w-2 h-2 rounded-full ${supabaseStatus ? 'bg-emerald-500' : 'bg-red-500'}`} />
-                        <span className="text-xs font-bold text-slate-600">Live</span>
+                        <span className="text-xs font-bold text-slate-600">Aktif</span>
                     </div>
                 </div>
             </div>
@@ -162,36 +221,35 @@ export const MainDashboard: React.FC = () => {
             {/* Status Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <SimpleStatCard
-                    label="Quality Score (Yest)"
-                    value={`${summaryData.yesterdayQuality}%`}
-                    trend="+1.2%"
-                    trendUp={true}
+                    label="QAF Clinker Export (Bulan)"
+                    value={qafExport !== null ? `${qafExport}%` : "0%"}
                     icon={Activity}
                     color="blue"
+                    loading={loadingData}
                 />
                 <SimpleStatCard
-                    label="Quality Score (Month)"
-                    value={`${summaryData.monthQuality}%`}
-                    trend="-0.5%"
-                    trendUp={false}
-                    icon={Calendar}
+                    label="QISI Score (Bulan)"
+                    value={qisiScore !== null ? `${qisiScore}%` : "0%"}
+                    icon={TrendingUp}
                     color="violet"
+                    loading={loadingData}
                 />
                 <SimpleStatCard
-                    label="Samples Processed"
-                    value={summaryData.samplesProcessed}
+                    label="Sampel Diproses (Hari Ini)"
+                    value={samplesToday ?? 0}
                     icon={Database}
                     color="emerald"
+                    loading={loadingData}
                 />
                 {/* Storage Status Section with progress bars */}
                 <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
                     <div className="flex items-center gap-2 mb-4">
                         <HardDrive size={16} className="text-slate-600" />
-                        <h4 className="text-slate-700 text-sm font-semibold">Database Storage</h4>
+                        <h4 className="text-slate-700 text-sm font-semibold">Penyimpanan Database</h4>
                     </div>
                     <div className="space-y-4">
                         <StorageBar
-                            label="Hot Storage"
+                            label="Penyimpanan Utama (Hot)"
                             icon={Database}
                             iconColor="text-emerald-500"
                             usedBytes={storageStats?.supabase_bytes ?? null}
@@ -199,7 +257,7 @@ export const MainDashboard: React.FC = () => {
                             isOnline={supabaseStatus}
                         />
                         <StorageBar
-                            label="Cold Archive"
+                            label="Arsip Lama (Cold)"
                             icon={Server}
                             iconColor="text-blue-500"
                             usedBytes={storageStats?.neon_bytes ?? null}
@@ -210,11 +268,11 @@ export const MainDashboard: React.FC = () => {
                 </div>
             </div>
 
-            {/* Additional content can go here, e.g. recent alerts or quick actions */}
+            {/* Additional content */}
             <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-8 text-white relative overflow-hidden">
                 <div className="relative z-10 max-w-xl">
-                    <h3 className="text-2xl font-bold mb-4">Quality Analysis Center</h3>
-                    <p className="text-slate-300 mb-6">Access real-time trends, histogram reports, and detailed quality metrics for all production units.</p>
+                    <h3 className="text-2xl font-bold mb-4">Pusat Analisis Kualitas</h3>
+                    <p className="text-slate-300 mb-6">Akses tren waktu nyata, laporan histogram, dan metrik kualitas terperinci untuk semua unit produksi.</p>
                 </div>
                 <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
                 <div className="absolute bottom-0 left-0 w-64 h-64 bg-violet-500/20 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2" />
@@ -222,4 +280,3 @@ export const MainDashboard: React.FC = () => {
         </div>
     );
 };
-

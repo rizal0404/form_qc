@@ -195,7 +195,11 @@ export const SpreadsheetView: React.FC<Props> = ({
         subunitSamples.forEach(sample => {
             const sampleParams = parameters
                 .filter(p => p.sample_definition_id === sample.id)
-                .sort((a, b) => a.order_index - b.order_index);
+                .filter(p => p.is_visible_in_spreadsheet !== false) // Hide parameters with visibility set to false
+                .sort((a, b) =>
+                    (a.spreadsheetview_order ?? a.order_index) -
+                    (b.spreadsheetview_order ?? b.order_index)
+                );
 
             sampleParams.forEach(param => {
                 // Simplified Header Logic:
@@ -564,8 +568,8 @@ export const SpreadsheetView: React.FC<Props> = ({
                     <button
                         onClick={() => setIsStrictMode(!isStrictMode)}
                         className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition-all ${isStrictMode
-                                ? 'bg-blue-50 border-blue-200 text-blue-700'
-                                : 'bg-slate-50 border-slate-200 text-slate-500'
+                            ? 'bg-blue-50 border-blue-200 text-blue-700'
+                            : 'bg-slate-50 border-slate-200 text-slate-500'
                             }`}
                         title={isStrictMode ? "Strict Mode: Prevents saving out-of-range values" : "Warning Mode: Allows saving out-of-range values"}
                     >

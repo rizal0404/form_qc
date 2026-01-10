@@ -30,6 +30,8 @@ export type AnalysisParameter = {
     min_valid?: number;
     max_valid?: number;
     order_index: number;
+    spreadsheetview_order?: number; // Custom column order for SpreadsheetView (falls back to order_index)
+    is_visible_in_spreadsheet?: boolean; // Controls visibility in SpreadsheetView (defaults to true)
     is_displayed_on_card?: boolean; // Controls visibility on dashboard slot card
     parameter_type: ParameterType; // NEW: Differentiates quality vs production params
     category?: ParameterCategory; // ABAC: Category for analyst access control
