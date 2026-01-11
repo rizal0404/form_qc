@@ -29,9 +29,10 @@ export const calculateValues = (
     try {
       if (!param.formula) return;
 
-      // Construct arguments: all current values + standard vars (defaults to 0)
-      // We use a Set to avoid duplicates if a standard var is already in context
-      const allKeys = new Set([...Object.keys(calculated), ...standardVars]);
+      // Construct arguments: all current values + all parameter codes + standard vars (defaults to 0)
+      // This ensures that even if a parameter hasn't been entered yet, it's defined as a variable.
+      const parameterCodes = parameters.map(p => p.code);
+      const allKeys = new Set([...Object.keys(calculated), ...parameterCodes, ...standardVars]);
       const keysArray = Array.from(allKeys);
 
       // Map values, defaulting to 0 for undefined/NaN
@@ -43,7 +44,7 @@ export const calculateValues = (
           val = parseFloat(val);
         }
 
-        return (typeof val === 'number' && isFinite(val)) ? val : NaN;
+        return (typeof val === 'number' && isFinite(val)) ? val : 0;
       });
 
       // Simple sanitization to prevent syntax errors if formula is bad

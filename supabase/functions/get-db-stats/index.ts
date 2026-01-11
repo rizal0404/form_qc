@@ -22,6 +22,11 @@ interface DbStats {
     neon_size: string | null;
     supabase_online: boolean;
     neon_online: boolean;
+    history?: {
+        date: string;
+        supabase_bytes: number;
+        neon_bytes: number;
+    }[];
 }
 
 // Helper function to format bytes
@@ -71,6 +76,61 @@ async function getDbSize(dbUrl: string): Promise<{ bytes: number; online: boolea
     }
 }
 
+// Record history and fetch stats
+async function recordAndFetchHistory(supabaseUrl: string, stats: DbStats) {
+    const client = new Client(supabaseUrl);
+    try {
+        await client.connect();
+
+        // 1. Record today's stats for Supabase
+        if (stats.supabase_bytes !== null) {
+            await client.queryArray(`
+                INSERT INTO public.database_storage_history (service, size_bytes, recorded_date)
+                VALUES ($1, $2, CURRENT_DATE)
+                ON CONFLICT (service, recorded_date) 
+                DO UPDATE SET size_bytes = EXCLUDED.size_bytes, created_at = now()
+            `, ['supabase', stats.supabase_bytes]);
+        }
+
+        // 2. Record today's stats for Neon
+        if (stats.neon_bytes !== null) {
+            await client.queryArray(`
+                INSERT INTO public.database_storage_history (service, size_bytes, recorded_date)
+                VALUES ($1, $2, CURRENT_DATE)
+                ON CONFLICT (service, recorded_date) 
+                DO UPDATE SET size_bytes = EXCLUDED.size_bytes, created_at = now()
+            `, ['neon', stats.neon_bytes]);
+        }
+
+        // 3. Fetch last 30 days history
+        const result = await client.queryObject(`
+            WITH dates AS (
+                SELECT DISTINCT recorded_date 
+                FROM public.database_storage_history 
+                ORDER BY recorded_date DESC 
+                LIMIT 30
+            )
+            SELECT 
+                d.recorded_date as date,
+                COALESCE((SELECT size_bytes FROM public.database_storage_history WHERE service = 'supabase' AND recorded_date = d.recorded_date), 0)::bigint as supabase_bytes,
+                COALESCE((SELECT size_bytes FROM public.database_storage_history WHERE service = 'neon' AND recorded_date = d.recorded_date), 0)::bigint as neon_bytes
+            FROM dates d
+            ORDER BY d.recorded_date ASC
+        `);
+
+        stats.history = (result.rows as any[]).map(row => ({
+            date: row.date,
+            supabase_bytes: parseInt(row.supabase_bytes),
+            neon_bytes: parseInt(row.neon_bytes)
+        }));
+
+        await client.end();
+    } catch (error) {
+        console.error("Error recording/fetching history:", error);
+        try { await client.end(); } catch { }
+    }
+}
+
 serve(async (req) => {
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders })
@@ -93,8 +153,6 @@ serve(async (req) => {
             stats.supabase_bytes = result.bytes;
             stats.supabase_size = formatBytes(result.bytes);
         }
-    } else {
-        console.warn("SUPABASE_DB_URL not set");
     }
 
     // Query Neon database size
@@ -105,8 +163,11 @@ serve(async (req) => {
             stats.neon_bytes = result.bytes;
             stats.neon_size = formatBytes(result.bytes);
         }
-    } else {
-        console.warn("NEON_DB_URL not set");
+    }
+
+    // Record history and fetch last 30 days if Supabase is connected
+    if (SUPABASE_DB_URL) {
+        await recordAndFetchHistory(SUPABASE_DB_URL, stats);
     }
 
     return new Response(JSON.stringify(stats), {

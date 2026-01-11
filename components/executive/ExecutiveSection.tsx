@@ -404,10 +404,18 @@ export const ExecutiveSection: React.FC<Props> = ({
                                                                             const stats = calcStats(dailyData[pid as any]);
                                                                             const target = targets.find(t => t.parameter_id === pid);
                                                                             const targetStr = target ? `${target.min_value ?? ''} - ${target.max_value ?? ''}` : '-';
+
+                                                                            // Check validity
+                                                                            const avgVal = parseFloat(stats.avg);
+                                                                            const isInvalid = !isNaN(avgVal) && target && (
+                                                                                (target.min_value !== undefined && avgVal < target.min_value) ||
+                                                                                (target.max_value !== undefined && avgVal > target.max_value)
+                                                                            );
+
                                                                             return (
                                                                                 <tr key={pid}>
                                                                                     <td className="py-2 font-bold text-slate-700">{param.name}</td>
-                                                                                    <td className="py-2 text-right font-mono text-slate-600">{stats.avg}</td>
+                                                                                    <td className={`py-2 text-right font-mono ${isInvalid ? 'text-red-600 font-bold' : 'text-slate-600'}`}>{stats.avg}</td>
                                                                                     <td className="py-2 text-right font-mono text-slate-600">{stats.std}</td>
                                                                                     <td className="py-2 text-right text-slate-400">{targetStr}</td>
                                                                                 </tr>

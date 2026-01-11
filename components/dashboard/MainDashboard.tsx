@@ -1,5 +1,29 @@
 import React, { useState, useEffect } from 'react';
-import { Activity, Database, Server, Calendar, TrendingUp, AlertCircle, CheckCircle2, HardDrive } from 'lucide-react';
+import { Activity, Database, Server, Calendar, TrendingUp, AlertCircle, CheckCircle2, HardDrive, Info, Clock, ArrowRight } from 'lucide-react';
+import {
+    Chart as ChartJS,
+    CategoryScale,
+    LinearScale,
+    PointElement,
+    LineElement,
+    Title,
+    Tooltip,
+    Legend,
+    Filler
+} from 'chart.js';
+import { Line } from 'react-chartjs-2';
+
+// Register ChartJS components
+ChartJS.register(
+    CategoryScale,
+    LinearScale,
+    PointElement,
+    LineElement,
+    Title,
+    Tooltip,
+    Legend,
+    Filler
+);
 import { supabase } from '../../services/supabaseClient';
 import { qafClinkerService } from '../../services/api/qafClinker';
 
@@ -44,6 +68,11 @@ interface StorageStats {
     neon_size: string | null;
     supabase_online: boolean;
     neon_online: boolean;
+    history?: {
+        date: string;
+        supabase_bytes: number;
+        neon_bytes: number;
+    }[];
 }
 
 // Storage limits (in bytes)
@@ -97,6 +126,33 @@ const StorageBar = ({ label, icon: Icon, iconColor, usedBytes, limitBytes, isOnl
             )}
         </div>
     );
+};
+
+// Forecasting logic
+const calculateForecast = (history: any[], limit: number, service: 'supabase' | 'neon') => {
+    if (!history || history.length < 2) return null;
+
+    const sorted = [...history].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    const oldest = sorted[0];
+    const newest = sorted[sorted.length - 1];
+
+    const bytesKey = service === 'supabase' ? 'supabase_bytes' : 'neon_bytes';
+
+    // Days between
+    const daysDiff = (new Date(newest.date).getTime() - new Date(oldest.date).getTime()) / (1000 * 60 * 60 * 24);
+    if (daysDiff === 0) return null;
+
+    const growthPerDay = (newest[bytesKey] - oldest[bytesKey]) / daysDiff;
+
+    if (growthPerDay <= 0) return { growthPerDay, daysUntilFull: Infinity, forecastDate: null };
+
+    const remaining = limit - newest[bytesKey];
+    const daysUntilFull = Math.max(0, remaining / growthPerDay);
+
+    const forecastDate = new Date();
+    forecastDate.setDate(forecastDate.getDate() + daysUntilFull);
+
+    return { growthPerDay, daysUntilFull, forecastDate };
 };
 
 export const MainDashboard: React.FC = () => {
@@ -264,6 +320,202 @@ export const MainDashboard: React.FC = () => {
                             limitBytes={NEON_LIMIT_BYTES}
                             isOnline={neonStatus}
                         />
+                    </div>
+                </div>
+            </div>
+
+            {/* Storage Trend & Forecast Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Main Trend Chart */}
+                <div className="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
+                    <div className="flex items-center justify-between mb-6">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 bg-slate-100 rounded-xl">
+                                <TrendingUp size={20} className="text-slate-600" />
+                            </div>
+                            <div>
+                                <h3 className="font-bold text-slate-800">Tren & Prognosa Penyimpanan</h3>
+                                <p className="text-xs text-slate-500">Pertumbuhan data dan prediksi kapasitas database.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="h-72 w-full">
+                        {storageStats?.history && storageStats.history.length > 1 ? (
+                            <Line
+                                options={{
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    interaction: {
+                                        mode: 'index',
+                                        intersect: false,
+                                    },
+                                    plugins: {
+                                        legend: {
+                                            position: 'top',
+                                            labels: {
+                                                usePointStyle: true,
+                                                pointStyle: 'circle',
+                                                font: { size: 10, weight: 600 }
+                                            }
+                                        },
+                                        tooltip: {
+                                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                                            padding: 12,
+                                            titleFont: { size: 12 },
+                                            bodyFont: { size: 11 },
+                                            callbacks: {
+                                                label: (context) => {
+                                                    let label = context.dataset.label || '';
+                                                    if (label) label += ': ';
+                                                    if (context.parsed.y !== null) {
+                                                        label += (context.parsed.y / (1024 * 1024)).toFixed(2) + ' MB';
+                                                    }
+                                                    return label;
+                                                }
+                                            }
+                                        }
+                                    },
+                                    scales: {
+                                        x: {
+                                            grid: { display: false },
+                                            ticks: { font: { size: 10 } }
+                                        },
+                                        y: {
+                                            beginAtZero: true,
+                                            grid: { color: '#f1f5f9' },
+                                            ticks: {
+                                                font: { size: 10 },
+                                                callback: (value) => (Number(value) / (1024 * 1024)).toFixed(0) + ' MB'
+                                            }
+                                        }
+                                    }
+                                }}
+                                data={{
+                                    labels: [
+                                        ...storageStats.history.map(h => new Date(h.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })),
+                                        // Add 3 forecast labels
+                                        'Besok', '+7 Hari', '+30 Hari'
+                                    ],
+                                    datasets: [
+                                        {
+                                            label: 'Supabase (Hot)',
+                                            data: [
+                                                ...storageStats.history.map(h => h.supabase_bytes),
+                                                // Forecast points
+                                                ...[1, 7, 30].map(days => {
+                                                    const fc = calculateForecast(storageStats.history || [], SUPABASE_LIMIT_BYTES, 'supabase');
+                                                    if (!fc) return null;
+                                                    return (storageStats.history![storageStats.history!.length - 1].supabase_bytes + fc.growthPerDay * days);
+                                                })
+                                            ],
+                                            borderColor: '#10b981',
+                                            backgroundColor: '#10b98120',
+                                            fill: true,
+                                            tension: 0.4,
+                                            pointRadius: (context) => context.dataIndex >= storageStats.history!.length ? 0 : 3,
+                                            segment: {
+                                                borderDash: (context) => context.p0DataIndex >= storageStats.history!.length - 1 ? [5, 5] : undefined
+                                            }
+                                        },
+                                        {
+                                            label: 'Neon (Archive)',
+                                            data: [
+                                                ...storageStats.history.map(h => h.neon_bytes),
+                                                // Forecast points
+                                                ...[1, 7, 30].map(days => {
+                                                    const fc = calculateForecast(storageStats.history || [], NEON_LIMIT_BYTES, 'neon');
+                                                    if (!fc) return null;
+                                                    return (storageStats.history![storageStats.history!.length - 1].neon_bytes + fc.growthPerDay * days);
+                                                })
+                                            ],
+                                            borderColor: '#3b82f6',
+                                            backgroundColor: '#3b82f620',
+                                            fill: true,
+                                            tension: 0.4,
+                                            pointRadius: (context) => context.dataIndex >= storageStats.history!.length ? 0 : 3,
+                                            segment: {
+                                                borderDash: (context) => context.p0DataIndex >= storageStats.history!.length - 1 ? [5, 5] : undefined
+                                            }
+                                        }
+                                    ]
+                                }}
+                            />
+                        ) : (
+                            <div className="h-full flex items-center justify-center text-slate-400 italic bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                                <div className="text-center">
+                                    <Clock size={24} className="mx-auto mb-2 opacity-20" />
+                                    <p>Menunggu data historis untuk forecast...</p>
+                                    <p className="text-[10px] mt-1">(Dibutuhkan minimal 2 hari pencatatan)</p>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Forecast Insights */}
+                <div className="space-y-6">
+                    <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm h-full">
+                        <div className="flex items-center gap-2 mb-4">
+                            <Info size={16} className="text-slate-400" />
+                            <h4 className="text-slate-800 text-sm font-bold uppercase tracking-wider">Estimasi Kapasitas</h4>
+                        </div>
+
+                        <div className="space-y-6">
+                            {/* Supabase Forecast */}
+                            {(() => {
+                                const fc = calculateForecast(storageStats?.history || [], SUPABASE_LIMIT_BYTES, 'supabase');
+                                const percentUsed = storageStats?.supabase_bytes ? (storageStats.supabase_bytes / SUPABASE_LIMIT_BYTES) * 100 : 0;
+
+                                return (
+                                    <div className="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-100/50">
+                                        <div className="flex items-center gap-2 mb-3">
+                                            <Database size={14} className="text-emerald-600" />
+                                            <span className="text-xs font-bold text-emerald-800 uppercase">Supabase (Hot)</span>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <div className="text-2xl font-black text-emerald-900 leading-none">
+                                                {fc?.daysUntilFull === Infinity ? 'Aman' :
+                                                    fc ? `${Math.ceil(fc.daysUntilFull)} Hari` : '--'}
+                                            </div>
+                                            <div className="text-[10px] font-medium text-emerald-600 uppercase flex items-center gap-1">
+                                                <Clock size={10} /> Sisa Hingga Penuh
+                                            </div>
+                                        </div>
+                                        <div className="mt-4 pt-4 border-t border-emerald-100 flex items-center justify-between">
+                                            <div className="text-[10px] text-emerald-700/60 font-bold uppercase">Growth: <span className="text-emerald-800">{(fc?.growthPerDay ? fc.growthPerDay / 1024 : 0).toFixed(1)} KB/Hr</span></div>
+                                            <div className="text-[10px] text-emerald-700/60 font-bold uppercase">Limit: <span className="text-emerald-800">500 MB</span></div>
+                                        </div>
+                                    </div>
+                                );
+                            })()}
+
+                            {/* Neon Forecast */}
+                            {(() => {
+                                const fc = calculateForecast(storageStats?.history || [], NEON_LIMIT_BYTES, 'neon');
+                                return (
+                                    <div className="p-4 rounded-2xl bg-blue-50/50 border border-blue-100/50">
+                                        <div className="flex items-center gap-2 mb-3">
+                                            <Server size={14} className="text-blue-600" />
+                                            <span className="text-xs font-bold text-blue-800 uppercase">Neon (Archive)</span>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <div className="text-2xl font-black text-blue-900 leading-none">
+                                                {fc?.daysUntilFull === Infinity ? 'Aman' :
+                                                    fc ? `${Math.ceil(fc.daysUntilFull)} Hari` : '--'}
+                                            </div>
+                                            <div className="text-[10px] font-medium text-blue-600 uppercase flex items-center gap-1">
+                                                <Clock size={10} /> Sisa Hingga Penuh
+                                            </div>
+                                        </div>
+                                        <div className="mt-4 pt-4 border-t border-blue-100 flex items-center justify-between">
+                                            <div className="text-[10px] text-blue-700/60 font-bold uppercase">Growth: <span className="text-blue-800">{(fc?.growthPerDay ? fc.growthPerDay / 1024 : 0).toFixed(1)} KB/Hr</span></div>
+                                            <div className="text-[10px] text-blue-700/60 font-bold uppercase">Limit: <span className="text-blue-800">512 MB</span></div>
+                                        </div>
+                                    </div>
+                                );
+                            })()}
+                        </div>
                     </div>
                 </div>
             </div>

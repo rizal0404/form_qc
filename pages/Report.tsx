@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   FileDown, RefreshCw, Filter, Calendar,
   ChevronRight, Factory, Calculator, Table as TableIcon, Briefcase, ArrowUpDown,
-  Activity, Layers, FileSpreadsheet, Droplets, Package
+  Activity, Layers, FileSpreadsheet, Droplets, Package, LogOut, User
 } from 'lucide-react';
 import { api } from '../services/api';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, TimeSettings, Shift, UserProfile, QualityTarget } from '../types';
@@ -80,6 +80,9 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
   const [exportingDaily, setExportingDaily] = useState(false);
   const [currentHash, setCurrentHash] = useState(window.location.hash);
 
+  // Session State
+  const [activeSession, setActiveSession] = useState<{ operator: string, shift: string }>({ operator: '', shift: '' });
+
   // Sync hash changes
   useEffect(() => {
     const handleHashChange = () => setCurrentHash(window.location.hash);
@@ -106,6 +109,13 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
   useEffect(() => {
     setAnimateIn(true);
     fetchMetadata();
+
+    // Load session info
+    const savedOp = localStorage.getItem('cemlab_operator');
+    const savedShift = localStorage.getItem('cemlab_shift');
+    if (savedOp || savedShift) {
+      setActiveSession({ operator: savedOp || '', shift: savedShift || '' });
+    }
   }, []);
 
   // Reactive Plant Filtering
@@ -619,9 +629,48 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
             </h2>
           </div>
 
-          {/* Tab Navigation Removed - Moves to Sidebar */}
-          <div className="flex gap-2">
-            {/* Visual spacer or actions if needed */}
+          <div className="flex items-center gap-3">
+            <div className="hidden sm:flex bg-white rounded-xl p-1 shadow-sm border border-slate-200 mr-2 items-center px-3 gap-3">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-600 border-r border-slate-200 pr-3">
+                <User size={16} className={activeSession.operator ? 'text-emerald-500' : 'text-slate-400'} />
+                {activeSession.operator || <span className="italic text-slate-400">No Operator</span>}
+              </div>
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
+                <Briefcase size={16} className={activeSession.shift ? 'text-blue-500' : 'text-slate-400'} />
+                {activeSession.shift || <span className="italic text-slate-400">No Shift</span>}
+              </div>
+            </div>
+
+            {/* Role Badge & Logout */}
+            {userProfile && (
+              <div className="flex items-center gap-2 bg-white rounded-xl shadow-sm border border-slate-200 px-3 py-1.5">
+                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${userProfile.role === 'admin'
+                  ? 'bg-purple-100 text-purple-700'
+                  : userProfile.role === 'operator'
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-amber-100 text-amber-700'
+                  }`}>
+                  {userProfile.role.toUpperCase()}
+                </span>
+                <button
+                  onClick={async () => {
+                    try {
+                      const { error } = await (await import('../services/supabaseClient')).supabase.auth.signOut();
+                      if (error) console.warn("Logout warning:", error.message);
+                    } catch (err) {
+                      console.error("Logout failed:", err);
+                    } finally {
+                      localStorage.clear();
+                      window.location.href = '/';
+                    }
+                  }}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all"
+                  title="Sign Out"
+                >
+                  <LogOut size={16} />
+                </button>
+              </div>
+            )}
           </div>
         </header>
 

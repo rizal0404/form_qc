@@ -229,7 +229,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
   const viewState = useMemo(() => {
     if (currentHash === '#input') return { view: 'input' };
     if (currentHash.startsWith('#analysis')) {
-      const tab = currentHash.includes('histogram') ? 'histogram' : 'trends';
+      let tab: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary' = 'trends';
+      if (currentHash.includes('histogram')) tab = 'histogram';
+      else if (currentHash.includes('lab-comparison')) tab = 'lab-comparison';
+      else if (currentHash.includes('executive-summary')) tab = 'executive-summary';
       return { view: 'analysis', tab };
     }
     if (currentHash.startsWith('#report')) {
@@ -262,6 +265,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
         plants={plants}
         units={units}
         subUnits={subUnits}
+        selectedPlantId={selectedPlantId}
+        onPlantSelect={setSelectedPlantId}
       />
 
       <main className="flex-1 flex flex-col min-w-0 relative">
@@ -359,8 +364,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
             />
           ) : viewState.view === 'analysis' ? (
             <Analysis
-              units={units}
-              subUnits={subUnits}
+              userProfile={userProfile}
+              units={currentUnits}
+              subUnits={currentSubUnits}
               samples={samples}
               parameters={parameters}
               records={records}

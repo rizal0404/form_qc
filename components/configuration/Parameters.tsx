@@ -479,25 +479,26 @@ export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, 
                                         </button>
                                     </div>
                                     <div className="col-span-3">
-                                        {param.is_calculated ? (
-                                            <div className="relative group">
-                                                <Calculator size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-blue-500" />
-                                                <input
-                                                    className="w-full border border-blue-200 rounded p-1 pl-7 text-[11px] font-mono bg-blue-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none text-slate-600 truncate group-hover:bg-white transition-colors"
-                                                    value={param.formula || ''}
-                                                    placeholder="Formula..."
-                                                    onChange={(e) => handleParameterChange(param.id, { formula: e.target.value })}
-                                                    onBlur={() => handleUpdateParameter(param.id, { formula: param.formula })}
-                                                    title={param.formula}
-                                                />
-                                            </div>
-                                        ) : (
+                                        <div className="flex flex-col gap-1.5">
+                                            {param.is_calculated && (
+                                                <div className="relative group w-full">
+                                                    <Calculator size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-blue-500" />
+                                                    <input
+                                                        className="w-full border border-blue-200 rounded p-1 pl-7 text-[11px] font-mono bg-blue-50/50 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none text-slate-600 truncate group-hover:bg-white transition-colors"
+                                                        value={param.formula || ''}
+                                                        placeholder="Formula..."
+                                                        onChange={(e) => handleParameterChange(param.id, { formula: e.target.value })}
+                                                        onBlur={() => handleUpdateParameter(param.id, { formula: param.formula })}
+                                                        title={param.formula}
+                                                    />
+                                                </div>
+                                            )}
                                             <div className="flex gap-2">
                                                 <input
                                                     className="w-1/2 border border-gray-200 rounded p-1 text-[11px] bg-transparent focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
                                                     placeholder="Min"
                                                     type="number"
-                                                    step="0.1"
+                                                    step="0.01"
                                                     value={param.min_valid ?? ''}
                                                     onChange={(e) => handleParameterChange(param.id, { min_valid: e.target.value ? parseFloat(e.target.value) : undefined })}
                                                     onBlur={() => handleUpdateParameter(param.id, { min_valid: param.min_valid })}
@@ -506,13 +507,13 @@ export const Parameters: React.FC<Props> = ({ plants, units, subUnits, samples, 
                                                     className="w-1/2 border border-gray-200 rounded p-1 text-[11px] bg-transparent focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
                                                     placeholder="Max"
                                                     type="number"
-                                                    step="0.1"
+                                                    step="0.01"
                                                     value={param.max_valid ?? ''}
                                                     onChange={(e) => handleParameterChange(param.id, { max_valid: e.target.value ? parseFloat(e.target.value) : undefined })}
                                                     onBlur={() => handleUpdateParameter(param.id, { max_valid: param.max_valid })}
                                                 />
                                             </div>
-                                        )}
+                                        </div>
                                     </div>
                                     <div className="col-span-1 text-right">
                                         <button

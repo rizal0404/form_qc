@@ -173,9 +173,9 @@ export const TrendChart: React.FC<Props> = ({
             <div className="text-[10px] text-gray-400 mt-0.5">Target: {minValid} - {maxValid} {unit}</div>
           )}
         </div>
-        <div className={`px-3 py-1 rounded-lg text-right ${isLastValid ? 'bg-emerald-50 border border-emerald-100' : 'bg-amber-50 border border-amber-100'}`}>
+        <div className={`px-3 py-1 rounded-lg text-right ${isLastValid ? 'bg-emerald-50 border border-emerald-100' : 'bg-red-50 border border-red-100'}`}>
           <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Latest</div>
-          <div className={`font-mono font-bold text-lg leading-none ${isLastValid ? 'text-emerald-600' : 'text-amber-500'}`}>
+          <div className={`font-mono font-bold text-lg leading-none ${isLastValid ? 'text-emerald-600' : 'text-red-600'}`}>
             {lastValue !== null && lastValue !== undefined ? lastValue.toFixed(2) : '-'} <span className="text-xs text-gray-400 ml-0.5">{unit}</span>
           </div>
         </div>

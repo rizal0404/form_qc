@@ -14,6 +14,8 @@ interface SidebarProps {
   plants?: Plant[];
   units?: ProductionUnit[];
   subUnits?: SubUnit[];
+  selectedPlantId?: string;
+  onPlantSelect?: (plantId: string) => void;
 }
 
 const SidebarItem = ({ icon: Icon, label, active, onClick, isSubItem = false, hasSubMenu = false, isExpanded = false }: any) => (
@@ -43,7 +45,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onClose,
   plants = [],
   units = [],
-  subUnits = []
+  subUnits = [],
+  selectedPlantId,
+  onPlantSelect
 }) => {
   const [isInputDataExpanded, setIsInputDataExpanded] = useState(false);
   const [isAnalysisExpanded, setIsAnalysisExpanded] = useState(false);
@@ -139,11 +143,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     return (
                       <div key={plant.id}>
                         <button
-                          onClick={() => setExpandedPlantId(isPlantExpanded ? null : plant.id)}
-                          className="w-full flex items-center justify-between px-3 py-1.5 text-xs font-bold text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
+                          onClick={() => {
+                            setExpandedPlantId(isPlantExpanded ? null : plant.id);
+                            if (onPlantSelect) onPlantSelect(plant.id);
+                          }}
+                          className={`w-full flex items-center justify-between px-3 py-1.5 text-xs font-bold rounded-lg transition-colors text-left ${plant.id === selectedPlantId ? 'text-blue-400 bg-blue-500/10' : 'text-slate-400 hover:text-white hover:bg-white/5'}`}
                         >
                           <div className="flex items-center gap-2">
-                            <Factory size={12} />
+                            <Factory size={12} className={plant.id === selectedPlantId ? 'text-blue-400' : ''} />
                             <span>{plant.name}</span>
                           </div>
                           <ChevronDown size={12} className={`transition-transform ${isPlantExpanded ? 'rotate-180' : ''}`} />
@@ -183,34 +190,50 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
 
           {/* Expandable Analysis Menu */}
-          <div>
-            <SidebarItem
-              icon={Activity}
-              label="Analysis"
-              active={currentHash.startsWith('#analysis')}
-              onClick={toggleAnalysis}
-              hasSubMenu={true}
-              isExpanded={isAnalysisExpanded}
-            />
-            <div className={`overflow-hidden transition-all duration-300 ease-in-out ${isAnalysisExpanded || currentHash.startsWith('#analysis') ? 'max-h-40 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
-              <div className="flex flex-col gap-0.5 ml-4 pl-4 border-l border-white/10">
-                <SidebarItem
-                  icon={TrendingUp}
-                  label="Trends"
-                  active={currentHash === '#analysis/trends' || currentHash === '#analysis'}
-                  onClick={() => onNavigate('#analysis/trends')}
-                  isSubItem={true}
-                />
-                <SidebarItem
-                  icon={BarChart2}
-                  label="Histogram"
-                  active={currentHash === '#analysis/histogram'}
-                  onClick={() => onNavigate('#analysis/histogram')}
-                  isSubItem={true}
-                />
+          {userProfile?.role !== 'guest' && (
+            <div>
+              <SidebarItem
+                icon={Activity}
+                label="Analysis"
+                active={currentHash.startsWith('#analysis')}
+                onClick={toggleAnalysis}
+                hasSubMenu={true}
+                isExpanded={isAnalysisExpanded}
+              />
+              <div className={`overflow-hidden transition-all duration-300 ease-in-out ${isAnalysisExpanded || currentHash.startsWith('#analysis') ? 'max-h-60 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+                <div className="flex flex-col gap-0.5 ml-4 pl-4 border-l border-white/10">
+                  <SidebarItem
+                    icon={TrendingUp}
+                    label="Trends"
+                    active={currentHash === '#analysis/trends' || currentHash === '#analysis'}
+                    onClick={() => onNavigate('#analysis/trends')}
+                    isSubItem={true}
+                  />
+                  <SidebarItem
+                    icon={BarChart2}
+                    label="Histogram"
+                    active={currentHash === '#analysis/histogram'}
+                    onClick={() => onNavigate('#analysis/histogram')}
+                    isSubItem={true}
+                  />
+                  <SidebarItem
+                    icon={GitCompare}
+                    label="Komparasi QA-QC"
+                    active={currentHash === '#analysis/lab-comparison'}
+                    onClick={() => onNavigate('#analysis/lab-comparison')}
+                    isSubItem={true}
+                  />
+                  <SidebarItem
+                    icon={ClipboardList}
+                    label="Executive Summary"
+                    active={currentHash === '#analysis/executive-summary'}
+                    onClick={() => onNavigate('#analysis/executive-summary')}
+                    isSubItem={true}
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Report Menu with Subitems */}
           <div className="mt-2 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] px-4 mb-2 pt-2 border-t border-white/5">
@@ -268,20 +291,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   label="QISI Dashboard"
                   active={currentHash === '#report/QISI'}
                   onClick={() => onNavigate('#report/QISI')}
-                  isSubItem={true}
-                />
-                <SidebarItem
-                  icon={GitCompare}
-                  label="Komparasi QA-QC"
-                  active={currentHash === '#report/lab-comparison'}
-                  onClick={() => onNavigate('#report/lab-comparison')}
-                  isSubItem={true}
-                />
-                <SidebarItem
-                  icon={ClipboardList}
-                  label="Executive Summary"
-                  active={currentHash === '#report/executive-summary'}
-                  onClick={() => onNavigate('#report/executive-summary')}
                   isSubItem={true}
                 />
               </div>

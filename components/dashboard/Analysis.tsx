@@ -1,19 +1,23 @@
 import React, { useState } from 'react';
 import { TrendsView } from './TrendsView';
 import { HistogramReportTab } from '../reports/HistogramReportTab';
-import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord } from '../../types';
-import { TrendingUp, BarChart2 } from 'lucide-react';
+import { LabComparisonReportTab } from '../reports/LabComparisonReportTab';
+import { ExecutiveSummaryReportTab } from '../reports/ExecutiveSummaryReportTab';
+import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, UserProfile } from '../../types';
+import { TrendingUp, BarChart2, GitCompare, ClipboardList } from 'lucide-react';
 
 interface AnalysisProps {
+    userProfile?: UserProfile | null;
     units: ProductionUnit[];
     subUnits: SubUnit[];
     samples: SampleDefinition[];
     parameters: AnalysisParameter[];
     records: AnalysisRecord[];
-    activeTab?: 'trends' | 'histogram'; // Controlled by parent
+    activeTab?: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary'; // Controlled by parent
 }
 
 export const Analysis: React.FC<AnalysisProps> = ({
+    userProfile,
     units,
     subUnits,
     samples,
@@ -28,7 +32,7 @@ export const Analysis: React.FC<AnalysisProps> = ({
     // So we just use the prop. But what if user clicks the button?
     // We should probably update the URL hash.
 
-    const handleTabChange = (tab: 'trends' | 'histogram') => {
+    const handleTabChange = (tab: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary') => {
         window.location.hash = `#analysis/${tab}`;
     };
 
@@ -44,8 +48,8 @@ export const Analysis: React.FC<AnalysisProps> = ({
                     <button
                         onClick={() => handleTabChange('trends')}
                         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'trends'
-                                ? 'bg-blue-600 text-white shadow-md'
-                                : 'text-slate-500 hover:bg-slate-50'
+                            ? 'bg-blue-600 text-white shadow-md'
+                            : 'text-slate-500 hover:bg-slate-50'
                             }`}
                     >
                         <TrendingUp size={16} />
@@ -54,18 +58,38 @@ export const Analysis: React.FC<AnalysisProps> = ({
                     <button
                         onClick={() => handleTabChange('histogram')}
                         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'histogram'
-                                ? 'bg-blue-600 text-white shadow-md'
-                                : 'text-slate-500 hover:bg-slate-50'
+                            ? 'bg-blue-600 text-white shadow-md'
+                            : 'text-slate-500 hover:bg-slate-50'
                             }`}
                     >
                         <BarChart2 size={16} />
                         Histogram
                     </button>
+                    <button
+                        onClick={() => handleTabChange('lab-comparison')}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'lab-comparison'
+                            ? 'bg-blue-600 text-white shadow-md'
+                            : 'text-slate-500 hover:bg-slate-50'
+                            }`}
+                    >
+                        <GitCompare size={16} />
+                        Komparasi
+                    </button>
+                    <button
+                        onClick={() => handleTabChange('executive-summary')}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'executive-summary'
+                            ? 'bg-blue-600 text-white shadow-md'
+                            : 'text-slate-500 hover:bg-slate-50'
+                            }`}
+                    >
+                        <ClipboardList size={16} />
+                        Executive
+                    </button>
                 </div>
             </div>
 
             <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-                {activeTab === 'trends' ? (
+                {activeTab === 'trends' && (
                     <TrendsView
                         units={units}
                         subUnits={subUnits}
@@ -75,9 +99,20 @@ export const Analysis: React.FC<AnalysisProps> = ({
                         trendRange={trendRange}
                         onTrendRangeChange={setTrendRange}
                     />
-                ) : (
+                )}
+                {activeTab === 'histogram' && (
                     <div className="bg-white rounded-3xl border border-slate-200/60 shadow-sm p-6">
                         <HistogramReportTab />
+                    </div>
+                )}
+                {activeTab === 'lab-comparison' && (
+                    <div className="bg-white rounded-3xl border border-slate-200/60 shadow-sm p-6">
+                        <LabComparisonReportTab />
+                    </div>
+                )}
+                {activeTab === 'executive-summary' && (
+                    <div className="bg-white rounded-3xl border border-slate-200/60 shadow-sm p-6 overflow-hidden">
+                        <ExecutiveSummaryReportTab userProfile={userProfile || null} />
                     </div>
                 )}
             </div>

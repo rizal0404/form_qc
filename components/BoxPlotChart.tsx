@@ -139,9 +139,17 @@ export const BoxPlotChart: React.FC<Props> = ({
                 </div>
                 {/* Latest Value Summary from last point */}
                 {data.length > 0 && (
-                    <div className={`px-3 py-1 rounded-lg text-right ${'bg-slate-50 border border-slate-100'}`}>
+                    <div className={`px-3 py-1 rounded-lg text-right ${(minValid === undefined || data[data.length - 1].avg >= minValid) &&
+                            (maxValid === undefined || data[data.length - 1].avg <= maxValid)
+                            ? 'bg-emerald-50 border border-emerald-100'
+                            : 'bg-red-50 border border-red-100'
+                        }`}>
                         <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Latest Avg</div>
-                        <div className="font-mono font-bold text-lg leading-none text-slate-700">
+                        <div className={`font-mono font-bold text-lg leading-none ${(minValid === undefined || data[data.length - 1].avg >= minValid) &&
+                                (maxValid === undefined || data[data.length - 1].avg <= maxValid)
+                                ? 'text-emerald-600'
+                                : 'text-red-600'
+                            }`}>
                             {data[data.length - 1].avg.toFixed(2)} <span className="text-xs text-gray-400 ml-0.5">{unit}</span>
                         </div>
                     </div>

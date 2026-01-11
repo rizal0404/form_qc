@@ -127,12 +127,15 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
 
     // Auto-select Unit
     useEffect(() => {
-        if (units.length > 0 && !selectedUnitId) {
-            setSelectedUnitId(units[0].id);
+        if (units.length > 0) {
+            const isValid = units.some(u => u.id === selectedUnitId);
+            if (!isValid) {
+                setSelectedUnitId(units[0].id);
+            }
         } else if (units.length === 0) {
             setSelectedUnitId('');
         }
-    }, [units]);
+    }, [units, selectedUnitId]);
 
     // Auto-select SubUnit based on Unit
     useEffect(() => {
