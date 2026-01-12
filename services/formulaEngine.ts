@@ -44,12 +44,35 @@ export const calculateValues = (
           val = parseFloat(val);
         }
 
-        return (typeof val === 'number' && isFinite(val)) ? val : 0;
+        return (typeof val === 'number' && isFinite(val)) ? val : NaN;
       });
 
       // Simple sanitization to prevent syntax errors if formula is bad
       const formula = param.formula.trim();
       if (!formula) return;
+
+      // Strict Dependency Check:
+      // Identify all variables used in the formula using Regex.
+      // If any utilized variable corresponds to a parameter/value that is currently NaN (missing), 
+      // abort the calculation and return null. This prevents "Partial" calculations.
+      // We skip tokens that are not found in our keysArray (e.g. Math, true, false, or globals).
+      const usedVariables = formula.match(/[a-zA-Z_][a-zA-Z0-9_]*/g) || [];
+      let missingDependency = false;
+
+      for (const variable of usedVariables) {
+        const keyIndex = keysArray.indexOf(variable);
+        if (keyIndex !== -1) {
+          if (isNaN(valuesArray[keyIndex])) {
+            missingDependency = true;
+            break;
+          }
+        }
+      }
+
+      if (missingDependency) {
+        calculated[param.code] = null;
+        return;
+      }
 
       // Create function with strict mode
       const func = new Function(...keysArray, `"use strict"; return (${formula});`);
