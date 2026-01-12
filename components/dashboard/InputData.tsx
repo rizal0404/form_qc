@@ -6,6 +6,7 @@ import { HourlyReportModal } from '../HourlyReportModal';
 import { ShiftReportModal } from '../ShiftReportModal';
 import { Settings, RefreshCw, FileText, Clock, Calendar } from 'lucide-react';
 import { t } from '../../utils/i18n';
+import { api } from '../../services/api';
 import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, Shift } from '../../types';
 
 interface InputDataProps {
@@ -46,6 +47,11 @@ export const InputData: React.FC<InputDataProps> = ({
     const [selectedSubUnitId, setSelectedSubUnitId] = useState<string>('');
     const [isHourlyReportOpen, setIsHourlyReportOpen] = useState(false);
     const [isShiftReportOpen, setIsShiftReportOpen] = useState(false);
+    const [isDataEntryActive, setIsDataEntryActive] = useState(true);
+
+    useEffect(() => {
+        api.system.getDataEntryStatus().then(setIsDataEntryActive);
+    }, []);
 
     // Handle scroll to subunit for Card View
     const handleSubUnitSelect = (subUnitId: string) => {
@@ -120,6 +126,7 @@ export const InputData: React.FC<InputDataProps> = ({
                         getCurrentShiftName={getCurrentShiftName}
                         onRecordsChange={onRefresh}
                         externalSubUnitId={selectedSubUnitId}
+                        isDataEntryActive={isDataEntryActive}
                     />
                 ) : (
                     <DataEntryView

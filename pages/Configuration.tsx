@@ -41,6 +41,7 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [googleSettings, setGoogleSettings] = useState<GoogleSettings | null>(null);
   const [exportLogs, setExportLogs] = useState<ExportLog[]>([]);
   const [timeSettings, setTimeSettings] = useState<TimeSettings | null>(null);
+  const [dataEntryStatus, setDataEntryStatus] = useState<boolean>(true);
 
   const showMessage = useCallback((type: 'success' | 'error', text: string) => {
     setMessage({ type, text });
@@ -81,6 +82,10 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       setGoogleSettings(gs);
       setExportLogs(el || []);
       setTimeSettings(ts);
+
+      // Fetch Data Entry Status separately as it's a simple boolean
+      const des = await api.system.getDataEntryStatus();
+      setDataEntryStatus(des);
     } catch (error) {
       console.error("Failed to fetch configuration data:", error);
       showMessage('error', 'Could not load all configuration data. Ensure you have admin permissions.');
@@ -211,6 +216,16 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 setProductTypes={setProductTypes}
                 onRefresh={fetchData}
                 showMessage={showMessage}
+                dataEntryActive={dataEntryStatus}
+                onToggleDataEntry={async (status) => {
+                  try {
+                    await api.system.updateDataEntryStatus(status);
+                    setDataEntryStatus(status);
+                    showMessage('success', `Data Entry ${status ? 'Activated' : 'Deactivated'}`);
+                  } catch (e: any) {
+                    showMessage('error', `Failed to update status: ${e.message}`);
+                  }
+                }}
               />
             )}
 

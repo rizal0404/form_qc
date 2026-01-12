@@ -23,10 +23,12 @@ interface Props {
     getCurrentShiftName: () => string;
     onRecordsChange: (updatedRecords: AnalysisRecord[]) => void;
     externalSubUnitId?: string; // New prop
+    isDataEntryActive?: boolean;
 }
 
 export const SpreadsheetView: React.FC<Props> = ({
-    units, subUnits, samples, parameters, records, shifts, getCurrentShiftName, onRecordsChange, externalSubUnitId
+    units, subUnits, samples, parameters, records, shifts, getCurrentShiftName, onRecordsChange, externalSubUnitId,
+    isDataEntryActive = true
 }) => {
     const hotRef = useRef<any>(null);
     const [filterDate, setFilterDate] = useState<string>(new Date().toISOString().split('T')[0]);
@@ -77,6 +79,13 @@ export const SpreadsheetView: React.FC<Props> = ({
             if (validSubUnit) setSelectedSubUnit(validSubUnit.id);
         }
     }, [subUnits, samples]);
+
+    // Force exit edit mode if data entry is disabled
+    useEffect(() => {
+        if (!isDataEntryActive) {
+            setIsEditMode(false);
+        }
+    }, [isDataEntryActive]);
 
 
     // Determine if we should show Product Type Filter & Available Samples
@@ -583,44 +592,51 @@ export const SpreadsheetView: React.FC<Props> = ({
                 </div>
 
                 <div className="flex items-center gap-3">
-                    {!isEditMode ? (
-                        <div className="flex items-center gap-2">
-                            <button
-                                onClick={handleSave}
-                                disabled={isSaving}
-                                className="flex items-center gap-2 px-5 py-2 bg-blue-600 text-white rounded-xl font-bold shadow-md hover:bg-blue-700 hover:shadow-lg transition-all disabled:opacity-70 disabled:cursor-wait"
-                            >
-                                <Save size={16} />
-                                <span>{isSaving ? 'Saving...' : 'Save Data'}</span>
-                            </button>
-                            <button
-                                onClick={() => setIsEditMode(true)}
-                                className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-semibold hover:bg-slate-200 transition-colors"
-                            >
-                                <Lock size={16} />
-                                <span>Read Only</span>
-                            </button>
+                    {!isDataEntryActive ? (
+                        <div className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 rounded-xl font-semibold border border-red-200 cursor-not-allowed items-center">
+                            <Lock size={16} />
+                            <span>Data Entry Disabled</span>
                         </div>
                     ) : (
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-amber-500 animate-pulse mr-2 flex items-center gap-1">
-                                <Unlock size={12} /> Editing Mode
-                            </span>
-                            <button
-                                onClick={() => setIsEditMode(false)}
-                                className="px-4 py-2 text-slate-500 hover:bg-slate-50 rounded-xl font-semibold transition-colors"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleSave}
-                                disabled={isSaving}
-                                className="flex items-center gap-2 px-6 py-2 bg-slate-900 text-white rounded-xl font-bold shadow-lg hover:shadow-xl hover:scale-105 transition-all disabled:opacity-70 disabled:cursor-wait"
-                            >
-                                <Save size={18} />
-                                <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
-                            </button>
-                        </div>
+                        !isEditMode ? (
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={handleSave}
+                                    disabled={isSaving}
+                                    className="flex items-center gap-2 px-5 py-2 bg-blue-600 text-white rounded-xl font-bold shadow-md hover:bg-blue-700 hover:shadow-lg transition-all disabled:opacity-70 disabled:cursor-wait"
+                                >
+                                    <Save size={16} />
+                                    <span>{isSaving ? 'Saving...' : 'Save Data'}</span>
+                                </button>
+                                <button
+                                    onClick={() => setIsEditMode(true)}
+                                    className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-semibold hover:bg-slate-200 transition-colors"
+                                >
+                                    <Lock size={16} />
+                                    <span>Read Only</span>
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="flex items-center gap-2">
+                                <span className="text-xs font-bold text-amber-500 animate-pulse mr-2 flex items-center gap-1">
+                                    <Unlock size={12} /> Editing Mode
+                                </span>
+                                <button
+                                    onClick={() => setIsEditMode(false)}
+                                    className="px-4 py-2 text-slate-500 hover:bg-slate-50 rounded-xl font-semibold transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={handleSave}
+                                    disabled={isSaving}
+                                    className="flex items-center gap-2 px-6 py-2 bg-slate-900 text-white rounded-xl font-bold shadow-lg hover:shadow-xl hover:scale-105 transition-all disabled:opacity-70 disabled:cursor-wait"
+                                >
+                                    <Save size={18} />
+                                    <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
+                                </button>
+                            </div>
+                        )
                     )}
                 </div>
             </div>

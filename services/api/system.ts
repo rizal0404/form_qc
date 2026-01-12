@@ -175,4 +175,20 @@ export const systemService = {
         if (error) throw error;
         return data;
     },
+
+    // --- Data Entry Control ---
+    getDataEntryStatus: async (): Promise<boolean> => {
+        const { data, error } = await supabase.from('app_settings').select('value').eq('key', 'data_entry_active').maybeSingle();
+        if (error) return true; // Default to active if error
+        // Default to 'true' if not set
+        return data ? data.value === 'true' : true;
+    },
+    updateDataEntryStatus: async (isActive: boolean) => {
+        const { error } = await supabase.from('app_settings').upsert({
+            key: 'data_entry_active',
+            value: isActive.toString(),
+            description: 'Global switch to enable/disable data entry in Spreadsheet View'
+        });
+        if (error) throw error;
+    }
 };
