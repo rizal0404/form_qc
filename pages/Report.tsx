@@ -389,7 +389,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
 
     activeParameters.forEach(param => {
       const values = finalData
-        .map(r => r.values[param.code] ?? r.production_values?.[param.code])
+        .map(r => r.values?.[param.code] ?? r.production_values?.[param.code])
         .filter(v => typeof v === 'number' && !isNaN(v));
 
       if (values.length > 0) {
@@ -427,7 +427,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
       }
 
       const values = finalData
-        .map(r => r.values[param.code] ?? r.production_values?.[param.code])
+        .map(r => r.values?.[param.code] ?? r.production_values?.[param.code])
         .filter(v => typeof v === 'number' && !isNaN(v));
 
       if (values.length === 0) {
@@ -475,7 +475,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
       }
 
       const values = finalData
-        .map(r => r.values[param.code] ?? r.production_values?.[param.code])
+        .map(r => r.values?.[param.code] ?? r.production_values?.[param.code])
         .filter(v => typeof v === 'number' && !isNaN(v));
 
       if (values.length === 0) {
@@ -501,7 +501,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
       const rowData = [
         `"${r._timeLabel}"`,
         r.status,
-        ...activeParameters.map(p => r.values[p.code] ?? r.production_values?.[p.code] ?? ''),
+        ...activeParameters.map(p => r.values?.[p.code] ?? r.production_values?.[p.code] ?? ''),
         `"${(r.notes || '').replace(/"/g, '""')}"`
       ];
       return rowData.join(',');
@@ -776,7 +776,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
                   <table className="w-full text-left border-collapse">
                     <thead className="bg-slate-50 sticky top-0 z-10 shadow-sm"><tr><th onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')} className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 border-b border-slate-100 cursor-pointer hover:bg-slate-100 transition-colors group flex items-center gap-1">Time <ArrowUpDown size={12} className={`transition-opacity ${sortOrder === 'desc' ? 'opacity-100 text-blue-500' : 'opacity-40 group-hover:opacity-70'}`} /></th>{activeParameters.map(p => (<th key={p.id} className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 text-right border-b border-slate-100">{p.name} <span className="text-[9px] text-slate-400">({p.unit})</span></th>))}<th className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 border-b border-slate-100">Notes</th></tr></thead>
                     <tbody className="divide-y divide-slate-100">
-                      {finalData.length > 0 ? finalData.map((row, idx) => (<tr key={idx} className="hover:bg-blue-50/30 transition-colors group"><td className="px-2 py-1 text-xs font-medium text-slate-700 whitespace-nowrap border-r border-slate-100">{row._timeLabel}</td>{activeParameters.map(p => { const val = row.values[p.code] ?? row.production_values?.[p.code]; return (<td key={p.id} className="px-2 py-1 text-xs font-mono text-slate-600 text-right group-hover:text-slate-900 border-r border-slate-100">{typeof val === 'number' ? val.toFixed(2) : <span className="text-slate-300">-</span>}</td>); })}<td className="px-2 py-1 text-xs text-slate-500 max-w-xs truncate">{row.notes}</td></tr>)) : (<tr><td colSpan={activeParameters.length + 3} className="p-12 text-center"><div className="flex flex-col items-center gap-2 text-slate-400"><TableIcon size={48} className="opacity-20" /><p>No records found for this period.</p></div></td></tr>)}
+                      {finalData.length > 0 ? finalData.map((row, idx) => (<tr key={idx} className="hover:bg-blue-50/30 transition-colors group"><td className="px-2 py-1 text-xs font-medium text-slate-700 whitespace-nowrap border-r border-slate-100">{row._timeLabel}</td>{activeParameters.map(p => { const val = row.values?.[p.code] ?? row.production_values?.[p.code]; return (<td key={p.id} className="px-2 py-1 text-xs font-mono text-slate-600 text-right group-hover:text-slate-900 border-r border-slate-100">{typeof val === 'number' ? val.toFixed(2) : <span className="text-slate-300">-</span>}</td>); })}<td className="px-2 py-1 text-xs text-slate-500 max-w-xs truncate">{row.notes}</td></tr>)) : (<tr><td colSpan={activeParameters.length + 3} className="p-12 text-center"><div className="flex flex-col items-center gap-2 text-slate-400"><TableIcon size={48} className="opacity-20" /><p>No records found for this period.</p></div></td></tr>)}
                     </tbody>
                     {finalData.length > 0 && (
                       <tfoot className="bg-slate-900 border-t-2 border-slate-700 z-10 relative">
