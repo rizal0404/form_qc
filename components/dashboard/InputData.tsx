@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { ViewSelectorModal } from './ViewSelectorModal';
 import { DataEntryView } from './DataEntryView';
 import { SpreadsheetView } from './SpreadsheetView';
 import { HourlyReportModal } from '../HourlyReportModal';
@@ -43,7 +42,7 @@ export const InputData: React.FC<InputDataProps> = ({
     plantId
 }) => {
     const [dataEntryMode, setDataEntryMode] = useState<'entry' | 'spreadsheet'>('entry');
-    const [isViewSelectorOpen, setIsViewSelectorOpen] = useState(false);
+
     const [selectedSubUnitId, setSelectedSubUnitId] = useState<string>('');
     const [isHourlyReportOpen, setIsHourlyReportOpen] = useState(false);
     const [isShiftReportOpen, setIsShiftReportOpen] = useState(false);
@@ -100,11 +99,20 @@ export const InputData: React.FC<InputDataProps> = ({
                 <div className="flex items-center gap-3">
                     <div className="flex bg-white rounded-xl p-1 shadow-sm border border-slate-200">
                         <button
-                            onClick={() => setIsViewSelectorOpen(true)}
-                            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${dataEntryMode === 'entry' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-500 hover:text-slate-800'}`}
+                            onClick={() => setDataEntryMode(prev => prev === 'entry' ? 'spreadsheet' : 'entry')}
+                            className="px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-slate-900 text-white shadow-md hover:bg-slate-800"
                         >
-                            <Settings size={14} className={dataEntryMode === 'entry' ? 'text-blue-400' : 'text-slate-400'} />
-                            <span>{dataEntryMode === 'entry' ? 'Card View' : 'Grid View'}</span>
+                            {dataEntryMode === 'entry' ? (
+                                <>
+                                    <Settings size={14} className="text-blue-400" />
+                                    <span>Card View</span>
+                                </>
+                            ) : (
+                                <>
+                                    <FileText size={14} className="text-emerald-400" />
+                                    <span>Spreadsheet</span>
+                                </>
+                            )}
                         </button>
                     </div>
 
@@ -142,15 +150,7 @@ export const InputData: React.FC<InputDataProps> = ({
                 )}
             </div>
 
-            <ViewSelectorModal
-                isOpen={isViewSelectorOpen}
-                onClose={() => setIsViewSelectorOpen(false)}
-                onSelect={(mode) => {
-                    setDataEntryMode(mode);
-                    setIsViewSelectorOpen(false);
-                }}
-                currentMode={dataEntryMode}
-            />
+
 
             {/* Floating Action Buttons for Reports */}
             <div className="fixed bottom-8 right-8 z-50 flex flex-col gap-3">
