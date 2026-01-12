@@ -206,7 +206,7 @@ export const HistogramReportTab: React.FC = () => {
 
                 sampleParams.forEach(p => {
                     const values = raw
-                        .map(r => r.values[p.code] ?? r.production_values?.[p.code])
+                        .map(r => r.values?.[p.code] ?? r.production_values?.[p.code])
                         .filter(v => typeof v === 'number' && !isNaN(v));
                     sampleData[p.code] = values;
                 });

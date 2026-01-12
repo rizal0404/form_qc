@@ -488,15 +488,15 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                     const chartData = sampleRecords
                         .filter(r => {
                             // Check both values and production_values
-                            const hasQualityValue = r.values && r.values[param.code] !== undefined && r.values[param.code] !== null;
-                            const hasProductionValue = r.production_values && r.production_values[param.code] !== undefined && r.production_values[param.code] !== null;
+                            const hasQualityValue = r.values?.[param.code] !== undefined && r.values?.[param.code] !== null;
+                            const hasProductionValue = r.production_values?.[param.code] !== undefined && r.production_values?.[param.code] !== null;
                             return hasQualityValue || hasProductionValue;
                         })
                         .map(r => {
                             // Get value from either values or production_values
-                            const value = (r.values && r.values[param.code] !== undefined && r.values[param.code] !== null)
-                                ? r.values[param.code]
-                                : (r.production_values && r.production_values[param.code]);
+                            const value = (r.values?.[param.code] !== undefined && r.values?.[param.code] !== null)
+                                ? r.values?.[param.code]
+                                : (r.production_values?.[param.code]);
                             return {
                                 label: dateRange !== 'today'
                                     ? new Date(r.scheduled_time).toLocaleString('id-ID', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' })
