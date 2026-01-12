@@ -69,24 +69,10 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                 const cementSamples = allSamplesData.filter(s => {
                     if (s.is_active === false) return false;
 
-                    const nameMatch = s.name.toLowerCase().includes('semen') || s.name.toLowerCase().includes('cement');
-                    const catMatch = s.category?.toLowerCase().includes('cement') || s.category?.toLowerCase().includes('semen');
+                    // STRICT FILTER: Only Category "Cement" or "Semen"
+                    const catMatch = s.category?.toLowerCase() === 'cement' || s.category?.toLowerCase() === 'semen';
 
-                    // Check Unit/SubUnit
-                    const subUnit = subUnits.find(su => su.id === s.sub_unit_id);
-                    const unit = subUnit ? units.find(u => u.id === subUnit.unit_id) : null;
-
-                    const unitMatch = unit?.name?.toLowerCase().includes('cement') ||
-                        unit?.name?.toLowerCase().includes('semen') ||
-                        unit?.name?.toLowerCase().includes('finish mill') ||
-                        /\bcm\b/.test(unit?.name?.toLowerCase() || '') ||
-                        unit?.name?.toLowerCase().includes('tube mill') ||
-                        unit?.name?.toLowerCase().includes('vertical mill');
-
-                    const subUnitMatch = subUnit?.name?.toLowerCase().includes('cement') ||
-                        subUnit?.name?.toLowerCase().includes('semen');
-
-                    return nameMatch || catMatch || unitMatch || subUnitMatch;
+                    return catMatch;
                 });
 
                 setSamples(cementSamples);
@@ -201,7 +187,13 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
         // We pass 'month' as 1-12. So new Date(year, month, 0) gives last day of 'month'.
         const lastDay = new Date(year, month, 0).getDate();
 
-        const dailyMap: Record<number, { count: number, sums: Record<string, number>, productionSums: Record<string, number> }> = {};
+        // CHANGED: Added counts per parameter to handle missing/excluded values correctly
+        const dailyMap: Record<number, {
+            sums: Record<string, number>,
+            counts: Record<string, number>,
+            productionSums: Record<string, number>,
+            productionCounts: Record<string, number>
+        }> = {};
 
         data.forEach(record => {
             try {
@@ -216,23 +208,24 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                 const day = parseInt(dateStr);
 
                 if (!dailyMap[day]) {
-                    dailyMap[day] = { count: 0, sums: {}, productionSums: {} };
+                    dailyMap[day] = { sums: {}, counts: {}, productionSums: {}, productionCounts: {} };
                 }
                 const entry = dailyMap[day];
-                entry.count++;
 
-                // Sum Values
+                // Sum Values (Only if > 0)
                 if (record.values) {
                     Object.entries(record.values).forEach(([key, val]) => {
-                        if (typeof val === 'number') {
+                        if (typeof val === 'number' && val > 0) { // STRICT > 0
                             entry.sums[key] = (entry.sums[key] || 0) + val;
+                            entry.counts[key] = (entry.counts[key] || 0) + 1;
                         }
                     });
                 }
                 if (record.production_values) {
                     Object.entries(record.production_values).forEach(([key, val]) => {
-                        if (typeof val === 'number') {
+                        if (typeof val === 'number' && val > 0) { // STRICT > 0
                             entry.productionSums[key] = (entry.productionSums[key] || 0) + val;
+                            entry.productionCounts[key] = (entry.productionCounts[key] || 0) + 1;
                         }
                     });
                 }
@@ -242,14 +235,23 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
         const dailyRows = [];
         for (let d = 1; d <= lastDay; d++) {
             const dayData = dailyMap[d];
-            if (dayData && dayData.count > 0) {
+            // Check if we have any data (counts imply existence)
+            const hasData = dayData && (Object.keys(dayData.sums).length > 0 || Object.keys(dayData.productionSums).length > 0);
+
+            if (hasData) {
                 const avgValues: Record<string, number> = {};
                 Object.entries(dayData.sums).forEach(([key, sum]) => {
-                    avgValues[key] = sum / dayData.count;
+                    const count = dayData.counts[key] || 0;
+                    if (count > 0) {
+                        avgValues[key] = sum / count;
+                    }
                 });
                 const avgProdValues: Record<string, number> = {};
                 Object.entries(dayData.productionSums).forEach(([key, sum]) => {
-                    avgProdValues[key] = sum / dayData.count;
+                    const count = dayData.productionCounts[key] || 0;
+                    if (count > 0) {
+                        avgProdValues[key] = sum / count;
+                    }
                 });
 
                 dailyRows.push({
