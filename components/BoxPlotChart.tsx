@@ -22,14 +22,14 @@ interface Props {
 }
 
 export const BoxPlotChart: React.FC<Props> = ({
-    title, data, minValid, maxValid, unit, color = '#475569'
+    title, data, minValid, maxValid, unit, color = '#64748b'
 }) => {
     const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
     const svgRef = useRef<SVGSVGElement>(null);
 
     if (data.length === 0) {
         return (
-            <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 h-64 flex items-center justify-center text-gray-400 text-sm">
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 h-64 flex items-center justify-center text-gray-400 dark:text-slate-600 text-sm transition-colors">
                 No data for {title} (Boxplot)
             </div>
         );
@@ -114,7 +114,8 @@ export const BoxPlotChart: React.FC<Props> = ({
             if (indices[indices.length - 1] !== data.length - 1) indices.push(data.length - 1);
 
             return indices.map(idx => (
-                <text key={idx} x={getX(idx)} y={height - 10} fontSize="9" fill="#94a3b8"
+                <text key={idx} x={getX(idx)} y={height - 10} fontSize="9" fill="currentColor"
+                    className="text-slate-400 dark:text-slate-500"
                     textAnchor={idx === 0 ? "start" : idx === data.length - 1 ? "end" : "middle"} fontWeight="500">
                     {data[idx].label}
                 </text>
@@ -122,35 +123,35 @@ export const BoxPlotChart: React.FC<Props> = ({
         }
 
         return data.map((d, i) => (
-            <text key={i} x={getX(i)} y={height - 10} fontSize="9" fill="#94a3b8" textAnchor="middle" fontWeight="500">
+            <text key={i} x={getX(i)} y={height - 10} fontSize="9" fill="currentColor" className="text-slate-400 dark:text-slate-500" textAnchor="middle" fontWeight="500">
                 {d.label}
             </text>
         ));
     }
 
     return (
-        <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+        <div className="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-gray-100 dark:border-slate-800 hover:shadow-md transition-all">
             <div className="flex justify-between items-start mb-4">
                 <div>
-                    <h4 className="font-bold text-gray-800 text-sm">{title}</h4>
+                    <h4 className="font-bold text-gray-800 dark:text-slate-200 text-sm transition-colors">{title}</h4>
                     {minValid !== undefined && maxValid !== undefined && (
-                        <div className="text-[10px] text-gray-400 mt-0.5">Target: {minValid} - {maxValid} {unit}</div>
+                        <div className="text-[10px] text-gray-400 dark:text-slate-500 mt-0.5 transition-colors">Target: {minValid} - {maxValid} {unit}</div>
                     )}
                 </div>
                 {/* Latest Value Summary from last point */}
                 {data.length > 0 && (
-                    <div className={`px-3 py-1 rounded-lg text-right ${(minValid === undefined || data[data.length - 1].avg >= minValid) &&
-                            (maxValid === undefined || data[data.length - 1].avg <= maxValid)
-                            ? 'bg-emerald-50 border border-emerald-100'
-                            : 'bg-red-50 border border-red-100'
+                    <div className={`px-3 py-1 rounded-lg text-right transition-colors ${(minValid === undefined || data[data.length - 1].avg >= minValid) &&
+                        (maxValid === undefined || data[data.length - 1].avg <= maxValid)
+                        ? 'bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800/30'
+                        : 'bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-800/30'
                         }`}>
-                        <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Latest Avg</div>
+                        <div className="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider">Latest Avg</div>
                         <div className={`font-mono font-bold text-lg leading-none ${(minValid === undefined || data[data.length - 1].avg >= minValid) &&
-                                (maxValid === undefined || data[data.length - 1].avg <= maxValid)
-                                ? 'text-emerald-600'
-                                : 'text-red-600'
+                            (maxValid === undefined || data[data.length - 1].avg <= maxValid)
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-red-600 dark:text-red-400'
                             }`}>
-                            {data[data.length - 1].avg.toFixed(2)} <span className="text-xs text-gray-400 ml-0.5">{unit}</span>
+                            {data[data.length - 1].avg.toFixed(2)} <span className="text-xs text-gray-400 dark:text-slate-500 ml-0.5">{unit}</span>
                         </div>
                     </div>
                 )}
@@ -166,12 +167,12 @@ export const BoxPlotChart: React.FC<Props> = ({
                 >
                     {/* Grid */}
                     {yLabels.map(({ pct, y }) => (
-                        <line key={pct} x1={padding.left} y1={y} x2={width - padding.right} y2={y} stroke="#f1f5f9" strokeWidth="1" />
+                        <line key={pct} x1={padding.left} y1={y} x2={width - padding.right} y2={y} stroke="currentColor" className="text-slate-100 dark:text-slate-800/50" strokeWidth="1" />
                     ))}
 
                     {/* Y Axis Text */}
                     {yLabels.map(({ pct, value, y }) => (
-                        <text key={pct} x={padding.left - 8} y={y + 3} fontSize="9" fill="#94a3b8" textAnchor="end" fontWeight="500">
+                        <text key={pct} x={padding.left - 8} y={y + 3} fontSize="9" fill="currentColor" className="text-slate-400 dark:text-slate-500" textAnchor="end" fontWeight="500">
                             {value.toFixed(1)}
                         </text>
                     ))}
@@ -248,7 +249,7 @@ export const BoxPlotChart: React.FC<Props> = ({
                     {hoveredIndex !== null && hoveredPoint && (
                         <g pointerEvents="none">
                             {/* Vertical Guide */}
-                            <line x1={getX(hoveredIndex)} y1={padding.top} x2={getX(hoveredIndex)} y2={height - padding.bottom} stroke="#94a3b8" strokeDasharray="3 3" opacity="0.5" />
+                            <line x1={getX(hoveredIndex)} y1={padding.top} x2={getX(hoveredIndex)} y2={height - padding.bottom} stroke="currentColor" className="text-slate-400 dark:text-slate-600" strokeDasharray="3 3" opacity="0.5" />
 
                             <rect
                                 x={getX(hoveredIndex) + (getX(hoveredIndex) > width / 2 ? -130 : 10)}

@@ -64,18 +64,18 @@ export const CementReportConfigModal: React.FC<Props> = ({
     };
 
     return (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl flex flex-col max-h-[90vh] animate-fade-in-up">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-colors">
+            <div className="bg-white dark:bg-slate-900 border dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-3xl flex flex-col max-h-[90vh] animate-fade-in-up transition-colors">
 
                 {/* Header */}
-                <div className="flex items-center justify-between p-6 border-b border-slate-100">
+                <div className="flex items-center justify-between p-6 border-b border-slate-100 dark:border-slate-800 transition-colors">
                     <div>
-                        <h3 className="text-lg font-bold text-slate-800">Report Configuration</h3>
-                        <p className="text-sm text-slate-500">Customize columns and data sources</p>
+                        <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">Report Configuration</h3>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">Customize columns and data sources</p>
                     </div>
                     <button
                         onClick={onClose}
-                        className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                        className="p-2 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
                     >
                         <X size={20} />
                     </button>
@@ -86,8 +86,8 @@ export const CementReportConfigModal: React.FC<Props> = ({
 
                     {/* Section 1: Quality Parameters Visibility */}
                     <section>
-                        <h4 className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-4 uppercase tracking-wider">
-                            <Eye size={16} className="text-emerald-500" />
+                        <h4 className="flex items-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-300 mb-4 uppercase tracking-wider">
+                            <Eye size={16} className="text-emerald-500 dark:text-emerald-400" />
                             Quality Parameters Visibility
                         </h4>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -98,8 +98,8 @@ export const CementReportConfigModal: React.FC<Props> = ({
                                         key={param.id}
                                         onClick={() => onToggleParam(param.code)}
                                         className={`flex items-center justify-between px-3 py-2 rounded-lg border text-sm transition-all ${isHidden
-                                            ? 'bg-slate-50 border-slate-200 text-slate-400'
-                                            : 'bg-emerald-50 border-emerald-200 text-emerald-700 font-medium shadow-sm'
+                                            ? 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500'
+                                            : 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-400 font-medium shadow-sm'
                                             }`}
                                     >
                                         <span>{param.name}</span>
@@ -112,23 +112,23 @@ export const CementReportConfigModal: React.FC<Props> = ({
 
                     {/* Section 2: Feeder & Parameter Selection */}
                     <section>
-                        <h4 className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-4 uppercase tracking-wider">
-                            <FlaskConical size={16} className="text-blue-500" />
+                        <h4 className="flex items-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-300 mb-4 uppercase tracking-wider">
+                            <FlaskConical size={16} className="text-blue-500 dark:text-blue-400" />
                             Feeder & Parameter Selection
                         </h4>
 
-                        <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 mb-4">
+                        <div className="bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/30 rounded-xl p-4 mb-4 transition-colors">
                             <div className="flex flex-col md:flex-row gap-3">
                                 <div className="flex-1">
-                                    <label className="block text-xs font-bold text-blue-700 mb-1">Add Feeder Material</label>
+                                    <label className="block text-xs font-bold text-blue-700 dark:text-blue-400 mb-1">Add Feeder Material</label>
                                     <select
                                         value={selectedSampleToAdd}
                                         onChange={(e) => setSelectedSampleToAdd(e.target.value)}
-                                        className="w-full text-sm border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500/20"
+                                        className="w-full text-sm border-blue-200 dark:border-blue-800 bg-white dark:bg-slate-800 rounded-lg focus:ring-2 focus:ring-blue-500/20 dark:text-slate-200"
                                     >
-                                        <option value="">-- Select Material --</option>
+                                        <option value="" className="dark:bg-slate-900">-- Select Material --</option>
                                         {availableSamples.map(s => (
-                                            <option key={s.id} value={s.id}>{s.name}</option>
+                                            <option key={s.id} value={s.id} className="dark:bg-slate-900">{s.name}</option>
                                         ))}
                                     </select>
                                 </div>
@@ -140,7 +140,7 @@ export const CementReportConfigModal: React.FC<Props> = ({
                                             }
                                         }}
                                         disabled={!selectedSampleToAdd}
-                                        className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                        className="px-4 py-2 bg-blue-600 dark:bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 dark:hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-all"
                                     >
                                         <Plus size={16} /> Add Feeder
                                     </button>
@@ -172,17 +172,17 @@ export const CementReportConfigModal: React.FC<Props> = ({
                                     // For now, trust the DB params.
 
                                     return (
-                                        <div key={item.sampleId} className="p-4 bg-white border border-slate-200 rounded-xl shadow-sm hover:border-blue-200 transition-colors">
+                                        <div key={item.sampleId} className="p-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm hover:border-blue-200 dark:hover:border-blue-800 transition-colors">
                                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                                                 <div className="flex items-center gap-3 min-w-[200px]">
-                                                    <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-xs">
+                                                    <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center text-blue-600 dark:text-blue-400 font-bold text-xs transition-colors">
                                                         F
                                                     </div>
-                                                    <span className="font-bold text-slate-700">{sample.name}</span>
+                                                    <span className="font-bold text-slate-700 dark:text-slate-200">{sample.name}</span>
                                                 </div>
 
                                                 <div className="flex-1 w-full md:w-auto">
-                                                    <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Selected Parameters</label>
+                                                    <label className="block text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 mb-1">Selected Parameters</label>
                                                     <MultiSelect
                                                         options={paramOptions}
                                                         value={item.paramCodes}
@@ -194,7 +194,7 @@ export const CementReportConfigModal: React.FC<Props> = ({
 
                                                 <button
                                                     onClick={() => handleRemoveFeeder(item.sampleId)}
-                                                    className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors self-end md:self-center"
+                                                    className="p-2 text-slate-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors self-end md:self-center"
                                                 >
                                                     <Trash2 size={18} />
                                                 </button>
@@ -204,7 +204,7 @@ export const CementReportConfigModal: React.FC<Props> = ({
                                 })}
                             </div>
                         ) : (
-                            <div className="text-center py-8 text-slate-400 text-sm border-2 border-dashed border-slate-100 rounded-xl bg-slate-50/50">
+                            <div className="text-center py-8 text-slate-400 dark:text-slate-500 text-sm border-2 border-dashed border-slate-100 dark:border-slate-800 rounded-xl bg-slate-50/50 dark:bg-slate-900/50 transition-colors">
                                 No feeder materials added.
                             </div>
                         )}
@@ -212,10 +212,10 @@ export const CementReportConfigModal: React.FC<Props> = ({
                 </div>
 
                 {/* Footer */}
-                <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex justify-end">
+                <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 rounded-b-2xl flex justify-end transition-colors">
                     <button
                         onClick={onClose}
-                        className="px-6 py-2 bg-slate-900 text-white rounded-xl font-medium hover:bg-slate-800 transition-shadow shadow-lg shadow-slate-200 hover:shadow-xl"
+                        className="px-6 py-2 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-xl font-medium hover:bg-slate-800 dark:hover:bg-white transition-shadow shadow-lg shadow-slate-200 dark:shadow-none hover:shadow-xl"
                     >
                         Done
                     </button>

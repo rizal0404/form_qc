@@ -235,9 +235,9 @@ export const DataQA: React.FC<DataQAProps> = ({ userProfile }) => {
     const previewRows = parsedData.slice(0, 20);
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white">
+        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white transition-colors">
             {/* Header */}
-            <header className="bg-slate-800/50 border-b border-white/10 backdrop-blur-sm sticky top-0 z-10">
+            <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-white/10 backdrop-blur-sm sticky top-0 z-10 transition-colors">
                 <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
                     <div className="flex items-center gap-4">
                         <button
@@ -251,8 +251,8 @@ export const DataQA: React.FC<DataQAProps> = ({ userProfile }) => {
                                 <Database size={22} />
                             </div>
                             <div>
-                                <h1 className="text-xl font-bold">Data QA</h1>
-                                <p className="text-xs text-slate-400">Import Lab Results from XLSX</p>
+                                <h1 className="text-xl font-bold dark:text-white">Data QA</h1>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">Import Lab Results from XLSX</p>
                             </div>
                         </div>
                     </div>
@@ -267,9 +267,9 @@ export const DataQA: React.FC<DataQAProps> = ({ userProfile }) => {
 
             <main className="max-w-7xl mx-auto px-6 py-8">
                 {/* Upload Section */}
-                <div className="bg-slate-800/50 rounded-2xl border border-white/10 p-6 mb-6">
-                    <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                        <FileSpreadsheet size={20} className="text-blue-400" />
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-white/10 p-6 mb-6 transition-colors shadow-sm">
+                    <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 dark:text-white transition-colors">
+                        <FileSpreadsheet size={20} className="text-blue-500 dark:text-blue-400" />
                         Upload XLSX File
                     </h2>
 
@@ -282,12 +282,12 @@ export const DataQA: React.FC<DataQAProps> = ({ userProfile }) => {
                                 onChange={handleFileSelect}
                                 className="hidden"
                             />
-                            <div className="border-2 border-dashed border-slate-600 hover:border-blue-500 rounded-xl p-8 text-center transition-colors">
-                                <Upload size={40} className="mx-auto mb-3 text-slate-400" />
-                                <p className="text-slate-300 font-medium">
+                            <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-blue-500 dark:hover:border-blue-500 rounded-xl p-8 text-center transition-colors">
+                                <Upload size={40} className="mx-auto mb-3 text-slate-400 dark:text-slate-600" />
+                                <p className="text-slate-600 dark:text-slate-300 font-medium transition-colors">
                                     {file ? file.name : 'Click to select XLSX file'}
                                 </p>
-                                <p className="text-xs text-slate-500 mt-1">
+                                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 transition-colors">
                                     Expected columns: Date, day, Unit, Parameter Uji, Value
                                 </p>
                             </div>
@@ -296,7 +296,7 @@ export const DataQA: React.FC<DataQAProps> = ({ userProfile }) => {
                         {file && (
                             <button
                                 onClick={handleClear}
-                                className="p-3 bg-red-600/20 hover:bg-red-600/30 text-red-400 rounded-xl transition-colors"
+                                className="p-3 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/30 text-red-600 dark:text-red-400 rounded-xl transition-colors border border-red-100 dark:border-red-900/30"
                                 title="Clear"
                             >
                                 <Trash2 size={20} />
@@ -334,39 +334,39 @@ export const DataQA: React.FC<DataQAProps> = ({ userProfile }) => {
 
                 {/* Stats Section */}
                 {stats && (
-                    <div className="grid grid-cols-4 gap-4 mb-6">
-                        <div className="bg-slate-800/50 rounded-xl border border-white/10 p-4 text-center">
-                            <p className="text-2xl font-bold text-white">{stats.total}</p>
-                            <p className="text-xs text-slate-400">Total Rows</p>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-white/10 p-4 text-center transition-colors shadow-sm">
+                            <p className="text-2xl font-bold text-slate-900 dark:text-white transition-colors">{stats.total}</p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold tracking-wider">Total Rows</p>
                         </div>
-                        <div className="bg-emerald-900/30 rounded-xl border border-emerald-500/30 p-4 text-center">
-                            <p className="text-2xl font-bold text-emerald-400">{stats.valid}</p>
-                            <p className="text-xs text-slate-400">Valid Rows</p>
+                        <div className="bg-emerald-50 dark:bg-emerald-900/20 rounded-xl border border-emerald-200 dark:border-emerald-500/30 p-4 text-center transition-colors shadow-sm">
+                            <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 transition-colors">{stats.valid}</p>
+                            <p className="text-xs text-emerald-700/60 dark:text-emerald-400/60 uppercase font-semibold tracking-wider">Valid Rows</p>
                         </div>
-                        <div className="bg-amber-900/30 rounded-xl border border-amber-500/30 p-4 text-center">
-                            <p className="text-2xl font-bold text-amber-400">{stats.invalid}</p>
-                            <p className="text-xs text-slate-400">Invalid Rows</p>
+                        <div className="bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-200 dark:border-amber-500/30 p-4 text-center transition-colors shadow-sm">
+                            <p className="text-2xl font-bold text-amber-600 dark:text-amber-400 transition-colors">{stats.invalid}</p>
+                            <p className="text-xs text-amber-700/60 dark:text-amber-400/60 uppercase font-semibold tracking-wider">Invalid Rows</p>
                         </div>
-                        <div className="bg-blue-900/30 rounded-xl border border-blue-500/30 p-4 text-center">
-                            <p className="text-2xl font-bold text-blue-400">{stats.uploaded}</p>
-                            <p className="text-xs text-slate-400">Uploaded</p>
+                        <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-200 dark:border-blue-500/30 p-4 text-center transition-colors shadow-sm">
+                            <p className="text-2xl font-bold text-blue-600 dark:text-blue-400 transition-colors">{stats.uploaded}</p>
+                            <p className="text-xs text-blue-700/60 dark:text-blue-400/60 uppercase font-semibold tracking-wider">Uploaded</p>
                         </div>
                     </div>
                 )}
 
                 {/* Progress Bar */}
                 {uploading && (
-                    <div className="bg-slate-800/50 rounded-xl border border-white/10 p-4 mb-6">
+                    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-white/10 p-4 mb-6 transition-colors shadow-sm">
                         <div className="flex items-center justify-between mb-2">
-                            <span className="text-sm text-slate-300 flex items-center gap-2">
+                            <span className="text-sm text-slate-600 dark:text-slate-300 flex items-center gap-2">
                                 <Loader2 size={16} className="animate-spin" />
                                 Uploading...
                             </span>
-                            <span className="text-sm font-medium text-blue-400">{uploadProgress}%</span>
+                            <span className="text-sm font-medium text-blue-600 dark:text-blue-400">{uploadProgress}%</span>
                         </div>
-                        <div className="w-full bg-slate-700 rounded-full h-2">
+                        <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2">
                             <div
-                                className="bg-blue-500 h-2 rounded-full transition-all duration-300"
+                                className="bg-blue-500 h-2 rounded-full transition-all duration-300 shadow-[0_0_10px_rgba(59,130,246,0.3)]"
                                 style={{ width: `${uploadProgress}%` }}
                             />
                         </div>
@@ -404,39 +404,43 @@ export const DataQA: React.FC<DataQAProps> = ({ userProfile }) => {
 
                 {/* Preview Table */}
                 {previewRows.length > 0 && (
-                    <div className="bg-slate-800/50 rounded-2xl border border-white/10 p-6 mb-6">
-                        <h2 className="text-lg font-semibold mb-4">
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-white/10 p-6 mb-6 transition-colors shadow-sm">
+                        <h2 className="text-lg font-semibold mb-4 dark:text-white transition-colors">
                             Preview (First 20 Rows)
                         </h2>
-                        <div className="overflow-x-auto">
+                        <div className="overflow-x-auto rounded-xl border border-slate-100 dark:border-slate-800">
                             <table className="w-full text-sm">
                                 <thead>
-                                    <tr className="border-b border-white/10">
-                                        <th className="text-left py-2 px-3 text-slate-400 font-medium">#</th>
-                                        <th className="text-left py-2 px-3 text-slate-400 font-medium">Date</th>
-                                        <th className="text-left py-2 px-3 text-slate-400 font-medium">Day</th>
-                                        <th className="text-left py-2 px-3 text-slate-400 font-medium">Unit</th>
-                                        <th className="text-left py-2 px-3 text-slate-400 font-medium">Parameter Uji</th>
-                                        <th className="text-left py-2 px-3 text-slate-400 font-medium">Value</th>
-                                        <th className="text-left py-2 px-3 text-slate-400 font-medium">Status</th>
+                                    <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-white/10">
+                                        <th className="text-left py-3 px-3 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[10px]">#</th>
+                                        <th className="text-left py-3 px-3 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[10px]">Date</th>
+                                        <th className="text-left py-3 px-3 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[10px]">Day</th>
+                                        <th className="text-left py-3 px-3 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[10px]">Unit</th>
+                                        <th className="text-left py-3 px-3 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[10px]">Parameter Uji</th>
+                                        <th className="text-left py-3 px-3 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[10px]">Value</th>
+                                        <th className="text-left py-3 px-3 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[10px]">Status</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                                     {previewRows.map((row, idx) => {
                                         const valid = isValidRow(row);
                                         return (
-                                            <tr key={idx} className={`border-b border-white/5 ${!valid ? 'bg-red-900/10' : ''}`}>
-                                                <td className="py-2 px-3 text-slate-500">{idx + 1}</td>
-                                                <td className="py-2 px-3 font-mono">{row.date || '-'}</td>
-                                                <td className="py-2 px-3">{row.day ?? '-'}</td>
-                                                <td className="py-2 px-3">{row.unit || '-'}</td>
-                                                <td className="py-2 px-3">{row.parameter_uji || '-'}</td>
-                                                <td className="py-2 px-3 font-mono">{row.value ?? '-'}</td>
-                                                <td className="py-2 px-3">
+                                            <tr key={idx} className={`hover:bg-slate-50 dark:hover:bg-white/5 transition-colors ${!valid ? 'bg-red-50 dark:bg-red-900/10' : ''}`}>
+                                                <td className="py-3 px-3 text-slate-400 dark:text-slate-500 font-medium">{idx + 1}</td>
+                                                <td className="py-3 px-3 font-mono text-slate-700 dark:text-slate-300">{row.date || '-'}</td>
+                                                <td className="py-3 px-3 text-slate-600 dark:text-slate-400">{row.day ?? '-'}</td>
+                                                <td className="py-3 px-3 text-slate-600 dark:text-slate-400">{row.unit || '-'}</td>
+                                                <td className="py-3 px-3 text-slate-600 dark:text-slate-400">{row.parameter_uji || '-'}</td>
+                                                <td className="py-3 px-3 font-mono font-semibold text-slate-900 dark:text-slate-100">{row.value ?? '-'}</td>
+                                                <td className="py-3 px-3">
                                                     {valid ? (
-                                                        <span className="text-emerald-400 text-xs">✓ Valid</span>
+                                                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold uppercase transition-colors">
+                                                            <CheckCircle size={10} /> Valid
+                                                        </span>
                                                     ) : (
-                                                        <span className="text-red-400 text-xs">✗ Invalid</span>
+                                                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-[10px] font-bold uppercase transition-colors">
+                                                            <AlertCircle size={10} /> Invalid
+                                                        </span>
                                                     )}
                                                 </td>
                                             </tr>
@@ -446,7 +450,7 @@ export const DataQA: React.FC<DataQAProps> = ({ userProfile }) => {
                             </table>
                         </div>
                         {parsedData.length > 20 && (
-                            <p className="text-center text-sm text-slate-500 mt-4">
+                            <p className="text-center text-sm text-slate-400 dark:text-slate-500 mt-4 transition-colors">
                                 + {parsedData.length - 20} more rows
                             </p>
                         )}

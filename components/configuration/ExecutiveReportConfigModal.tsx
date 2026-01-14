@@ -65,7 +65,7 @@ export const ExecutiveReportConfigModal: React.FC<Props> = ({
         setSaving(true);
         try {
             await Promise.all(
-                Object.values(configs).map(cfg => {
+                (Object.values(configs) as Partial<ExecutiveReportConfigItem>[]).map(cfg => {
                     if (!cfg.section) return Promise.resolve();
                     return executiveReport.saveConfig({
                         plant_id: plantId,
@@ -152,19 +152,19 @@ export const ExecutiveReportConfigModal: React.FC<Props> = ({
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col h-[90vh] animate-fade-in-up">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-all">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col h-[90vh] border border-gray-200 dark:border-slate-800 animate-fade-in-up transition-all">
 
                 {/* Header */}
-                <div className="flex items-center justify-between p-6 border-b border-slate-100">
+                <div className="flex items-center justify-between p-6 border-b border-slate-100 dark:border-slate-800 transition-colors">
                     <div>
-                        <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                            <Layers className="text-blue-600" size={24} />
+                        <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 transition-colors">
+                            <Layers className="text-blue-600 dark:text-blue-400" size={24} />
                             Executive Report Configuration
                         </h3>
-                        <p className="text-sm text-slate-500">Configure parameters for {SECTIONS.map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(', ')}</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-500 transition-colors">Configure parameters for {SECTIONS.map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(', ')}</p>
                     </div>
-                    <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">
+                    <button onClick={onClose} className="p-2 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors">
                         <X size={20} />
                     </button>
                 </div>
@@ -172,38 +172,38 @@ export const ExecutiveReportConfigModal: React.FC<Props> = ({
                 {/* Body */}
                 <div className="flex-1 flex overflow-hidden">
                     {/* Sidebar Tabs */}
-                    <div className="w-48 bg-slate-50 border-r border-slate-100 flex flex-col p-2 space-y-1">
+                    <div className="w-48 bg-slate-50 dark:bg-slate-800/50 border-r border-slate-100 dark:border-slate-800 flex flex-col p-2 space-y-1 transition-colors">
                         {SECTIONS.map(sec => (
                             <button
                                 key={sec}
                                 onClick={() => setActiveSection(sec)}
                                 className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-left transition-all ${activeSection === sec
-                                    ? 'bg-white text-blue-600 shadow-sm ring-1 ring-blue-100'
-                                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
+                                    ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm ring-1 ring-blue-100 dark:ring-blue-900/30'
+                                    : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-300'
                                     }`}
                             >
-                                <div className={`w-2 h-8 rounded-full ${activeSection === sec ? 'bg-blue-500' : 'bg-transparent'}`} />
+                                <div className={`w-2 h-8 rounded-full transition-colors ${activeSection === sec ? 'bg-blue-500 dark:bg-blue-400' : 'bg-transparent'}`} />
                                 <span className="capitalize">{sec}</span>
                             </button>
                         ))}
                     </div>
 
                     {/* Config Area */}
-                    <div className="flex-1 overflow-y-auto p-6 space-y-8 bg-white">
+                    <div className="flex-1 overflow-y-auto p-6 space-y-8 bg-white dark:bg-slate-900 transition-colors">
 
                         {loading ? (
-                            <div className="flex items-center justify-center h-full text-slate-400">Loading config...</div>
+                            <div className="flex items-center justify-center h-full text-slate-400 dark:text-slate-500 transition-colors">Loading config...</div>
                         ) : (
                             <>
                                 {/* 1. Trend Charts */}
                                 <section>
                                     <div className="flex items-center gap-2 mb-3">
-                                        <div className="p-2 bg-blue-100 text-blue-600 rounded-lg">
+                                        <div className="p-2 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-lg transition-colors">
                                             <Activity size={18} />
                                         </div>
-                                        <h4 className="font-bold text-slate-700">Trend Charts</h4>
+                                        <h4 className="font-bold text-slate-700 dark:text-slate-200 transition-colors">Trend Charts</h4>
                                     </div>
-                                    <p className="text-xs text-slate-500 mb-2">Select parameters to display as trend charts (sparklines) for the current month.</p>
+                                    <p className="text-xs text-slate-500 dark:text-slate-500 mb-2 transition-colors">Select parameters to display as trend charts (sparklines) for the current month.</p>
                                     <MultiSelect
                                         options={paramOptions}
                                         value={configs[activeSection]?.chart_parameter_ids || []}
@@ -215,12 +215,12 @@ export const ExecutiveReportConfigModal: React.FC<Props> = ({
                                 {/* 2. Statistical Summary */}
                                 <section>
                                     <div className="flex items-center gap-2 mb-3">
-                                        <div className="p-2 bg-purple-100 text-purple-600 rounded-lg">
+                                        <div className="p-2 bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 rounded-lg transition-colors">
                                             <BarChart3 size={18} />
                                         </div>
-                                        <h4 className="font-bold text-slate-700">Daily Statistics</h4>
+                                        <h4 className="font-bold text-slate-700 dark:text-slate-200 transition-colors">Daily Statistics</h4>
                                     </div>
-                                    <p className="text-xs text-slate-500 mb-2">Select parameters to show Min, Max, Avg, and SD for the selected day.</p>
+                                    <p className="text-xs text-slate-500 dark:text-slate-500 mb-2 transition-colors">Select parameters to show Min, Max, Avg, and SD for the selected day.</p>
                                     <MultiSelect
                                         options={paramOptions}
                                         value={configs[activeSection]?.summary_parameter_ids || []}
@@ -232,12 +232,12 @@ export const ExecutiveReportConfigModal: React.FC<Props> = ({
                                 {/* 3. QAF Fulfillment */}
                                 <section>
                                     <div className="flex items-center gap-2 mb-3">
-                                        <div className="p-2 bg-emerald-100 text-emerald-600 rounded-lg">
+                                        <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-lg transition-colors">
                                             <Calculator size={18} />
                                         </div>
-                                        <h4 className="font-bold text-slate-700">QAF Fulfillment</h4>
+                                        <h4 className="font-bold text-slate-700 dark:text-slate-200 transition-colors">QAF Fulfillment</h4>
                                     </div>
-                                    <p className="text-xs text-slate-500 mb-2">Select parameters that contribute to the Quality Assurance Factor (QAF) calculation.</p>
+                                    <p className="text-xs text-slate-500 dark:text-slate-500 mb-2 transition-colors">Select parameters that contribute to the Quality Assurance Factor (QAF) calculation.</p>
                                     <MultiSelect
                                         options={paramOptions}
                                         value={configs[activeSection]?.qaf_parameter_ids || []}
@@ -252,14 +252,14 @@ export const ExecutiveReportConfigModal: React.FC<Props> = ({
                 </div>
 
                 {/* Footer */}
-                <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex justify-end gap-3">
-                    <button onClick={onClose} className="px-4 py-2 text-slate-500 font-medium hover:text-slate-700">
+                <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 rounded-b-2xl flex justify-end gap-3 transition-colors">
+                    <button onClick={onClose} className="px-4 py-2 text-slate-500 dark:text-slate-400 font-medium hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
                         Cancel
                     </button>
                     <button
                         onClick={handleSave}
                         disabled={saving || loading}
-                        className="flex items-center gap-2 px-6 py-2 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 disabled:opacity-50 transition-all shadow-lg shadow-blue-200 hover:shadow-xl"
+                        className="flex items-center gap-2 px-6 py-2 bg-blue-600 dark:bg-blue-700 text-white rounded-xl font-medium hover:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-50 transition-all shadow-lg shadow-blue-200 dark:shadow-blue-900/40 hover:shadow-xl"
                     >
                         <Save size={18} />
                         {saving ? 'Saving...' : 'Save Configuration'}

@@ -14,7 +14,7 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
     targets,
     label,
     unit = '',
-    xConfig = { auto: true }
+    xConfig = { auto: true, min: undefined, max: undefined }
 }) => {
     const [hoveredBin, setHoveredBin] = useState<number | null>(null);
     const svgRef = useRef<SVGSVGElement>(null);
@@ -131,7 +131,7 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
 
     if (validData.length === 0) {
         return (
-            <div className="flex items-center justify-center bg-slate-50 rounded-xl border border-slate-200 h-[220px] text-slate-400 text-xs">
+            <div className="flex items-center justify-center bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 h-[220px] text-slate-400 dark:text-slate-600 text-xs transition-colors">
                 No data
             </div>
         );
@@ -140,18 +140,18 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
 
 
     return (
-        <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <div className="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 transition-colors">
             <div className="flex justify-between items-start mb-2">
                 <div>
-                    <h4 className="font-bold text-slate-700 text-sm">{label}</h4>
-                    <div className="text-[10px] text-slate-400 flex gap-2">
+                    <h4 className="font-bold text-slate-700 dark:text-slate-200 text-sm transition-colors">{label}</h4>
+                    <div className="text-[10px] text-slate-400 dark:text-slate-500 flex gap-2 transition-colors">
                         <span>n: {stats.count}</span>
                         <span>Avg: {stats.avg.toFixed(2)}</span>
                         <span>Std: {stats.std.toFixed(2)}</span>
                     </div>
                 </div>
                 {targets.min !== null && targets.max !== null && (
-                    <div className="text-[10px] font-mono bg-slate-100 px-2 py-1 rounded text-slate-500">
+                    <div className="text-[10px] font-mono bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded text-slate-500 dark:text-slate-400 transition-colors">
                         Limit: {targets.min} - {targets.max}
                     </div>
                 )}
@@ -177,8 +177,10 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
                                 y={y}
                                 width={Math.max(w, 0)}
                                 height={Math.max(h, 0)}
-                                fill={hoveredBin === i ? "#60a5fa" : "#93c5fd"}
-                                className="transition-colors cursor-pointer"
+                                fill="currentColor"
+                                className={`transition-colors cursor-pointer ${hoveredBin === i
+                                    ? "text-blue-400 dark:text-blue-400"
+                                    : "text-blue-200 dark:text-blue-500/40"}`}
                                 onMouseEnter={() => setHoveredBin(i)}
                                 onMouseLeave={() => setHoveredBin(null)}
                             />
@@ -189,7 +191,8 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
                     <path
                         d={normalCurvePoints}
                         fill="none"
-                        stroke="#f59e0b"
+                        stroke="currentColor"
+                        className="text-amber-500 dark:text-amber-400 transition-colors"
                         strokeWidth="2"
                         opacity="0.8"
                     />
@@ -211,8 +214,8 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
                     )}
 
                     {/* Axes */}
-                    <line x1={padding.left} y1={height - padding.bottom} x2={width - padding.right} y2={height - padding.bottom} stroke="#e2e8f0" />
-                    <line x1={padding.left} y1={padding.top} x2={padding.left} y2={height - padding.bottom} stroke="#e2e8f0" />
+                    <line x1={padding.left} y1={height - padding.bottom} x2={width - padding.right} y2={height - padding.bottom} stroke="currentColor" className="text-slate-200 dark:text-slate-800" />
+                    <line x1={padding.left} y1={padding.top} x2={padding.left} y2={height - padding.bottom} stroke="currentColor" className="text-slate-200 dark:text-slate-800" />
 
                     {/* X Labels */}
                     {bins.filter((_, i) => i % Math.ceil(bins.length / 5) === 0).map((bin, i) => (
@@ -221,7 +224,8 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
                             x={getX(bin.mid)}
                             y={height - padding.bottom + 15}
                             fontSize="10"
-                            fill="#64748b"
+                            fill="currentColor"
+                            className="text-slate-400 dark:text-slate-600 transition-colors"
                             textAnchor="middle"
                         >
                             {bin.mid.toFixed(1)}
@@ -237,7 +241,8 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
                                 x={padding.left - 5}
                                 y={getY(val) + 3}
                                 fontSize="10"
-                                fill="#64748b"
+                                fill="currentColor"
+                                className="text-slate-400 dark:text-slate-600 transition-colors"
                                 textAnchor="end"
                             >
                                 {val.toFixed(0)}

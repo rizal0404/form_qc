@@ -255,7 +255,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
   const currentSubUnits = subUnits.filter(su => currentUnits.some(u => u.id === su.unit_id));
 
   return (
-    <div className="flex h-screen bg-[#F8FAFC] font-sans text-slate-800 overflow-hidden selection:bg-blue-200">
+    <div className="flex h-screen bg-[#F8FAFC] dark:bg-slate-900 font-sans text-slate-800 dark:text-slate-200 overflow-hidden selection:bg-blue-200 transition-colors duration-300">
       <Sidebar
         currentHash={currentHash}
         onNavigate={navigateTo}
@@ -270,7 +270,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
       />
 
       <main className="flex-1 flex flex-col min-w-0 relative">
-        <div className="absolute top-0 left-0 w-full h-64 bg-gradient-to-b from-blue-50 to-transparent pointer-events-none" />
+        <div className="absolute top-0 left-0 w-full h-64 bg-gradient-to-b from-blue-50 to-transparent dark:from-blue-900/10 dark:to-transparent pointer-events-none" />
 
         {/* Header Area */}
         <header className="px-8 py-6 flex items-center justify-between relative z-10">
@@ -290,22 +290,22 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
                 <select
                   value={selectedPlantId}
                   onChange={(e) => setSelectedPlantId(e.target.value)}
-                  className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md outline-none cursor-pointer font-bold"
+                  className="text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-2 py-0.5 rounded-md outline-none cursor-pointer font-bold transition-colors"
                 >
-                  {plants.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  {plants.length === 0 && <option value="">{loading ? 'Loading...' : 'No Plants'}</option>}
+                  {plants.map(p => <option key={p.id} value={p.id} className="dark:bg-slate-800 dark:text-slate-200">{p.name}</option>)}
+                  {plants.length === 0 && <option value="" className="dark:bg-slate-800 dark:text-slate-200">{loading ? 'Loading...' : 'No Plants'}</option>}
                 </select>
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden sm:flex bg-white rounded-xl p-1 shadow-sm border border-slate-200 mr-2 items-center px-3 gap-3">
-              <div className="flex items-center gap-2 text-sm font-medium text-slate-600 border-r border-slate-200 pr-3">
+            <div className="hidden sm:flex bg-white dark:bg-slate-800 rounded-xl p-1 shadow-sm border border-slate-200 dark:border-slate-700 mr-2 items-center px-3 gap-3 transition-colors">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 border-r border-slate-200 dark:border-slate-700 pr-3">
                 <User size={16} className={activeSession.operator ? 'text-emerald-500' : 'text-slate-400'} />
                 {activeSession.operator || <span className="italic text-slate-400">{t('dashboard.noOperator')}</span>}
               </div>
-              <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400">
                 <Briefcase size={16} className={activeSession.shift ? 'text-blue-500' : 'text-slate-400'} />
                 {activeSession.shift || <span className="italic text-slate-400">{t('dashboard.noShift')}</span>}
               </div>
@@ -313,12 +313,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
 
             {/* Role Badge & Logout */}
             {userProfile && (
-              <div className="flex items-center gap-2 bg-white rounded-xl shadow-sm border border-slate-200 px-3 py-1.5">
+              <div className="flex items-center gap-2 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 px-3 py-1.5 transition-colors">
                 <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${userProfile.role === 'admin'
-                  ? 'bg-purple-100 text-purple-700'
+                  ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400'
                   : userProfile.role === 'operator'
-                    ? 'bg-emerald-100 text-emerald-700'
-                    : 'bg-amber-100 text-amber-700'
+                    ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400'
+                    : 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400'
                   }`}>
                   {userProfile.role.toUpperCase()}
                 </span>
@@ -334,7 +334,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
                       window.location.href = '/';
                     }
                   }}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all"
                   title="Sign Out"
                 >
                   <LogOut size={16} />

@@ -620,15 +620,15 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
     return (
         <div className="flex flex-col h-full space-y-4">
             {/* Header & Controls */}
-            <div className="bg-white/60 backdrop-blur-sm rounded-2xl border border-white/40 shadow-lg shadow-slate-200/50 p-4">
+            <div className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-2xl border border-white/40 dark:border-slate-800/40 shadow-lg shadow-slate-200/50 dark:shadow-none p-4 transition-colors">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-emerald-100 rounded-xl">
-                            <TestTube size={20} className="text-emerald-600" />
+                        <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 rounded-xl transition-colors">
+                            <TestTube size={20} className="text-emerald-600 dark:text-emerald-400" />
                         </div>
                         <div>
-                            <h3 className="font-bold text-slate-800">Laporan Mutu Semen</h3>
-                            <p className="text-xs text-slate-500">
+                            <h3 className="font-bold text-slate-800 dark:text-slate-100 transition-colors">Laporan Mutu Semen</h3>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 transition-colors">
                                 {viewMode === 'hourly' ? 'Hourly Quality Report (00:00 - 23:00)' : 'Daily Average Quality Report'}
                             </p>
                         </div>
@@ -637,16 +637,16 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                     <div className="flex items-center gap-3">
 
                         {/* Toggle Mode */}
-                        <div className="flex items-center bg-white border border-slate-200 rounded-lg p-1 mr-2 shadow-sm">
+                        <div className="flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-1 mr-2 shadow-sm transition-colors">
                             <button
                                 onClick={() => setViewMode('hourly')}
-                                className={`px-2 py-1 text-xs font-medium rounded-md transition-colors ${viewMode === 'hourly' ? 'bg-emerald-100 text-emerald-700' : 'text-slate-500 hover:text-slate-700'}`}
+                                className={`px-2 py-1 text-xs font-medium rounded-md transition-colors ${viewMode === 'hourly' ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
                             >
                                 Hourly
                             </button>
                             <button
                                 onClick={() => setViewMode('daily')}
-                                className={`px-2 py-1 text-xs font-medium rounded-md transition-colors ${viewMode === 'daily' ? 'bg-emerald-100 text-emerald-700' : 'text-slate-500 hover:text-slate-700'}`}
+                                className={`px-2 py-1 text-xs font-medium rounded-md transition-colors ${viewMode === 'daily' ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
                             >
                                 Daily
                             </button>
@@ -655,21 +655,21 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                         {/* Date/Month Picker */}
                         <div className="relative group">
                             <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
-                                <Calendar size={14} className="text-slate-400" />
+                                <Calendar size={14} className="text-slate-400 dark:text-slate-500" />
                             </div>
                             {viewMode === 'hourly' ? (
                                 <input
                                     type="date"
                                     value={selectedDate}
                                     onChange={(e) => setSelectedDate(e.target.value)}
-                                    className="pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-emerald-500/20 outline-none hover:border-slate-300"
+                                    className="pl-8 pr-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-emerald-500/20 outline-none hover:border-slate-300 dark:hover:border-slate-600 transition-colors"
                                 />
                             ) : (
                                 <input
                                     type="month"
                                     value={selectedMonth}
                                     onChange={(e) => setSelectedMonth(e.target.value)}
-                                    className="pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-emerald-500/20 outline-none hover:border-slate-300"
+                                    className="pl-8 pr-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-emerald-500/20 outline-none hover:border-slate-300 dark:hover:border-slate-600 transition-colors"
                                     lang="en-US"
                                 />
                             )}
@@ -679,7 +679,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                             <button
                                 onClick={() => setConfigModalOpen(true)}
                                 disabled={!activeSampleId}
-                                className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-all shadow-sm disabled:opacity-50"
+                                className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-100 dark:hover:border-blue-900/30 transition-all shadow-sm disabled:opacity-50"
                                 title="Configure Report"
                             >
                                 <Settings size={16} />
@@ -689,7 +689,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                         <button
                             onClick={handleExportExcel}
                             disabled={loading || exporting || samples.length === 0}
-                            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition-all shadow-sm disabled:opacity-50"
+                            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 hover:border-emerald-300 dark:hover:border-emerald-800 transition-all shadow-sm disabled:opacity-50"
                         >
                             <FileDown size={14} className={exporting ? 'animate-bounce' : ''} />
                             <span className="text-xs font-medium">{exporting ? 'Exporting...' : 'Excel'}</span>
@@ -698,7 +698,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                         <button
                             onClick={handleRefresh}
                             disabled={loading || !activeSampleId}
-                            className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-all shadow-sm disabled:opacity-50"
+                            className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:border-emerald-100 dark:hover:border-emerald-900/30 transition-all shadow-sm disabled:opacity-50"
                         >
                             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
                         </button>
@@ -707,14 +707,14 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
 
                 {/* Sample Tabs */}
                 {samples.length > 0 && (
-                    <div className="flex gap-2 mt-6 border-b border-slate-200 overflow-x-auto">
+                    <div className="flex gap-2 mt-6 border-b border-slate-200 dark:border-slate-800 overflow-x-auto transition-colors">
                         {samples.map(sample => (
                             <button
                                 key={sample.id}
                                 onClick={() => setActiveSampleId(sample.id)}
                                 className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeSampleId === sample.id
-                                    ? 'border-emerald-500 text-emerald-600'
-                                    : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+                                    ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
+                                    : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:border-slate-300 dark:hover:border-slate-700'
                                     }`}
                             >
                                 {sample.name}
@@ -725,10 +725,10 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
             </div>
 
             {/* Content */}
-            <div className="flex-1 bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden flex flex-col relative">
+            <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden flex flex-col relative transition-colors">
                 {error && (
-                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/50">
-                        <div className="p-4 bg-red-50 text-red-600 rounded-lg flex items-center gap-2">
+                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm">
+                        <div className="p-4 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg flex items-center gap-2 border border-red-100 dark:border-red-900/30 transition-colors">
                             <AlertCircle size={20} />
                             <span>{error}</span>
                         </div>
@@ -736,30 +736,30 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                 )}
 
                 {loading && (
-                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/80 backdrop-blur-sm">
+                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm transition-colors">
                         <div className="flex flex-col items-center gap-3">
-                            <RefreshCw size={32} className="text-emerald-500 animate-spin" />
-                            <span className="text-sm text-slate-500">Loading data...</span>
+                            <RefreshCw size={32} className="text-emerald-500 dark:text-emerald-400 animate-spin" />
+                            <span className="text-sm text-slate-500 dark:text-slate-400 transition-colors">Loading data...</span>
                         </div>
                     </div>
                 )}
 
                 {!loading && samples.length === 0 && (
-                    <div className="flex-1 flex items-center justify-center text-slate-400">
+                    <div className="flex-1 flex items-center justify-center text-slate-400 dark:text-slate-600 transition-colors">
                         No Cement samples found.
                     </div>
                 )}
 
-                <div className="overflow-auto flex-1">
+                <div className="overflow-auto flex-1 transition-colors">
                     <table className="w-full text-left border-collapse">
-                        <thead className="bg-slate-50 sticky top-0 z-10 shadow-sm">
+                        <thead className="bg-slate-50 dark:bg-slate-800 sticky top-0 z-10 shadow-sm transition-colors">
                             <tr>
                                 {viewMode === 'hourly' && (
-                                    <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap border-r border-b border-slate-200 w-20 text-center">
+                                    <th className="px-4 py-3 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap border-r border-b border-slate-200 dark:border-slate-700 w-20 text-center transition-colors">
                                         Tgl
                                     </th>
                                 )}
-                                <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap border-r border-b border-slate-200 w-20 text-center">
+                                <th className="px-4 py-3 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap border-r border-b border-slate-200 dark:border-slate-700 w-20 text-center transition-colors">
                                     {viewMode === 'hourly' ? 'Jam' : 'Tanggal'}
                                 </th>
 
@@ -767,7 +767,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                                 {parameters.map(p => {
                                     if (config.hiddenParamCodes.includes(p.code)) return null;
                                     return (
-                                        <th key={p.id} className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap border-r border-b border-slate-200 text-center min-w-[80px]">
+                                        <th key={p.id} className="px-4 py-3 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap border-r border-b border-slate-200 dark:border-slate-700 text-center min-w-[80px] transition-colors">
                                             {p.name}
                                         </th>
                                     );
@@ -777,14 +777,14 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                                 {config.feederConfig?.map(feeder => {
                                     const mSample = allSamples.find(s => s.id === feeder.sampleId);
                                     return feeder.paramCodes.map(pCode => (
-                                        <th key={`${feeder.sampleId}_${pCode}`} className="px-4 py-3 text-xs font-bold text-blue-600 bg-blue-50/50 uppercase tracking-wider whitespace-nowrap border-r border-b border-blue-100 text-center min-w-[100px]">
+                                        <th key={`${feeder.sampleId}_${pCode}`} className="px-4 py-3 text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-900/20 uppercase tracking-wider whitespace-nowrap border-r border-b border-blue-100 dark:border-blue-900/30 text-center min-w-[100px] transition-colors">
                                             {mSample?.name} <span className="text-blue-400">({pCode})</span>
                                         </th>
                                     ));
                                 })}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800 transition-colors">
                             {Array.from({ length: rowCount }).map((_, idx) => {
                                 let timeLabel = '';
                                 if (viewMode === 'hourly') {
@@ -795,13 +795,13 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
 
                                 const rowData = records[idx];
                                 return (
-                                    <tr key={idx} className="hover:bg-slate-50 transition-colors">
+                                    <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                                         {viewMode === 'hourly' && (
-                                            <td className="px-4 py-2 text-xs font-medium text-slate-700 text-center border-r border-slate-100 bg-slate-50/50">
+                                            <td className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 text-center border-r border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 transition-colors">
                                                 {selectedDate.split('-').reverse().map((p, i) => i === 2 ? p.slice(2) : p).join('/')}
                                             </td>
                                         )}
-                                        <td className="px-4 py-2 text-xs font-medium text-slate-700 text-center border-r border-slate-100 bg-slate-50/50">
+                                        <td className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 text-center border-r border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 transition-colors">
                                             {timeLabel}
                                         </td>
 
@@ -810,7 +810,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                                             if (config.hiddenParamCodes.includes(p.code)) return null;
                                             const val = rowData?.values[p.code] ?? rowData?.production_values?.[p.code];
                                             return (
-                                                <td key={p.id} className="px-4 py-2 text-xs font-mono text-slate-600 text-center border-r border-slate-100">
+                                                <td key={p.id} className="px-4 py-2 text-xs font-mono text-slate-600 dark:text-slate-400 text-center border-r border-slate-100 dark:border-slate-800 transition-colors">
                                                     {typeof val === 'number' ? val.toFixed(2) : '-'}
                                                 </td>
                                             );
@@ -820,7 +820,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                                         {config.feederConfig?.map(feeder => {
                                             const mRow = moistureRecords[feeder.sampleId]?.[idx];
                                             return feeder.paramCodes.map(pCode => (
-                                                <td key={`${feeder.sampleId}_${pCode}`} className="px-4 py-2 text-xs font-mono text-blue-600 bg-blue-50/10 text-center border-r border-blue-50">
+                                                <td key={`${feeder.sampleId}_${pCode}`} className="px-4 py-2 text-xs font-mono text-blue-600 dark:text-blue-400 bg-blue-50/10 dark:bg-blue-900/10 text-center border-r border-blue-50 dark:border-blue-900/20 transition-colors">
                                                     {typeof mRow?.values?.[pCode] === 'number' ? mRow.values[pCode].toFixed(2) : '-'}
                                                 </td>
                                             ));
@@ -829,7 +829,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                                 );
                             })}
                         </tbody>
-                        <tfoot className="bg-slate-900 border-t-2 border-slate-700 z-10 relative">
+                        <tfoot className="bg-slate-900 dark:bg-black/60 border-t-2 border-slate-700 dark:border-slate-800 z-10 relative transition-colors">
                             {/* Stats Rows */}
                             {[
                                 { label: 'Min', key: 'min' },
@@ -838,7 +838,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                                 { label: 'SD', key: 'std' }
                             ].map((stat) => (
                                 <tr key={stat.key}>
-                                    <td colSpan={viewMode === 'hourly' ? 2 : 1} className="px-4 py-2 text-xs font-bold text-emerald-400 bg-slate-900 border-r border-slate-800 text-center uppercase tracking-wider">
+                                    <td colSpan={viewMode === 'hourly' ? 2 : 1} className="px-4 py-2 text-xs font-bold text-emerald-400 dark:text-emerald-500 bg-slate-900 dark:bg-black/40 border-r border-slate-800 dark:border-slate-800 text-center uppercase tracking-wider transition-colors">
                                         {stat.label}
                                     </td>
 
@@ -847,7 +847,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                                         if (config.hiddenParamCodes.includes(p.code)) return null;
                                         const val = statistics[p.code]?.[stat.key as 'min' | 'max' | 'avg' | 'std'];
                                         return (
-                                            <td key={p.id} className="px-4 py-2 text-xs font-mono text-emerald-100 bg-slate-900 border-r border-slate-800 text-center">
+                                            <td key={p.id} className="px-4 py-2 text-xs font-mono text-emerald-100 dark:text-emerald-400 bg-slate-900 dark:bg-black/20 border-r border-slate-800 dark:border-slate-800 text-center transition-colors">
                                                 {val !== undefined ? val.toFixed(2) : '-'}
                                             </td>
                                         )

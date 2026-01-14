@@ -24,14 +24,14 @@ export const QAFClinkerBlock: React.FC<QAFClinkerBlockProps> = ({ block, year, m
     };
 
     const renderStatRow = (label: string, stats: QAFClinkerStats, className: string = '') => (
-        <tr className={`bg-slate-800 ${className}`}>
-            <td className="px-2 py-1.5 text-xs font-bold text-slate-300 border border-slate-700 sticky left-0 bg-slate-800 z-10">
+        <tr className={`bg-slate-800 dark:bg-black/40 transition-colors ${className}`}>
+            <td className="px-2 py-1.5 text-xs font-bold text-slate-300 dark:text-slate-500 border border-slate-700 dark:border-slate-800 sticky left-0 bg-slate-800 dark:bg-slate-900/90 z-10 transition-colors">
                 {label}
             </td>
             {QAF_CLINKER_COLUMNS.map(col => (
                 <td
                     key={col.key}
-                    className="px-2 py-1.5 text-xs font-mono text-right text-slate-300 border border-slate-700"
+                    className="px-2 py-1.5 text-xs font-mono text-right text-slate-300 dark:text-slate-400 border border-slate-700 dark:border-slate-800 transition-colors"
                 >
                     {formatValue(stats[col.key])}
                 </td>
@@ -40,7 +40,7 @@ export const QAFClinkerBlock: React.FC<QAFClinkerBlockProps> = ({ block, year, m
     );
 
     return (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-colors">
             {/* Block Header */}
             <div className="bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-3">
                 <h3 className="text-white font-bold text-sm">{block.sampleName}</h3>
@@ -49,28 +49,28 @@ export const QAFClinkerBlock: React.FC<QAFClinkerBlockProps> = ({ block, year, m
             {/* Table */}
             <div className="overflow-auto max-h-[600px]">
                 <table className="w-full text-left border-collapse min-w-[500px]">
-                    <thead className="bg-slate-50 sticky top-0 z-20">
+                    <thead className="bg-slate-50 dark:bg-slate-800 sticky top-0 z-20 transition-colors">
                         {/* Header Row 1: Tgl + QAF group */}
-                        <tr>
+                        <tr className="transition-colors">
                             <th
                                 rowSpan={2}
-                                className="px-2 py-2 text-xs font-bold text-slate-600 text-center border border-slate-200 bg-slate-50 sticky left-0 z-30 w-12"
+                                className="px-2 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 text-center border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 sticky left-0 z-30 w-12 transition-colors"
                             >
                                 Tgl
                             </th>
                             <th
                                 colSpan={QAF_CLINKER_COLUMNS.length}
-                                className="px-2 py-1.5 text-xs font-bold text-slate-600 text-center border border-slate-200 bg-slate-100"
+                                className="px-2 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-400 text-center border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/50 transition-colors"
                             >
                                 QAF
                             </th>
                         </tr>
                         {/* Header Row 2: Column labels */}
-                        <tr>
+                        <tr className="transition-colors">
                             {QAF_CLINKER_COLUMNS.map(col => (
                                 <th
                                     key={col.key}
-                                    className="px-1.5 py-1.5 text-[10px] font-semibold text-slate-500 text-center border border-slate-200 bg-slate-50 whitespace-nowrap"
+                                    className="px-1.5 py-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-500 text-center border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 whitespace-nowrap transition-colors"
                                     title={col.label}
                                 >
                                     {col.shortLabel}
@@ -79,22 +79,22 @@ export const QAFClinkerBlock: React.FC<QAFClinkerBlockProps> = ({ block, year, m
                         </tr>
                     </thead>
 
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 transition-colors">
                         {visibleDays.map(dayRow => {
                             const hasData = QAF_CLINKER_COLUMNS.some(col => dayRow[col.key] !== null);
 
                             return (
                                 <tr
                                     key={dayRow.day}
-                                    className={`hover:bg-blue-50/50 transition-colors ${!hasData ? 'opacity-50' : ''}`}
+                                    className={`hover:bg-blue-50/50 dark:hover:bg-blue-900/10 transition-colors ${!hasData ? 'opacity-50' : ''}`}
                                 >
-                                    <td className="px-2 py-1 text-xs font-medium text-slate-700 text-center border border-slate-100 sticky left-0 bg-white z-10">
+                                    <td className="px-2 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 text-center border border-slate-100 dark:border-slate-800 sticky left-0 bg-white dark:bg-slate-900 z-10 transition-colors">
                                         {dayRow.day}
                                     </td>
                                     {QAF_CLINKER_COLUMNS.map(col => (
                                         <td
                                             key={col.key}
-                                            className="px-1.5 py-1 text-xs font-mono text-right text-slate-600 border border-slate-100"
+                                            className="px-1.5 py-1 text-xs font-mono text-right text-slate-600 dark:text-slate-400 border border-slate-100 dark:border-slate-800 transition-colors"
                                         >
                                             {formatValue(dayRow[col.key])}
                                         </td>

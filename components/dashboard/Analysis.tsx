@@ -40,16 +40,16 @@ export const Analysis: React.FC<AnalysisProps> = ({
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-2xl font-bold text-slate-800">Analysis</h2>
-                    <p className="text-slate-500 text-sm">Visualize trends and distribution of quality data.</p>
+                    <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Analysis</h2>
+                    <p className="text-slate-500 dark:text-slate-400 text-sm">Visualize trends and distribution of quality data.</p>
                 </div>
 
-                <div className="bg-white p-1 rounded-xl border border-slate-200 shadow-sm flex items-center">
+                <div className="bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center transition-colors">
                     <button
                         onClick={() => handleTabChange('trends')}
                         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'trends'
                             ? 'bg-blue-600 text-white shadow-md'
-                            : 'text-slate-500 hover:bg-slate-50'
+                            : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
                             }`}
                     >
                         <TrendingUp size={16} />
@@ -59,7 +59,7 @@ export const Analysis: React.FC<AnalysisProps> = ({
                         onClick={() => handleTabChange('histogram')}
                         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'histogram'
                             ? 'bg-blue-600 text-white shadow-md'
-                            : 'text-slate-500 hover:bg-slate-50'
+                            : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
                             }`}
                     >
                         <BarChart2 size={16} />
@@ -69,7 +69,7 @@ export const Analysis: React.FC<AnalysisProps> = ({
                         onClick={() => handleTabChange('lab-comparison')}
                         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'lab-comparison'
                             ? 'bg-blue-600 text-white shadow-md'
-                            : 'text-slate-500 hover:bg-slate-50'
+                            : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
                             }`}
                     >
                         <GitCompare size={16} />
@@ -79,7 +79,7 @@ export const Analysis: React.FC<AnalysisProps> = ({
                         onClick={() => handleTabChange('executive-summary')}
                         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'executive-summary'
                             ? 'bg-blue-600 text-white shadow-md'
-                            : 'text-slate-500 hover:bg-slate-50'
+                            : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
                             }`}
                     >
                         <ClipboardList size={16} />
@@ -101,17 +101,17 @@ export const Analysis: React.FC<AnalysisProps> = ({
                     />
                 )}
                 {activeTab === 'histogram' && (
-                    <div className="bg-white rounded-3xl border border-slate-200/60 shadow-sm p-6">
+                    <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/60 dark:border-slate-700/60 shadow-sm p-6 transition-colors">
                         <HistogramReportTab />
                     </div>
                 )}
                 {activeTab === 'lab-comparison' && (
-                    <div className="bg-white rounded-3xl border border-slate-200/60 shadow-sm p-6">
+                    <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/60 dark:border-slate-700/60 shadow-sm p-6 transition-colors">
                         <LabComparisonReportTab />
                     </div>
                 )}
                 {activeTab === 'executive-summary' && (
-                    <div className="bg-white rounded-3xl border border-slate-200/60 shadow-sm p-6 overflow-hidden">
+                    <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/60 dark:border-slate-700/60 shadow-sm p-6 overflow-hidden transition-colors">
                         <ExecutiveSummaryReportTab userProfile={userProfile || null} />
                     </div>
                 )}

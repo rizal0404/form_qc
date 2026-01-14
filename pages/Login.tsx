@@ -57,27 +57,27 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-lg shadow-xl overflow-hidden border border-gray-200">
-        <div className="bg-cement-900 p-6 text-center">
+    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 flex items-center justify-center p-4 transition-colors">
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-lg shadow-xl overflow-hidden border border-gray-200 dark:border-slate-800 transition-colors">
+        <div className="bg-cement-900 dark:bg-black p-6 text-center transition-colors">
           <h1 className="text-2xl font-bold text-white tracking-tight">CemLab<span className="text-cement-300">QC</span></h1>
           <p className="text-cement-400 text-sm mt-1">{t('login.subtitle')}</p>
         </div>
 
         <div className="p-8">
-          <h2 className="text-xl font-semibold text-gray-800 mb-6 text-center">
+          <h2 className="text-xl font-semibold text-gray-800 dark:text-slate-100 mb-6 text-center transition-colors">
             {mode === 'signin' ? t('login.signin.title') : t('login.signup.title')}
           </h2>
 
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-600 text-sm flex items-center gap-2">
+            <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900/30 rounded text-red-600 dark:text-red-400 text-sm flex items-center gap-2 transition-colors">
               <AlertCircle size={16} />
               {error}
             </div>
           )}
 
           {message && (
-            <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded text-green-700 text-sm flex items-center gap-2">
+            <div className="mb-4 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-900/30 rounded text-green-700 dark:text-green-400 text-sm flex items-center gap-2 transition-colors">
               <CheckCircle size={16} />
               {message}
             </div>
@@ -85,14 +85,14 @@ export const Login: React.FC = () => {
 
           <form onSubmit={handleAuth} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">{t('login.email')}</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1 transition-colors">{t('login.email')}</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500" size={18} />
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-cement-500 focus:border-cement-500 outline-none"
+                  className="w-full pl-10 pr-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded focus:ring-2 focus:ring-cement-500 focus:border-cement-500 dark:focus:border-cement-500 outline-none text-slate-900 dark:text-white transition-colors"
                   placeholder="lab@cement.com"
                   required
                 />
@@ -100,14 +100,14 @@ export const Login: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">{t('login.password')}</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1 transition-colors">{t('login.password')}</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500" size={18} />
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-cement-500 focus:border-cement-500 outline-none"
+                  className="w-full pl-10 pr-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded focus:ring-2 focus:ring-cement-500 focus:border-cement-500 dark:focus:border-cement-500 outline-none text-slate-900 dark:text-white transition-colors"
                   placeholder="••••••••"
                   required
                 />
@@ -130,15 +130,15 @@ export const Login: React.FC = () => {
           </form>
 
           <div className="my-6 flex items-center">
-            <div className="flex-grow border-t border-gray-300"></div>
-            <span className="flex-shrink mx-4 text-gray-400 text-sm">OR</span>
-            <div className="flex-grow border-t border-gray-300"></div>
+            <div className="flex-grow border-t border-gray-300 dark:border-slate-800 transition-colors"></div>
+            <span className="flex-shrink mx-4 text-gray-400 dark:text-slate-600 text-sm transition-colors">OR</span>
+            <div className="flex-grow border-t border-gray-300 dark:border-slate-800 transition-colors"></div>
           </div>
 
           <button
             onClick={handleGoogleSignIn}
             disabled={isLoading || isGoogleLoading}
-            className="w-full bg-white border border-gray-300 text-gray-700 py-2 rounded hover:bg-gray-50 transition-colors font-medium flex items-center justify-center gap-3 disabled:opacity-70"
+            className="w-full bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-slate-200 py-2 rounded hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors font-medium flex items-center justify-center gap-3 disabled:opacity-70"
           >
             {isLoading ? (
               <Loader2 size={20} className="animate-spin" />
@@ -148,18 +148,18 @@ export const Login: React.FC = () => {
             {t('login.google')}
           </button>
 
-          <div className="mt-6 text-center text-sm text-gray-500">
+          <div className="mt-6 text-center text-sm text-gray-500 dark:text-slate-400 transition-colors">
             {mode === 'signin' ? (
               <>
                 {t('login.noAccount')}{' '}
-                <button onClick={() => { setMode('signup'); setError(''); }} className="text-cement-700 font-semibold hover:underline">
+                <button onClick={() => { setMode('signup'); setError(''); }} className="text-cement-700 dark:text-cement-400 font-semibold hover:underline transition-colors">
                   {t('login.button.register')}
                 </button>
               </>
             ) : (
               <>
                 {t('login.hasAccount')}{' '}
-                <button onClick={() => { setMode('signin'); setError(''); }} className="text-cement-700 font-semibold hover:underline">
+                <button onClick={() => { setMode('signin'); setError(''); }} className="text-cement-700 dark:text-cement-400 font-semibold hover:underline transition-colors">
                   {t('login.button.signin')}
                 </button>
               </>
@@ -167,12 +167,12 @@ export const Login: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-gray-50 p-6 border-t border-gray-100 text-center">
+        <div className="bg-gray-50 dark:bg-slate-900/50 p-6 border-t border-gray-100 dark:border-slate-800 text-center transition-colors">
           <div className="flex justify-center gap-6 mb-3 text-xs font-bold">
-            <a href="/privacy.html" className="text-cement-600 hover:text-cement-900 transition-colors uppercase tracking-wider">{t('nav.privacy')}</a>
-            <a href="/terms.html" className="text-cement-600 hover:text-cement-900 transition-colors uppercase tracking-wider">{t('nav.terms')}</a>
+            <a href="/privacy.html" className="text-cement-600 dark:text-cement-400 hover:text-cement-900 dark:hover:text-cement-200 transition-colors uppercase tracking-wider">{t('nav.privacy')}</a>
+            <a href="/terms.html" className="text-cement-600 dark:text-cement-400 hover:text-cement-900 dark:hover:text-cement-200 transition-colors uppercase tracking-wider">{t('nav.terms')}</a>
           </div>
-          <div className="text-[10px] text-gray-400 font-medium">
+          <div className="text-[10px] text-gray-400 dark:text-slate-500 font-medium transition-colors">
             {t('login.footer')}
           </div>
         </div>

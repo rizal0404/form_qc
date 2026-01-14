@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server, ChevronDown, ChevronRight, Droplets, Package, FileSpreadsheet, Keyboard, Factory, Layers, TrendingUp, BarChart2, GitCompare, ClipboardList, Menu } from 'lucide-react';
+import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server, ChevronDown, ChevronRight, Droplets, Package, FileSpreadsheet, Keyboard, Factory, Layers, TrendingUp, BarChart2, GitCompare, ClipboardList, Menu, Sun, Moon, Monitor } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import { UserProfile, Plant, ProductionUnit, SubUnit } from '../types';
+import { useTheme } from './ThemeProvider';
 
 interface SidebarProps {
   currentHash?: string;
@@ -56,6 +57,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   selectedPlantId,
   onPlantSelect
 }) => {
+  const { theme, setTheme } = useTheme();
   const [isInputDataExpanded, setIsInputDataExpanded] = useState(false);
   const [isAnalysisExpanded, setIsAnalysisExpanded] = useState(false);
   const [expandedPlantId, setExpandedPlantId] = useState<string | null>(null);
@@ -396,8 +398,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </nav>
 
-        {/* Footer / Status */}
+        {/* Footer / Status / Theme Switcher */}
         <div className="mt-auto border-t border-white/10 pt-4 pb-4 bg-[#0B1120]/50">
+          {/* Theme Switcher */}
+          <div className={`px-4 mb-4 flex items-center justify-center ${isCollapsed ? 'flex-col gap-2' : 'gap-1'} bg-white/5 mx-3 py-1.5 rounded-xl border border-white/5`}>
+            <button
+              onClick={() => setTheme('light')}
+              className={`p-1.5 rounded-lg transition-all ${theme === 'light' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-white/5'}`}
+              title="Light Mode"
+            >
+              <Sun size={14} />
+            </button>
+            <button
+              onClick={() => setTheme('dark')}
+              className={`p-1.5 rounded-lg transition-all ${theme === 'dark' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-white/5'}`}
+              title="Dark Mode"
+            >
+              <Moon size={14} />
+            </button>
+            <button
+              onClick={() => setTheme('system')}
+              className={`p-1.5 rounded-lg transition-all ${theme === 'system' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-white/5'}`}
+              title="System Default"
+            >
+              <Monitor size={14} />
+            </button>
+            {!isCollapsed && <span className="text-[10px] ml-2 text-slate-500 font-bold uppercase tracking-wider">{theme}</span>}
+          </div>
+
           <div className={`px-6 flex justify-between items-center text-[10px] font-bold text-slate-500 uppercase tracking-widest ${isCollapsed ? 'flex-col gap-2' : ''}`}>
             {!isCollapsed && (
               <div className="flex gap-4">

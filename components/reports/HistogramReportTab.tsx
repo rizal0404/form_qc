@@ -294,26 +294,26 @@ export const HistogramReportTab: React.FC = () => {
     return (
         <div className="flex flex-col h-full gap-6">
             {/* Filters */}
-            <div className="bg-white/60 backdrop-blur-sm rounded-3xl border border-white/40 shadow-xl shadow-slate-200/50 p-4 flex flex-col gap-4 relative z-20">
+            <div className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-3xl border border-white/40 dark:border-slate-800/40 shadow-xl shadow-slate-200/50 dark:shadow-none p-4 flex flex-col gap-4 relative z-20 transition-colors">
 
                 {/* Top Row: Hierarchy & Compare Toggle */}
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex flex-wrap gap-2 items-center">
                         {/* Hierarchy Selectors */}
-                        <div className="flex items-center gap-1 bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm">
+                        <div className="flex items-center gap-1 bg-white dark:bg-slate-800 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm transition-colors">
                             {plants.length > 0 ? (
-                                <select value={selectedPlantId} onChange={e => setSelectedPlantId(e.target.value)} className="bg-transparent text-xs font-bold text-slate-700 outline-none w-28">
-                                    {plants.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                                <select value={selectedPlantId} onChange={e => setSelectedPlantId(e.target.value)} className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none w-28">
+                                    {plants.map(p => <option key={p.id} value={p.id} className="dark:bg-slate-800">{p.name}</option>)}
                                 </select>
-                            ) : <span className="text-xs text-slate-400">Loading...</span>}
+                            ) : <span className="text-xs text-slate-400 dark:text-slate-500">Loading...</span>}
                         </div>
-                        <ChevronRight size={14} className="text-slate-300" />
-                        <select value={selectedUnitId} onChange={e => setSelectedUnitId(e.target.value)} className="bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm text-xs font-bold text-slate-700 outline-none w-28">
-                            {units.filter(u => u.plant_id === selectedPlantId).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+                        <ChevronRight size={14} className="text-slate-300 dark:text-slate-600" />
+                        <select value={selectedUnitId} onChange={e => setSelectedUnitId(e.target.value)} className="bg-white dark:bg-slate-800 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm text-xs font-bold text-slate-700 dark:text-slate-200 outline-none w-28 transition-colors">
+                            {units.filter(u => u.plant_id === selectedPlantId).map(u => <option key={u.id} value={u.id} className="dark:bg-slate-800">{u.name}</option>)}
                         </select>
-                        <ChevronRight size={14} className="text-slate-300" />
-                        <select value={selectedSubUnitId} onChange={e => setSelectedSubUnitId(e.target.value)} className="bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm text-xs font-bold text-slate-700 outline-none w-28">
-                            {subUnits.filter(su => su.unit_id === selectedUnitId).map(su => <option key={su.id} value={su.id}>{su.name}</option>)}
+                        <ChevronRight size={14} className="text-slate-300 dark:text-slate-600" />
+                        <select value={selectedSubUnitId} onChange={e => setSelectedSubUnitId(e.target.value)} className="bg-white dark:bg-slate-800 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm text-xs font-bold text-slate-700 dark:text-slate-200 outline-none w-28 transition-colors">
+                            {subUnits.filter(su => su.unit_id === selectedUnitId).map(su => <option key={su.id} value={su.id} className="dark:bg-slate-800">{su.name}</option>)}
                         </select>
                         <ChevronRight size={14} className="text-slate-300" />
 
@@ -325,10 +325,10 @@ export const HistogramReportTab: React.FC = () => {
                                     <select
                                         value={currentSampleToAdd}
                                         onChange={e => setCurrentSampleToAdd(e.target.value)}
-                                        className="bg-white px-2 py-1.5 rounded-lg border border-purple-200 shadow-sm text-xs font-bold text-purple-700 outline-none w-32"
+                                        className="bg-white dark:bg-slate-800 px-2 py-1.5 rounded-lg border border-purple-200 dark:border-purple-900/50 shadow-sm text-xs font-bold text-purple-700 dark:text-purple-400 outline-none w-32 transition-colors"
                                     >
                                         {availableSamples.map(s => (
-                                            <option key={s.id} value={s.id} disabled={selectedSampleIds.includes(s.id)}>
+                                            <option key={s.id} value={s.id} disabled={selectedSampleIds.includes(s.id)} className="dark:bg-slate-800">
                                                 {s.name} {selectedSampleIds.includes(s.id) ? '✓' : ''}
                                             </option>
                                         ))}
@@ -336,7 +336,7 @@ export const HistogramReportTab: React.FC = () => {
                                     <button
                                         onClick={addSampleToComparison}
                                         disabled={!currentSampleToAdd || selectedSampleIds.includes(currentSampleToAdd)}
-                                        className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-purple-500 text-white text-xs font-medium hover:bg-purple-600 disabled:bg-slate-200 disabled:text-slate-400 transition-colors shadow-sm"
+                                        className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-purple-500 dark:bg-purple-600 text-white text-xs font-medium hover:bg-purple-600 dark:hover:bg-purple-500 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-600 transition-colors shadow-sm"
                                         title="Add to comparison"
                                     >
                                         <Plus size={14} />
@@ -344,13 +344,13 @@ export const HistogramReportTab: React.FC = () => {
                                     </button>
                                 </div>
                             ) : (
-                                <div className="flex items-center gap-1 bg-blue-50 px-2 py-1.5 rounded-lg border border-blue-100 shadow-sm">
+                                <div className="flex items-center gap-1 bg-blue-50 dark:bg-blue-900/30 px-2 py-1.5 rounded-lg border border-blue-100 dark:border-blue-900/30 shadow-sm transition-colors">
                                     <select
                                         value={selectedSampleIds[0] || ''}
                                         onChange={e => setSelectedSampleIds([e.target.value])}
-                                        className="bg-transparent text-xs font-bold text-blue-700 outline-none w-32"
+                                        className="bg-transparent text-xs font-bold text-blue-700 dark:text-blue-400 outline-none w-32"
                                     >
-                                        {availableSamples.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                                        {availableSamples.map(s => <option key={s.id} value={s.id} className="dark:bg-slate-800">{s.name}</option>)}
                                     </select>
                                 </div>
                             )}
@@ -358,8 +358,8 @@ export const HistogramReportTab: React.FC = () => {
                     </div>
 
                     {/* Parameter Filter */}
-                    <div className="flex items-center gap-2 border-l border-slate-200 pl-4">
-                        <Filter size={14} className="text-slate-400" />
+                    <div className="flex items-center gap-2 border-l border-slate-200 dark:border-slate-800 pl-4 transition-colors">
+                        <Filter size={14} className="text-slate-400 dark:text-slate-500" />
                         <MultiSelect
                             options={paramOptions}
                             value={selectedParamCodes}
@@ -372,9 +372,9 @@ export const HistogramReportTab: React.FC = () => {
                     {/* Compare Toggle */}
                     <button
                         onClick={() => setIsCompareMode(!isCompareMode)}
-                        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${isCompareMode
-                            ? 'bg-purple-50 border-purple-200 text-purple-700'
-                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all ${isCompareMode
+                            ? 'bg-purple-50 dark:bg-purple-900/30 border-purple-200 dark:border-purple-900/40 text-purple-700 dark:text-purple-400'
+                            : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
                             }`}
                     >
                         <SplitSquareHorizontal size={14} />
@@ -384,17 +384,17 @@ export const HistogramReportTab: React.FC = () => {
 
                 {/* Compare Mode: Selected Samples Chips */}
                 {isCompareMode && selectedSampleIds.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-                        <span className="text-xs text-slate-500 mr-1">Comparing:</span>
+                    <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 dark:border-slate-800 pt-3 transition-colors">
+                        <span className="text-xs text-slate-500 dark:text-slate-400 mr-1">Comparing:</span>
                         {selectedSampleIds.map(sampleId => (
                             <div
                                 key={sampleId}
-                                className="flex items-center gap-1.5 bg-purple-50 text-purple-700 text-xs px-2.5 py-1 rounded-full border border-purple-100 animate-in fade-in zoom-in-95 duration-200"
+                                className="flex items-center gap-1.5 bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 text-xs px-2.5 py-1 rounded-full border border-purple-100 dark:border-purple-900/40 animate-in fade-in zoom-in-95 duration-200 transition-colors"
                             >
                                 <span className="font-medium">{getSampleLabel(sampleId)}</span>
                                 <button
                                     onClick={() => removeSampleFromComparison(sampleId)}
-                                    className="p-0.5 hover:bg-purple-200 rounded-full transition-colors"
+                                    className="p-0.5 hover:bg-purple-200 dark:hover:bg-purple-900/50 rounded-full transition-colors"
                                     title="Remove from comparison"
                                 >
                                     <X size={12} />
@@ -404,7 +404,7 @@ export const HistogramReportTab: React.FC = () => {
                         {selectedSampleIds.length > 1 && (
                             <button
                                 onClick={() => setSelectedSampleIds([])}
-                                className="text-[10px] text-slate-400 hover:text-red-500 ml-2 transition-colors"
+                                className="text-[10px] text-slate-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-400 ml-2 transition-colors"
                             >
                                 Clear all
                             </button>
@@ -413,51 +413,51 @@ export const HistogramReportTab: React.FC = () => {
                 )}
 
                 {/* Bottom Row: Date Filter & Refresh */}
-                <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+                <div className="flex items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800 pt-3 transition-colors">
                     <div className="flex items-center gap-2">
-                        <div className="relative group flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2 py-1 shadow-sm">
-                            <Calendar size={14} className="text-slate-400" />
+                        <div className="relative group flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 shadow-sm transition-colors">
+                            <Calendar size={14} className="text-slate-400 dark:text-slate-500" />
                             <select
                                 value={dateRange}
                                 onChange={(e) => setDateRange(e.target.value as any)}
-                                className="bg-transparent text-xs font-medium text-slate-700 outline-none cursor-pointer"
+                                className="bg-transparent text-xs font-medium text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                             >
-                                <option value="today">Today</option>
-                                <option value="week">Past 7 Days</option>
-                                <option value="month">Past 30 Days</option>
-                                <option value="custom">Custom Range</option>
+                                <option value="today" className="dark:bg-slate-800">Today</option>
+                                <option value="week" className="dark:bg-slate-800">Past 7 Days</option>
+                                <option value="month" className="dark:bg-slate-800">Past 30 Days</option>
+                                <option value="custom" className="dark:bg-slate-800">Custom Range</option>
                             </select>
                         </div>
 
                         {dateRange === 'custom' && (
-                            <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2 py-1 shadow-sm animate-in fade-in slide-in-from-right-4 duration-300">
+                            <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 shadow-sm animate-in fade-in slide-in-from-right-4 duration-300 transition-colors">
                                 <input
                                     type="date"
                                     value={customStartDate}
                                     onChange={e => setCustomStartDate(e.target.value)}
-                                    className="text-xs text-slate-600 outline-none"
+                                    className="text-xs text-slate-600 dark:text-slate-300 bg-transparent outline-none"
                                 />
-                                <span className="text-slate-300">-</span>
+                                <span className="text-slate-300 dark:text-slate-600">-</span>
                                 <input
                                     type="date"
                                     value={customEndDate}
                                     onChange={e => setCustomEndDate(e.target.value)}
-                                    className="text-xs text-slate-600 outline-none"
+                                    className="text-xs text-slate-600 dark:text-slate-300 bg-transparent outline-none"
                                 />
                             </div>
                         )}
                     </div>
 
-                    <button onClick={fetchData} disabled={dataLoading} className="p-1.5 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 hover:bg-blue-100 transition-all shadow-sm">
+                    <button onClick={fetchData} disabled={dataLoading} className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 border border-blue-100 dark:border-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-all shadow-sm">
                         <RefreshCw size={16} className={dataLoading ? 'animate-spin' : ''} />
                     </button>
                 </div>
             </div>
 
             {/* Charts Grid */}
-            <div className="flex-1 overflow-auto">
+            <div className="flex-1 overflow-auto transition-colors">
                 {selectedSampleIds.length === 0 ? (
-                    <div className="h-64 flex flex-col items-center justify-center text-slate-400 gap-2">
+                    <div className="h-64 flex flex-col items-center justify-center text-slate-400 dark:text-slate-600 gap-2">
                         <BarChart2 size={48} className="opacity-20" />
                         <span>Select a sample to view histogram</span>
                     </div>
@@ -469,41 +469,41 @@ export const HistogramReportTab: React.FC = () => {
                             const config = chartConfigs[paramBase.code] || { auto: true };
 
                             return (
-                                <div key={paramBase.code} className={`bg-white/40 p-4 rounded-2xl border border-white/60 shadow-sm relative group ${!isCompareMode ? 'h-full' : ''}`}>
+                                <div key={paramBase.code} className={`bg-white/40 dark:bg-slate-800/40 p-4 rounded-2xl border border-white/60 dark:border-slate-700/60 shadow-sm relative group transition-colors ${!isCompareMode ? 'h-full' : ''}`}>
                                     <div className="flex items-center justify-between mb-4">
-                                        <h3 className="font-bold text-slate-700">{paramBase.name} ({paramBase.code})</h3>
+                                        <h3 className="font-bold text-slate-700 dark:text-slate-200 transition-colors">{paramBase.name} ({paramBase.code})</h3>
 
                                         {/* Parameter-Level Settings (affect all charts for this param) */}
                                         <div className="relative">
                                             <button
                                                 onClick={() => setOpenConfigId(openConfigId === paramBase.code ? null : paramBase.code)}
-                                                className="p-1 text-slate-400 hover:text-slate-700 hover:bg-white rounded transition-colors"
+                                                className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-white dark:hover:bg-slate-700 rounded transition-colors"
                                             >
                                                 <Settings size={16} />
                                             </button>
 
                                             {openConfigId === paramBase.code && (
-                                                <div className="absolute top-8 right-0 bg-white border border-slate-200 shadow-xl rounded-xl p-4 w-64 z-20 animate-in fade-in zoom-in-95 duration-200">
+                                                <div className="absolute top-8 right-0 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl rounded-xl p-4 w-64 z-20 animate-in fade-in zoom-in-95 duration-200 transition-colors">
                                                     <div className="flex flex-col gap-3">
-                                                        <h5 className="text-xs font-bold text-slate-700 pb-2 border-b border-slate-100">Axis Settings ({paramBase.code})</h5>
-                                                        <label className="flex items-center justify-between text-xs text-slate-600 cursor-pointer">
+                                                        <h5 className="text-xs font-bold text-slate-700 dark:text-slate-200 pb-2 border-b border-slate-100 dark:border-slate-700 transition-colors">Axis Settings ({paramBase.code})</h5>
+                                                        <label className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 cursor-pointer transition-colors">
                                                             <span>Auto Scale</span>
                                                             <input
                                                                 type="checkbox"
                                                                 checked={config.auto}
                                                                 onChange={(e) => updateChartConfig(paramBase.code, { auto: e.target.checked })}
-                                                                className="accent-blue-600"
+                                                                className="accent-blue-600 dark:accent-blue-500"
                                                             />
                                                         </label>
                                                         {!config.auto && (
                                                             <div className="grid grid-cols-2 gap-2 mt-1">
                                                                 <div>
-                                                                    <span className="text-[10px] text-slate-400 block mb-1">Min X</span>
-                                                                    <input type="number" value={config.min ?? ''} onChange={(e) => updateChartConfig(paramBase.code, { min: parseFloat(e.target.value) })} className="w-full px-2 py-1 text-xs border border-slate-200 rounded outline-none" />
+                                                                    <span className="text-[10px] text-slate-400 dark:text-slate-500 block mb-1">Min X</span>
+                                                                    <input type="number" value={config.min ?? ''} onChange={(e) => updateChartConfig(paramBase.code, { min: parseFloat(e.target.value) })} className="w-full px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded outline-none text-slate-700 dark:text-slate-200 transition-colors" />
                                                                 </div>
                                                                 <div>
-                                                                    <span className="text-[10px] text-slate-400 block mb-1">Max X</span>
-                                                                    <input type="number" value={config.max ?? ''} onChange={(e) => updateChartConfig(paramBase.code, { max: parseFloat(e.target.value) })} className="w-full px-2 py-1 text-xs border border-slate-200 rounded outline-none" />
+                                                                    <span className="text-[10px] text-slate-400 dark:text-slate-500 block mb-1">Max X</span>
+                                                                    <input type="number" value={config.max ?? ''} onChange={(e) => updateChartConfig(paramBase.code, { max: parseFloat(e.target.value) })} className="w-full px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded outline-none text-slate-700 dark:text-slate-200 transition-colors" />
                                                                 </div>
                                                             </div>
                                                         )}

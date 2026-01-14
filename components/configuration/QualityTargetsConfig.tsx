@@ -190,7 +190,7 @@ export const QualityTargetsConfig: React.FC<Props> = ({
     };
 
     const handleSave = async () => {
-        const dirtyTargets = Object.values(localTargets).filter(t => t.isDirty);
+        const dirtyTargets = (Object.values(localTargets) as LocalTarget[]).filter(t => t.isDirty);
         if (dirtyTargets.length === 0) {
             showMessage('error', 'No changes to save');
             return;
@@ -225,7 +225,7 @@ export const QualityTargetsConfig: React.FC<Props> = ({
         }
     };
 
-    const hasDirtyTargets = Object.values(localTargets).some(t => t.isDirty);
+    const hasDirtyTargets = (Object.values(localTargets) as LocalTarget[]).some(t => t.isDirty);
 
     const filteredUnits = units.filter(u => u.plant_id === selectedPlantId);
     const filteredSubUnits = subUnits.filter(su => su.unit_id === selectedUnitId);
@@ -234,11 +234,11 @@ export const QualityTargetsConfig: React.FC<Props> = ({
     return (
         <div className="space-y-6 animate-fade-in-up">
             {/* Info Banner */}
-            <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 flex items-start gap-3">
-                <Target className="text-amber-500 mt-1" size={20} />
+            <div className="bg-amber-50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/30 rounded-xl p-4 flex items-start gap-3 transition-colors">
+                <Target className="text-amber-500 dark:text-amber-400 mt-1" size={20} />
                 <div>
-                    <h3 className="font-bold text-amber-900">Quality Targets Configuration</h3>
-                    <p className="text-sm text-amber-700 mt-1">
+                    <h3 className="font-bold text-amber-900 dark:text-amber-300">Quality Targets Configuration</h3>
+                    <p className="text-sm text-amber-700 dark:text-amber-400/80 mt-1">
                         Set minimum and maximum target values for each parameter. These thresholds are used to calculate
                         the QAF (Quality Assurance Factor) = (data meeting target / total data) × 100%.
                     </p>
@@ -246,42 +246,42 @@ export const QualityTargetsConfig: React.FC<Props> = ({
             </div>
 
             {/* Sample Selector */}
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
                 <div className="flex flex-wrap gap-2 items-center">
-                    <div className="flex items-center gap-1 bg-slate-50 px-2 py-1.5 rounded-lg border border-slate-200">
-                        <Factory size={14} className="text-slate-400" />
+                    <div className="flex items-center gap-1 bg-slate-50 dark:bg-slate-800/50 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 transition-colors">
+                        <Factory size={14} className="text-slate-400 dark:text-slate-500" />
                         <select
                             value={selectedPlantId}
                             onChange={e => setSelectedPlantId(e.target.value)}
-                            className="bg-transparent text-xs font-bold text-slate-700 outline-none w-28"
+                            className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none w-28 transition-colors"
                         >
-                            {plants.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                            {plants.map(p => <option key={p.id} value={p.id} className="dark:bg-slate-900">{p.name}</option>)}
                         </select>
                     </div>
-                    <ChevronRight size={14} className="text-slate-300" />
+                    <ChevronRight size={14} className="text-slate-300 dark:text-slate-600" />
                     <select
                         value={selectedUnitId}
                         onChange={e => setSelectedUnitId(e.target.value)}
-                        className="bg-white px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 outline-none w-28"
+                        className="bg-white dark:bg-slate-900 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none w-28 transition-colors"
                     >
-                        {filteredUnits.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+                        {filteredUnits.map(u => <option key={u.id} value={u.id} className="dark:bg-slate-900">{u.name}</option>)}
                     </select>
-                    <ChevronRight size={14} className="text-slate-300" />
+                    <ChevronRight size={14} className="text-slate-300 dark:text-slate-600" />
                     <select
                         value={selectedSubUnitId}
                         onChange={e => setSelectedSubUnitId(e.target.value)}
-                        className="bg-white px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 outline-none w-28"
+                        className="bg-white dark:bg-slate-900 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none w-28 transition-colors"
                     >
-                        {filteredSubUnits.map(su => <option key={su.id} value={su.id}>{su.name}</option>)}
+                        {filteredSubUnits.map(su => <option key={su.id} value={su.id} className="dark:bg-slate-900">{su.name}</option>)}
                     </select>
-                    <ChevronRight size={14} className="text-slate-300" />
-                    <div className="flex items-center gap-1 bg-blue-50 px-2 py-1.5 rounded-lg border border-blue-100">
+                    <ChevronRight size={14} className="text-slate-300 dark:text-slate-600" />
+                    <div className="flex items-center gap-1 bg-blue-50 dark:bg-blue-900/10 px-2 py-1.5 rounded-lg border border-blue-100 dark:border-blue-900/30 transition-colors">
                         <select
                             value={selectedSampleId}
                             onChange={e => setSelectedSampleId(e.target.value)}
-                            className="bg-transparent text-xs font-bold text-blue-700 outline-none w-32"
+                            className="bg-transparent text-xs font-bold text-blue-700 dark:text-blue-300 outline-none w-32 transition-colors"
                         >
-                            {filteredSamples.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                            {filteredSamples.map(s => <option key={s.id} value={s.id} className="dark:bg-slate-900">{s.name}</option>)}
                         </select>
                     </div>
 
@@ -289,7 +289,7 @@ export const QualityTargetsConfig: React.FC<Props> = ({
                         <button
                             onClick={fetchQualityTargets}
                             disabled={loading}
-                            className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-all"
+                            className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-all"
                             title="Refresh"
                         >
                             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
@@ -297,7 +297,7 @@ export const QualityTargetsConfig: React.FC<Props> = ({
                         <button
                             onClick={handleSave}
                             disabled={!hasDirtyTargets || saving}
-                            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-xs font-medium hover:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all border border-transparent dark:border-slate-700"
                         >
                             <Save size={14} />
                             {saving ? 'Saving...' : 'Save Changes'}
@@ -312,8 +312,8 @@ export const QualityTargetsConfig: React.FC<Props> = ({
                     <button
                         onClick={() => setSelectedCategory('standard')}
                         className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${selectedCategory === 'standard'
-                            ? 'bg-slate-900 text-white shadow-lg'
-                            : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                            ? 'bg-slate-900 dark:bg-slate-800 text-white shadow-lg border border-transparent dark:border-slate-700'
+                            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
                             }`}
                     >
                         <Target size={16} />
@@ -322,22 +322,22 @@ export const QualityTargetsConfig: React.FC<Props> = ({
                     <button
                         onClick={() => setSelectedCategory('clinker_export')}
                         className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${selectedCategory === 'clinker_export'
-                            ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20'
-                            : 'bg-white text-slate-600 border border-slate-200 hover:bg-orange-50'
+                            ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20 border border-transparent'
+                            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:bg-orange-50 dark:hover:bg-orange-950/20'
                             }`}
                     >
                         <Package size={16} />
                         Clinker Export
-                        <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded">C3S, FCaO</span>
+                        <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded transition-colors">C3S, FCaO</span>
                     </button>
                 </div>
             )}
 
             {/* Clinker Export Info */}
             {selectedCategory === 'clinker_export' && (
-                <div className="bg-orange-50 border border-orange-100 rounded-xl p-3 flex items-center gap-3">
-                    <Package className="text-orange-500" size={18} />
-                    <p className="text-sm text-orange-700">
+                <div className="bg-orange-50 dark:bg-orange-900/10 border border-orange-100 dark:border-orange-900/30 rounded-xl p-3 flex items-center gap-3 transition-colors">
+                    <Package className="text-orange-500 dark:text-orange-400" size={18} />
+                    <p className="text-sm text-orange-700 dark:text-orange-400/80">
                         <strong>Clinker Export:</strong> Hanya parameter <strong>C3S</strong> dan <strong>FCaO</strong> yang ditampilkan.
                         Target ini digunakan untuk menghitung QAF khusus ekspor klinker.
                     </p>
@@ -345,9 +345,9 @@ export const QualityTargetsConfig: React.FC<Props> = ({
             )}
 
             {/* Parameters Table */}
-            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm transition-colors">
                 {loading ? (
-                    <div className="p-12 text-center text-slate-400">
+                    <div className="p-12 text-center text-slate-400 dark:text-slate-500">
                         <RefreshCw size={32} className="mx-auto animate-spin mb-2" />
                         <p>Loading parameters...</p>
                     </div>
@@ -363,25 +363,25 @@ export const QualityTargetsConfig: React.FC<Props> = ({
                     </div>
                 ) : (
                     <table className="w-full text-left">
-                        <thead className={`border-b border-slate-200 ${selectedCategory === 'clinker_export' ? 'bg-orange-50' : 'bg-slate-50'}`}>
+                        <thead className={`border-b border-slate-200 dark:border-slate-800 transition-colors ${selectedCategory === 'clinker_export' ? 'bg-orange-50 dark:bg-orange-900/20' : 'bg-slate-50 dark:bg-slate-800/50'}`}>
                             <tr>
-                                <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Parameter</th>
-                                <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider w-24 text-center">Unit</th>
-                                <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider w-32 text-center">Min Target</th>
-                                <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider w-32 text-center">Max Target</th>
+                                <th className="px-4 py-3 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider transition-colors">Parameter</th>
+                                <th className="px-4 py-3 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-24 text-center transition-colors">Unit</th>
+                                <th className="px-4 py-3 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-32 text-center transition-colors">Min Target</th>
+                                <th className="px-4 py-3 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-32 text-center transition-colors">Max Target</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800 transition-colors">
                             {sampleParameters.map(param => {
                                 const local = localTargets[param.id];
                                 return (
-                                    <tr key={param.id} className={`hover:bg-slate-50 ${local?.isDirty ? 'bg-amber-50/50' : ''}`}>
+                                    <tr key={param.id} className={`hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors ${local?.isDirty ? 'bg-amber-50/50 dark:bg-amber-900/10' : ''}`}>
                                         <td className="px-4 py-3">
-                                            <div className="font-medium text-sm text-slate-700">{param.name}</div>
-                                            <div className="text-xs text-slate-400">{param.code}</div>
+                                            <div className="font-medium text-sm text-slate-700 dark:text-slate-200 transition-colors">{param.name}</div>
+                                            <div className="text-xs text-slate-400 dark:text-slate-500 transition-colors">{param.code}</div>
                                         </td>
                                         <td className="px-4 py-3 text-center">
-                                            <span className="text-xs bg-slate-100 px-2 py-0.5 rounded text-slate-600">{param.unit}</span>
+                                            <span className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-slate-600 dark:text-slate-400 transition-colors">{param.unit}</span>
                                         </td>
                                         <td className="px-4 py-3">
                                             <input
@@ -390,9 +390,9 @@ export const QualityTargetsConfig: React.FC<Props> = ({
                                                 value={local?.min_value ?? ''}
                                                 onChange={e => handleInputChange(param.id, 'min_value', e.target.value)}
                                                 placeholder="Min"
-                                                className={`w-full border rounded-lg px-3 py-1.5 text-sm text-center focus:ring-2 outline-none ${selectedCategory === 'clinker_export'
-                                                    ? 'border-orange-200 focus:ring-orange-500/20'
-                                                    : 'border-slate-200 focus:ring-blue-500/20'
+                                                className={`w-full border rounded-lg px-3 py-1.5 text-sm text-center focus:ring-2 outline-none bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors ${selectedCategory === 'clinker_export'
+                                                    ? 'border-orange-200 dark:border-orange-900/30 focus:ring-orange-500/20 dark:focus:ring-orange-500/10'
+                                                    : 'border-slate-200 dark:border-slate-700 focus:ring-blue-500/20 dark:focus:ring-blue-500/10'
                                                     }`}
                                             />
                                         </td>
@@ -403,9 +403,9 @@ export const QualityTargetsConfig: React.FC<Props> = ({
                                                 value={local?.max_value ?? ''}
                                                 onChange={e => handleInputChange(param.id, 'max_value', e.target.value)}
                                                 placeholder="Max"
-                                                className={`w-full border rounded-lg px-3 py-1.5 text-sm text-center focus:ring-2 outline-none ${selectedCategory === 'clinker_export'
-                                                    ? 'border-orange-200 focus:ring-orange-500/20'
-                                                    : 'border-slate-200 focus:ring-blue-500/20'
+                                                className={`w-full border rounded-lg px-3 py-1.5 text-sm text-center focus:ring-2 outline-none bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors ${selectedCategory === 'clinker_export'
+                                                    ? 'border-orange-200 dark:border-orange-900/30 focus:ring-orange-500/20 dark:focus:ring-orange-500/10'
+                                                    : 'border-slate-200 dark:border-slate-700 focus:ring-blue-500/20 dark:focus:ring-blue-500/10'
                                                     }`}
                                             />
                                         </td>
@@ -418,9 +418,9 @@ export const QualityTargetsConfig: React.FC<Props> = ({
             </div>
 
             {hasDirtyTargets && (
-                <div className={`text-center text-xs py-2 rounded-lg border ${selectedCategory === 'clinker_export'
-                    ? 'text-orange-600 bg-orange-50 border-orange-100'
-                    : 'text-amber-600 bg-amber-50 border-amber-100'
+                <div className={`text-center text-xs py-2 rounded-lg border transition-colors ${selectedCategory === 'clinker_export'
+                    ? 'text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-900/10 border-orange-100 dark:border-orange-900/30'
+                    : 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/10 border-amber-100 dark:border-amber-900/30'
                     }`}>
                     You have unsaved changes for <strong>{selectedCategory === 'clinker_export' ? 'Clinker Export' : 'Standard'}</strong> targets. Click "Save Changes" to persist.
                 </div>

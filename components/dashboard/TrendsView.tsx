@@ -207,7 +207,7 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
             .sort((a, b) => new Date(a.scheduled_time).getTime() - new Date(b.scheduled_time).getTime());
     }, [records, activeSample?.id, dateRange, customStartDate, customEndDate]);
 
-    if (!activeSample) return <div className="p-8 text-gray-500 text-center bg-white rounded-3xl m-6 border border-slate-200">Please select a sample stream to view trends.</div>;
+    if (!activeSample) return <div className="p-8 text-gray-500 dark:text-slate-400 text-center bg-white dark:bg-slate-900/50 rounded-3xl m-6 border border-slate-200 dark:border-slate-800 transition-colors">Please select a sample stream to view trends.</div>;
 
     const sampleParams = parameters
         .filter(p => p.sample_definition_id === activeSample.id)
@@ -226,86 +226,86 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
     };
 
     return (
-        <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-sm m-6 animate-fade-in-up">
-            <div className="mb-8 flex flex-wrap items-center gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-100 shadow-inner">
+        <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm m-6 animate-fade-in-up transition-colors">
+            <div className="mb-8 flex flex-wrap items-center gap-4 p-4 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-inner transition-colors">
 
                 {/* Unit Filter */}
                 <div className="flex items-center gap-2">
-                    <div className="p-2 bg-white border border-slate-200 rounded-lg text-slate-400 shadow-sm"><Layers size={16} /></div>
+                    <div className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-400 dark:text-slate-500 shadow-sm transition-colors"><Layers size={16} /></div>
                     <div className="flex flex-col">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Unit</span>
+                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Unit</span>
                         <select
                             value={selectedUnitId}
                             onChange={e => setSelectedUnitId(e.target.value)}
-                            className="bg-transparent font-bold text-slate-700 outline-none border-b border-transparent hover:border-slate-300 transition-colors py-1 cursor-pointer min-w-[120px]"
+                            className="bg-transparent font-bold text-slate-700 dark:text-slate-200 outline-none border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600 transition-colors py-1 cursor-pointer min-w-[120px]"
                         >
-                            {units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+                            {units.map(u => <option key={u.id} value={u.id} className="dark:bg-slate-800 text-slate-200">{u.name}</option>)}
                         </select>
                     </div>
-                    <div className="h-8 w-px bg-slate-200 mx-2" />
+                    <div className="h-8 w-px bg-slate-200 dark:bg-slate-700 mx-2" />
                 </div>
 
                 {/* SubUnit Filter */}
                 <div className="flex items-center gap-2">
                     <div className="flex flex-col">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Sub-Unit</span>
+                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Sub-Unit</span>
                         <select
                             value={selectedSubUnitId}
                             onChange={e => setSelectedSubUnitId(e.target.value)}
-                            className="bg-transparent font-bold text-slate-700 outline-none border-b border-transparent hover:border-slate-300 transition-colors py-1 cursor-pointer min-w-[140px]"
+                            className="bg-transparent font-bold text-slate-700 dark:text-slate-200 outline-none border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600 transition-colors py-1 cursor-pointer min-w-[140px]"
                         >
-                            {subUnits.filter(su => su.unit_id === selectedUnitId).map(su => <option key={su.id} value={su.id}>{su.name}</option>)}
+                            {subUnits.filter(su => su.unit_id === selectedUnitId).map(su => <option key={su.id} value={su.id} className="dark:bg-slate-800 text-slate-200">{su.name}</option>)}
                         </select>
                     </div>
-                    <div className="h-8 w-px bg-slate-200 mx-2" />
+                    <div className="h-8 w-px bg-slate-200 dark:bg-slate-700 mx-2" />
                 </div>
 
                 {/* Sample Filter */}
                 <div className="flex items-center gap-2 flex-1">
-                    <div className="p-2 bg-blue-100 border border-blue-200 rounded-lg text-blue-600 shadow-sm"><FlaskConical size={16} /></div>
+                    <div className="p-2 bg-blue-100 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-900/50 rounded-lg text-blue-600 dark:text-blue-400 shadow-sm transition-colors"><FlaskConical size={16} /></div>
                     <div className="flex flex-col w-full">
-                        <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider ml-1">Sample Stream</span>
+                        <span className="text-[10px] font-bold text-blue-400 dark:text-blue-500 uppercase tracking-wider ml-1">Sample Stream</span>
                         <select
                             value={selectedSampleId}
                             onChange={e => setSelectedSampleId(e.target.value)}
-                            className="bg-transparent font-bold text-blue-700 outline-none border-b border-transparent hover:border-blue-300 transition-colors py-1 cursor-pointer w-full"
+                            className="bg-transparent font-bold text-blue-700 dark:text-blue-400 outline-none border-b border-transparent hover:border-blue-300 dark:hover:border-blue-700 transition-colors py-1 cursor-pointer w-full"
                         >
-                            {samples.filter(s => s.sub_unit_id === selectedSubUnitId).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                            {samples.filter(s => s.sub_unit_id === selectedSubUnitId).map(s => <option key={s.id} value={s.id} className="dark:bg-slate-800 text-blue-400">{s.name}</option>)}
                         </select>
                     </div>
                 </div>
 
                 {/* Date Range Filter - Dropdown Style */}
-                <div className="flex items-center gap-3 ml-auto pl-4 border-l border-slate-200">
+                <div className="flex items-center gap-3 ml-auto pl-4 border-l border-slate-200 dark:border-slate-800 transition-colors">
                     <div className="flex items-center gap-2">
-                        <div className="relative group flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2 shadow-sm">
-                            <Calendar size={14} className="text-slate-400" />
+                        <div className="relative group flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 shadow-sm transition-colors">
+                            <Calendar size={14} className="text-slate-400 dark:text-slate-500" />
                             <select
                                 value={dateRange}
                                 onChange={(e) => setDateRange(e.target.value as 'today' | 'week' | 'month' | 'custom')}
-                                className="bg-transparent text-xs font-medium text-slate-700 outline-none cursor-pointer min-w-[120px]"
+                                className="bg-transparent text-xs font-medium text-slate-700 dark:text-slate-200 outline-none cursor-pointer min-w-[120px]"
                             >
-                                <option value="today">Hari Ini</option>
-                                <option value="week">7 Hari Terakhir</option>
-                                <option value="month">30 Hari Terakhir</option>
-                                <option value="custom">Rentang Kustom</option>
+                                <option value="today" className="dark:bg-slate-800">Hari Ini</option>
+                                <option value="week" className="dark:bg-slate-800">7 Hari Terakhir</option>
+                                <option value="month" className="dark:bg-slate-800">30 Hari Terakhir</option>
+                                <option value="custom" className="dark:bg-slate-800">Rentang Kustom</option>
                             </select>
                         </div>
 
                         {dateRange === 'custom' && (
-                            <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2 shadow-sm animate-in fade-in slide-in-from-right-4 duration-300">
+                            <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 shadow-sm animate-in fade-in slide-in-from-right-4 duration-300 transition-colors">
                                 <input
                                     type="date"
                                     value={customStartDate}
                                     onChange={e => setCustomStartDate(e.target.value)}
-                                    className="text-xs text-slate-600 outline-none"
+                                    className="text-xs text-slate-600 dark:text-slate-300 bg-transparent outline-none"
                                 />
-                                <span className="text-slate-300">-</span>
+                                <span className="text-slate-300 dark:text-slate-600">-</span>
                                 <input
                                     type="date"
                                     value={customEndDate}
                                     onChange={e => setCustomEndDate(e.target.value)}
-                                    className="text-xs text-slate-600 outline-none"
+                                    className="text-xs text-slate-600 dark:text-slate-300 bg-transparent outline-none"
                                 />
                             </div>
                         )}
@@ -313,7 +313,7 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
 
                     <button
                         onClick={() => setConfigOpen(true)}
-                        className="p-2.5 bg-white border border-slate-200 rounded-lg text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all shadow-sm"
+                        className="p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-200 dark:hover:border-blue-900/50 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all shadow-sm"
                         title="Configuration"
                     >
                         <Settings size={18} />
@@ -323,30 +323,30 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
             </div>
 
             {configOpen && createPortal(
-                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in" style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh' }}>
-                    <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200 animate-scale-in relative">
-                        <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in transition-all" style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh' }}>
+                    <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200 dark:border-slate-700 animate-scale-in relative transition-colors">
+                        <div className="p-6 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/30 transition-colors">
                             <div className="flex items-center gap-3">
-                                <div className="p-2 bg-blue-600 rounded-xl text-white shadow-lg shadow-blue-200">
+                                <div className="p-2 bg-blue-600 dark:bg-blue-700 rounded-xl text-white shadow-lg shadow-blue-200 dark:shadow-none">
                                     <Settings size={20} />
                                 </div>
-                                <h3 className="text-lg font-bold text-slate-800 tracking-tight">Chart Configuration</h3>
+                                <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 tracking-tight">Chart Configuration</h3>
                             </div>
-                            <button onClick={() => setConfigOpen(false)} className="p-2 hover:bg-slate-200 rounded-full transition-colors text-slate-400">
+                            <button onClick={() => setConfigOpen(false)} className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors text-slate-400 dark:text-slate-500">
                                 <X size={20} />
                             </button>
                         </div>
 
-                        <div className="flex border-b border-slate-100">
+                        <div className="flex border-b border-slate-100 dark:border-slate-700 transition-colors">
                             <button
                                 onClick={() => setActiveTab('global')}
-                                className={`flex-1 py-3 text-sm font-bold transition-all border-b-2 ${activeTab === 'global' ? 'border-blue-600 text-blue-600 bg-blue-50/30' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+                                className={`flex-1 py-3 text-sm font-bold transition-all border-b-2 ${activeTab === 'global' ? 'border-blue-600 dark:border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-50/30 dark:bg-blue-900/10' : 'border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'}`}
                             >
                                 Global
                             </button>
                             <button
                                 onClick={() => setActiveTab('params')}
-                                className={`flex-1 py-3 text-sm font-bold transition-all border-b-2 ${activeTab === 'params' ? 'border-blue-600 text-blue-600 bg-blue-50/30' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+                                className={`flex-1 py-3 text-sm font-bold transition-all border-b-2 ${activeTab === 'params' ? 'border-blue-600 dark:border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-50/30 dark:bg-blue-900/10' : 'border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'}`}
                             >
                                 Parameters
                             </button>
@@ -356,31 +356,31 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                             {activeTab === 'global' ? (
                                 <div className="space-y-6">
                                     <div className="space-y-3">
-                                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest px-1">X-Axis Labels</label>
-                                        <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                                        <label className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest px-1">X-Axis Labels</label>
+                                        <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl transition-colors">
                                             <button
                                                 onClick={() => setGlobalConfig(prev => ({ ...prev, xMode: 'auto' }))}
-                                                className={`py-2 text-sm font-bold rounded-lg transition-all ${globalConfig.xMode === 'auto' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:bg-slate-200/50'}`}
+                                                className={`py-2 text-sm font-bold rounded-lg transition-all ${globalConfig.xMode === 'auto' ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-500 dark:text-slate-500 hover:bg-slate-200/50 dark:hover:bg-slate-800/50'}`}
                                             >
                                                 Auto (Clean)
                                             </button>
                                             <button
                                                 onClick={() => setGlobalConfig(prev => ({ ...prev, xMode: 'detail' }))}
-                                                className={`py-2 text-sm font-bold rounded-lg transition-all ${globalConfig.xMode === 'detail' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:bg-slate-200/50'}`}
+                                                className={`py-2 text-sm font-bold rounded-lg transition-all ${globalConfig.xMode === 'detail' ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-500 dark:text-slate-500 hover:bg-slate-200/50 dark:hover:bg-slate-800/50'}`}
                                             >
                                                 Show Detail
                                             </button>
                                         </div>
-                                        <p className="text-[10px] text-slate-400 px-1">Detail mode will show more time labels along the X-axis.</p>
+                                        <p className="text-[10px] text-slate-400 dark:text-slate-500 px-1">Detail mode will show more time labels along the X-axis.</p>
                                     </div>
                                 </div>
                             ) : (
                                 <div className="space-y-4">
                                     <div className="flex justify-between items-center mb-2">
-                                        <span className="text-xs font-bold text-slate-400 uppercase tracking-widest px-1">Configure Parameters</span>
+                                        <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest px-1">Configure Parameters</span>
                                         <button
                                             onClick={() => setVisibleParams(prev => ({ ...prev, [activeSample.id]: sampleParams.map(p => p.code) }))}
-                                            className="text-[10px] font-bold text-blue-600 hover:text-blue-700 uppercase"
+                                            className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 uppercase transition-colors"
                                         >
                                             Reset All
                                         </button>
@@ -392,24 +392,24 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                                             const isEditingY = editingParamY === param.code;
 
                                             return (
-                                                <div key={param.id} className={`rounded-2xl border transition-all ${isVisible ? 'bg-white border-slate-200 shadow-sm' : 'bg-slate-50 border-slate-100 opacity-60'}`}>
+                                                <div key={param.id} className={`rounded-2xl border transition-all ${isVisible ? 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 shadow-sm' : 'bg-slate-50 dark:bg-slate-900/30 border-slate-100 dark:border-slate-800 opacity-60'}`}>
                                                     <div className="flex items-center justify-between p-3">
                                                         <div className="flex items-center gap-3">
                                                             <button
                                                                 onClick={() => toggleParamVisibility(param.code)}
-                                                                className={`w-5 h-5 rounded-md flex items-center justify-center transition-all ${isVisible ? 'bg-blue-600 text-white' : 'bg-slate-200 text-transparent'}`}
+                                                                className={`w-5 h-5 rounded-md flex items-center justify-center transition-all ${isVisible ? 'bg-blue-600 dark:bg-blue-700 text-white' : 'bg-slate-200 dark:bg-slate-700 text-transparent'}`}
                                                             >
                                                                 <Check size={12} strokeWidth={4} />
                                                             </button>
                                                             <div className="flex flex-col">
-                                                                <span className="text-sm font-bold text-slate-700">{param.name}</span>
-                                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{param.code}</span>
+                                                                <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{param.name}</span>
+                                                                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">{param.code}</span>
                                                             </div>
                                                         </div>
 
                                                         <button
                                                             onClick={() => setEditingParamY(isEditingY ? null : param.code)}
-                                                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${yConfig.yMode === 'manual' ? 'bg-amber-100 text-amber-700 hover:bg-amber-200' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}
+                                                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${yConfig.yMode === 'manual' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 hover:bg-amber-200 dark:hover:bg-amber-900/50' : 'bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'}`}
                                                         >
                                                             Y: {yConfig.yMode === 'auto' ? 'Auto' : `Manual (${yConfig.yMin}-${yConfig.yMax})`}
                                                             {isEditingY ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
@@ -417,19 +417,19 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                                                     </div>
 
                                                     {isEditingY && (isVisible) && (
-                                                        <div className="p-4 bg-slate-50/50 border-t border-slate-100 space-y-4 animate-slide-down">
+                                                        <div className="p-4 bg-slate-50/50 dark:bg-slate-900/30 border-t border-slate-100 dark:border-slate-700 space-y-4 animate-slide-down transition-colors">
                                                             <div className="space-y-2">
-                                                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Y-Axis Scale Mode</label>
-                                                                <div className="grid grid-cols-2 gap-2 p-1 bg-white border border-slate-200 rounded-xl">
+                                                                <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Y-Axis Scale Mode</label>
+                                                                <div className="grid grid-cols-2 gap-2 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl transition-colors">
                                                                     <button
                                                                         onClick={() => handleModeChange(param, 'auto')}
-                                                                        className={`py-1.5 text-xs font-bold rounded-lg transition-all ${yConfig.yMode === 'auto' ? 'bg-slate-800 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100'}`}
+                                                                        className={`py-1.5 text-xs font-bold rounded-lg transition-all ${yConfig.yMode === 'auto' ? 'bg-slate-800 dark:bg-slate-700 text-white shadow-sm' : 'text-slate-500 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
                                                                     >
                                                                         Automatic
                                                                     </button>
                                                                     <button
                                                                         onClick={() => handleModeChange(param, 'manual')}
-                                                                        className={`py-1.5 text-xs font-bold rounded-lg transition-all ${yConfig.yMode === 'manual' ? 'bg-slate-800 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100'}`}
+                                                                        className={`py-1.5 text-xs font-bold rounded-lg transition-all ${yConfig.yMode === 'manual' ? 'bg-slate-800 dark:bg-slate-700 text-white shadow-sm' : 'text-slate-500 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
                                                                     >
                                                                         Manual
                                                                     </button>
@@ -439,23 +439,23 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                                                             {yConfig.yMode === 'manual' && (
                                                                 <div className="grid grid-cols-2 gap-3">
                                                                     <div className="space-y-1">
-                                                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Min</label>
+                                                                        <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Min</label>
                                                                         <input
                                                                             type="number"
                                                                             value={yConfig.yMin}
                                                                             onChange={e => handleLimitChange(param, 'yMin', parseFloat(e.target.value) || 0)}
                                                                             onBlur={() => handleLimitBlur(param)}
-                                                                            className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 outline-none"
+                                                                            className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 outline-none transition-colors"
                                                                         />
                                                                     </div>
                                                                     <div className="space-y-1">
-                                                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Max</label>
+                                                                        <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Max</label>
                                                                         <input
                                                                             type="number"
                                                                             value={yConfig.yMax}
                                                                             onChange={e => handleLimitChange(param, 'yMax', parseFloat(e.target.value) || 100)}
                                                                             onBlur={() => handleLimitBlur(param)}
-                                                                            className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 outline-none"
+                                                                            className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 outline-none transition-colors"
                                                                         />
                                                                     </div>
                                                                 </div>
@@ -470,10 +470,10 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                             )}
                         </div>
 
-                        <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end">
+                        <div className="p-6 bg-slate-50 dark:bg-slate-900 border-t border-slate-100 dark:border-slate-700 flex justify-end transition-colors">
                             <button
                                 onClick={() => setConfigOpen(false)}
-                                className="px-8 py-2.5 bg-slate-800 text-white rounded-xl font-bold text-sm hover:bg-slate-900 transition-all shadow-lg active:scale-95"
+                                className="px-8 py-2.5 bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 rounded-xl font-bold text-sm hover:bg-slate-900 dark:hover:bg-white transition-all shadow-lg active:scale-95"
                             >
                                 Done
                             </button>
@@ -515,7 +515,7 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                             data={chartData}
                             minValid={param.min_valid}
                             maxValid={param.max_valid}
-                            color="#0f172a"
+                            color="#2563eb"
                             yMode={paramAxisConfig[param.code]?.yMode || 'auto'}
                             yMin={paramAxisConfig[param.code]?.yMin || 0}
                             yMax={paramAxisConfig[param.code]?.yMax || 100}
@@ -523,7 +523,7 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                         />
                     );
                 })}
-                {sampleParams.length === 0 && <div className="col-span-full text-center py-12 text-slate-400 italic">No parameters defined for this sample.</div>}
+                {sampleParams.length === 0 && <div className="col-span-full text-center py-12 text-slate-400 dark:text-slate-500 italic">No parameters defined for this sample.</div>}
             </div>
         </div>
     );

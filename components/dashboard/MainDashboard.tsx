@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Activity, Database, Server, Calendar, TrendingUp, AlertCircle, CheckCircle2, HardDrive, Info, Clock, ArrowRight } from 'lucide-react';
+import { useTheme } from '../ThemeProvider';
 import {
     Chart as ChartJS,
     CategoryScale,
@@ -38,24 +39,24 @@ interface SimpleStatCardProps {
 }
 
 const SimpleStatCard: React.FC<SimpleStatCardProps> = ({ label, value, trend, trendUp, icon: Icon, color = "blue", loading = false }) => (
-    <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+    <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md transition-all">
         <div className="flex justify-between items-start mb-4">
-            <div className={`p-3 rounded-xl bg-${color}-50 text-${color}-600`}>
+            <div className={`p-3 rounded-xl bg-${color}-50 dark:bg-${color}-900/20 text-${color}-600 dark:text-${color}-400`}>
                 {Icon && <Icon size={20} />}
             </div>
             {trend && (
-                <div className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-full ${trendUp ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
+                <div className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-full ${trendUp ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'}`}>
                     {trendUp ? <TrendingUp size={12} /> : <TrendingUp size={12} className="rotate-180" />}
                     {trend}
                 </div>
             )}
         </div>
         <div className="space-y-1">
-            <h4 className="text-slate-500 text-sm font-medium">{label}</h4>
+            <h4 className="text-slate-500 dark:text-slate-400 text-sm font-medium">{label}</h4>
             {loading ? (
-                <div className="h-8 w-24 bg-slate-100 rounded animate-pulse" />
+                <div className="h-8 w-24 bg-slate-100 dark:bg-slate-700 rounded animate-pulse" />
             ) : (
-                <div className="text-2xl font-bold text-slate-800">{value}</div>
+                <div className="text-2xl font-bold text-slate-800 dark:text-slate-100">{value}</div>
             )}
         </div>
     </div>
@@ -100,29 +101,29 @@ const StorageBar = ({ label, icon: Icon, iconColor, usedBytes, limitBytes, isOnl
     return (
         <div className="space-y-2">
             <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                <div className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300">
                     <Icon size={14} className={iconColor} />
                     {label}
                 </div>
-                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${isOnline ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
+                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${isOnline ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'}`}>
                     {isOnline ? 'Online' : 'Offline'}
                 </span>
             </div>
             {usedBytes !== null ? (
                 <>
-                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="w-full h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
                         <div
                             className={`h-full ${barColor} transition-all duration-500 ease-out rounded-full`}
                             style={{ width: `${percentage}%` }}
                         />
                     </div>
-                    <div className="flex justify-between text-xs text-slate-500">
+                    <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
                         <span>{formatBytes(usedBytes)} / {formatBytes(limitBytes)}</span>
                         <span className="font-medium">{percentage.toFixed(1)}%</span>
                     </div>
                 </>
             ) : (
-                <div className="text-xs text-slate-400 italic">Memuat...</div>
+                <div className="text-xs text-slate-400 dark:text-slate-500 italic">Memuat...</div>
             )}
         </div>
     );
@@ -156,6 +157,9 @@ const calculateForecast = (history: any[], limit: number, service: 'supabase' | 
 };
 
 export const MainDashboard: React.FC = () => {
+    const { resolvedTheme } = useTheme();
+    const isDark = resolvedTheme === 'dark';
+
     const [supabaseStatus, setSupabaseStatus] = useState(true);
     const [neonStatus, setNeonStatus] = useState(true);
     const [storageStats, setStorageStats] = useState<StorageStats | null>(null);
@@ -262,14 +266,14 @@ export const MainDashboard: React.FC = () => {
             {/* Header Section */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div>
-                    <h2 className="text-3xl font-bold text-slate-800 mb-2">Ringkasan Dasbor</h2>
-                    <p className="text-slate-500">Selamat datang kembali! Berikut adalah ringkasan aktivitas laboratorium hari ini.</p>
+                    <h2 className="text-3xl font-bold text-slate-800 dark:text-slate-100 mb-2">Ringkasan Dasbor</h2>
+                    <p className="text-slate-500 dark:text-slate-400">Selamat datang kembali! Berikut adalah ringkasan aktivitas laboratorium hari ini.</p>
                 </div>
                 <div className="flex gap-2">
                     {/* System Status Indicators moved here */}
-                    <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm">
+                    <div className="flex items-center gap-2 bg-white dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm transition-colors">
                         <div className={`w-2 h-2 rounded-full ${supabaseStatus ? 'bg-emerald-500' : 'bg-red-500'}`} />
-                        <span className="text-xs font-bold text-slate-600">Aktif</span>
+                        <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Aktif</span>
                     </div>
                 </div>
             </div>
@@ -298,10 +302,10 @@ export const MainDashboard: React.FC = () => {
                     loading={loadingData}
                 />
                 {/* Storage Status Section with progress bars */}
-                <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+                <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm transition-colors">
                     <div className="flex items-center gap-2 mb-4">
-                        <HardDrive size={16} className="text-slate-600" />
-                        <h4 className="text-slate-700 text-sm font-semibold">Penyimpanan Database</h4>
+                        <HardDrive size={16} className="text-slate-600 dark:text-slate-400" />
+                        <h4 className="text-slate-700 dark:text-slate-200 text-sm font-semibold">Penyimpanan Database</h4>
                     </div>
                     <div className="space-y-4">
                         <StorageBar
@@ -327,15 +331,15 @@ export const MainDashboard: React.FC = () => {
             {/* Storage Trend & Forecast Section */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Main Trend Chart */}
-                <div className="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
+                <div className="lg:col-span-2 bg-white dark:bg-slate-800 rounded-3xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm transition-colors">
                     <div className="flex items-center justify-between mb-6">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-slate-100 rounded-xl">
-                                <TrendingUp size={20} className="text-slate-600" />
+                            <div className="p-2 bg-slate-100 dark:bg-slate-700 rounded-xl transition-colors">
+                                <TrendingUp size={20} className="text-slate-600 dark:text-slate-300" />
                             </div>
                             <div>
-                                <h3 className="font-bold text-slate-800">Tren & Prognosa Penyimpanan</h3>
-                                <p className="text-xs text-slate-500">Pertumbuhan data dan prediksi kapasitas database.</p>
+                                <h3 className="font-bold text-slate-800 dark:text-slate-100">Tren & Prognosa Penyimpanan</h3>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">Pertumbuhan data dan prediksi kapasitas database.</p>
                             </div>
                         </div>
                     </div>
@@ -383,8 +387,9 @@ export const MainDashboard: React.FC = () => {
                                         },
                                         y: {
                                             beginAtZero: true,
-                                            grid: { color: '#f1f5f9' },
+                                            grid: { color: isDark ? '#1e293b' : '#f1f5f9' },
                                             ticks: {
+                                                color: isDark ? '#94a3b8' : '#64748b',
                                                 font: { size: 10 },
                                                 callback: (value) => (Number(value) / (1024 * 1024)).toFixed(0) + ' MB'
                                             }
@@ -442,7 +447,7 @@ export const MainDashboard: React.FC = () => {
                                 }}
                             />
                         ) : (
-                            <div className="h-full flex items-center justify-center text-slate-400 italic bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                            <div className="h-72 flex items-center justify-center text-slate-400 dark:text-slate-500 italic bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 transition-colors">
                                 <div className="text-center">
                                     <Clock size={24} className="mx-auto mb-2 opacity-20" />
                                     <p>Menunggu data historis untuk forecast...</p>
@@ -455,10 +460,10 @@ export const MainDashboard: React.FC = () => {
 
                 {/* Forecast Insights */}
                 <div className="space-y-6">
-                    <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm h-full">
+                    <div className="bg-white dark:bg-slate-800 rounded-3xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm h-full transition-colors">
                         <div className="flex items-center gap-2 mb-4">
-                            <Info size={16} className="text-slate-400" />
-                            <h4 className="text-slate-800 text-sm font-bold uppercase tracking-wider">Estimasi Kapasitas</h4>
+                            <Info size={16} className="text-slate-400 dark:text-slate-500" />
+                            <h4 className="text-slate-800 dark:text-slate-200 text-sm font-bold uppercase tracking-wider">Estimasi Kapasitas</h4>
                         </div>
 
                         <div className="space-y-6">
@@ -468,23 +473,23 @@ export const MainDashboard: React.FC = () => {
                                 const percentUsed = storageStats?.supabase_bytes ? (storageStats.supabase_bytes / SUPABASE_LIMIT_BYTES) * 100 : 0;
 
                                 return (
-                                    <div className="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-100/50">
+                                    <div className="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100/50 dark:border-emerald-800/20 transition-colors">
                                         <div className="flex items-center gap-2 mb-3">
-                                            <Database size={14} className="text-emerald-600" />
-                                            <span className="text-xs font-bold text-emerald-800 uppercase">Supabase (Hot)</span>
+                                            <Database size={14} className="text-emerald-600 dark:text-emerald-400" />
+                                            <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 uppercase">Supabase (Hot)</span>
                                         </div>
                                         <div className="space-y-1">
-                                            <div className="text-2xl font-black text-emerald-900 leading-none">
+                                            <div className="text-2xl font-black text-emerald-900 dark:text-emerald-100 leading-none">
                                                 {fc?.daysUntilFull === Infinity ? 'Aman' :
                                                     fc ? `${Math.ceil(fc.daysUntilFull)} Hari` : '--'}
                                             </div>
-                                            <div className="text-[10px] font-medium text-emerald-600 uppercase flex items-center gap-1">
+                                            <div className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 uppercase flex items-center gap-1">
                                                 <Clock size={10} /> Sisa Hingga Penuh
                                             </div>
                                         </div>
-                                        <div className="mt-4 pt-4 border-t border-emerald-100 flex items-center justify-between">
-                                            <div className="text-[10px] text-emerald-700/60 font-bold uppercase">Growth: <span className="text-emerald-800">{(fc?.growthPerDay ? fc.growthPerDay / 1024 : 0).toFixed(1)} KB/Hr</span></div>
-                                            <div className="text-[10px] text-emerald-700/60 font-bold uppercase">Limit: <span className="text-emerald-800">500 MB</span></div>
+                                        <div className="mt-4 pt-4 border-t border-emerald-100 dark:border-emerald-800/30 flex items-center justify-between">
+                                            <div className="text-[10px] text-emerald-700/60 dark:text-emerald-400/60 font-bold uppercase">Growth: <span className="text-emerald-800 dark:text-emerald-300">{(fc?.growthPerDay ? fc.growthPerDay / 1024 : 0).toFixed(1)} KB/Hr</span></div>
+                                            <div className="text-[10px] text-emerald-700/60 dark:text-emerald-400/60 font-bold uppercase">Limit: <span className="text-emerald-800 dark:text-emerald-300">500 MB</span></div>
                                         </div>
                                     </div>
                                 );
@@ -494,23 +499,23 @@ export const MainDashboard: React.FC = () => {
                             {(() => {
                                 const fc = calculateForecast(storageStats?.history || [], NEON_LIMIT_BYTES, 'neon');
                                 return (
-                                    <div className="p-4 rounded-2xl bg-blue-50/50 border border-blue-100/50">
+                                    <div className="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-900/10 border border-blue-100/50 dark:border-blue-800/20 transition-colors">
                                         <div className="flex items-center gap-2 mb-3">
-                                            <Server size={14} className="text-blue-600" />
-                                            <span className="text-xs font-bold text-blue-800 uppercase">Neon (Archive)</span>
+                                            <Server size={14} className="text-blue-600 dark:text-blue-400" />
+                                            <span className="text-xs font-bold text-blue-800 dark:text-blue-300 uppercase">Neon (Archive)</span>
                                         </div>
                                         <div className="space-y-1">
-                                            <div className="text-2xl font-black text-blue-900 leading-none">
+                                            <div className="text-2xl font-black text-blue-900 dark:text-blue-100 leading-none">
                                                 {fc?.daysUntilFull === Infinity ? 'Aman' :
                                                     fc ? `${Math.ceil(fc.daysUntilFull)} Hari` : '--'}
                                             </div>
-                                            <div className="text-[10px] font-medium text-blue-600 uppercase flex items-center gap-1">
+                                            <div className="text-[10px] font-medium text-blue-600 dark:text-blue-400 uppercase flex items-center gap-1">
                                                 <Clock size={10} /> Sisa Hingga Penuh
                                             </div>
                                         </div>
-                                        <div className="mt-4 pt-4 border-t border-blue-100 flex items-center justify-between">
-                                            <div className="text-[10px] text-blue-700/60 font-bold uppercase">Growth: <span className="text-blue-800">{(fc?.growthPerDay ? fc.growthPerDay / 1024 : 0).toFixed(1)} KB/Hr</span></div>
-                                            <div className="text-[10px] text-blue-700/60 font-bold uppercase">Limit: <span className="text-blue-800">512 MB</span></div>
+                                        <div className="mt-4 pt-4 border-t border-blue-100 dark:border-blue-800/30 flex items-center justify-between">
+                                            <div className="text-[10px] text-blue-700/60 dark:text-blue-400/60 font-bold uppercase">Growth: <span className="text-blue-800 dark:text-blue-300">{(fc?.growthPerDay ? fc.growthPerDay / 1024 : 0).toFixed(1)} KB/Hr</span></div>
+                                            <div className="text-[10px] text-blue-700/60 dark:text-blue-400/60 font-bold uppercase">Limit: <span className="text-blue-800 dark:text-blue-300">512 MB</span></div>
                                         </div>
                                     </div>
                                 );

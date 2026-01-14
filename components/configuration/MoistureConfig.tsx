@@ -269,7 +269,13 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
     };
 
     // Group current mappings by block for display
-    const groupedMappings = blockMaterials.reduce<Record<string, { name: string, items: MoistureBlockMaterial[], minOrder: number }>>((acc, curr) => {
+    interface GroupedMapping {
+        name: string;
+        items: MoistureBlockMaterial[];
+        minOrder: number;
+    }
+
+    const groupedMappings = blockMaterials.reduce<Record<string, GroupedMapping>>((acc, curr) => {
         const blockName = samples.find(s => s.id === curr.block_sample_id)?.name || 'Unknown Block';
         // Use custom label if available (prioritize latest added label if multiple exist for same block, 
         // though technically they should be consistent. We take the first non-null one found or just use the sample name)
@@ -295,15 +301,15 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
     }, {});
 
     // Sort blocks by minOrder
-    const sortedBlockEntries = Object.entries(groupedMappings).sort((a, b) => a[1].minOrder - b[1].minOrder);
+    const sortedBlockEntries = (Object.entries(groupedMappings) as [string, GroupedMapping][]).sort((a, b) => a[1].minOrder - b[1].minOrder);
 
     return (
         <div className="space-y-6 animate-fade-in-up">
-            <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 flex items-start gap-3">
-                <Droplets className="text-blue-500 mt-1" size={20} />
+            <div className="bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/30 rounded-xl p-4 flex items-start gap-3 transition-colors">
+                <Droplets className="text-blue-500 dark:text-blue-400 mt-1" size={20} />
                 <div>
-                    <h3 className="font-bold text-blue-900">Moisture Report Configuration</h3>
-                    <p className="text-sm text-blue-700 mt-1">
+                    <h3 className="font-bold text-blue-900 dark:text-blue-300">Moisture Report Configuration</h3>
+                    <p className="text-sm text-blue-700 dark:text-blue-400/80 mt-1">
                         Configure how materials are grouped into blocks for the Moisture Report.
                         Select a "Block" sample (e.g., RM 411) and assign "Material" samples (e.g., Limestone, Clay) to it.
                         <br />
@@ -313,19 +319,19 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
             </div>
 
             {/* Add New Mapping Form */}
-            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-                <div className="flex items-center gap-2 mb-4 text-slate-800 font-bold">
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
+                <div className="flex items-center gap-2 mb-4 text-slate-800 dark:text-slate-100 font-bold transition-colors">
                     <Plus size={18} />
                     <h3>Add Material to Block</h3>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 items-end transition-colors">
                     <div className="lg:col-span-1">
-                        <label className="block text-xs font-bold text-slate-500 mb-1">Block / Section</label>
+                        <label className="block text-xs font-bold text-slate-500 dark:text-slate-500 mb-1 transition-colors">Block / Section</label>
                         <select
                             value={selectedBlockId}
                             onChange={e => setSelectedBlockId(e.target.value)}
-                            className="w-full border p-2 rounded text-sm bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
+                            className="w-full border dark:border-slate-700 p-2 rounded text-sm bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-500/10 outline-none transition-colors"
                         >
                             <option value="">-- Select Block --</option>
                             {sortedSamples.map(s => (
@@ -335,23 +341,23 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
                     </div>
 
                     <div className="lg:col-span-1">
-                        <label className="block text-xs font-bold text-slate-500 mb-1">Block Alias (Optional)</label>
+                        <label className="block text-xs font-bold text-slate-500 dark:text-slate-500 mb-1 transition-colors">Block Alias (Optional)</label>
                         <input
                             type="text"
                             value={blockDisplayLabel}
                             onChange={e => setBlockDisplayLabel(e.target.value)}
                             placeholder="e.g. Line 1"
-                            className="w-full border p-2 rounded text-sm focus:ring-2 focus:ring-blue-500/20 outline-none"
+                            className="w-full border dark:border-slate-700 p-2 rounded text-sm bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-500/10 outline-none transition-colors"
                             title="Custom name for the block header"
                         />
                     </div>
 
                     <div className="lg:col-span-1">
-                        <label className="block text-xs font-bold text-slate-500 mb-1">Material Sample</label>
+                        <label className="block text-xs font-bold text-slate-500 dark:text-slate-500 mb-1 transition-colors">Material Sample</label>
                         <select
                             value={selectedMaterialId}
                             onChange={e => setSelectedMaterialId(e.target.value)}
-                            className="w-full border p-2 rounded text-sm bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
+                            className="w-full border dark:border-slate-700 p-2 rounded text-sm bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-500/10 outline-none transition-colors"
                         >
                             <option value="">-- Select Material --</option>
                             {sortedSamples.map(s => (
@@ -361,24 +367,24 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
                     </div>
 
                     <div className="lg:col-span-1">
-                        <label className="block text-xs font-bold text-slate-500 mb-1">Display Label</label>
+                        <label className="block text-xs font-bold text-slate-500 dark:text-slate-500 mb-1 transition-colors">Display Label</label>
                         <input
                             type="text"
                             value={displayLabel}
                             onChange={e => setDisplayLabel(e.target.value)}
                             placeholder="e.g. LS, Clay"
-                            className="w-full border p-2 rounded text-sm focus:ring-2 focus:ring-blue-500/20 outline-none"
+                            className="w-full border dark:border-slate-700 p-2 rounded text-sm bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-500/10 outline-none transition-colors"
                             title="Same label merges samples (Average)"
                         />
                     </div>
 
                     <div className="lg:col-span-1">
-                        <label className="block text-xs font-bold text-slate-500 mb-1">Order</label>
+                        <label className="block text-xs font-bold text-slate-500 dark:text-slate-500 mb-1 transition-colors">Order</label>
                         <input
                             type="number"
                             value={displayOrder}
                             onChange={e => setDisplayOrder(parseInt(e.target.value) || 1)}
-                            className="w-full border p-2 rounded text-sm focus:ring-2 focus:ring-blue-500/20 outline-none"
+                            className="w-full border dark:border-slate-700 p-2 rounded text-sm bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-500/10 outline-none transition-colors"
                         />
                     </div>
 
@@ -386,7 +392,7 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
                         <button
                             onClick={handleAdd}
                             disabled={!selectedBlockId || !selectedMaterialId || !displayLabel}
-                            className="w-full bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                            className="w-full bg-slate-900 dark:bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors border border-transparent dark:border-slate-700"
                         >
                             <Save size={16} /> Save
                         </button>
@@ -397,11 +403,11 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
             {/* Grouped List */}
             <div className="grid gap-6">
                 {sortedBlockEntries.map(([blockId, group], blockIndex) => (
-                    <div key={blockId} className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-                        <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+                    <div key={blockId} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm transition-colors">
+                        <div className="bg-slate-50 dark:bg-slate-800/50 px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between transition-colors">
                             <div className="flex items-center gap-3">
-                                <LayoutGrid size={18} className="text-slate-400" />
-                                <h4 className="font-bold text-slate-700">{group.name} {group.name !== samples.find(s => s.id === blockId)?.name && <span className="text-xs font-normal text-slate-400">({samples.find(s => s.id === blockId)?.name})</span>}</h4>
+                                <LayoutGrid size={18} className="text-slate-400 dark:text-slate-500" />
+                                <h4 className="font-bold text-slate-700 dark:text-slate-200 transition-colors">{group.name} {group.name !== samples.find(s => s.id === blockId)?.name && <span className="text-xs font-normal text-slate-400 dark:text-slate-500 transition-colors">({samples.find(s => s.id === blockId)?.name})</span>}</h4>
                             </div>
                             <div className="flex items-center gap-2">
                                 {/* Block reorder buttons */}
@@ -409,7 +415,7 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
                                     <button
                                         onClick={() => handleMoveBlockUp(blockId, sortedBlockEntries)}
                                         disabled={blockIndex === 0}
-                                        className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                                        className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                                         title="Move block up"
                                     >
                                         <ChevronUp size={16} />
@@ -417,7 +423,7 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
                                     <button
                                         onClick={() => handleMoveBlockDown(blockId, sortedBlockEntries)}
                                         disabled={blockIndex === sortedBlockEntries.length - 1}
-                                        className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                                        className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                                         title="Move block down"
                                     >
                                         <ChevronDown size={16} />
@@ -427,19 +433,19 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
                                 {/* Block edit button */}
                                 <button
                                     onClick={() => handleEditBlock(blockId, group.name)}
-                                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                                    className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded transition-colors"
                                     title="Rename block"
                                 >
                                     <Edit2 size={16} />
                                 </button>
 
-                                <span className="text-xs bg-white border px-2 py-0.5 rounded text-slate-500 ml-2">
+                                <span className="text-xs bg-white dark:bg-slate-800 border dark:border-slate-700 px-2 py-0.5 rounded text-slate-500 dark:text-slate-400 ml-2 transition-colors">
                                     {group.items.length} samples
                                 </span>
                             </div>
                         </div>
 
-                        <div className="divide-y divide-slate-100">
+                        <div className="divide-y divide-slate-100 dark:divide-slate-800">
                             {group.items
                                 .sort((a, b) => a.display_order - b.display_order)
                                 .map(item => {
@@ -447,17 +453,17 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
                                     const isMerged = group.items.filter(i => i.display_label === item.display_label).length > 1;
 
                                     return (
-                                        <div key={item.id} className="p-3 flex items-center justify-between hover:bg-slate-50 mb-1 last:mb-0">
+                                        <div key={item.id} className="p-3 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 mb-1 last:mb-0 transition-colors">
                                             <div className="flex items-center gap-4">
-                                                <span className="w-8 h-8 flex items-center justify-center bg-slate-100 rounded text-xs font-bold text-slate-500">
+                                                <span className="w-8 h-8 flex items-center justify-center bg-slate-100 dark:bg-slate-800 rounded text-xs font-bold text-slate-500 dark:text-slate-400 transition-colors">
                                                     {item.display_order}
                                                 </span>
                                                 <div>
-                                                    <div className="font-bold text-sm text-slate-700 flex items-center gap-2">
+                                                    <div className="font-bold text-sm text-slate-700 dark:text-slate-200 flex items-center gap-2 transition-colors">
                                                         {item.display_label}
-                                                        {isMerged && <span className="px-1.5 py-0.5 bg-blue-100 text-blue-600 text-[10px] rounded-full">Merged (Avg)</span>}
+                                                        {isMerged && <span className="px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-[10px] rounded-full transition-colors">Merged (Avg)</span>}
                                                     </div>
-                                                    <div className="text-xs text-slate-400 flex items-center gap-1">
+                                                    <div className="text-xs text-slate-400 dark:text-slate-500 flex items-center gap-1 transition-colors">
                                                         {materialName}
                                                         <ArrowRight size={10} />
                                                         {group.name}
@@ -469,14 +475,14 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
                                                 {/* Reorder buttons */}
                                                 <button
                                                     onClick={() => handleMoveUp(item, group.items)}
-                                                    className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded transition-colors"
+                                                    className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded transition-colors"
                                                     title="Move up"
                                                 >
                                                     <ChevronUp size={16} />
                                                 </button>
                                                 <button
                                                     onClick={() => handleMoveDown(item, group.items)}
-                                                    className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded transition-colors"
+                                                    className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded transition-colors"
                                                     title="Move down"
                                                 >
                                                     <ChevronDown size={16} />
@@ -485,7 +491,7 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
                                                 {/* Edit button */}
                                                 <button
                                                     onClick={() => handleEdit(item)}
-                                                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                                                    className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded transition-colors"
                                                     title="Edit mapping"
                                                 >
                                                     <Edit2 size={16} />
@@ -494,7 +500,7 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
                                                 {/* Delete button */}
                                                 <button
                                                     onClick={() => handleDelete(item.id)}
-                                                    className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                                                    className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded transition-colors"
                                                     title="Remove mapping"
                                                 >
                                                     <Trash2 size={16} />
@@ -508,89 +514,89 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
                 ))}
 
                 {Object.keys(groupedMappings).length === 0 && !loading && (
-                    <div className="text-center py-12 bg-slate-50 border border-dashed border-slate-300 rounded-xl">
-                        <Droplets size={48} className="mx-auto text-slate-300 mb-3" />
-                        <p className="text-slate-500 font-medium">No mappings configured yet</p>
-                        <p className="text-sm text-slate-400 mt-1">Add a material to a block using the form above</p>
+                    <div className="text-center py-12 bg-slate-50 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800 rounded-xl transition-colors">
+                        <Droplets size={48} className="mx-auto text-slate-300 dark:text-slate-700 mb-3" />
+                        <p className="text-slate-500 dark:text-slate-500 font-medium">No mappings configured yet</p>
+                        <p className="text-sm text-slate-400 dark:text-slate-600 mt-1">Add a material to a block using the form above</p>
                     </div>
                 )}
             </div>
 
             {/* Edit Modal */}
             {editModalOpen && editingItem && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-md animate-fade-in-up">
-                        <div className="flex items-center justify-between p-4 border-b border-slate-200">
-                            <h3 className="font-bold text-lg text-slate-800">Edit Mapping</h3>
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-all">
+                    <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl w-full max-w-md border border-gray-200 dark:border-slate-800 animate-zoom-in transition-all">
+                        <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800 transition-colors">
+                            <h3 className="font-bold text-lg text-slate-800 dark:text-slate-100">Edit Mapping</h3>
                             <button
                                 onClick={() => {
                                     setEditModalOpen(false);
                                     setEditingItem(null);
                                 }}
-                                className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded transition-colors"
+                                className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded transition-colors"
                             >
                                 <X size={20} />
                             </button>
                         </div>
 
-                        <div className="p-4 space-y-4">
+                        <div className="p-4 space-y-4 transition-colors">
                             {/* Show current material info */}
-                            <div className="bg-slate-50 p-3 rounded-lg">
-                                <div className="text-xs text-slate-500 mb-1">Material Sample</div>
-                                <div className="font-medium text-slate-700">
+                            <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-lg border dark:border-slate-800 transition-colors">
+                                <div className="text-xs text-slate-500 dark:text-slate-500 mb-1">Material Sample</div>
+                                <div className="font-medium text-slate-700 dark:text-slate-200">
                                     {samples.find(s => s.id === editingItem.material_sample_id)?.name || 'Unknown Material'}
                                 </div>
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 mb-1">Display Label</label>
+                                <label className="block text-xs font-bold text-slate-500 dark:text-slate-500 mb-1 transition-colors">Display Label</label>
                                 <input
                                     type="text"
                                     value={editDisplayLabel}
                                     onChange={e => setEditDisplayLabel(e.target.value)}
                                     placeholder="e.g. LS, Clay"
-                                    className="w-full border p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                                    className="w-full border dark:border-slate-700 p-2.5 rounded-lg text-sm bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-500/10 outline-none transition-colors"
                                 />
-                                <p className="text-xs text-slate-400 mt-1">Same label merges samples (Average)</p>
+                                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 transition-colors">Same label merges samples (Average)</p>
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 mb-1">Display Order</label>
+                                <label className="block text-xs font-bold text-slate-500 dark:text-slate-500 mb-1 transition-colors">Display Order</label>
                                 <input
                                     type="number"
                                     value={editDisplayOrder}
                                     onChange={e => setEditDisplayOrder(parseInt(e.target.value) || 1)}
-                                    className="w-full border p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                                    className="w-full border dark:border-slate-700 p-2.5 rounded-lg text-sm bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-500/10 outline-none transition-colors"
                                 />
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 mb-1">Block Alias (Optional)</label>
+                                <label className="block text-xs font-bold text-slate-500 dark:text-slate-500 mb-1 transition-colors">Block Alias (Optional)</label>
                                 <input
                                     type="text"
                                     value={editBlockDisplayLabel}
                                     onChange={e => setEditBlockDisplayLabel(e.target.value)}
                                     placeholder="e.g. Line 1"
-                                    className="w-full border p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                                    className="w-full border dark:border-slate-700 p-2.5 rounded-lg text-sm bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-500/10 outline-none transition-colors"
                                 />
-                                <p className="text-xs text-slate-400 mt-1">Custom name for the block header</p>
+                                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 transition-colors">Custom name for the block header</p>
                             </div>
                         </div>
 
-                        <div className="flex gap-3 p-4 border-t border-slate-200">
+                        <div className="flex gap-3 p-4 border-t border-slate-200 dark:border-slate-800 transition-colors">
                             <button
                                 onClick={() => {
                                     setEditModalOpen(false);
                                     setEditingItem(null);
                                 }}
-                                className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors"
+                                className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={handleUpdate}
                                 disabled={!editDisplayLabel}
-                                className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors"
+                                className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 dark:bg-blue-700 rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors shadow-sm"
                             >
                                 <Save size={16} />
                                 Save Changes
@@ -602,60 +608,60 @@ export const MoistureConfig: React.FC<Props> = ({ samples, onRefresh, showMessag
 
             {/* Block Edit Modal */}
             {blockEditModalOpen && editingBlockId && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-md animate-fade-in-up">
-                        <div className="flex items-center justify-between p-4 border-b border-slate-200">
-                            <h3 className="font-bold text-lg text-slate-800">Rename Block</h3>
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-all">
+                    <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl w-full max-w-md border border-gray-200 dark:border-slate-800 animate-zoom-in transition-all">
+                        <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800 transition-colors">
+                            <h3 className="font-bold text-lg text-slate-800 dark:text-slate-100">Rename Block</h3>
                             <button
                                 onClick={() => {
                                     setBlockEditModalOpen(false);
                                     setEditingBlockId(null);
                                     setEditingBlockName('');
                                 }}
-                                className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded transition-colors"
+                                className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded transition-colors"
                             >
                                 <X size={20} />
                             </button>
                         </div>
 
-                        <div className="p-4 space-y-4">
+                        <div className="p-4 space-y-4 transition-colors">
                             {/* Show original sample name */}
-                            <div className="bg-slate-50 p-3 rounded-lg">
-                                <div className="text-xs text-slate-500 mb-1">Original Sample</div>
-                                <div className="font-medium text-slate-700">
+                            <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-lg border dark:border-slate-800 transition-colors">
+                                <div className="text-xs text-slate-500 dark:text-slate-500 mb-1">Original Sample</div>
+                                <div className="font-medium text-slate-700 dark:text-slate-200">
                                     {samples.find(s => s.id === editingBlockId)?.name || 'Unknown Sample'}
                                 </div>
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 mb-1">Block Display Name</label>
+                                <label className="block text-xs font-bold text-slate-500 dark:text-slate-500 mb-1 transition-colors">Block Display Name</label>
                                 <input
                                     type="text"
                                     value={editingBlockName}
                                     onChange={e => setEditingBlockName(e.target.value)}
                                     placeholder="e.g. Line 1, RM 411"
-                                    className="w-full border p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                                    className="w-full border dark:border-slate-700 p-2.5 rounded-lg text-sm bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-500/10 outline-none transition-colors"
                                     autoFocus
                                 />
-                                <p className="text-xs text-slate-400 mt-1">This name will be shown in the Moisture Report header</p>
+                                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 transition-colors">This name will be shown in the Moisture Report header</p>
                             </div>
                         </div>
 
-                        <div className="flex gap-3 p-4 border-t border-slate-200">
+                        <div className="flex gap-3 p-4 border-t border-slate-200 dark:border-slate-800 transition-colors">
                             <button
                                 onClick={() => {
                                     setBlockEditModalOpen(false);
                                     setEditingBlockId(null);
                                     setEditingBlockName('');
                                 }}
-                                className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors"
+                                className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={handleUpdateBlock}
                                 disabled={!editingBlockName.trim()}
-                                className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors"
+                                className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 dark:bg-blue-700 rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors shadow-sm"
                             >
                                 <Save size={16} />
                                 Save Changes

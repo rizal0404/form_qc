@@ -223,19 +223,19 @@ export const StructureAndSamples: React.FC<Props> = ({
                                 <div key={plant.id} className="border border-slate-200 rounded-xl bg-white overflow-hidden shadow-sm transition-shadow hover:shadow-md">
                                     {/* Plant Header */}
                                     <div
-                                        className="bg-white p-4 flex justify-between items-center cursor-pointer select-none group border-b border-slate-100"
+                                        className="bg-white dark:bg-slate-900 p-4 flex justify-between items-center cursor-pointer select-none group border-b border-slate-100 dark:border-white/10 transition-colors"
                                         onClick={() => toggleNode(plant.id)}
                                     >
                                         <div className="flex items-center gap-3">
-                                            <button className={`p-1 rounded hover:bg-slate-100 text-slate-400 transition-transform ${isExpanded ? 'rotate-90' : ''}`}>
+                                            <button className={`p-1 rounded hover:bg-slate-100 dark:hover:bg-white/10 text-slate-400 transition-all ${isExpanded ? 'rotate-90' : ''}`}>
                                                 <ChevronRight size={18} />
                                             </button>
-                                            <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                                            <div className="p-2 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-lg transition-colors">
                                                 <Factory size={18} />
                                             </div>
                                             <div>
-                                                <h3 className="font-bold text-slate-800 text-base">{plant.name}</h3>
-                                                <p className="text-xs text-slate-400 font-medium">{plantUnits.length} Units</p>
+                                                <h3 className="font-bold text-slate-800 dark:text-white text-base transition-colors">{plant.name}</h3>
+                                                <p className="text-xs text-slate-400 dark:text-slate-500 font-medium transition-colors">{plantUnits.length} Units</p>
                                             </div>
                                         </div>
                                         <div className="flex gap-2"> {/* Removed opacity-0 for reorder controls */}
@@ -244,30 +244,30 @@ export const StructureAndSamples: React.FC<Props> = ({
                                                 <button
                                                     onClick={() => handleReorder('plants', plant.id, 'up', plants)}
                                                     disabled={index === 0}
-                                                    className="p-0.5 text-slate-400 hover:text-blue-600 disabled:opacity-20 disabled:cursor-not-allowed"
+                                                    className="p-0.5 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
                                                 >
                                                     <ChevronUp size={14} />
                                                 </button>
                                                 <button
                                                     onClick={() => handleReorder('plants', plant.id, 'down', plants)}
                                                     disabled={index === plants.length - 1}
-                                                    className="p-0.5 text-slate-400 hover:text-blue-600 disabled:opacity-20 disabled:cursor-not-allowed"
+                                                    className="p-0.5 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
                                                 >
                                                     <ChevronDown size={14} />
                                                 </button>
                                             </div>
 
-                                            <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <button onClick={(e) => { e.stopPropagation(); openEditModal('plants', plant.id, plant.name) }} className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"><Edit2 size={16} /></button>
-                                                <button onClick={(e) => { e.stopPropagation(); setDeleteData({ table: 'plants', id: plant.id }) }} className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"><Trash2 size={16} /></button>
+                                            <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all">
+                                                <button onClick={(e) => { e.stopPropagation(); openEditModal('plants', plant.id, plant.name) }} className="p-2 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"><Edit2 size={16} /></button>
+                                                <button onClick={(e) => { e.stopPropagation(); setDeleteData({ table: 'plants', id: plant.id }) }} className="p-2 text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"><Trash2 size={16} /></button>
                                             </div>
                                         </div>
                                     </div>
 
                                     {/* Plant Body */}
                                     {isExpanded && (
-                                        <div className="p-4 bg-slate-50/30">
-                                            <div className="space-y-4 ml-3 border-l-2 border-slate-200 pl-6 py-2">
+                                        <div className="p-4 bg-slate-50/30 dark:bg-slate-800/20 transition-colors">
+                                            <div className="space-y-4 ml-3 border-l-2 border-slate-200 dark:border-slate-800 pl-6 py-2">
                                                 {plantUnits.map(unit => {
                                                     const unitSubUnits = subUnits.filter(su => su.unit_id === unit.id);
                                                     const isUnitExpanded = expandedNodes[unit.id] ?? true;
@@ -275,21 +275,21 @@ export const StructureAndSamples: React.FC<Props> = ({
                                                     return (
                                                         <div key={unit.id} className="relative group/unit">
                                                             {/* Connecting Line Horizontal */}
-                                                            <div className="absolute -left-[26px] top-4 w-6 h-px bg-slate-200" />
+                                                            <div className="absolute -left-[26px] top-4 w-6 h-px bg-slate-200 dark:bg-slate-800" />
 
-                                                            <div className="bg-white border border-slate-200 rounded-lg p-3 hover:border-blue-300 transition-colors">
+                                                            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-lg p-3 hover:border-blue-300 dark:hover:border-blue-500/30 transition-all shadow-sm">
                                                                 {/* Unit Header */}
                                                                 <div className="flex justify-between items-center">
                                                                     <div
-                                                                        className="flex items-center gap-3 cursor-pointer select-none flex-1"
+                                                                        className="flex items-center gap-3 cursor-pointer select-none flex-1 group"
                                                                         onClick={() => toggleNode(unit.id)}
                                                                     >
-                                                                        <button className={`text-slate-400 transition-transform ${isUnitExpanded ? 'rotate-90' : ''}`}>
+                                                                        <button className={`text-slate-400 transition-all ${isUnitExpanded ? 'rotate-90' : ''}`}>
                                                                             <ChevronRight size={14} />
                                                                         </button>
-                                                                        <Folder size={16} className="text-amber-400" />
-                                                                        <span className="font-bold text-sm text-slate-700">{unit.name}</span>
-                                                                        <span className="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">{unitSubUnits.length}</span>
+                                                                        <Folder size={16} className="text-amber-400 dark:text-amber-500" />
+                                                                        <span className="font-bold text-sm text-slate-700 dark:text-slate-200 transition-colors">{unit.name}</span>
+                                                                        <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-2 py-0.5 rounded-full transition-colors">{unitSubUnits.length}</span>
                                                                     </div>
                                                                     <div className="flex gap-1 items-center">
                                                                         {/* Reorder Buttons */}
@@ -297,64 +297,64 @@ export const StructureAndSamples: React.FC<Props> = ({
                                                                             <button
                                                                                 onClick={() => handleReorder('units', unit.id, 'up', plantUnits)}
                                                                                 disabled={plantUnits.indexOf(unit) === 0}
-                                                                                className="p-0.5 text-slate-400 hover:text-blue-600 disabled:opacity-20 disabled:cursor-not-allowed"
+                                                                                className="p-0.5 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
                                                                             >
                                                                                 <ChevronUp size={10} />
                                                                             </button>
                                                                             <button
                                                                                 onClick={() => handleReorder('units', unit.id, 'down', plantUnits)}
                                                                                 disabled={plantUnits.indexOf(unit) === plantUnits.length - 1}
-                                                                                className="p-0.5 text-slate-400 hover:text-blue-600 disabled:opacity-20 disabled:cursor-not-allowed"
+                                                                                className="p-0.5 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
                                                                             >
                                                                                 <ChevronDown size={10} />
                                                                             </button>
                                                                         </div>
 
-                                                                        <button onClick={() => requestAddSubUnit(unit.id)} className="text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-blue-600 hover:text-white px-2 py-1 rounded transition-colors">+ Sub-Unit</button>
-                                                                        <button onClick={() => openEditModal('units', unit.id, unit.name)} className="p-1.5 text-slate-400 hover:text-blue-500 rounded"><Edit2 size={14} /></button>
-                                                                        <button onClick={() => setDeleteData({ table: 'units', id: unit.id })} className="p-1.5 text-slate-400 hover:text-red-500 rounded"><Trash2 size={14} /></button>
+                                                                        <button onClick={() => requestAddSubUnit(unit.id)} className="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-blue-600 dark:hover:bg-blue-500 hover:text-white px-2 py-1 rounded transition-all transition-colors">+ Sub-Unit</button>
+                                                                        <button onClick={() => openEditModal('units', unit.id, unit.name)} className="p-1.5 text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 rounded transition-colors"><Edit2 size={14} /></button>
+                                                                        <button onClick={() => setDeleteData({ table: 'units', id: unit.id })} className="p-1.5 text-slate-400 hover:text-red-500 dark:hover:text-red-400 rounded transition-colors"><Trash2 size={14} /></button>
                                                                     </div>
 
                                                                 </div>
 
                                                                 {/* Unit Sub-Items (SubUnits) */}
                                                                 {isUnitExpanded && (
-                                                                    <div className="mt-3 space-y-2 pl-4 border-l border-slate-100 ml-1.5">
+                                                                    <div className="mt-3 space-y-2 pl-4 border-l border-slate-100 dark:border-slate-800 ml-1.5 transition-colors">
                                                                         {unitSubUnits.map(subUnit => (
                                                                             <div key={subUnit.id} className="flex justify-between items-center group/subunit py-1">
                                                                                 <div className="flex items-center gap-2">
-                                                                                    <CornerDownRight size={12} className="text-slate-300" />
-                                                                                    <Target size={14} className="text-indigo-400" />
-                                                                                    <span className="text-sm font-medium text-slate-600">{subUnit.name}</span>
+                                                                                    <CornerDownRight size={12} className="text-slate-300 dark:text-slate-600" />
+                                                                                    <Target size={14} className="text-indigo-400 dark:text-indigo-500" />
+                                                                                    <span className="text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors">{subUnit.name}</span>
                                                                                 </div>
                                                                                 <div className="flex gap-1 items-center">
                                                                                     {/* Reorder Buttons */}
-                                                                                    <div className="flex gap-1 mr-2 opacity-100 group-hover/subunit:opacity-100 transition-opacity">
+                                                                                    <div className="flex gap-1 mr-2 opacity-100 group-hover/subunit:opacity-100 transition-all">
                                                                                         <button
                                                                                             onClick={(e) => { e.stopPropagation(); handleReorder('sub_units', subUnit.id, 'up', unitSubUnits); }}
                                                                                             disabled={unitSubUnits.indexOf(subUnit) === 0}
-                                                                                            className="text-slate-300 hover:text-blue-600 disabled:opacity-10 disabled:cursor-not-allowed"
+                                                                                            className="text-slate-300 dark:text-slate-600 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-10 disabled:cursor-not-allowed transition-colors"
                                                                                         >
                                                                                             <ChevronUp size={12} />
                                                                                         </button>
                                                                                         <button
                                                                                             onClick={(e) => { e.stopPropagation(); handleReorder('sub_units', subUnit.id, 'down', unitSubUnits); }}
                                                                                             disabled={unitSubUnits.indexOf(subUnit) === unitSubUnits.length - 1}
-                                                                                            className="text-slate-300 hover:text-blue-600 disabled:opacity-10 disabled:cursor-not-allowed"
+                                                                                            className="text-slate-300 dark:text-slate-600 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-10 disabled:cursor-not-allowed transition-colors"
                                                                                         >
                                                                                             <ChevronDown size={12} />
                                                                                         </button>
                                                                                     </div>
-                                                                                    <div className="flex gap-1 opacity-0 group-hover/subunit:opacity-100 transition-opacity">
-                                                                                        <button onClick={() => openEditModal('sub_units', subUnit.id, subUnit.name)} className="p-1 text-slate-300 hover:text-blue-500"><Edit2 size={12} /></button>
-                                                                                        <button onClick={() => setDeleteData({ table: 'sub_units', id: subUnit.id })} className="p-1 text-slate-300 hover:text-red-500"><Trash2 size={12} /></button>
+                                                                                    <div className="flex gap-1 opacity-0 group-hover/subunit:opacity-100 transition-all">
+                                                                                        <button onClick={() => openEditModal('sub_units', subUnit.id, subUnit.name)} className="p-1 text-slate-300 dark:text-slate-600 hover:text-blue-500 dark:hover:text-blue-400 transition-colors"><Edit2 size={12} /></button>
+                                                                                        <button onClick={() => setDeleteData({ table: 'sub_units', id: subUnit.id })} className="p-1 text-slate-300 dark:text-slate-600 hover:text-red-500 dark:hover:text-red-400 transition-colors"><Trash2 size={12} /></button>
                                                                                     </div>
                                                                                 </div>
 
                                                                             </div>
                                                                         ))}
                                                                         {unitSubUnits.length === 0 && (
-                                                                            <div className="text-xs text-slate-400 italic pl-5 py-1">No sub-units. Add one above.</div>
+                                                                            <div className="text-xs text-slate-400 dark:text-slate-500 italic pl-5 py-1">No sub-units. Add one above.</div>
                                                                         )}
                                                                     </div>
                                                                 )}
@@ -365,10 +365,10 @@ export const StructureAndSamples: React.FC<Props> = ({
 
                                                 {/* Add Unit Button */}
                                                 <div className="relative pt-2">
-                                                    <div className="absolute -left-[26px] top-5 w-6 h-px bg-slate-200" />
+                                                    <div className="absolute -left-[26px] top-5 w-6 h-px bg-slate-200 dark:bg-slate-800 transition-colors" />
                                                     <button
                                                         onClick={() => requestAddUnit(plant.id)}
-                                                        className="flex items-center gap-2 text-sm font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-lg transition-colors border border-blue-100 border-dashed w-full justify-center"
+                                                        className="flex items-center gap-2 text-sm font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 px-4 py-2 rounded-lg transition-all border border-blue-100 dark:border-blue-500/30 border-dashed w-full justify-center shadow-sm"
                                                     >
                                                         <Plus size={16} /> Add Unit to {plant.name}
                                                     </button>
@@ -385,12 +385,12 @@ export const StructureAndSamples: React.FC<Props> = ({
 
             {activeTab === 'samples' && (
                 <div className="animate-fade-in-up">
-                    <div className="flex flex-col lg:flex-row gap-4 mb-6 lg:items-end">
+                    <div className="flex flex-col lg:flex-row gap-4 mb-6 lg:items-end p-6 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-white/5 transition-colors">
                         <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div>
-                                <label className="block text-xs font-bold text-gray-500 mb-1">Filter by Plant</label>
+                                <label className="block text-[10px] font-bold text-slate-400 dark:text-slate-500 mb-1.5 uppercase tracking-widest transition-colors">Filter by Plant</label>
                                 <select
-                                    className="w-full border p-2 rounded text-sm bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
+                                    className="w-full border border-slate-200 dark:border-slate-700 p-2.5 rounded-xl text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
                                     value={selectedPlantId}
                                     onChange={e => {
                                         setSelectedPlantId(e.target.value);
@@ -398,16 +398,16 @@ export const StructureAndSamples: React.FC<Props> = ({
                                         setSelectedSubUnitId('');
                                     }}
                                 >
-                                    <option value="">-- Select Plant --</option>
+                                    <option value="" className="dark:bg-slate-900">-- Select Plant --</option>
                                     {plants.map(p => (
-                                        <option key={p.id} value={p.id}>{p.name}</option>
+                                        <option key={p.id} value={p.id} className="dark:bg-slate-900">{p.name}</option>
                                     ))}
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-gray-500 mb-1">Filter by Unit</label>
+                                <label className="block text-[10px] font-bold text-slate-400 dark:text-slate-500 mb-1.5 uppercase tracking-widest transition-colors">Filter by Unit</label>
                                 <select
-                                    className="w-full border p-2 rounded text-sm bg-white disabled:bg-gray-50 disabled:text-gray-400 focus:ring-2 focus:ring-blue-500/20 outline-none"
+                                    className="w-full border border-slate-200 dark:border-slate-700 p-2.5 rounded-xl text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white disabled:opacity-50 disabled:text-gray-400 dark:disabled:text-slate-600 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
                                     value={selectedUnitId}
                                     onChange={e => {
                                         setSelectedUnitId(e.target.value);
@@ -415,31 +415,31 @@ export const StructureAndSamples: React.FC<Props> = ({
                                     }}
                                     disabled={!selectedPlantId}
                                 >
-                                    <option value="">-- Select Unit --</option>
+                                    <option value="" className="dark:bg-slate-900">-- Select Unit --</option>
                                     {units.filter(u => u.plant_id === selectedPlantId).map(u => (
-                                        <option key={u.id} value={u.id}>{u.name}</option>
+                                        <option key={u.id} value={u.id} className="dark:bg-slate-900">{u.name}</option>
                                     ))}
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-gray-500 mb-1">Filter by Sub-Unit</label>
+                                <label className="block text-[10px] font-bold text-slate-400 dark:text-slate-500 mb-1.5 uppercase tracking-widest transition-colors">Filter by Sub-Unit</label>
                                 <select
-                                    className="w-full border p-2 rounded text-sm bg-white disabled:bg-gray-50 disabled:text-gray-400 focus:ring-2 focus:ring-blue-500/20 outline-none"
+                                    className="w-full border border-slate-200 dark:border-slate-700 p-2.5 rounded-xl text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white disabled:opacity-50 disabled:text-gray-400 dark:disabled:text-slate-600 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
                                     value={selectedSubUnitId}
                                     onChange={e => setSelectedSubUnitId(e.target.value)}
                                     disabled={!selectedUnitId}
                                 >
-                                    <option value="">-- Select Sub-Unit --</option>
+                                    <option value="" className="dark:bg-slate-900">-- Select Sub-Unit --</option>
                                     {subUnits.filter(su => su.unit_id === selectedUnitId).map(su => (
-                                        <option key={su.id} value={su.id}>{su.name}</option>
+                                        <option key={su.id} value={su.id} className="dark:bg-slate-900">{su.name}</option>
                                     ))}
                                 </select>
                             </div>
                         </div>
                         <div className="lg:w-1/3 flex gap-2">
                             <input
-                                className="border p-2 rounded flex-1 text-sm outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                                placeholder="New Sample Name (e.g. Kiln Feed)..."
+                                className="border border-slate-200 dark:border-slate-700 p-2.5 rounded-xl flex-1 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                placeholder="New Sample Name..."
                                 value={newItemName}
                                 onChange={e => setNewItemName(e.target.value)}
                                 disabled={!selectedSubUnitId}
@@ -447,7 +447,7 @@ export const StructureAndSamples: React.FC<Props> = ({
                             <button
                                 onClick={handleAddSample}
                                 disabled={!selectedSubUnitId || !newItemName}
-                                className="bg-cement-800 text-white px-4 py-2 rounded flex items-center gap-2 disabled:opacity-50 text-sm font-bold whitespace-nowrap hover:bg-cement-900 transition-colors shadow-sm"
+                                className="bg-cement-800 dark:bg-cement-700 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 disabled:opacity-50 text-sm font-bold whitespace-nowrap hover:bg-cement-900 dark:hover:bg-cement-600 transition-all shadow-lg"
                             >
                                 <Plus size={16} /> Add Sample
                             </button>
@@ -455,160 +455,182 @@ export const StructureAndSamples: React.FC<Props> = ({
                     </div>
 
                     {selectedSubUnitId ? (
-                        <div className="border rounded-lg overflow-hidden bg-white shadow-sm">
+                        <div className="border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-sm transition-colors">
                             <table className="w-full text-sm text-left">
-                                <thead className="bg-gray-50 text-gray-600 font-medium border-b">
+                                <thead className="bg-gray-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-white/10 transition-colors">
                                     <tr>
-                                        <th className="p-3">Sample Name</th>
-                                        <th className="p-3">Category</th>
-                                        <th className="p-3">Product Type</th>
-                                        <th className="p-3">Jam Mulai</th>
-                                        <th className="p-3">Interval (Hrs)</th>
-                                        <th className="p-3">Status</th>
-                                        <th className="p-3 text-right">Actions</th>
+                                        <th className="p-4 uppercase text-[10px] tracking-widest">Sample Name</th>
+                                        <th className="p-4 uppercase text-[10px] tracking-widest">Category</th>
+                                        <th className="p-4 uppercase text-[10px] tracking-widest">Product Type</th>
+                                        <th className="p-4 uppercase text-[10px] tracking-widest">Jam Mulai</th>
+                                        <th className="p-4 uppercase text-[10px] tracking-widest">Interval (Hrs)</th>
+                                        <th className="p-4 uppercase text-[10px] tracking-widest">Status</th>
+                                        <th className="p-4 uppercase text-[10px] tracking-widest text-right">Actions</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y">
+                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
                                     {samples.filter(s => s.sub_unit_id === selectedSubUnitId).map((sample, index, currentFilteredSamples) => (
-                                        <tr key={sample.id} className="hover:bg-gray-50 group">
-                                            <td className="p-3 font-medium flex items-center gap-2">
+                                        <tr key={sample.id} className="hover:bg-gray-50 dark:hover:bg-white/5 group transition-colors">
+                                            <td className="p-4 font-bold text-slate-700 dark:text-slate-200 flex items-center gap-3 transition-colors">
                                                 <div className="flex flex-col gap-0.5 mr-1">
                                                     <button
                                                         onClick={() => handleReorder('sample_definitions', sample.id, 'up', currentFilteredSamples)}
                                                         disabled={index === 0}
-                                                        className="p-0.5 text-slate-400 hover:text-blue-600 disabled:opacity-20 disabled:cursor-not-allowed"
+                                                        className="p-0.5 text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
                                                     >
-                                                        <ChevronUp size={10} />
+                                                        <ChevronUp size={12} />
                                                     </button>
                                                     <button
                                                         onClick={() => handleReorder('sample_definitions', sample.id, 'down', currentFilteredSamples)}
                                                         disabled={index === currentFilteredSamples.length - 1}
-                                                        className="p-0.5 text-slate-400 hover:text-blue-600 disabled:opacity-20 disabled:cursor-not-allowed"
+                                                        className="p-0.5 text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
                                                     >
-                                                        <ChevronDown size={10} />
+                                                        <ChevronDown size={12} />
                                                     </button>
                                                 </div>
-                                                <FlaskConical size={14} className="text-blue-500" />
+                                                <FlaskConical size={16} className="text-blue-500 dark:text-blue-400" />
                                                 {sample.name}
                                                 <button
                                                     onClick={() => openEditModal('sample_definitions', sample.id, sample.name)}
-                                                    className="text-gray-300 hover:text-blue-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                    className="text-slate-300 dark:text-slate-600 hover:text-blue-500 dark:hover:text-blue-400 opacity-0 group-hover:opacity-100 transition-all"
                                                 >
-                                                    <Edit2 size={12} />
+                                                    <Edit2 size={14} />
                                                 </button>
                                             </td>
-                                            <td className="p-3">
+                                            <td className="p-4">
                                                 <select
                                                     value={sample.category}
                                                     onChange={(e) => handleUpdateSample(sample.id, { category: e.target.value as any })}
-                                                    className="border-gray-200 border rounded text-xs p-1 bg-white"
+                                                    className="border-slate-200 dark:border-slate-700 border rounded-lg text-xs p-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 outline-none transition-colors appearance-none"
                                                 >
                                                     {sampleCategories.map(c => (
-                                                        <option key={c.id} value={c.name}>{c.name}</option>
+                                                        <option key={c.id} value={c.name} className="dark:bg-slate-900">{c.name}</option>
                                                     ))}
                                                 </select>
                                             </td>
-                                            <td className="p-3">
+                                            <td className="p-4">
                                                 {sample.category === 'Cement' && (
                                                     <select
                                                         value={sample.product_type || ''}
                                                         onChange={(e) => handleUpdateSample(sample.id, { product_type: e.target.value })}
-                                                        className="border-gray-200 border rounded text-xs p-1 bg-white w-full"
+                                                        className="border-slate-200 dark:border-slate-700 border rounded-lg text-xs p-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 outline-none transition-colors appearance-none w-full"
                                                     >
-                                                        <option value="">- Select -</option>
+                                                        <option value="" className="dark:bg-slate-900">- Select -</option>
                                                         {productTypes.map(pt => (
-                                                            <option key={pt.id} value={pt.name}>{pt.name}</option>
+                                                            <option key={pt.id} value={pt.name} className="dark:bg-slate-900">{pt.name}</option>
                                                         ))}
                                                     </select>
                                                 )}
                                             </td>
-                                            <td className="p-3">
+                                            <td className="p-4">
                                                 <input
                                                     type="time"
-                                                    className="w-24 border rounded p-1 text-center text-xs"
+                                                    className="w-24 border border-slate-200 dark:border-slate-700 rounded-lg p-1.5 text-center text-xs bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 outline-none transition-colors"
                                                     value={sample.schedule_start_time || '00:00'}
                                                     onChange={(e) => handleUpdateSample(sample.id, { schedule_start_time: e.target.value })}
-                                                    title="Jam mulai sampling (contoh: 02:00 = sampling dimulai jam genap dari jam 2)"
                                                 />
                                             </td>
-                                            <td className="p-3">
+                                            <td className="p-4 text-center">
                                                 <input
                                                     type="number"
-                                                    className="w-16 border rounded p-1 text-center"
+                                                    className="w-16 border border-slate-200 dark:border-slate-700 rounded-lg p-1.5 text-center text-xs bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 outline-none transition-colors"
                                                     value={sample.schedule_interval_hours || 1}
                                                     onChange={(e) => handleUpdateSample(sample.id, { schedule_interval_hours: parseInt(e.target.value) })}
                                                 />
                                             </td>
-                                            <td className="p-3">
+                                            <td className="p-4">
                                                 <button
                                                     onClick={() => handleUpdateSample(sample.id, { is_active: sample.is_active === false ? true : false })}
-                                                    className={`text-xs px-2 py-1 rounded-full border font-medium w-16 text-center transition-colors ${sample.is_active !== false ? 'bg-green-50 border-green-200 text-green-700 hover:bg-green-100' : 'bg-gray-100 border-gray-200 text-gray-500 hover:bg-gray-200'}`}
+                                                    className={`text-[10px] px-3 py-1 rounded-full border font-bold w-20 text-center transition-all ${sample.is_active !== false ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100' : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-500 hover:bg-slate-200 transition-colors'}`}
                                                 >
-                                                    {sample.is_active !== false ? 'Active' : 'Inactive'}
+                                                    {sample.is_active !== false ? 'ACTIVE' : 'INACTIVE'}
                                                 </button>
                                             </td>
-                                            <td className="p-3 text-right">
-                                                <button onClick={() => setDeleteData({ table: 'sample_definitions', id: sample.id })} className="text-gray-400 hover:text-red-500">
+                                            <td className="p-4 text-right">
+                                                <button onClick={() => setDeleteData({ table: 'sample_definitions', id: sample.id })} className="p-2 text-slate-300 hover:text-red-500 dark:hover:text-red-400 transition-colors">
                                                     <Trash2 size={16} />
                                                 </button>
                                             </td>
                                         </tr>
                                     ))}
                                     {samples.filter(s => s.sub_unit_id === selectedSubUnitId).length === 0 && (
-                                        <tr><td colSpan={7} className="p-8 text-center text-gray-400">No samples defined for this sub-unit.</td></tr>
+                                        <tr><td colSpan={7} className="p-10 text-center text-slate-400 dark:text-slate-500 italic transition-colors">No samples defined for this sub-unit.</td></tr>
                                     )}
                                 </tbody>
                             </table>
                         </div>
                     ) : (
-                        <div className="text-center p-12 bg-gray-50 border border-dashed rounded text-gray-400">Select a Plant, Unit, and Sub-Unit above to manage its samples.</div>
+                        <div className="text-center p-16 bg-slate-50 dark:bg-slate-900/30 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl text-slate-400 dark:text-slate-600 transition-colors font-bold">
+                            Select a Plant, Unit, and Sub-Unit above to manage its samples.
+                        </div>
                     )}
                 </div>
             )}
 
             {/* --- MODALS --- */}
             {deleteData && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-[1px]">
-                    <div className="bg-white rounded-lg shadow-xl p-6 w-96 border border-gray-200 animate-zoom-in">
-                        <h3 className="text-lg font-bold text-red-600 mb-4">Confirm Deletion</h3>
-                        <p className="text-gray-600 text-sm mb-6">Are you sure? Deleting this item may also delete all related sub-items (e.g., deleting a Unit deletes its Sub-Units and Samples).</p>
+                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 dark:bg-black/60 backdrop-blur-[2px] transition-all">
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-6 w-96 border border-slate-200 dark:border-white/10 animate-zoom-in transition-colors">
+                        <h3 className="text-lg font-bold text-red-600 dark:text-red-400 mb-4 transition-colors">Confirm Deletion</h3>
+                        <p className="text-gray-600 dark:text-slate-400 text-sm mb-6 transition-colors leading-relaxed">Are you sure? Deleting this item may also delete all related sub-items (e.g., deleting a Unit deletes its Sub-Units and Samples).</p>
                         <div className="flex justify-end gap-3">
-                            <button onClick={() => setDeleteData(null)} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md text-sm font-medium">Cancel</button>
-                            <button onClick={confirmDelete} className="px-4 py-2 bg-red-600 text-white hover:bg-red-700 rounded-md text-sm font-medium">Delete</button>
+                            <button onClick={() => setDeleteData(null)} className="px-4 py-2 text-gray-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-sm font-bold transition-colors">Cancel</button>
+                            <button onClick={confirmDelete} className="px-6 py-2 bg-red-600 text-white hover:bg-red-700 rounded-xl text-sm font-bold transition-all shadow-lg shadow-red-200/20">Delete</button>
                         </div>
                     </div>
                 </div>
             )}
             {editModal.isOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-[1px]">
-                    <div className="bg-white rounded-lg shadow-xl p-6 w-96 border border-gray-200 animate-zoom-in">
-                        <div className="flex justify-between items-center mb-4">
-                            <h3 className="text-lg font-bold text-gray-800">Edit Name</h3>
-                            <button onClick={() => setEditModal({ ...editModal, isOpen: false })}><X size={18} className="text-gray-400" /></button>
+                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 dark:bg-black/60 backdrop-blur-[2px] transition-all">
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-6 w-96 border border-slate-200 dark:border-white/10 animate-zoom-in transition-colors">
+                        <div className="flex justify-between items-center mb-4 transition-colors">
+                            <h3 className="text-lg font-bold text-gray-800 dark:text-white transition-colors">Edit Name</h3>
+                            <button onClick={() => setEditModal({ ...editModal, isOpen: false })} className="p-1 rounded-full hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"><X size={18} className="text-gray-400 dark:text-slate-500" /></button>
                         </div>
                         <div className="mb-6">
-                            <label className="block text-xs font-bold text-gray-500 mb-1">New Name</label>
-                            <input className="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none" value={editModal.currentName} onChange={e => setEditModal({ ...editModal, currentName: e.target.value })} autoFocus />
+                            <label className="block text-xs font-bold text-gray-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider transition-colors">New Name</label>
+                            <input className="w-full border border-slate-200 dark:border-slate-700 p-2.5 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500/50 outline-none transition-colors" value={editModal.currentName} onChange={e => setEditModal({ ...editModal, currentName: e.target.value })} autoFocus />
                         </div>
-                        <div className="flex justify-end gap-3"><button onClick={() => setEditModal({ ...editModal, isOpen: false })} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md text-sm font-medium">Cancel</button><button onClick={confirmEdit} className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-md text-sm font-medium">Save Changes</button></div>
+                        <div className="flex justify-end gap-3">
+                            <button onClick={() => setEditModal({ ...editModal, isOpen: false })} className="px-4 py-2 text-gray-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-sm font-bold transition-colors">Cancel</button>
+                            <button onClick={confirmEdit} className="px-6 py-2 bg-blue-600 text-white hover:bg-blue-500 rounded-xl text-sm font-bold transition-all shadow-lg shadow-blue-200/20 dark:shadow-blue-900/40">Save Changes</button>
+                        </div>
                     </div>
                 </div>
             )}
             {addUnitData.isOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-[1px]">
-                    <div className="bg-white rounded-lg shadow-xl p-6 w-96 border border-gray-200 animate-zoom-in">
-                        <div className="flex justify-between items-center mb-4"><h3 className="text-lg font-bold text-gray-800">Add New Unit</h3><button onClick={() => setAddUnitData({ ...addUnitData, isOpen: false })}><X size={18} className="text-gray-400" /></button></div>
-                        <div className="mb-6"><label className="block text-xs font-bold text-gray-500 mb-1">Unit Name</label><input className="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. Raw Mill 2" value={newUnitName} onChange={e => setNewUnitName(e.target.value)} autoFocus /></div>
-                        <div className="flex justify-end gap-3"><button onClick={() => setAddUnitData({ ...addUnitData, isOpen: false })} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md text-sm font-medium">Cancel</button><button onClick={confirmAddUnit} className="px-4 py-2 bg-cement-800 text-white hover:bg-cement-900 rounded-md text-sm font-medium">Add Unit</button></div>
+                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 dark:bg-black/60 backdrop-blur-[2px] transition-all">
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-6 w-96 border border-slate-200 dark:border-white/10 animate-zoom-in transition-colors">
+                        <div className="flex justify-between items-center mb-4 transition-colors">
+                            <h3 className="text-lg font-bold text-gray-800 dark:text-white transition-colors">Add New Unit</h3>
+                            <button onClick={() => setAddUnitData({ ...addUnitData, isOpen: false })} className="p-1 rounded-full hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"><X size={18} className="text-gray-400 dark:text-slate-500" /></button>
+                        </div>
+                        <div className="mb-6">
+                            <label className="block text-xs font-bold text-gray-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider transition-colors">Unit Name</label>
+                            <input className="w-full border border-slate-200 dark:border-slate-700 p-2.5 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500/50 outline-none transition-colors" placeholder="e.g. Raw Mill 2" value={newUnitName} onChange={e => setNewUnitName(e.target.value)} autoFocus />
+                        </div>
+                        <div className="flex justify-end gap-3">
+                            <button onClick={() => setAddUnitData({ ...addUnitData, isOpen: false })} className="px-4 py-2 text-gray-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-sm font-bold transition-colors">Cancel</button>
+                            <button onClick={confirmAddUnit} className="px-6 py-2 bg-cement-800 dark:bg-cement-700 text-white hover:bg-cement-700 dark:hover:bg-cement-600 rounded-xl text-sm font-bold transition-all shadow-lg">Add Unit</button>
+                        </div>
                     </div>
                 </div>
             )}
             {addSubUnitData.isOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-[1px]">
-                    <div className="bg-white rounded-lg shadow-xl p-6 w-96 border border-gray-200 animate-zoom-in">
-                        <div className="flex justify-between items-center mb-4"><h3 className="text-lg font-bold text-gray-800">Add New Sub-Unit</h3><button onClick={() => setAddSubUnitData({ ...addSubUnitData, isOpen: false })}><X size={18} className="text-gray-400" /></button></div>
-                        <div className="mb-6"><label className="block text-xs font-bold text-gray-500 mb-1">Sub-Unit Name</label><input className="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. Raw Mill 411" value={newSubUnitName} onChange={e => setNewSubUnitName(e.target.value)} autoFocus /></div>
-                        <div className="flex justify-end gap-3"><button onClick={() => setAddSubUnitData({ ...addSubUnitData, isOpen: false })} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md text-sm font-medium">Cancel</button><button onClick={confirmAddSubUnit} className="px-4 py-2 bg-cement-800 text-white hover:bg-cement-900 rounded-md text-sm font-medium">Add Sub-Unit</button></div>
+                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 dark:bg-black/60 backdrop-blur-[2px] transition-all">
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-6 w-96 border border-slate-200 dark:border-white/10 animate-zoom-in transition-colors">
+                        <div className="flex justify-between items-center mb-4 transition-colors">
+                            <h3 className="text-lg font-bold text-gray-800 dark:text-white transition-colors">Add New Sub-Unit</h3>
+                            <button onClick={() => setAddSubUnitData({ ...addSubUnitData, isOpen: false })} className="p-1 rounded-full hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"><X size={18} className="text-gray-400 dark:text-slate-500" /></button>
+                        </div>
+                        <div className="mb-6">
+                            <label className="block text-xs font-bold text-gray-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider transition-colors">Sub-Unit Name</label>
+                            <input className="w-full border border-slate-200 dark:border-slate-700 p-2.5 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500/50 outline-none transition-colors" placeholder="e.g. Raw Mill 411" value={newSubUnitName} onChange={e => setNewSubUnitName(e.target.value)} autoFocus />
+                        </div>
+                        <div className="flex justify-end gap-3">
+                            <button onClick={() => setAddSubUnitData({ ...addSubUnitData, isOpen: false })} className="px-4 py-2 text-gray-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-sm font-bold transition-colors">Cancel</button>
+                            <button onClick={confirmAddSubUnit} className="px-6 py-2 bg-cement-800 dark:bg-cement-700 text-white hover:bg-cement-700 dark:hover:bg-cement-600 rounded-xl text-sm font-bold transition-all shadow-lg">Add Sub-Unit</button>
+                        </div>
                     </div>
                 </div>
             )}

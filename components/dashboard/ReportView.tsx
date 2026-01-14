@@ -461,30 +461,30 @@ export const ReportView: React.FC<ReportViewProps> = ({
             default:
                 return (
                     <>
-                        <div className="bg-white/60 backdrop-blur-sm rounded-3xl border border-white/40 shadow-xl shadow-slate-200/50 p-4 flex flex-row items-center justify-between gap-4 flex-wrap animate-in fade-in slide-in-from-top-2 duration-300">
+                        <div className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-3xl border border-white/40 dark:border-slate-800/60 shadow-xl shadow-slate-200/50 dark:shadow-none p-4 flex flex-row items-center justify-between gap-4 flex-wrap animate-in fade-in slide-in-from-top-2 duration-300 transition-colors">
                             <div className="flex flex-wrap gap-2 items-center">
-                                <div className="flex items-center gap-1 bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm"><Factory size={14} className="text-slate-400" />
+                                <div className="flex items-center gap-1 bg-white dark:bg-slate-800 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm transition-colors"><Factory size={14} className="text-slate-400 dark:text-slate-500" />
                                     {plants.length > 0 ? (
-                                        <select value={selectedPlantId} onChange={e => setSelectedPlantId(e.target.value)} className="bg-transparent text-xs font-bold text-slate-700 outline-none w-28">
-                                            {plants.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                                        <select value={selectedPlantId} onChange={e => setSelectedPlantId(e.target.value)} className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none w-28">
+                                            {plants.map(p => <option key={p.id} value={p.id} className="dark:bg-slate-800">{p.name}</option>)}
                                         </select>
                                     ) : (
-                                        <span className="text-xs italic text-gray-400 px-2">No Access</span>
+                                        <span className="text-xs italic text-gray-400 dark:text-slate-500 px-2">No Access</span>
                                     )}
                                 </div>
-                                <ChevronRight size={14} className="text-slate-300" />
-                                <select value={selectedUnitId} onChange={e => setSelectedUnitId(e.target.value)} className="bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm text-xs font-bold text-slate-700 outline-none w-28">{units.filter(u => u.plant_id === selectedPlantId).map(u => (<option key={u.id} value={u.id}>{u.name}</option>))}</select>
-                                <ChevronRight size={14} className="text-slate-300" />
-                                <select value={selectedSubUnitId} onChange={e => setSelectedSubUnitId(e.target.value)} className="bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm text-xs font-bold text-slate-700 outline-none w-28">{subUnits.filter(su => su.unit_id === selectedUnitId).map(su => (<option key={su.id} value={su.id}>{su.name}</option>))}</select>
-                                <ChevronRight size={14} className="text-slate-300" />
-                                <div className="flex items-center gap-1 bg-blue-50 px-2 py-1.5 rounded-lg border border-blue-100 shadow-sm"><select value={selectedSampleId} onChange={e => setSelectedSampleId(e.target.value)} className="bg-transparent text-xs font-bold text-blue-700 outline-none w-32">{samples.filter(s => s.sub_unit_id === selectedSubUnitId).map(s => (<option key={s.id} value={s.id}>{s.name}</option>))}</select></div>
+                                <ChevronRight size={14} className="text-slate-300 dark:text-slate-600" />
+                                <select value={selectedUnitId} onChange={e => setSelectedUnitId(e.target.value)} className="bg-white dark:bg-slate-800 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm text-xs font-bold text-slate-700 dark:text-slate-200 outline-none w-28 transition-colors">{units.filter(u => u.plant_id === selectedPlantId).map(u => (<option key={u.id} value={u.id} className="dark:bg-slate-800">{u.name}</option>))}</select>
+                                <ChevronRight size={14} className="text-slate-300 dark:text-slate-600" />
+                                <select value={selectedSubUnitId} onChange={e => setSelectedSubUnitId(e.target.value)} className="bg-white dark:bg-slate-800 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm text-xs font-bold text-slate-700 dark:text-slate-200 outline-none w-28 transition-colors">{subUnits.filter(su => su.unit_id === selectedUnitId).map(su => (<option key={su.id} value={su.id} className="dark:bg-slate-800">{su.name}</option>))}</select>
+                                <ChevronRight size={14} className="text-slate-300 dark:text-slate-600" />
+                                <div className="flex items-center gap-1 bg-blue-50 dark:bg-blue-900/20 px-2 py-1.5 rounded-lg border border-blue-100 dark:border-blue-900/30 shadow-sm transition-colors"><select value={selectedSampleId} onChange={e => setSelectedSampleId(e.target.value)} className="bg-transparent text-xs font-bold text-blue-700 dark:text-blue-400 outline-none w-32">{samples.filter(s => s.sub_unit_id === selectedSubUnitId).map(s => (<option key={s.id} value={s.id} className="dark:bg-slate-800">{s.name}</option>))}</select></div>
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2">
                                 <div className="flex gap-2 flex-wrap items-center">
                                     <div className="relative group">
                                         <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
-                                            <Calendar size={14} className="text-slate-400 group-focus-within:text-blue-500" />
+                                            <Calendar size={14} className="text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors" />
                                         </div>
                                         <select
                                             value={dateRange}
@@ -496,47 +496,47 @@ export const ReportView: React.FC<ReportViewProps> = ({
                                                     setCustomEndDate('');
                                                 }
                                             }}
-                                            className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px]"
+                                            className="pl-8 pr-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer min-w-[100px] transition-colors"
                                         >
-                                            <option value="today">Today</option>
-                                            <option value="yesterday">Yesterday</option>
-                                            <option value="week">Week</option>
-                                            <option value="month">Month</option>
-                                            <option value="custom">Custom...</option>
+                                            <option value="today" className="dark:bg-slate-800">Today</option>
+                                            <option value="yesterday" className="dark:bg-slate-800">Yesterday</option>
+                                            <option value="week" className="dark:bg-slate-800">Week</option>
+                                            <option value="month" className="dark:bg-slate-800">Month</option>
+                                            <option value="custom" className="dark:bg-slate-800">Custom...</option>
                                         </select>
                                     </div>
 
                                     {dateRange === 'custom' && (
-                                        <div className="flex items-center gap-1.5 bg-blue-50 px-2 py-1 rounded-lg border border-blue-100 animate-in fade-in slide-in-from-left-2">
+                                        <div className="flex items-center gap-1.5 bg-blue-50 dark:bg-blue-900/20 px-2 py-1 rounded-lg border border-blue-100 dark:border-blue-900/30 animate-in fade-in slide-in-from-left-2 transition-colors">
                                             <input
                                                 type="date"
                                                 value={customStartDate}
                                                 onChange={(e) => setCustomStartDate(e.target.value)}
-                                                className="bg-transparent text-xs font-medium text-blue-700 outline-none w-[110px] cursor-pointer"
+                                                className="bg-transparent text-xs font-medium text-blue-700 dark:text-blue-400 outline-none w-[110px] cursor-pointer"
                                             />
-                                            <span className="text-blue-400 text-xs">→</span>
+                                            <span className="text-blue-400 dark:text-blue-600 text-xs">→</span>
                                             <input
                                                 type="date"
                                                 value={customEndDate}
                                                 onChange={(e) => setCustomEndDate(e.target.value)}
                                                 min={customStartDate}
-                                                className="bg-transparent text-xs font-medium text-blue-700 outline-none w-[110px] cursor-pointer"
+                                                className="bg-transparent text-xs font-medium text-blue-700 dark:text-blue-400 outline-none w-[110px] cursor-pointer"
                                                 placeholder="Same day"
                                             />
                                         </div>
                                     )}
-                                    <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Briefcase size={14} className="text-slate-400 group-focus-within:text-blue-500" /></div><select value={selectedShift} onChange={(e) => setSelectedShift(e.target.value as any)} disabled={aggregation !== 'none'} className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px] disabled:opacity-50 disabled:bg-slate-50"><option value="all">All Shifts</option>{shifts.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}</select></div>
-                                    <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Filter size={14} className="text-slate-400 group-focus-within:text-blue-500" /></div><select value={aggregation} onChange={(e) => setAggregation(e.target.value as any)} className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px]"><option value="none">Raw</option><option value="hourly">Hourly</option><option value="daily">Daily</option><option value="monthly">Monthly</option></select></div>
+                                    <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Briefcase size={14} className="text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors" /></div><select value={selectedShift} onChange={(e) => setSelectedShift(e.target.value as any)} disabled={aggregation !== 'none'} className="pl-8 pr-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer min-w-[100px] disabled:opacity-50 disabled:bg-slate-50 dark:disabled:bg-slate-900 transition-colors"><option value="all" className="dark:bg-slate-800">All Shifts</option>{shifts.map(s => <option key={s.id} value={s.name} className="dark:bg-slate-800">{s.name}</option>)}</select></div>
+                                    <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Filter size={14} className="text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors" /></div><select value={aggregation} onChange={(e) => setAggregation(e.target.value as any)} className="pl-8 pr-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer min-w-[100px] transition-colors"><option value="none" className="dark:bg-slate-800">Raw</option><option value="hourly" className="dark:bg-slate-800">Hourly</option><option value="daily" className="dark:bg-slate-800">Daily</option><option value="monthly" className="dark:bg-slate-800">Monthly</option></select></div>
                                 </div>
 
                                 <div className="flex gap-2">
-                                    <button onClick={fetchData} disabled={loading} className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 hover:border-blue-100 transition-all shadow-sm" title="Refresh"><RefreshCw size={16} className={`${loading ? 'animate-spin' : ''}`} /></button>
-                                    <button onClick={handleExport} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 hover:shadow-lg hover:shadow-slate-900/20 transition-all shadow-sm"><FileDown size={14} /><span>Export CSV</span></button>
+                                    <button onClick={fetchData} disabled={loading} className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-100 dark:hover:border-blue-900/40 transition-all shadow-sm" title="Refresh"><RefreshCw size={16} className={`${loading ? 'animate-spin' : ''}`} /></button>
+                                    <button onClick={handleExport} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white text-xs font-medium hover:bg-slate-800 dark:hover:bg-white hover:shadow-lg hover:shadow-slate-900/20 dark:hover:shadow-slate-100/10 transition-all shadow-sm"><FileDown size={14} /><span>Export CSV</span></button>
                                     {canExportDaily && (
                                         <button
                                             onClick={handleExportDailyReport}
                                             disabled={exportingDaily}
-                                            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 hover:shadow-lg hover:shadow-emerald-600/20 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                                            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-700 text-white text-xs font-medium hover:bg-emerald-700 dark:hover:bg-emerald-600 hover:shadow-lg hover:shadow-emerald-600/20 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                             title="Export laporan harian ke Google Sheets"
                                         >
                                             <FileSpreadsheet size={14} className={exportingDaily ? 'animate-pulse' : ''} />
@@ -547,21 +547,65 @@ export const ReportView: React.FC<ReportViewProps> = ({
                             </div>
                         </div>
 
-                        <div className="flex-1 bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden flex flex-col relative mt-4">
-                            {loading && (<div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-30 flex items-center justify-center"><div className="flex flex-col items-center gap-3"><RefreshCw size={32} className="text-blue-500 animate-spin" /><span className="text-sm font-medium text-slate-500">Loading Analysis Data...</span></div></div>)}
+                        <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden flex flex-col relative mt-4 transition-colors">
+                            {loading && (<div className="absolute inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-30 flex items-center justify-center transition-colors"><div className="flex flex-col items-center gap-3"><RefreshCw size={32} className="text-blue-500 animate-spin" /><span className="text-sm font-medium text-slate-500 dark:text-slate-400">Loading Analysis Data...</span></div></div>)}
 
                             <div className="overflow-auto flex-1">
                                 <table className="w-full text-left border-collapse">
-                                    <thead className="bg-slate-50 sticky top-0 z-10 shadow-sm"><tr><th onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')} className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 border-b border-slate-100 cursor-pointer hover:bg-slate-100 transition-colors group flex items-center gap-1">Time <ArrowUpDown size={12} className={`transition-opacity ${sortOrder === 'desc' ? 'opacity-100 text-blue-500' : 'opacity-40 group-hover:opacity-70'}`} /></th>{activeParameters.map(p => (<th key={p.id} className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 text-right border-b border-slate-100">{p.name} <span className="text-[9px] text-slate-400">({p.unit})</span></th>))}<th className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 border-b border-slate-100">Notes</th></tr></thead>
-                                    <tbody className="divide-y divide-slate-100">
-                                        {finalData.length > 0 ? finalData.map((row, idx) => (<tr key={idx} className="hover:bg-blue-50/30 transition-colors group"><td className="px-2 py-1 text-xs font-medium text-slate-700 whitespace-nowrap border-r border-slate-100">{row._timeLabel}</td>{activeParameters.map(p => { const val = row.values[p.code] ?? row.production_values?.[p.code]; return (<td key={p.id} className="px-2 py-1 text-xs font-mono text-slate-600 text-right group-hover:text-slate-900 border-r border-slate-100">{typeof val === 'number' ? val.toFixed(2) : <span className="text-slate-300">-</span>}</td>); })}<td className="px-2 py-1 text-xs text-slate-500 max-w-xs truncate">{row.notes}</td></tr>)) : (<tr><td colSpan={activeParameters.length + 3} className="p-12 text-center"><div className="flex flex-col items-center gap-2 text-slate-400"><TableIcon size={48} className="opacity-20" /><p>No records found for this period.</p></div></td></tr>)}
+                                    <thead className="bg-slate-50 dark:bg-slate-800/50 sticky top-0 z-10 shadow-sm transition-colors">
+                                        <tr>
+                                            <th onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')} className="px-2 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap bg-slate-50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors group flex items-center gap-1">
+                                                Time <ArrowUpDown size={12} className={`transition-opacity ${sortOrder === 'desc' ? 'opacity-100 text-blue-500' : 'opacity-40 group-hover:opacity-70'}`} />
+                                            </th>
+                                            {activeParameters.map(p => (
+                                                <th key={p.id} className="px-2 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap bg-slate-50 dark:bg-slate-800 text-right border-b border-slate-100 dark:border-slate-700">
+                                                    {p.name} <span className="text-[9px] text-slate-400 dark:text-slate-500">({p.unit})</span>
+                                                </th>
+                                            ))}
+                                            <th className="px-2 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap bg-slate-50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700">Notes</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                        {finalData.length > 0 ? finalData.map((row, idx) => (
+                                            <tr key={idx} className="hover:bg-blue-50/30 dark:hover:bg-blue-900/10 transition-colors group">
+                                                <td className="px-2 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap border-r border-slate-100 dark:border-slate-800">
+                                                    {row._timeLabel}
+                                                </td>
+                                                {activeParameters.map(p => {
+                                                    const val = row.values[p.code] ?? row.production_values?.[p.code];
+                                                    return (
+                                                        <td key={p.id} className="px-2 py-1 text-xs font-mono text-slate-600 dark:text-slate-400 text-right group-hover:text-slate-900 dark:group-hover:text-slate-100 border-r border-slate-100 dark:border-slate-800">
+                                                            {typeof val === 'number' ? val.toFixed(2) : <span className="text-slate-300 dark:text-slate-700">-</span>}
+                                                        </td>
+                                                    );
+                                                })}
+                                                <td className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 max-w-xs truncate">{row.notes}</td>
+                                            </tr>
+                                        )) : (
+                                            <tr>
+                                                <td colSpan={activeParameters.length + 3} className="p-12 text-center">
+                                                    <div className="flex flex-col items-center gap-2 text-slate-400 dark:text-slate-600">
+                                                        <TableIcon size={48} className="opacity-20" />
+                                                        <p>No records found for this period.</p>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        )}
                                     </tbody>
                                     {finalData.length > 0 && (
-                                        <tfoot className="bg-slate-900 border-t-2 border-slate-700 z-10 relative">
-                                            <tr><td className="px-2 py-2 text-xs font-bold uppercase tracking-widest text-blue-400 bg-slate-900 border-b border-slate-800 flex items-center gap-2"><Calculator size={14} /> Statistical Summary</td>{activeParameters.map(p => (<td key={p.id} className="bg-slate-900 border-b border-slate-800"></td>))}<td className="bg-slate-900 border-b border-slate-800"></td></tr>
+                                        <tfoot className="bg-slate-900 dark:bg-black/40 border-t-2 border-slate-700 dark:border-slate-800 z-10 relative transition-colors">
+                                            <tr>
+                                                <td className="px-2 py-2 text-xs font-bold uppercase tracking-widest text-blue-400 dark:text-blue-500 bg-slate-900 dark:bg-black/20 border-b border-slate-800 flex items-center gap-2">
+                                                    <Calculator size={14} /> Statistical Summary
+                                                </td>
+                                                {activeParameters.map(p => (<td key={p.id} className="bg-slate-900 dark:bg-black/20 border-b border-slate-800"></td>))}
+                                                <td className="bg-slate-900 dark:bg-black/20 border-b border-slate-800"></td>
+                                            </tr>
                                             {statRows.map(row => (
                                                 <tr key={row.key}>
-                                                    <td className="px-2 py-1 text-xs font-bold text-slate-400 bg-slate-900 border-b border-slate-800/50 border-r border-slate-800">{row.label}</td>
+                                                    <td className="px-2 py-1 text-xs font-bold text-slate-400 dark:text-slate-500 bg-slate-900 dark:bg-black/20 border-b border-slate-800/50 border-r border-slate-800 dark:border-slate-800">
+                                                        {row.label}
+                                                    </td>
                                                     {activeParameters.map(p => {
                                                         let val: number | null | undefined;
                                                         if (row.key === 'qaf_clinker') {
@@ -572,13 +616,14 @@ export const ReportView: React.FC<ReportViewProps> = ({
                                                             val = statistics[p.code] ? statistics[p.code][row.key as keyof typeof statistics[typeof p.code]] : null;
                                                         }
                                                         return (
-                                                            <td key={p.id} className={`px-2 py-1 text-xs font-mono text-right bg-slate-900 border-b border-slate-800/50 border-r border-slate-800 ${row.color}`}>
+                                                            <td key={p.id} className={`px-2 py-1 text-xs font-mono text-right bg-slate-900 dark:bg-black/20 border-b border-slate-800/50 border-r border-slate-800 dark:border-slate-800 ${row.color}`}>
                                                                 {val !== null && val !== undefined ? val : '-'}
                                                             </td>
                                                         );
                                                     })}
-                                                    <td className="bg-slate-900 border-b border-slate-800/50"></td>
-                                                </tr>))}
+                                                    <td className="bg-slate-900 dark:bg-black/20 border-b border-slate-800/50"></td>
+                                                </tr>
+                                            ))}
                                         </tfoot>
                                     )}
                                 </table>
@@ -593,7 +638,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-2xl font-bold text-slate-800">
+                    <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100 transition-colors">
                         {activeTab === 'tabular' && "Quality Data Report"}
                         {activeTab === 'moisture' && "Laporan Moisture Bahan"}
                         {activeTab === 'cementQuality' && "Laporan Mutu Semen"}
@@ -601,7 +646,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
                         {activeTab === 'qisi' && "QISI Dashboard"}
                         {activeTab === 'histogram' && "Laporan Histogram Quality"}
                     </h2>
-                    <p className="text-slate-500 text-sm">View and export detailed quality reports.</p>
+                    <p className="text-slate-500 dark:text-slate-400 text-sm transition-colors">View and export detailed quality reports.</p>
                 </div>
                 {/* Action buttons could go here */}
             </div>

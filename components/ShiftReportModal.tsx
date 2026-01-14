@@ -209,20 +209,20 @@ export const ShiftReportModal: React.FC<ShiftReportModalProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh] animate-in fade-in zoom-in duration-200">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-colors">
+            <div className="bg-white dark:bg-slate-900 border dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh] animate-in fade-in zoom-in duration-200 transition-colors">
 
-                <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+                <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between transition-colors">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-emerald-50 rounded-lg text-emerald-600">
+                        <div className="p-2 bg-emerald-50 dark:bg-emerald-900/40 rounded-lg text-emerald-600 dark:text-emerald-400 transition-colors">
                             <ClipboardList size={20} />
                         </div>
                         <div>
-                            <h3 className="text-lg font-bold text-slate-800">Laporan Shift</h3>
-                            <p className="text-xs text-slate-400">Rerata kualitas per shift</p>
+                            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 transition-colors">Laporan Shift</h3>
+                            <p className="text-xs text-slate-400 dark:text-slate-500 transition-colors">Rerata kualitas per shift</p>
                         </div>
                     </div>
-                    <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors">
+                    <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
                         <X size={20} />
                     </button>
                 </div>
@@ -231,59 +231,59 @@ export const ShiftReportModal: React.FC<ShiftReportModalProps> = ({
                     {/* Controls */}
                     <div className="grid grid-cols-3 gap-3">
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Template</label>
+                            <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 transition-colors">Template</label>
                             <select
                                 value={selectedTemplate}
                                 onChange={(e) => setSelectedTemplate(e.target.value)}
-                                className="w-full text-sm border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium text-slate-700"
+                                className="w-full text-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium text-slate-700 dark:text-slate-200"
                                 disabled={templates.length === 0}
                             >
-                                {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                                {templates.length === 0 && <option value="">No templates</option>}
+                                {templates.map(t => <option key={t.id} value={t.id} className="dark:bg-slate-900">{t.name}</option>)}
+                                {templates.length === 0 && <option value="" className="dark:bg-slate-900">No templates</option>}
                             </select>
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Shift</label>
+                            <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 transition-colors">Shift</label>
                             <select
                                 value={selectedShiftId}
                                 onChange={(e) => setSelectedShiftId(e.target.value)}
-                                className="w-full text-sm border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium text-slate-700"
+                                className="w-full text-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium text-slate-700 dark:text-slate-200"
                                 disabled={shifts.length === 0}
                             >
                                 {shifts.map(s => (
-                                    <option key={s.id} value={s.id}>
+                                    <option key={s.id} value={s.id} className="dark:bg-slate-900">
                                         {s.name} ({s.start_time}-{s.end_time})
                                     </option>
                                 ))}
-                                {shifts.length === 0 && <option value="">No shifts</option>}
+                                {shifts.length === 0 && <option value="" className="dark:bg-slate-900">No shifts</option>}
                             </select>
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Tanggal</label>
+                            <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 transition-colors">Tanggal</label>
                             <input
                                 type="date"
                                 value={selectedDate}
                                 onChange={(e) => setSelectedDate(e.target.value)}
-                                className="w-full text-sm border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium text-slate-700"
+                                className="w-full text-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium text-slate-700 dark:text-slate-200"
                             />
                         </div>
                     </div>
 
                     {/* Empty items toggle */}
-                    <label className="flex items-center gap-2 cursor-pointer">
+                    <label className="flex items-center gap-2 cursor-pointer group">
                         <input
                             type="checkbox"
                             checked={showEmptyItems}
                             onChange={(e) => setShowEmptyItems(e.target.checked)}
-                            className="rounded text-emerald-600 focus:ring-emerald-500"
+                            className="rounded text-emerald-600 dark:text-emerald-500 focus:ring-emerald-500 dark:bg-slate-800 dark:border-slate-700"
                         />
-                        <span className="text-xs text-slate-600">Tampilkan item tanpa data (Unit Stop)</span>
+                        <span className="text-xs text-slate-600 dark:text-slate-300 transition-colors">Tampilkan item tanpa data (Unit Stop)</span>
                     </label>
 
                     <button
                         onClick={generateReport}
                         disabled={loading || !selectedTemplate || !selectedShiftId}
-                        className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white rounded-xl font-medium shadow-sm shadow-emerald-600/20 transition-all flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full py-2.5 bg-emerald-600 dark:bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-500 active:bg-emerald-800 text-white rounded-xl font-medium shadow-sm shadow-emerald-600/20 transition-all flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         <RefreshCw size={18} className={`group-hover:rotate-180 transition-transform duration-500 ${loading ? 'animate-spin' : ''}`} />
                         {loading ? 'Generating...' : 'Generate Report'}
@@ -294,24 +294,24 @@ export const ShiftReportModal: React.FC<ShiftReportModalProps> = ({
                         <textarea
                             value={reportText}
                             readOnly
-                            className="w-full h-64 bg-slate-50 border border-slate-200 rounded-xl p-4 font-mono text-xs text-slate-600 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none resize-none transition-colors"
+                            className="w-full h-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl p-4 font-mono text-xs text-slate-600 dark:text-slate-300 focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none resize-none transition-colors"
                             placeholder="Report preview will appear here..."
                         />
                         {reportText && (
                             <button
                                 onClick={handleCopy}
-                                className="absolute top-2 right-2 p-2 bg-white shadow-sm border border-slate-200 rounded-lg text-slate-500 hover:text-emerald-600 hover:border-emerald-200 transition-all"
+                                className="absolute top-2 right-2 p-2 bg-white dark:bg-slate-700 shadow-sm border border-slate-200 dark:border-slate-600 rounded-lg text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-200 dark:hover:border-emerald-900/50 transition-all"
                                 title="Copy to Clipboard"
                             >
-                                {copied ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
+                                {copied ? <Check size={16} className="text-green-500 dark:text-green-400" /> : <Copy size={16} />}
                             </button>
                         )}
                     </div>
                 </div>
 
-                <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex justify-between items-center">
-                    <span className="text-xs text-slate-400 italic">Nilai rata-rata dari semua data dalam shift</span>
-                    {copied && <span className="text-xs font-bold text-green-600 animate-in fade-in">Copied to clipboard!</span>}
+                <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 rounded-b-2xl flex justify-between items-center transition-colors">
+                    <span className="text-xs text-slate-400 dark:text-slate-500 italic transition-colors">Nilai rata-rata dari semua data dalam shift</span>
+                    {copied && <span className="text-xs font-bold text-green-600 dark:text-green-400 animate-in fade-in transition-colors">Copied to clipboard!</span>}
                 </div>
 
             </div>

@@ -288,15 +288,15 @@ export const QAFClinkerReportTab: React.FC = () => {
     return (
         <div className="flex flex-col h-full">
             {/* Header & Filters */}
-            <div className="bg-white/60 backdrop-blur-sm rounded-2xl border border-white/40 shadow-lg shadow-slate-200/50 p-4 mb-6">
+            <div className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-2xl border border-white/40 dark:border-slate-800/40 shadow-lg shadow-slate-200/50 dark:shadow-none p-4 mb-6 transition-colors">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-amber-100 rounded-xl">
-                            <Package size={20} className="text-amber-600" />
+                        <div className="p-2 bg-amber-100 dark:bg-amber-900/30 rounded-xl transition-colors">
+                            <Package size={20} className="text-amber-600 dark:text-amber-400" />
                         </div>
                         <div>
-                            <h3 className="font-bold text-slate-800">Laporan QAF Clinker</h3>
-                            <p className="text-xs text-slate-500">
+                            <h3 className="font-bold text-slate-800 dark:text-slate-100 transition-colors">Laporan QAF Clinker</h3>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 transition-colors">
                                 {clinkerSamples.length} sampel • {selectedMonth}/{selectedYear}
                             </p>
                         </div>
@@ -306,15 +306,15 @@ export const QAFClinkerReportTab: React.FC = () => {
                         {/* Year selector */}
                         <div className="relative">
                             <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
-                                <Calendar size={14} className="text-slate-400" />
+                                <Calendar size={14} className="text-slate-400 dark:text-slate-500" />
                             </div>
                             <select
                                 value={selectedYear}
                                 onChange={(e) => setSelectedYear(Number(e.target.value))}
-                                className="pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-amber-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer"
+                                className="pl-8 pr-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-amber-500/20 outline-none appearance-none hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer transition-colors"
                             >
                                 {years.map(year => (
-                                    <option key={year} value={year}>{year}</option>
+                                    <option key={year} value={year} className="dark:bg-slate-800">{year}</option>
                                 ))}
                             </select>
                         </div>
@@ -323,10 +323,10 @@ export const QAFClinkerReportTab: React.FC = () => {
                         <select
                             value={selectedMonth}
                             onChange={(e) => setSelectedMonth(Number(e.target.value))}
-                            className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-amber-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px]"
+                            className="px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-amber-500/20 outline-none appearance-none hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer min-w-[100px] transition-colors"
                         >
                             {months.map(month => (
-                                <option key={month.value} value={month.value}>{month.label}</option>
+                                <option key={month.value} value={month.value} className="dark:bg-slate-800">{month.label}</option>
                             ))}
                         </select>
 
@@ -334,7 +334,7 @@ export const QAFClinkerReportTab: React.FC = () => {
                         <button
                             onClick={handleExportExcel}
                             disabled={loading || exporting || blockData.length === 0}
-                            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-green-50 border border-green-200 text-green-700 hover:bg-green-100 hover:border-green-300 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-900/30 text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/30 hover:border-green-300 dark:hover:border-green-800 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                             title="Ekspor ke Excel"
                         >
                             <Download size={14} className={exporting ? 'animate-bounce' : ''} />
@@ -345,7 +345,7 @@ export const QAFClinkerReportTab: React.FC = () => {
                         <button
                             onClick={handleRefresh}
                             disabled={loading}
-                            className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-amber-600 hover:bg-amber-50 hover:border-amber-100 transition-all shadow-sm disabled:opacity-50"
+                            className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 hover:border-amber-100 dark:hover:border-amber-900/30 transition-all shadow-sm disabled:opacity-50"
                             title="Refresh Data"
                         >
                             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
@@ -360,8 +360,8 @@ export const QAFClinkerReportTab: React.FC = () => {
                 {loading && blockData.length === 0 && (
                     <div className="flex items-center justify-center h-64">
                         <div className="flex flex-col items-center gap-3">
-                            <RefreshCw size={32} className="text-amber-500 animate-spin" />
-                            <span className="text-sm font-medium text-slate-500">Memuat data QAF Clinker...</span>
+                            <RefreshCw size={32} className="text-amber-500 dark:text-amber-400 animate-spin" />
+                            <span className="text-sm font-medium text-slate-500 dark:text-slate-400 transition-colors">Memuat data QAF Clinker...</span>
                         </div>
                     </div>
                 )}
@@ -370,11 +370,11 @@ export const QAFClinkerReportTab: React.FC = () => {
                 {error && (
                     <div className="flex items-center justify-center h-64">
                         <div className="flex flex-col items-center gap-3 max-w-md text-center">
-                            <div className="p-3 bg-amber-100 rounded-full">
-                                <AlertCircle size={32} className="text-amber-600" />
+                            <div className="p-3 bg-amber-100 dark:bg-amber-900/20 rounded-full transition-colors">
+                                <AlertCircle size={32} className="text-amber-600 dark:text-amber-400" />
                             </div>
-                            <p className="text-sm text-slate-600">{error}</p>
-                            <p className="text-xs text-slate-400">
+                            <p className="text-sm text-slate-600 dark:text-slate-400 transition-colors">{error}</p>
+                            <p className="text-xs text-slate-400 dark:text-slate-500 transition-colors">
                                 Pastikan terdapat sampel dengan nama "CL" dari unit/sub-unit Kiln.
                             </p>
                         </div>

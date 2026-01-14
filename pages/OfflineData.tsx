@@ -484,15 +484,15 @@ export const OfflineData: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 pb-20">
+        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white transition-colors pb-20">
             {/* Header */}
-            <div className="bg-white border-b border-slate-200 sticky top-0 z-10">
+            <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-white/10 sticky top-0 z-10 transition-colors">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="h-16 flex items-center justify-between">
                         <div className="flex items-center gap-4">
                             <button
                                 onClick={() => window.location.hash = '#'}
-                                className="p-2 rounded-full hover:bg-slate-100 text-slate-500 transition-colors"
+                                className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-white/10 text-slate-500 dark:text-slate-400 transition-colors"
                                 title="Back to Dashboard"
                             >
                                 <ChevronLeft size={24} />
@@ -501,7 +501,7 @@ export const OfflineData: React.FC = () => {
                                 <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm">
                                     <Database size={18} />
                                 </div>
-                                <h1 className="text-xl font-bold text-slate-800">
+                                <h1 className="text-xl font-bold text-slate-800 dark:text-white transition-colors">
                                     Offline Data Entry
                                 </h1>
                             </div>
@@ -532,33 +532,33 @@ export const OfflineData: React.FC = () => {
                 {stage === 'metadata' ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Step 1: Download */}
-                        <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col h-full relative overflow-hidden">
-                            <div className="absolute top-0 right-0 p-4 opacity-5">
+                        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-white/10 p-6 flex flex-col h-full relative overflow-hidden transition-colors shadow-sm">
+                            <div className="absolute top-0 right-0 p-4 opacity-5 dark:opacity-10 text-slate-400">
                                 <FileSpreadsheet size={120} />
                             </div>
                             <div className="flex items-center gap-3 mb-4">
-                                <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center font-bold text-slate-500 text-sm">1</div>
-                                <h3 className="font-bold text-slate-800">Download Template</h3>
+                                <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold text-slate-500 dark:text-slate-400 text-sm transition-colors">1</div>
+                                <h3 className="font-bold text-slate-800 dark:text-white transition-colors">Download Template</h3>
                             </div>
 
                             <div className="mb-4">
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Pilih Plant</label>
+                                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Pilih Plant</label>
                                 <div className="relative">
-                                    <Building2 size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                                    <Building2 size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                                     <select
-                                        className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none appearance-none bg-white"
+                                        className="w-full pl-10 pr-4 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none appearance-none bg-white dark:bg-slate-800 text-slate-900 dark:text-white transition-colors"
                                         value={selectedPlantId}
                                         onChange={(e) => setSelectedPlantId(e.target.value)}
                                     >
-                                        <option value="" disabled>-- Pilih Plant --</option>
+                                        <option value="" disabled className="dark:bg-slate-900">-- Pilih Plant --</option>
                                         {plants.map(p => (
-                                            <option key={p.id} value={p.id}>{p.name}</option>
+                                            <option key={p.id} value={p.id} className="dark:bg-slate-900">{p.name}</option>
                                         ))}
                                     </select>
                                 </div>
                             </div>
 
-                            <p className="text-slate-500 text-sm mb-6 flex-1">
+                            <p className="text-slate-500 dark:text-slate-400 text-sm mb-6 flex-1 transition-colors">
                                 Unduh "Excel Template" khusus untuk Plant yang dipilih. Simpan file ini untuk persiapan jika internet mati.
                             </p>
 
@@ -573,16 +573,16 @@ export const OfflineData: React.FC = () => {
                         </div>
 
                         {/* Step 2: Upload */}
-                        <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col h-full relative overflow-hidden">
-                            <div className="absolute top-0 right-0 p-4 opacity-5">
+                        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-white/10 p-6 flex flex-col h-full relative overflow-hidden transition-colors shadow-sm">
+                            <div className="absolute top-0 right-0 p-4 opacity-5 dark:opacity-10 text-slate-400">
                                 <Upload size={120} />
                             </div>
                             <div className="flex items-center gap-3 mb-4">
-                                <div className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center font-bold text-indigo-600 text-sm">2</div>
-                                <h3 className="font-bold text-slate-800">Upload Data Offline</h3>
+                                <div className="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-900/20 flex items-center justify-center font-bold text-indigo-600 dark:text-indigo-400 text-sm transition-colors">2</div>
+                                <h3 className="font-bold text-slate-800 dark:text-white transition-colors">Upload Data Offline</h3>
                             </div>
 
-                            <p className="text-slate-500 text-sm mb-6 flex-1">
+                            <p className="text-slate-500 dark:text-slate-400 text-sm mb-6 flex-1 transition-colors">
                                 Pilih file Excel yang telah diisi data. Sistem akan membaca Hidden ID (Kolom Z/ZZ) untuk mengenali sampel.
                             </p>
 
@@ -596,7 +596,7 @@ export const OfflineData: React.FC = () => {
 
                             <button
                                 onClick={() => fileInputRef.current?.click()}
-                                className="w-full py-3 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-500 transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-200"
+                                className="w-full py-3 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-500 transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-200/20 dark:shadow-indigo-900/40"
                             >
                                 <Upload size={18} />
                                 Select Excel File
@@ -605,16 +605,16 @@ export const OfflineData: React.FC = () => {
                     </div>
                 ) : (
                     // PREVIEW & UPLOADING STAGE
-                    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div className="bg-slate-50 px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm overflow-hidden transition-colors">
+                        <div className="bg-slate-50 dark:bg-slate-800/50 px-6 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between transition-colors">
                             <div className="flex items-center gap-3">
-                                <Table className="text-slate-500" size={20} />
-                                <h3 className="font-bold text-slate-800">
+                                <Table className="text-slate-500 dark:text-slate-400" size={20} />
+                                <h3 className="font-bold text-slate-800 dark:text-white transition-colors">
                                     {stage === 'preview' ? 'Verify Data Before Upload' : (stage === 'uploading' ? 'Uploading Data...' : 'Upload Complete')}
                                 </h3>
                             </div>
                             <div className="flex items-center gap-2">
-                                <span className="text-xs font-bold text-slate-500 uppercase bg-slate-200 px-2 py-1 rounded">
+                                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase bg-slate-200 dark:bg-slate-700 px-2 py-1 rounded transition-colors">
                                     Records: {previewData.length}
                                 </span>
                             </div>
@@ -623,7 +623,7 @@ export const OfflineData: React.FC = () => {
                         {/* Preview Table */}
                         <div className="max-h-[60vh] overflow-y-auto">
                             <table className="w-full text-sm text-left">
-                                <thead className="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-100 font-bold sticky top-0 z-10">
+                                <thead className="text-xs text-slate-500 dark:text-slate-400 uppercase bg-slate-50 dark:bg-slate-800/30 border-b border-slate-100 dark:border-slate-800 font-bold sticky top-0 z-10 transition-colors">
                                     <tr>
                                         <th className="px-6 py-3">Status</th>
                                         <th className="px-6 py-3">Sheet / Sample</th>
@@ -633,40 +633,40 @@ export const OfflineData: React.FC = () => {
                                         <th className="px-6 py-3">Operator</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-slate-100">
+                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                                     {previewData.length === 0 ? (
                                         <tr>
-                                            <td colSpan={6} className="px-6 py-8 text-center text-slate-500 italic">No valid data found in file.</td>
+                                            <td colSpan={6} className="px-6 py-8 text-center text-slate-500 dark:text-slate-400 italic">No valid data found in file.</td>
                                         </tr>
                                     ) : (
                                         previewData.map((row) => (
-                                            <tr key={row.id} className="hover:bg-slate-50 transition-colors">
+                                            <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
                                                 <td className="px-6 py-3">
                                                     {row.isValid ? (
-                                                        <span className="inline-flex items-center text-emerald-600 text-xs font-bold bg-emerald-50 px-2 py-1 rounded-full gap-1">
+                                                        <span className="inline-flex items-center text-emerald-600 dark:text-emerald-400 text-xs font-bold bg-emerald-50 dark:bg-emerald-900/30 px-2 py-1 rounded-full gap-1 transition-colors">
                                                             <Check size={12} /> Ready
                                                         </span>
                                                     ) : (
-                                                        <span className="inline-flex items-center text-red-600 text-xs font-bold bg-red-50 px-2 py-1 rounded-full gap-1">
+                                                        <span className="inline-flex items-center text-red-600 dark:text-red-400 text-xs font-bold bg-red-50 dark:bg-red-900/30 px-2 py-1 rounded-full gap-1 transition-colors">
                                                             <X size={12} /> Error
                                                         </span>
                                                     )}
                                                 </td>
-                                                <td className="px-6 py-3 font-medium text-slate-700">
+                                                <td className="px-6 py-3 font-medium text-slate-700 dark:text-slate-300">
                                                     {row.sampleName}
-                                                    <div className="text-xs text-slate-400 font-normal">{row.sheetName} (Row {row.rowNumber})</div>
+                                                    <div className="text-xs text-slate-400 dark:text-slate-500 font-normal">{row.sheetName} (Row {row.rowNumber})</div>
                                                 </td>
                                                 <td className="px-6 py-3">
-                                                    <div className="font-mono text-slate-600">{row.date}</div>
-                                                    <div className="text-xs text-slate-400">{row.time}</div>
+                                                    <div className="font-mono text-slate-600 dark:text-slate-400">{row.date}</div>
+                                                    <div className="text-xs text-slate-400 dark:text-slate-500">{row.time}</div>
                                                 </td>
-                                                <td className="px-6 py-3 text-slate-600">{row.shift}</td>
+                                                <td className="px-6 py-3 text-slate-600 dark:text-slate-400">{row.shift}</td>
                                                 <td className="px-6 py-3">
-                                                    <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-xs font-bold">
+                                                    <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-2 py-0.5 rounded text-xs font-bold transition-colors">
                                                         {row.paramCount} values
                                                     </span>
                                                 </td>
-                                                <td className="px-6 py-3 text-slate-600">{row.operator}</td>
+                                                <td className="px-6 py-3 text-slate-600 dark:text-slate-400">{row.operator}</td>
                                             </tr>
                                         ))
                                     )}
@@ -675,24 +675,24 @@ export const OfflineData: React.FC = () => {
                         </div>
 
                         {/* Actions Footer */}
-                        <div className="p-6 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
+                        <div className="p-6 border-t border-slate-100 dark:border-white/10 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-between transition-colors">
                             {stage === 'complete' ? (
                                 <div className="w-full">
                                     {/* Completion Stats */}
                                     {uploadStats && (
-                                        <div className={`rounded-xl border p-4 mb-4 ${uploadStats.errors.length > 0 ? 'bg-amber-50 border-amber-200' : 'bg-emerald-50 border-emerald-200'}`}>
+                                        <div className={`rounded-xl border p-4 mb-4 transition-colors ${uploadStats.errors.length > 0 ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-500/30' : 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-500/30'}`}>
                                             <div className="flex items-start gap-4">
-                                                {uploadStats.errors.length > 0 ? <AlertCircle className="text-amber-600 shrink-0" /> : <CheckCircle2 className="text-emerald-600 shrink-0" />}
+                                                {uploadStats.errors.length > 0 ? <AlertCircle className="text-amber-600 dark:text-amber-400 shrink-0" /> : <CheckCircle2 className="text-emerald-600 dark:text-emerald-400 shrink-0" />}
                                                 <div className="flex-1">
-                                                    <h4 className={`font-bold text-base mb-1 ${uploadStats.errors.length > 0 ? 'text-amber-800' : 'text-emerald-800'}`}>
+                                                    <h4 className={`font-bold text-base mb-1 transition-colors ${uploadStats.errors.length > 0 ? 'text-amber-800 dark:text-amber-200' : 'text-emerald-800 dark:text-emerald-200'}`}>
                                                         {uploadStats.errors.length === 0 ? 'Upload Berhasil Sempurna!' : 'Upload Selesai dengan Catatan'}
                                                     </h4>
                                                     <div className="flex gap-4 my-2 text-sm font-medium">
-                                                        <span className="text-emerald-600">Sukses: {uploadStats.success}</span>
-                                                        <span className="text-red-600">Gagal: {uploadStats.failed}</span>
+                                                        <span className="text-emerald-600 dark:text-emerald-400">Sukses: {uploadStats.success}</span>
+                                                        <span className="text-red-600 dark:text-red-400">Gagal: {uploadStats.failed}</span>
                                                     </div>
                                                     {uploadStats.errors.length > 0 && (
-                                                        <div className="bg-white/50 rounded p-2 max-h-32 overflow-y-auto text-xs font-mono text-slate-600 border border-black/5">
+                                                        <div className="bg-white/50 dark:bg-black/20 rounded p-2 max-h-32 overflow-y-auto text-xs font-mono text-slate-600 dark:text-slate-400 border border-black/5 dark:border-white/5 transition-colors">
                                                             <ul className="list-disc list-inside">
                                                                 {uploadStats.errors.map((e, i) => <li key={i}>{e}</li>)}
                                                             </ul>
@@ -704,7 +704,7 @@ export const OfflineData: React.FC = () => {
                                     )}
                                     <button
                                         onClick={resetUpload}
-                                        className="w-full py-3 bg-slate-800 text-white rounded-xl font-bold hover:bg-slate-700 transition"
+                                        className="w-full py-3 bg-slate-800 dark:bg-slate-700 text-white rounded-xl font-bold hover:bg-slate-700 dark:hover:bg-slate-600 transition shadow-lg"
                                     >
                                         Upload File Lain
                                     </button>
@@ -714,7 +714,7 @@ export const OfflineData: React.FC = () => {
                                     <button
                                         onClick={resetUpload}
                                         disabled={stage === 'uploading'}
-                                        className="px-6 py-3 text-slate-600 font-bold hover:bg-slate-200 rounded-xl transition disabled:opacity-50"
+                                        className="px-6 py-3 text-slate-600 dark:text-slate-400 font-bold hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition disabled:opacity-50"
                                     >
                                         Batal / Ganti File
                                     </button>
@@ -722,7 +722,7 @@ export const OfflineData: React.FC = () => {
                                     <button
                                         onClick={confirmUpload}
                                         disabled={stage === 'uploading' || previewData.filter(r => r.isValid).length === 0}
-                                        className="px-8 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-500 transition shadow-lg shadow-indigo-200 flex items-center gap-2 disabled:opacity-50"
+                                        className="px-8 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-500 transition shadow-lg shadow-indigo-200/20 dark:shadow-indigo-900/40 flex items-center gap-2 disabled:opacity-50"
                                     >
                                         {stage === 'uploading' ? (
                                             <>

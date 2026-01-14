@@ -283,20 +283,20 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh] animate-in fade-in zoom-in duration-200">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-colors">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh] animate-in fade-in zoom-in duration-200 border dark:border-slate-800 transition-colors">
 
-                <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+                <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between transition-colors">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-blue-50 rounded-lg text-blue-600">
+                        <div className="p-2 bg-blue-50 dark:bg-blue-900/40 rounded-lg text-blue-600 dark:text-blue-400 transition-colors">
                             <ClipboardList size={20} />
                         </div>
                         <div>
-                            <h3 className="text-lg font-bold text-slate-800">Laporan Per Jam</h3>
-                            <p className="text-xs text-slate-400">Laporan siap kirim ke WhatsApp</p>
+                            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 transition-colors">Laporan Per Jam</h3>
+                            <p className="text-xs text-slate-400 dark:text-slate-500 transition-colors">Laporan siap kirim ke WhatsApp</p>
                         </div>
                     </div>
-                    <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors">
+                    <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
                         <X size={20} />
                     </button>
                 </div>
@@ -305,65 +305,65 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                     {/* Controls */}
                     <div className="grid grid-cols-3 gap-3">
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Template</label>
+                            <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 transition-colors">Template</label>
                             <select
                                 value={selectedTemplate}
                                 onChange={(e) => setSelectedTemplate(e.target.value)}
-                                className="w-full text-sm border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium text-slate-700"
+                                className="w-full text-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium text-slate-700 dark:text-slate-200"
                                 disabled={templates.length === 0}
                             >
-                                {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                                {templates.length === 0 && <option value="">Tidak ada template</option>}
+                                {templates.map(t => <option key={t.id} value={t.id} className="dark:bg-slate-900">{t.name}</option>)}
+                                {templates.length === 0 && <option value="" className="dark:bg-slate-900">Tidak ada template</option>}
                             </select>
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Tanggal</label>
+                            <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 transition-colors">Tanggal</label>
                             <input
                                 type="date"
                                 value={selectedDate}
                                 onChange={(e) => setSelectedDate(e.target.value)}
-                                className="w-full text-sm border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium text-slate-700"
+                                className="w-full text-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium text-slate-700 dark:text-slate-200"
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Jam</label>
+                            <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 transition-colors">Jam</label>
                             <select
                                 value={selectedHour}
                                 onChange={(e) => setSelectedHour(e.target.value)}
-                                className="w-full text-sm border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium text-slate-700"
+                                className="w-full text-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium text-slate-700 dark:text-slate-200"
                             >
-                                {generateHoursList().map(h => <option key={h} value={h}>{h}</option>)}
+                                {generateHoursList().map(h => <option key={h} value={h} className="dark:bg-slate-900">{h}</option>)}
                             </select>
                         </div>
                     </div>
 
                     {/* Empty items toggle */}
-                    <label className="flex items-center gap-2 cursor-pointer">
+                    <label className="flex items-center gap-2 cursor-pointer group">
                         <input
                             type="checkbox"
                             checked={showEmptyItems}
                             onChange={(e) => setShowEmptyItems(e.target.checked)}
-                            className="rounded text-blue-600 focus:ring-blue-500"
+                            className="rounded text-blue-600 dark:text-blue-500 focus:ring-blue-500 dark:bg-slate-800 dark:border-slate-700"
                         />
-                        <span className="text-xs text-slate-600">Tampilkan item tanpa data (Unit Stop)</span>
+                        <span className="text-xs text-slate-600 dark:text-slate-300 transition-colors">Tampilkan item tanpa data (Unit Stop)</span>
                     </label>
 
                     {/* WhatsApp toggle */}
-                    <label className="flex items-center gap-2 cursor-pointer">
+                    <label className="flex items-center gap-2 cursor-pointer group">
                         <input
                             type="checkbox"
                             checked={waEnabled}
                             onChange={(e) => setWaEnabled(e.target.checked)}
-                            className="rounded text-green-600 focus:ring-green-500"
+                            className="rounded text-green-600 dark:text-green-500 focus:ring-green-500 dark:bg-slate-800 dark:border-slate-700"
                         />
-                        <MessageCircle size={16} className="text-green-600" />
-                        <span className="text-xs text-slate-600">Aktifkan Kirim ke WhatsApp</span>
+                        <MessageCircle size={16} className="text-green-600 dark:text-green-400" />
+                        <span className="text-xs text-slate-600 dark:text-slate-300 transition-colors">Aktifkan Kirim ke WhatsApp</span>
                     </label>
 
                     <button
                         onClick={generateReport}
                         disabled={loading || !selectedTemplate}
-                        className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl font-medium shadow-sm shadow-blue-600/20 transition-all flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full py-2.5 bg-blue-600 dark:bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 active:bg-blue-800 text-white rounded-xl font-medium shadow-sm shadow-blue-600/20 transition-all flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         <RefreshCw size={18} className={`group-hover:rotate-180 transition-transform duration-500 ${loading ? 'animate-spin' : ''}`} />
                         {loading ? 'Membuat...' : 'Buat Laporan'}
@@ -374,7 +374,7 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                         <button
                             onClick={handleSendToWA}
                             disabled={sending || loading}
-                            className="w-full py-2.5 bg-green-600 hover:bg-green-700 active:bg-green-800 text-white rounded-xl font-medium shadow-sm shadow-green-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full py-2.5 bg-green-600 dark:bg-green-600 hover:bg-green-700 dark:hover:bg-green-500 active:bg-green-800 text-white rounded-xl font-medium shadow-sm shadow-green-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             <Send size={18} className={sending ? 'animate-pulse' : ''} />
                             {sending ? 'Mengirim...' : 'Kirim ke WhatsApp'}
@@ -386,24 +386,24 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                         <textarea
                             value={reportText}
                             readOnly
-                            className="w-full h-64 bg-slate-50 border border-slate-200 rounded-xl p-4 font-mono text-xs text-slate-600 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none resize-none transition-colors"
+                            className="w-full h-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl p-4 font-mono text-xs text-slate-600 dark:text-slate-300 focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none resize-none transition-colors"
                             placeholder="Preview laporan akan muncul di sini..."
                         />
                         {reportText && (
                             <button
                                 onClick={handleCopy}
-                                className="absolute top-2 right-2 p-2 bg-white shadow-sm border border-slate-200 rounded-lg text-slate-500 hover:text-blue-600 hover:border-blue-200 transition-all"
+                                className="absolute top-2 right-2 p-2 bg-white dark:bg-slate-700 shadow-sm border border-slate-200 dark:border-slate-600 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-200 dark:hover:border-blue-900/50 transition-all"
                                 title="Salin ke Clipboard"
                             >
-                                {copied ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
+                                {copied ? <Check size={16} className="text-green-500 dark:text-green-400" /> : <Copy size={16} />}
                             </button>
                         )}
                     </div>
                 </div>
 
-                <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex justify-between items-center">
-                    <span className="text-xs text-slate-400 italic">Format dioptimalkan untuk WhatsApp</span>
-                    {copied && <span className="text-xs font-bold text-green-600 animate-in fade-in">Tersalin!</span>}
+                <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 rounded-b-2xl flex justify-between items-center transition-colors">
+                    <span className="text-xs text-slate-400 dark:text-slate-500 italic transition-colors">Format dioptimalkan untuk WhatsApp</span>
+                    {copied && <span className="text-xs font-bold text-green-600 dark:text-green-400 animate-in fade-in transition-colors">Tersalin!</span>}
                 </div>
 
             </div>

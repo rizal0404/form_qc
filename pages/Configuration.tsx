@@ -101,31 +101,33 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const TabButton = ({ isActive, onClick, icon: Icon, label }: any) => (
     <button
       onClick={onClick}
-      className={`w-full text-left px-4 py-3 rounded-md text-sm font-medium flex items-center gap-3 transition-colors ${isActive ? 'bg-white shadow-sm text-blue-600 ring-1 ring-gray-200' : 'text-gray-600 hover:bg-gray-100'}`}
+      className={`w-full text-left px-4 py-3 rounded-md text-sm font-medium flex items-center gap-3 transition-all ${isActive
+        ? 'bg-white dark:bg-slate-800 shadow-sm text-blue-600 dark:text-blue-400 ring-1 ring-gray-200 dark:ring-slate-700'
+        : 'text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800'}`}
     >
       <Icon size={18} /> {label}
     </button>
   );
 
   return (
-    <div className="h-screen bg-slate-50 p-6 relative flex flex-col overflow-hidden">
-      <div className="max-w-7xl mx-auto w-full bg-white rounded-lg shadow-lg border border-gray-200 h-full flex flex-col overflow-hidden">
+    <div className="h-screen bg-slate-50 dark:bg-slate-950 p-6 relative flex flex-col overflow-hidden transition-colors">
+      <div className="max-w-7xl mx-auto w-full bg-white dark:bg-slate-900 rounded-lg shadow-lg border border-gray-200 dark:border-slate-800 h-full flex flex-col overflow-hidden transition-colors">
         {/* Header */}
-        <div className="flex-shrink-0 px-6 py-4 border-b border-gray-200 flex justify-between items-center bg-gray-50 rounded-t-lg">
+        <div className="flex-shrink-0 px-6 py-4 border-b border-gray-200 dark:border-slate-800 flex justify-between items-center bg-gray-50 dark:bg-slate-900/50 rounded-t-lg transition-colors">
           <div className="flex items-center gap-3">
-            <button onClick={onBack} className="p-2 hover:bg-gray-200 rounded-full text-gray-600">
+            <button onClick={onBack} className="p-2 hover:bg-gray-200 dark:hover:bg-slate-800 rounded-full text-gray-600 dark:text-slate-400 transition-colors">
               <ArrowLeft size={20} />
             </button>
             <div>
-              <h1 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                <Settings2 className="text-cement-600" />
+              <h1 className="text-xl font-bold text-gray-800 dark:text-slate-100 flex items-center gap-2 transition-colors">
+                <Settings2 className="text-cement-600 dark:text-cement-400" />
                 System Configuration
               </h1>
-              <p className="text-xs text-gray-500">Manage Factory Structure and Quality Standards</p>
+              <p className="text-xs text-gray-500 dark:text-slate-500 transition-colors">Manage Factory Structure and Quality Standards</p>
             </div>
           </div>
           {message && (
-            <div className={`px-4 py-2 rounded text-sm flex items-center gap-2 animate-fade-in-up ${message.type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+            <div className={`px-4 py-2 rounded text-sm flex items-center gap-2 animate-fade-in-up transition-colors ${message.type === 'success' ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400' : 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'}`}>
               {message.type === 'success' ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
               {message.text}
             </div>
@@ -134,21 +136,21 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
         <div className="flex flex-1 overflow-hidden">
           {/* Sidebar Tabs */}
-          <div className="w-64 bg-gray-50 border-r border-gray-200 p-4 space-y-2 overflow-y-auto flex-shrink-0">
-            <div className="px-2 text-xs font-bold text-gray-400 uppercase mb-1 mt-2">Factory Setup</div>
+          <div className="w-64 bg-gray-50 dark:bg-slate-900/50 border-r border-gray-200 dark:border-slate-800 p-4 space-y-2 overflow-y-auto flex-shrink-0 transition-colors">
+            <div className="px-2 text-xs font-bold text-gray-400 dark:text-slate-600 uppercase mb-1 mt-2">Factory Setup</div>
             <TabButton isActive={activeTab === 'structure'} onClick={() => setActiveTab('structure')} icon={Factory} label="Structure" />
             <TabButton isActive={activeTab === 'samples'} onClick={() => setActiveTab('samples')} icon={FlaskConical} label="Samples" />
 
-            <div className="border-t border-gray-200 my-2 pt-2"></div>
-            <div className="px-2 text-xs font-bold text-gray-400 uppercase mb-1">Quality Control</div>
+            <div className="border-t border-gray-200 dark:border-slate-800 my-2 pt-2"></div>
+            <div className="px-2 text-xs font-bold text-gray-400 dark:text-slate-600 uppercase mb-1">Quality Control</div>
             <TabButton isActive={activeTab === 'library'} onClick={() => setActiveTab('library')} icon={Library} label="Parameter Library" />
             <TabButton isActive={activeTab === 'parameters'} onClick={() => setActiveTab('parameters')} icon={Settings2} label="Sample Parameters" />
             <TabButton isActive={activeTab === 'hourly'} onClick={() => setActiveTab('hourly')} icon={ClipboardList} label="Hourly Report" />
             <TabButton isActive={activeTab === 'moisture'} onClick={() => setActiveTab('moisture')} icon={Droplets} label="Moisture Report" />
             <TabButton isActive={activeTab === 'targets'} onClick={() => setActiveTab('targets')} icon={Target} label="Quality Targets" />
 
-            <div className="border-t border-gray-200 my-2 pt-2"></div>
-            <div className="px-2 text-xs font-bold text-gray-400 uppercase mb-1">General</div>
+            <div className="border-t border-gray-200 dark:border-slate-800 my-2 pt-2"></div>
+            <div className="px-2 text-xs font-bold text-gray-400 dark:text-slate-600 uppercase mb-1">General</div>
             <TabButton isActive={activeTab === 'organization'} onClick={() => setActiveTab('organization')} icon={Users} label="Organization" />
             <TabButton isActive={activeTab === 'silo'} onClick={() => setActiveTab('silo')} icon={Container} label="Silo & Dust" />
             <TabButton isActive={activeTab === 'users'} onClick={() => setActiveTab('users')} icon={UserCog} label="User Management" />

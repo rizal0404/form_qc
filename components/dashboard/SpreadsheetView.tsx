@@ -187,7 +187,7 @@ export const SpreadsheetView: React.FC<Props> = ({
         // 3. Build Columns Configuration
         const headers = ['Time'];
         const columns: any[] = [
-            { data: 'time', readOnly: true, width: 80, className: 'htCenter htMiddle font-bold bg-slate-50' }
+            { data: 'time', readOnly: true, width: 80, className: 'htCenter htMiddle font-bold bg-slate-50 dark:bg-slate-900' }
         ];
 
         interface GridRow {
@@ -225,7 +225,7 @@ export const SpreadsheetView: React.FC<Props> = ({
                     numericFormat: { pattern: '0.00' },
                     allowInvalid: true,
                     readOnly: isCalculated, // Read-only if calculated
-                    className: isCalculated ? 'htCenter htMiddle font-bold bg-amber-50 text-slate-600' : undefined,
+                    className: isCalculated ? 'htCenter htMiddle font-bold bg-amber-50 dark:bg-amber-900/20 text-slate-600 dark:text-slate-400' : undefined,
                     validator: (value: any, callback: any) => {
                         if (value === null || value === '' || value === undefined) {
                             callback(true);
@@ -252,13 +252,24 @@ export const SpreadsheetView: React.FC<Props> = ({
                                     td.style.color = 'red';
                                     td.style.fontWeight = 'bold';
                                     td.style.backgroundColor = '#FEF2F2';
+                                    if (document.documentElement.classList.contains('dark')) {
+                                        td.style.backgroundColor = '#450a0a';
+                                        td.style.color = '#f87171';
+                                    }
                                 } else if (isCalculated) {
                                     td.style.backgroundColor = '#FFFBEB';
                                     td.style.color = '#475569';
+                                    if (document.documentElement.classList.contains('dark')) {
+                                        td.style.backgroundColor = 'rgba(120, 53, 15, 0.2)';
+                                        td.style.color = '#94a3b8';
+                                    }
                                 }
                             }
                         } else if (isCalculated) {
                             td.style.backgroundColor = '#FFFBEB';
+                            if (document.documentElement.classList.contains('dark')) {
+                                td.style.backgroundColor = 'rgba(120, 53, 15, 0.2)';
+                            }
                         }
                         return td;
                     }
@@ -503,57 +514,57 @@ export const SpreadsheetView: React.FC<Props> = ({
     return (
         <div className="space-y-4 animate-fade-in-up">
             {/* Toolbar */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col md:flex-row gap-4 items-center justify-between sticky top-0 z-20">
+            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 flex flex-col md:flex-row gap-4 items-center justify-between sticky top-0 z-20 transition-colors">
                 <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
 
                     {/* Date/Shift Filter */}
-                    <div className="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
-                        <Calendar size={16} className="text-slate-400" />
+                    <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors">
+                        <Calendar size={16} className="text-slate-400 dark:text-slate-500" />
                         <input
                             type="date"
                             value={filterDate}
                             onChange={(e) => setFilterDate(e.target.value)}
-                            className="bg-transparent text-sm font-semibold text-slate-700 outline-none"
+                            className="bg-transparent text-sm font-semibold text-slate-700 dark:text-slate-200 outline-none"
                         />
                     </div>
-                    <div className="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
-                        <Clock size={16} className="text-slate-400" />
+                    <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors">
+                        <Clock size={16} className="text-slate-400 dark:text-slate-500" />
                         <select
                             value={filterShift}
                             onChange={(e) => setFilterShift(e.target.value)}
-                            className="bg-transparent text-sm font-semibold text-slate-700 outline-none cursor-pointer min-w-[100px]"
+                            className="bg-transparent text-sm font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer min-w-[100px]"
                         >
-                            {shifts.map(s => <option key={s.id} value={s.id}>{s.name} Shift</option>)}
+                            {shifts.map(s => <option key={s.id} value={s.id} className="dark:bg-slate-800">{s.name} Shift</option>)}
                         </select>
                     </div>
 
                     {/* Product Type Filter (Conditional) */}
                     {showProductFilter && (
-                        <div className="flex items-center gap-2 bg-amber-50 px-3 py-2 rounded-xl border border-amber-200 animate-fade-in">
+                        <div className="flex items-center gap-2 bg-amber-50 dark:bg-amber-900/20 px-3 py-2 rounded-xl border border-amber-200 dark:border-amber-900/30 animate-fade-in transition-colors">
                             <Filter size={16} className="text-amber-500" />
                             <select
                                 value={filterProductType}
                                 onChange={(e) => setFilterProductType(e.target.value)}
-                                className="bg-transparent text-sm font-bold text-amber-800 outline-none cursor-pointer min-w-[80px]"
+                                className="bg-transparent text-sm font-bold text-amber-800 dark:text-amber-300 outline-none cursor-pointer min-w-[80px]"
                             >
                                 {availableProductTypes.map(type => (
-                                    <option key={type} value={type}>{type}</option>
+                                    <option key={type} value={type} className="dark:bg-slate-800">{type}</option>
                                 ))}
                             </select>
                         </div>
                     )}
 
                     {/* SubUnit Selector */}
-                    <div className="h-6 w-px bg-slate-200 mx-2 hidden sm:block" />
+                    <div className="h-6 w-px bg-slate-200 dark:bg-slate-700 mx-2 hidden sm:block" />
                     <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">Unit:</span>
+                        <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Unit:</span>
                         <select
                             value={selectedSubUnit}
                             onChange={(e) => setSelectedSubUnit(e.target.value)}
-                            className="bg-white border border-slate-200 text-slate-800 text-sm font-bold rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500/20"
+                            className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-sm font-bold rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500/20 transition-colors"
                         >
                             {subUnits.map(su => (
-                                <option key={su.id} value={su.id}>{su.name}</option>
+                                <option key={su.id} value={su.id} className="dark:bg-slate-800">{su.name}</option>
                             ))}
                         </select>
                     </div>
@@ -563,12 +574,12 @@ export const SpreadsheetView: React.FC<Props> = ({
                         <select
                             value={filterSample}
                             onChange={(e) => setFilterSample(e.target.value)}
-                            className={`bg-white border border-slate-200 text-slate-800 text-sm font-bold rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500/20 ${availableSamples.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            className={`bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-sm font-bold rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500/20 transition-colors ${availableSamples.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
                             disabled={availableSamples.length === 0}
                         >
-                            <option value="All">All Samples</option>
+                            <option value="All" className="dark:bg-slate-800">All Samples</option>
                             {availableSamples.map(sample => (
-                                <option key={sample.id} value={sample.id}>{sample.name}</option>
+                                <option key={sample.id} value={sample.id} className="dark:bg-slate-800">{sample.name}</option>
                             ))}
                         </select>
                     </div>
@@ -577,14 +588,14 @@ export const SpreadsheetView: React.FC<Props> = ({
                     <button
                         onClick={() => setIsStrictMode(!isStrictMode)}
                         className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition-all ${isStrictMode
-                            ? 'bg-blue-50 border-blue-200 text-blue-700'
-                            : 'bg-slate-50 border-slate-200 text-slate-500'
+                            ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-900/30 text-blue-700 dark:text-blue-400'
+                            : 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
                             }`}
                         title={isStrictMode ? "Strict Mode: Prevents saving out-of-range values" : "Warning Mode: Allows saving out-of-range values"}
                     >
-                        <ShieldCheck size={16} className={isStrictMode ? 'text-blue-600' : 'text-slate-400'} />
+                        <ShieldCheck size={16} className={isStrictMode ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'} />
                         <span className="text-xs font-bold uppercase hidden xl:inline">{isStrictMode ? 'Strict' : 'Warning'}</span>
-                        <div className={`w-8 h-4 rounded-full relative transition-colors ${isStrictMode ? 'bg-blue-500' : 'bg-slate-300'}`}>
+                        <div className={`w-8 h-4 rounded-full relative transition-colors ${isStrictMode ? 'bg-blue-500' : 'bg-slate-300 dark:bg-slate-600'}`}>
                             <div className={`absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white transition-transform ${isStrictMode ? 'translate-x-4' : 'translate-x-0'}`} />
                         </div>
                     </button>
@@ -603,14 +614,14 @@ export const SpreadsheetView: React.FC<Props> = ({
                                 <button
                                     onClick={handleSave}
                                     disabled={isSaving}
-                                    className="flex items-center gap-2 px-5 py-2 bg-blue-600 text-white rounded-xl font-bold shadow-md hover:bg-blue-700 hover:shadow-lg transition-all disabled:opacity-70 disabled:cursor-wait"
+                                    className="flex items-center gap-2 px-5 py-2 bg-blue-600 dark:bg-blue-700 text-white rounded-xl font-bold shadow-md hover:bg-blue-700 dark:hover:bg-blue-600 hover:shadow-lg transition-all disabled:opacity-70 disabled:cursor-wait"
                                 >
                                     <Save size={16} />
                                     <span>{isSaving ? 'Saving...' : 'Save Data'}</span>
                                 </button>
                                 <button
                                     onClick={() => setIsEditMode(true)}
-                                    className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-600 rounded-xl font-semibold hover:bg-slate-200 transition-colors"
+                                    className="flex items-center gap-2 px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl font-semibold hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
                                 >
                                     <Lock size={16} />
                                     <span>Read Only</span>
@@ -623,14 +634,14 @@ export const SpreadsheetView: React.FC<Props> = ({
                                 </span>
                                 <button
                                     onClick={() => setIsEditMode(false)}
-                                    className="px-4 py-2 text-slate-500 hover:bg-slate-50 rounded-xl font-semibold transition-colors"
+                                    className="px-4 py-2 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl font-semibold transition-colors"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     onClick={handleSave}
                                     disabled={isSaving}
-                                    className="flex items-center gap-2 px-6 py-2 bg-slate-900 text-white rounded-xl font-bold shadow-lg hover:shadow-xl hover:scale-105 transition-all disabled:opacity-70 disabled:cursor-wait"
+                                    className="flex items-center gap-2 px-6 py-2 bg-slate-900 dark:bg-slate-200 text-white dark:text-slate-900 rounded-xl font-bold shadow-lg hover:shadow-xl hover:scale-105 transition-all disabled:opacity-70 disabled:cursor-wait"
                                 >
                                     <Save size={18} />
                                     <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
@@ -642,9 +653,9 @@ export const SpreadsheetView: React.FC<Props> = ({
             </div>
 
             {/* Spreadsheet Grid */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden relative">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden relative transition-colors">
                 {gridData.length === 0 ? (
-                    <div className="p-12 text-center text-slate-400">
+                    <div className="p-12 text-center text-slate-400 dark:text-slate-500">
                         <AlertCircle size={48} className="mx-auto mb-4 opacity-50" />
                         <p>No data available for the selected configuration.</p>
                     </div>
@@ -706,28 +717,69 @@ export const SpreadsheetView: React.FC<Props> = ({
             </div>
 
             <style>{`
-         .htCustomTheme .handsontable th {
-             background-color: #f8fafc;
-             color: #475569;
-             font-weight: 700;
-             font-size: 11px;
-             text-transform: uppercase;
-             padding: 8px;
-             vertical-align: middle;
-             border-right: 1px solid #e2e8f0;
-             border-bottom: 1px solid #e2e8f0;
-         }
-         .htCustomTheme .handsontable td {
-             border-right: 1px solid #f1f5f9;
-             border-bottom: 1px solid #f1f5f9;
-             vertical-align: middle;
-             padding: 4px 8px;
-             font-size: 13px;
-             color: #334155;
-         }
-         .handsontable .wtHider {
-             margin-bottom: 0 !important;
-         }
+             .htCustomTheme .handsontable th {
+                 background-color: #f8fafc;
+                 color: #475569;
+                 font-weight: 700;
+                 font-size: 11px;
+                 text-transform: uppercase;
+                 padding: 8px;
+                 vertical-align: middle;
+                 border-right: 1px solid #e2e8f0;
+                 border-bottom: 1px solid #e2e8f0;
+             }
+             .dark .htCustomTheme .handsontable th {
+                 background-color: #0f172a;
+                 color: #94a3b8;
+                 border-right: 1px solid #1e293b;
+                 border-bottom: 1px solid #1e293b;
+             }
+             .htCustomTheme .handsontable td {
+                 border-right: 1px solid #f1f5f9;
+                 border-bottom: 1px solid #f1f5f9;
+                 vertical-align: middle;
+                 padding: 4px 8px;
+                 font-size: 13px;
+                 color: #334155;
+             }
+             .dark .htCustomTheme .handsontable td {
+                 background-color: #1e293b;
+                 color: #cbd5e1;
+                 border-right: 1px solid #0f172a;
+                 border-bottom: 1px solid #0f172a;
+             }
+             .htCustomTheme .handsontable tr:nth-child(even) td {
+                 background-color: #fcfdfe;
+             }
+             .dark .htCustomTheme .handsontable tr:nth-child(even) td {
+                 background-color: #1e293b;
+                 opacity: 0.9;
+             }
+             /* Handsontable selection & focus */
+             .dark .handsontable .ht_master tr td.area {
+                 background-color: rgba(30, 64, 175, 0.2) !important;
+             }
+             .dark .handsontable .ht_master tr td.current {
+                 background-color: rgba(30, 64, 175, 0.4) !important;
+             }
+             .handsontable .wtHider {
+                 margin-bottom: 0 !important;
+             }
+             /* Custom Scrollbar for dark mode */
+             .dark .handsontable .wtHolder::-webkit-scrollbar {
+                 width: 10px;
+                 height: 10px;
+             }
+             .dark .handsontable .wtHolder::-webkit-scrollbar-track {
+                 background: #0f172a;
+             }
+             .dark .handsontable .wtHolder::-webkit-scrollbar-thumb {
+                 background: #334155;
+                 border-radius: 5px;
+             }
+             .dark .handsontable .wtHolder::-webkit-scrollbar-thumb:hover {
+                 background: #475569;
+             }
        `}</style>
         </div>
     );

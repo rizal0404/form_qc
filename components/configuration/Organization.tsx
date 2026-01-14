@@ -39,25 +39,25 @@ const ManagementList: React.FC<{
 
   return (
     <div>
-      <h3 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
-        <Icon size={20} className="text-cement-600" /> {title}
+      <h3 className="text-lg font-bold text-gray-800 dark:text-white mb-3 flex items-center gap-2 transition-colors">
+        <Icon size={20} className="text-cement-600 dark:text-cement-400" /> {title}
       </h3>
-      <div className="bg-white border rounded-lg overflow-hidden">
-        <div className="p-3 bg-gray-50 border-b flex gap-2">
-          <input className="border rounded px-2 py-1 text-sm flex-1" placeholder={`New ${title.slice(0, -1)}...`} value={name} onChange={e => setName(e.target.value)} />
-          <button onClick={handleAdd} className="bg-cement-800 text-white px-3 py-1 rounded text-sm"><Plus size={16} /></button>
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-lg overflow-hidden transition-colors shadow-sm">
+        <div className="p-3 bg-gray-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-white/10 flex gap-2 transition-colors">
+          <input className="border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-sm flex-1 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-1 focus:ring-blue-500 transition-colors" placeholder={`New ${title.slice(0, -1)}...`} value={name} onChange={e => setName(e.target.value)} />
+          <button onClick={handleAdd} className="bg-cement-800 dark:bg-cement-700 text-white px-3 py-1 rounded text-sm hover:bg-cement-700 dark:hover:bg-cement-600 transition-colors"><Plus size={16} /></button>
         </div>
-        <ul className="divide-y max-h-48 overflow-y-auto">
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800 max-h-48 overflow-y-auto">
           {items.map(item => (
-            <li key={item.id} className="p-3 flex justify-between items-center text-sm hover:bg-gray-50 group">
-              <span>{item.name}</span>
-              <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button onClick={() => onEdit(item)} className="text-gray-400 hover:text-blue-500"><Edit2 size={16} /></button>
-                <button onClick={() => onDeleteRequest(item.id)} className="text-gray-400 hover:text-red-500"><Trash2 size={16} /></button>
+            <li key={item.id} className="p-3 flex justify-between items-center text-sm hover:bg-gray-50 dark:hover:bg-white/5 transition-colors group">
+              <span className="text-slate-700 dark:text-slate-200">{item.name}</span>
+              <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all">
+                <button onClick={() => onEdit(item)} className="text-gray-400 hover:text-blue-500 dark:hover:text-blue-400 transition-colors"><Edit2 size={16} /></button>
+                <button onClick={() => onDeleteRequest(item.id)} className="text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors"><Trash2 size={16} /></button>
               </div>
             </li>
           ))}
-          {items.length === 0 && <li className="p-4 text-center text-gray-400 text-xs italic">No items defined.</li>}
+          {items.length === 0 && <li className="p-4 text-center text-gray-400 dark:text-slate-500 text-xs italic">No items defined.</li>}
         </ul>
       </div>
     </div>
@@ -174,13 +174,13 @@ export const Organization: React.FC<Props> = ({
   return (
     <div className="space-y-6">
       {onToggleDataEntry && (
-        <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm flex items-center justify-between">
+        <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-white/10 shadow-sm flex items-center justify-between transition-colors">
           <div>
-            <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-              <Lock size={20} className={dataEntryActive ? "text-green-600" : "text-red-600"} />
+            <h3 className="text-lg font-bold text-gray-800 dark:text-white flex items-center gap-2 transition-colors">
+              <Lock size={20} className={dataEntryActive ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"} />
               Data Entry Control
             </h3>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-gray-500 dark:text-slate-400 transition-colors">
               {dataEntryActive
                 ? "Active: Users can edit and save data in the Spreadsheet View."
                 : "Inactive: Data entry is disabled. Spreadsheet View is read-only for everyone."}
@@ -198,7 +198,7 @@ export const Organization: React.FC<Props> = ({
             />
             <label
               htmlFor="toggle"
-              className={`toggle-label block overflow-hidden h-6 rounded-full cursor-pointer transition-colors ${dataEntryActive ? 'bg-green-400' : 'bg-gray-300'}`}
+              className={`toggle-label block overflow-hidden h-6 rounded-full cursor-pointer transition-colors ${dataEntryActive ? 'bg-green-400' : 'bg-gray-300 dark:bg-slate-700'}`}
             ></label>
           </div>
         </div>
@@ -207,87 +207,87 @@ export const Organization: React.FC<Props> = ({
         <div className="space-y-8">
           {/* Shifts Section */}
           <div>
-            <h3 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
-              <Clock size={20} className="text-cement-600" /> Shifts
+            <h3 className="text-lg font-bold text-gray-800 dark:text-white mb-3 flex items-center gap-2 transition-colors">
+              <Clock size={20} className="text-cement-600 dark:text-cement-400" /> Shifts
             </h3>
-            <div className="bg-white border rounded-lg overflow-hidden">
-              <div className="p-3 bg-gray-50 border-b flex gap-2">
-                <input className="border rounded px-2 py-1 text-sm w-20" placeholder="Code (1)" value={newShift.code} onChange={e => setNewShift({ ...newShift, code: e.target.value })} />
-                <input className="border rounded px-2 py-1 text-sm flex-1" placeholder="Name (Morning)" value={newShift.name} onChange={e => setNewShift({ ...newShift, name: e.target.value })} />
-                <input className="border rounded px-2 py-1 text-sm w-24" type="time" value={newShift.start_time} onChange={e => setNewShift({ ...newShift, start_time: e.target.value })} />
-                <input className="border rounded px-2 py-1 text-sm w-24" type="time" value={newShift.end_time} onChange={e => setNewShift({ ...newShift, end_time: e.target.value })} />
-                <button onClick={handleAddShift} className="bg-cement-800 text-white px-3 py-1 rounded text-sm"><Plus size={16} /></button>
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-lg overflow-hidden transition-colors shadow-sm">
+              <div className="p-3 bg-gray-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-white/10 flex gap-2 transition-colors">
+                <input className="border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-sm w-20 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none transition-colors" placeholder="Code (1)" value={newShift.code} onChange={e => setNewShift({ ...newShift, code: e.target.value })} />
+                <input className="border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-sm flex-1 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none transition-colors" placeholder="Name (Morning)" value={newShift.name} onChange={e => setNewShift({ ...newShift, name: e.target.value })} />
+                <input className="border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-sm w-24 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none transition-colors" type="time" value={newShift.start_time} onChange={e => setNewShift({ ...newShift, start_time: e.target.value })} />
+                <input className="border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-sm w-24 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none transition-colors" type="time" value={newShift.end_time} onChange={e => setNewShift({ ...newShift, end_time: e.target.value })} />
+                <button onClick={handleAddShift} className="bg-cement-800 dark:bg-cement-700 text-white px-3 py-1 rounded text-sm hover:bg-cement-700 dark:hover:bg-cement-600 transition-colors"><Plus size={16} /></button>
               </div>
               <table className="w-full text-sm text-left">
-                <thead className="bg-gray-50 border-b">
+                <thead className="bg-gray-50 dark:bg-slate-800/30 border-b border-slate-100 dark:border-slate-800 transition-colors">
                   <tr>
-                    <th className="p-3">Code</th>
-                    <th className="p-3">Name</th>
-                    <th className="p-3">Time</th>
-                    <th className="p-3 text-right">Action</th>
+                    <th className="p-3 text-slate-500 dark:text-slate-400 font-bold uppercase text-xs">Code</th>
+                    <th className="p-3 text-slate-500 dark:text-slate-400 font-bold uppercase text-xs">Name</th>
+                    <th className="p-3 text-slate-500 dark:text-slate-400 font-bold uppercase text-xs">Time</th>
+                    <th className="p-3 text-slate-500 dark:text-slate-400 font-bold uppercase text-xs text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {shifts.map(s => (
-                    <tr key={s.id} className="hover:bg-gray-50 group">
-                      <td className="p-3 font-mono text-xs">{s.code}</td>
-                      <td className="p-3 font-medium">{s.name}</td>
-                      <td className="p-3 text-gray-500">{s.start_time} - {s.end_time}</td>
+                    <tr key={s.id} className="hover:bg-gray-50 dark:hover:bg-white/5 group transition-colors">
+                      <td className="p-3 font-mono text-xs text-slate-600 dark:text-slate-400">{s.code}</td>
+                      <td className="p-3 font-medium text-slate-800 dark:text-slate-200">{s.name}</td>
+                      <td className="p-3 text-gray-500 dark:text-slate-400">{s.start_time} - {s.end_time}</td>
                       <td className="p-3 text-right">
-                        <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <button onClick={() => openEdit('shift', s)} className="text-gray-400 hover:text-blue-500"><Edit2 size={16} /></button>
-                          <button onClick={() => setDeleteData({ type: 'shifts', id: s.id })} className="text-gray-400 hover:text-red-500"><Trash2 size={16} /></button>
+                        <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all">
+                          <button onClick={() => openEdit('shift', s)} className="text-gray-400 hover:text-blue-500 dark:hover:text-blue-400 transition-colors"><Edit2 size={16} /></button>
+                          <button onClick={() => setDeleteData({ type: 'shifts', id: s.id })} className="text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors"><Trash2 size={16} /></button>
                         </div>
                       </td>
                     </tr>
                   ))}
-                  {shifts.length === 0 && <tr><td colSpan={4} className="p-4 text-center text-gray-400">No shifts defined.</td></tr>}
+                  {shifts.length === 0 && <tr><td colSpan={4} className="p-4 text-center text-gray-400 dark:text-slate-500 text-xs italic">No shifts defined.</td></tr>}
                 </tbody>
               </table>
             </div>
           </div>
           {/* Operators Section */}
           <div>
-            <h3 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
-              <Users size={20} className="text-cement-600" /> Operators
+            <h3 className="text-lg font-bold text-gray-800 dark:text-white mb-3 flex items-center gap-2 transition-colors">
+              <Users size={20} className="text-cement-600 dark:text-cement-400" /> Operators
             </h3>
-            <div className="bg-white border rounded-lg overflow-hidden">
-              <div className="p-3 bg-gray-50 border-b flex gap-2">
-                <input className="border rounded px-2 py-1 text-sm w-32" placeholder="Emp ID" value={newOperator.employee_code} onChange={e => setNewOperator({ ...newOperator, employee_code: e.target.value })} />
-                <input className="border rounded px-2 py-1 text-sm flex-1" placeholder="Full Name" value={newOperator.name} onChange={e => setNewOperator({ ...newOperator, name: e.target.value })} />
-                <button onClick={handleAddOperator} className="bg-cement-800 text-white px-3 py-1 rounded text-sm"><Plus size={16} /></button>
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-lg overflow-hidden transition-colors shadow-sm">
+              <div className="p-3 bg-gray-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-white/10 flex gap-2 transition-colors">
+                <input className="border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-sm w-32 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none transition-colors" placeholder="Emp ID" value={newOperator.employee_code} onChange={e => setNewOperator({ ...newOperator, employee_code: e.target.value })} />
+                <input className="border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-sm flex-1 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none transition-colors" placeholder="Full Name" value={newOperator.name} onChange={e => setNewOperator({ ...newOperator, name: e.target.value })} />
+                <button onClick={handleAddOperator} className="bg-cement-800 dark:bg-cement-700 text-white px-3 py-1 rounded text-sm hover:bg-cement-700 dark:hover:bg-cement-600 transition-colors"><Plus size={16} /></button>
               </div>
               <table className="w-full text-sm text-left">
-                <thead className="bg-gray-50 border-b">
+                <thead className="bg-gray-50 dark:bg-slate-800/30 border-b border-slate-100 dark:border-slate-800 transition-colors">
                   <tr>
-                    <th className="p-3">ID</th>
-                    <th className="p-3">Name</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3 text-right">Action</th>
+                    <th className="p-3 text-slate-500 dark:text-slate-400 font-bold uppercase text-xs">ID</th>
+                    <th className="p-3 text-slate-500 dark:text-slate-400 font-bold uppercase text-xs">Name</th>
+                    <th className="p-3 text-slate-500 dark:text-slate-400 font-bold uppercase text-xs">Status</th>
+                    <th className="p-3 text-slate-500 dark:text-slate-400 font-bold uppercase text-xs text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {operators.map(op => (
-                    <tr key={op.id} className="hover:bg-gray-50 group">
-                      <td className="p-3 font-mono text-xs">{op.employee_code}</td>
-                      <td className="p-3 font-medium">{op.name}</td>
+                    <tr key={op.id} className="hover:bg-gray-50 dark:hover:bg-white/5 group transition-colors">
+                      <td className="p-3 font-mono text-xs text-slate-600 dark:text-slate-400">{op.employee_code}</td>
+                      <td className="p-3 font-medium text-slate-800 dark:text-slate-200">{op.name}</td>
                       <td className="p-3">
                         <button
                           onClick={() => handleToggleOperatorStatus(op.id, op.is_active)}
-                          className={`text-xs px-2 py-1 rounded-full border ${op.is_active ? 'bg-green-50 border-green-200 text-green-700' : 'bg-gray-100 border-gray-200 text-gray-500'}`}
+                          className={`text-xs px-2 py-1 rounded-full border transition-colors ${op.is_active ? 'bg-green-50 dark:bg-green-900/30 border-green-200 dark:border-green-800 text-green-700 dark:text-green-400' : 'bg-gray-100 dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-500 dark:text-slate-400'}`}
                         >
                           {op.is_active ? 'Active' : 'Inactive'}
                         </button>
                       </td>
                       <td className="p-3 text-right">
-                        <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <button onClick={() => openEdit('operator', op)} className="text-gray-400 hover:text-blue-500"><Edit2 size={16} /></button>
-                          <button onClick={() => setDeleteData({ type: 'operators', id: op.id })} className="text-gray-400 hover:text-red-500"><Trash2 size={16} /></button>
+                        <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all">
+                          <button onClick={() => openEdit('operator', op)} className="text-gray-400 hover:text-blue-500 dark:hover:text-blue-400 transition-colors"><Edit2 size={16} /></button>
+                          <button onClick={() => setDeleteData({ type: 'operators', id: op.id })} className="text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors"><Trash2 size={16} /></button>
                         </div>
                       </td>
                     </tr>
                   ))}
-                  {operators.length === 0 && <tr><td colSpan={4} className="p-4 text-center text-gray-400">No operators defined.</td></tr>}
+                  {operators.length === 0 && <tr><td colSpan={4} className="p-4 text-center text-gray-400 dark:text-slate-500 text-xs italic">No operators defined.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -314,13 +314,13 @@ export const Organization: React.FC<Props> = ({
 
         {/* Delete Confirmation Modal */}
         {deleteData && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-[1px]">
-            <div className="bg-white rounded-lg shadow-xl p-6 w-96 border border-gray-200 animate-zoom-in">
-              <h3 className="text-lg font-bold text-red-600 mb-2">Confirm Deletion</h3>
-              <p className="text-gray-600 text-sm mb-6">Are you sure you want to delete this item? This action cannot be undone.</p>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 dark:bg-black/60 backdrop-blur-[2px] transition-all">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-6 w-96 border border-slate-200 dark:border-white/10 animate-zoom-in transition-colors">
+              <h3 className="text-lg font-bold text-red-600 dark:text-red-400 mb-2 transition-colors">Confirm Deletion</h3>
+              <p className="text-gray-600 dark:text-slate-400 text-sm mb-6 transition-colors">Are you sure you want to delete this item? This action cannot be undone.</p>
               <div className="flex justify-end gap-3">
-                <button onClick={() => setDeleteData(null)} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md text-sm font-medium">Cancel</button>
-                <button onClick={confirmDelete} className="px-4 py-2 bg-red-600 text-white hover:bg-red-700 rounded-md text-sm font-medium">Delete</button>
+                <button onClick={() => setDeleteData(null)} className="px-4 py-2 text-gray-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-sm font-bold transition-colors">Cancel</button>
+                <button onClick={confirmDelete} className="px-4 py-2 bg-red-600 text-white hover:bg-red-700 rounded-xl text-sm font-bold transition-colors shadow-lg shadow-red-200/20">Delete</button>
               </div>
             </div>
           </div>
@@ -328,32 +328,32 @@ export const Organization: React.FC<Props> = ({
 
         {/* Edit Modal */}
         {editModal.isOpen && editModal.data && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-[1px]">
-            <div className="bg-white rounded-lg shadow-xl p-6 w-96 border border-gray-200 animate-zoom-in">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 dark:bg-black/60 backdrop-blur-[2px] transition-all">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-6 w-96 border border-slate-200 dark:border-white/10 animate-zoom-in transition-colors">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-bold text-gray-800">Edit Item</h3>
-                <button onClick={() => setEditModal({ ...editModal, isOpen: false })}><X size={18} className="text-gray-400 hover:text-gray-600" /></button>
+                <h3 className="text-lg font-bold text-gray-800 dark:text-white transition-colors">Edit Item</h3>
+                <button onClick={() => setEditModal({ ...editModal, isOpen: false })} className="p-1 rounded-full hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"><X size={18} className="text-gray-400 dark:text-slate-500" /></button>
               </div>
 
               <div className="space-y-4 mb-6">
                 {editModal.type === 'shift' && (
                   <>
                     <div>
-                      <label className="block text-xs font-bold text-gray-500 mb-1">Code</label>
-                      <input className="w-full border p-2 rounded outline-none focus:ring-1 focus:ring-blue-500" value={editModal.data.code} onChange={e => setEditModal({ ...editModal, data: { ...editModal.data, code: e.target.value } })} />
+                      <label className="block text-xs font-bold text-gray-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Code</label>
+                      <input className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-colors" value={editModal.data.code} onChange={e => setEditModal({ ...editModal, data: { ...editModal.data, code: e.target.value } })} />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-gray-500 mb-1">Shift Name</label>
-                      <input className="w-full border p-2 rounded outline-none focus:ring-1 focus:ring-blue-500" value={editModal.data.name} onChange={e => setEditModal({ ...editModal, data: { ...editModal.data, name: e.target.value } })} />
+                      <label className="block text-xs font-bold text-gray-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Shift Name</label>
+                      <input className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-colors" value={editModal.data.name} onChange={e => setEditModal({ ...editModal, data: { ...editModal.data, name: e.target.value } })} />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-bold text-gray-500 mb-1">Start Time</label>
-                        <input type="time" className="w-full border p-2 rounded outline-none focus:ring-1 focus:ring-blue-500" value={editModal.data.start_time} onChange={e => setEditModal({ ...editModal, data: { ...editModal.data, start_time: e.target.value } })} />
+                        <label className="block text-xs font-bold text-gray-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Start Time</label>
+                        <input type="time" className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-colors" value={editModal.data.start_time} onChange={e => setEditModal({ ...editModal, data: { ...editModal.data, start_time: e.target.value } })} />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-gray-500 mb-1">End Time</label>
-                        <input type="time" className="w-full border p-2 rounded outline-none focus:ring-1 focus:ring-blue-500" value={editModal.data.end_time} onChange={e => setEditModal({ ...editModal, data: { ...editModal.data, end_time: e.target.value } })} />
+                        <label className="block text-xs font-bold text-gray-500 dark:text-slate-400 mb-1 uppercase tracking-wider">End Time</label>
+                        <input type="time" className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-colors" value={editModal.data.end_time} onChange={e => setEditModal({ ...editModal, data: { ...editModal.data, end_time: e.target.value } })} />
                       </div>
                     </div>
                   </>
@@ -362,27 +362,27 @@ export const Organization: React.FC<Props> = ({
                 {editModal.type === 'operator' && (
                   <>
                     <div>
-                      <label className="block text-xs font-bold text-gray-500 mb-1">Employee ID</label>
-                      <input className="w-full border p-2 rounded outline-none focus:ring-1 focus:ring-blue-500" value={editModal.data.employee_code || ''} onChange={e => setEditModal({ ...editModal, data: { ...editModal.data, employee_code: e.target.value } })} />
+                      <label className="block text-xs font-bold text-gray-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Employee ID</label>
+                      <input className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-colors" value={editModal.data.employee_code || ''} onChange={e => setEditModal({ ...editModal, data: { ...editModal.data, employee_code: e.target.value } })} />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-gray-500 mb-1">Full Name</label>
-                      <input className="w-full border p-2 rounded outline-none focus:ring-1 focus:ring-blue-500" value={editModal.data.name} onChange={e => setEditModal({ ...editModal, data: { ...editModal.data, name: e.target.value } })} />
+                      <label className="block text-xs font-bold text-gray-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Full Name</label>
+                      <input className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-colors" value={editModal.data.name} onChange={e => setEditModal({ ...editModal, data: { ...editModal.data, name: e.target.value } })} />
                     </div>
                   </>
                 )}
 
                 {(editModal.type === 'category' || editModal.type === 'product_type') && (
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 mb-1">Name</label>
-                    <input className="w-full border p-2 rounded outline-none focus:ring-1 focus:ring-blue-500" value={editModal.data.name} onChange={e => setEditModal({ ...editModal, data: { ...editModal.data, name: e.target.value } })} autoFocus />
+                    <label className="block text-xs font-bold text-gray-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Name</label>
+                    <input className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-colors" value={editModal.data.name} onChange={e => setEditModal({ ...editModal, data: { ...editModal.data, name: e.target.value } })} autoFocus />
                   </div>
                 )}
               </div>
 
               <div className="flex justify-end gap-3">
-                <button onClick={() => setEditModal({ ...editModal, isOpen: false })} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md text-sm font-medium">Cancel</button>
-                <button onClick={handleSaveEdit} className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-md text-sm font-medium">Save Changes</button>
+                <button onClick={() => setEditModal({ ...editModal, isOpen: false })} className="px-4 py-2 text-gray-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-sm font-bold transition-colors">Cancel</button>
+                <button onClick={handleSaveEdit} className="px-5 py-2 bg-blue-600 text-white hover:bg-blue-500 rounded-xl text-sm font-bold transition-colors shadow-lg shadow-blue-200/20 dark:shadow-blue-900/40">Save Changes</button>
               </div>
             </div>
           </div>

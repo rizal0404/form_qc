@@ -47,8 +47,8 @@ const ChemicalInput = React.forwardRef<HTMLInputElement, ChemicalInputProps>(
         return (
             <div className="flex flex-col gap-1.5">
                 <div className="flex justify-between items-center px-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{label}</label>
-                    {isInvalid && <span className="text-[9px] text-red-500 font-bold bg-red-50 px-1.5 py-0.5 rounded">Range: {min}-{max}</span>}
+                    <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider transition-colors">{label}</label>
+                    {isInvalid && <span className="text-[9px] text-red-500 font-bold bg-red-50 dark:bg-red-900/30 px-1.5 py-0.5 rounded transition-colors">Range: {min}-{max}</span>}
                 </div>
                 <div className="relative group">
                     <input
@@ -62,10 +62,10 @@ const ChemicalInput = React.forwardRef<HTMLInputElement, ChemicalInputProps>(
                         onPaste={onPaste}
                         onFocus={(e) => e.target.select()}
                         placeholder={placeholder || "..."}
-                        className={`w-full bg-white border border-slate-200 font-semibold rounded-xl px-4 py-3 text-sm
+                        className={`w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold rounded-xl px-4 py-3 text-sm
             focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all duration-200
-            placeholder:text-slate-300 disabled:bg-slate-50 disabled:text-slate-400
-            ${isInvalid ? 'border-red-300 text-red-600 bg-red-50/50 focus:ring-red-200' : 'text-slate-700 hover:border-slate-300'}
+            placeholder:text-slate-300 dark:placeholder:text-slate-600 disabled:bg-slate-50 dark:disabled:bg-slate-900/50 disabled:text-slate-400 dark:disabled:text-slate-600
+            ${isInvalid ? 'border-red-300 dark:border-red-900/50 text-red-600 dark:text-red-400 bg-red-50/50 dark:bg-red-900/10 focus:ring-red-200' : 'text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'}
             `}
                     />
                 </div>
@@ -86,13 +86,13 @@ const ResultCard: React.FC<ResultCardProps> = ({ label, value, unit, min, max })
     const displayVal = !isNaN(numValue) ? numValue.toFixed(2) : (value || '-');
 
     const getColor = () => {
-        if (isNaN(numValue)) return 'text-slate-400';
-        if (min === undefined && max === undefined) return 'text-slate-800';
+        if (isNaN(numValue)) return 'text-slate-400 dark:text-slate-500';
+        if (min === undefined && max === undefined) return 'text-slate-800 dark:text-slate-100';
 
         const minOk = min === undefined || numValue >= min;
         const maxOk = max === undefined || numValue <= max;
 
-        if (minOk && maxOk) return 'text-slate-800'; // Standard color for normal
+        if (minOk && maxOk) return 'text-slate-800 dark:text-slate-100'; // Standard color for normal
 
         let isSevere = false;
         if (!minOk && min !== undefined) {
@@ -108,13 +108,17 @@ const ResultCard: React.FC<ResultCardProps> = ({ label, value, unit, min, max })
     };
 
     const colorClass = getColor();
-    const borderClass = colorClass === 'text-slate-800' ? 'border-slate-100' : colorClass.includes('red') ? 'border-red-100 bg-red-50/30' : 'border-amber-100 bg-amber-50/30';
+    const borderClass = (colorClass === 'text-slate-800 dark:text-slate-100')
+        ? 'border-slate-100 dark:border-slate-800'
+        : colorClass.includes('red')
+            ? 'border-red-100 dark:border-red-900/30 bg-red-50/30 dark:bg-red-900/10'
+            : 'border-amber-100 dark:border-amber-900/30 bg-amber-50/30 dark:bg-amber-900/10';
 
     return (
-        <div className={`bg-white border ${borderClass} rounded-xl p-3 flex flex-col items-center justify-center text-center shadow-sm w-full min-w-[80px]`}>
-            <span className="text-[10px] font-bold text-slate-400 uppercase mb-1">{label}</span>
+        <div className={`bg-white dark:bg-slate-800 border ${borderClass} rounded-xl p-3 flex flex-col items-center justify-center text-center shadow-sm w-full min-w-[80px] transition-colors`}>
+            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase mb-1">{label}</span>
             <span className={`text-xl font-bold font-mono tracking-tight ${colorClass}`}>{displayVal}</span>
-            {unit && <span className="text-[9px] text-slate-300 font-medium">{unit}</span>}
+            {unit && <span className="text-[9px] text-slate-300 dark:text-slate-600 font-medium">{unit}</span>}
         </div>
     );
 };
@@ -477,14 +481,14 @@ export const AnalysisModal: React.FC<Props> = ({
     const renderOperatorInput = () => {
         if (isOperatorRole && userFullName) {
             return (
-                <input disabled className="w-full bg-slate-50 border border-slate-200 text-slate-500 rounded-lg px-3 py-2.5 text-sm font-medium cursor-not-allowed" value={operator} />
+                <input disabled className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 rounded-lg px-3 py-2.5 text-sm font-medium cursor-not-allowed transition-colors" value={operator} />
             );
         }
         return (
-            <select disabled={isInputLocked} value={operator} onChange={(e) => setOperator(e.target.value)} className={`w-full bg-white border border-slate-200 rounded-lg px-3 py-2.5 text-sm font-medium outline-none ${!operator && 'border-amber-300 bg-amber-50'} disabled:bg-slate-50 disabled:text-slate-500 hover:border-blue-400 transition-colors`}>
-                <option value="">Select Operator</option>
-                {operators.map(op => <option key={op.id} value={op.name}>{op.name}</option>)}
-                {operator && !operators.find(o => o.name === operator) && <option value={operator}>{operator}</option>}
+            <select disabled={isInputLocked} value={operator} onChange={(e) => setOperator(e.target.value)} className={`w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2.5 text-sm font-medium outline-none ${!operator && 'border-amber-300 bg-amber-50 dark:bg-amber-900/20'} disabled:bg-slate-50 dark:disabled:bg-slate-900/50 disabled:text-slate-500 dark:disabled:text-slate-500 hover:border-blue-400 dark:hover:border-blue-500 transition-colors`}>
+                <option value="" className="dark:bg-slate-900">Select Operator</option>
+                {operators.map(op => <option key={op.id} value={op.name} className="dark:bg-slate-900">{op.name}</option>)}
+                {operator && !operators.find(o => o.name === operator) && <option value={operator} className="dark:bg-slate-900">{operator}</option>}
             </select>
         );
     };
@@ -492,73 +496,73 @@ export const AnalysisModal: React.FC<Props> = ({
     return (
         <div className={`fixed inset-0 z-50 flex items-center justify-center p-0 md:p-4 transition-colors duration-500 font-sans ${animate ? 'bg-slate-900/60 backdrop-blur-sm' : 'bg-transparent pointer-events-none'}`}>
 
-            <div className={`bg-white w-full max-w-6xl h-full md:h-[85vh] rounded-none md:rounded-[2rem] shadow-2xl flex flex-col md:flex-row overflow-y-auto md:overflow-hidden transform transition-all duration-500 ${animate ? 'scale-100 opacity-100 translate-y-0' : 'scale-95 opacity-0 translate-y-8'}`}>
+            <div className={`bg-white dark:bg-slate-900 w-full max-w-6xl h-full md:h-[85vh] rounded-none md:rounded-[2rem] shadow-2xl flex flex-col md:flex-row overflow-y-auto md:overflow-hidden transform transition-all duration-500 ${animate ? 'scale-100 opacity-100 translate-y-0' : 'scale-95 opacity-0 translate-y-8'}`}>
 
                 {/* Left Sidebar (Meta & Actions) - 320px Fixed (Desktop) / Full Width (Mobile) */}
-                <div className="w-full md:w-[320px] flex-shrink-0 bg-white border-r border-slate-100 flex flex-col z-10 shadow-[4px_0_24px_rgba(0,0,0,0.02)] order-2 md:order-1">
+                <div className="w-full md:w-[320px] flex-shrink-0 bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-800 flex flex-col z-10 shadow-[4px_0_24px_rgba(0,0,0,0.02)] order-2 md:order-1 transition-colors">
 
                     {/* Header - Desktop Only */}
                     <div className="hidden md:block p-8 pb-6">
-                        <h2 className="text-2xl font-black text-slate-800 leading-none tracking-tight mb-2">{sampleDef.name}</h2>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-bold text-xs uppercase tracking-wider">{sampleDef.category}</span>
+                        <h2 className="text-2xl font-black text-slate-800 dark:text-slate-100 leading-none tracking-tight mb-2 transition-colors">{sampleDef.name}</h2>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold text-xs uppercase tracking-wider transition-colors">{sampleDef.category}</span>
                     </div>
 
                     <div className="px-8 space-y-6 md:overflow-y-auto flex-1 pb-6 scrollbar-hide pt-8 md:pt-0">
                         {/* Time Card */}
-                        <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-xl bg-white text-blue-600 shadow-sm flex items-center justify-center"><Clock size={20} /></div>
+                        <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-800/50 flex items-center gap-4 transition-colors">
+                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm flex items-center justify-center transition-colors"><Clock size={20} /></div>
                             <div>
-                                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Scheduled Time</div>
-                                <div className="text-slate-800 font-bold text-sm tracking-tight">{new Date(record.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })}</div>
-                                <div className="text-xs text-slate-400 font-medium">{new Date(record.scheduled_time).toLocaleDateString()}</div>
+                                <div className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-0.5 transition-colors">Scheduled Time</div>
+                                <div className="text-slate-800 dark:text-slate-100 font-bold text-sm tracking-tight transition-colors">{new Date(record.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })}</div>
+                                <div className="text-xs text-slate-400 dark:text-slate-500 font-medium transition-colors">{new Date(record.scheduled_time).toLocaleDateString()}</div>
                             </div>
                         </div>
 
                         {/* Validation Mode Toggle */}
-                        <div className={`p-3 rounded-xl border-2 flex items-center justify-between cursor-pointer transition-all ${isStrictMode ? 'bg-blue-50 border-blue-200' : 'bg-slate-50 border-slate-100'}`} onClick={() => setIsStrictMode(!isStrictMode)}>
+                        <div className={`p-3 rounded-xl border-2 flex items-center justify-between cursor-pointer transition-all ${isStrictMode ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-900/50' : 'bg-slate-50 dark:bg-slate-800/50 border-slate-100 dark:border-slate-800'}`} onClick={() => setIsStrictMode(!isStrictMode)}>
                             <div className="flex flex-col">
-                                <span className={`text-[10px] font-bold uppercase tracking-wider ${isStrictMode ? 'text-blue-600' : 'text-slate-400'}`}>Validation Mode</span>
-                                <span className={`text-xs font-bold ${isStrictMode ? 'text-blue-700' : 'text-slate-600'}`}>{isStrictMode ? 'Strict Constraint' : 'Warning Only'}</span>
+                                <span className={`text-[10px] font-bold uppercase tracking-wider ${isStrictMode ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}`}>Validation Mode</span>
+                                <span className={`text-xs font-bold ${isStrictMode ? 'text-blue-700 dark:text-blue-300' : 'text-slate-600 dark:text-slate-400'}`}>{isStrictMode ? 'Strict Constraint' : 'Warning Only'}</span>
                             </div>
-                            <div className={`relative w-10 h-6 rounded-full transition-colors ${isStrictMode ? 'bg-blue-500' : 'bg-slate-300'}`}>
-                                <div className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white shadow-sm transition-transform ${isStrictMode ? 'translate-x-4' : 'translate-x-0'}`} />
+                            <div className={`relative w-10 h-6 rounded-full transition-colors ${isStrictMode ? 'bg-blue-500 dark:bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'}`}>
+                                <div className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white dark:bg-slate-300 shadow-sm transition-transform ${isStrictMode ? 'translate-x-4' : 'translate-x-0'}`} />
                             </div>
                         </div>
 
                         {/* Status */}
                         <div className="space-y-2">
-                            <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest pl-1">Status</label>
+                            <label className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest pl-1 transition-colors">Status</label>
                             <div className="relative">
                                 <select
                                     disabled={isGuest}
                                     value={status}
                                     onChange={(e) => setStatus(e.target.value)}
-                                    className={`w-full appearance-none bg-white border-2 text-slate-700 rounded-xl px-4 py-3 text-sm font-bold focus:ring-4 focus:ring-blue-500/10 outline-none transition-all cursor-pointer hover:border-slate-300 disabled:bg-slate-50 disabled:text-slate-400
-                                ${status === 'validated' ? 'border-emerald-500/50 text-emerald-700' : 'border-slate-200'}
+                                    className={`w-full appearance-none bg-white dark:bg-slate-800 border-2 text-slate-700 dark:text-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:ring-4 focus:ring-blue-500/10 outline-none transition-all cursor-pointer hover:border-slate-300 dark:hover:border-slate-700 disabled:bg-slate-50 dark:disabled:bg-slate-900/50 disabled:text-slate-400 dark:disabled:text-slate-600
+                                ${status === 'validated' ? 'border-emerald-500/50 dark:border-emerald-900/50 text-emerald-700 dark:text-emerald-400' : 'border-slate-200 dark:border-slate-700'}
                             `}
                                 >
-                                    <option value="scheduled">Scheduled</option>
-                                    <option value="partial">Partial</option>
-                                    <option value="completed">Completed</option>
-                                    <option value="validated">Validated</option>
-                                    <option value="revision">Revision</option>
-                                    <option value="stopped">Plant Stop</option>
+                                    <option value="scheduled" className="dark:bg-slate-900">Scheduled</option>
+                                    <option value="partial" className="dark:bg-slate-900">Partial</option>
+                                    <option value="completed" className="dark:bg-slate-900">Completed</option>
+                                    <option value="validated" className="dark:bg-slate-900">Validated</option>
+                                    <option value="revision" className="dark:bg-slate-900">Revision</option>
+                                    <option value="stopped" className="dark:bg-slate-900">Plant Stop</option>
                                 </select>
-                                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400"><Activity size={14} /></div>
+                                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-slate-500"><Activity size={14} /></div>
                             </div>
                         </div>
 
                         {/* Shift & Operator */}
                         <div className="space-y-3">
                             <div className="space-y-1.5">
-                                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest pl-1">Shift</label>
-                                <select disabled={isInputLocked} value={shift} onChange={(e) => setShift(e.target.value)} className={`w-full bg-slate-50 border-0 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500/20 transition-all`}>
-                                    <option value="">Select Shift</option>
-                                    {shifts.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
+                                <label className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest pl-1 transition-colors">Shift</label>
+                                <select disabled={isInputLocked} value={shift} onChange={(e) => setShift(e.target.value)} className={`w-full bg-slate-50 dark:bg-slate-800/50 border-0 dark:border dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-blue-500/20 transition-all`}>
+                                    <option value="" className="dark:bg-slate-900">Select Shift</option>
+                                    {shifts.map(s => <option key={s.id} value={s.name} className="dark:bg-slate-900">{s.name}</option>)}
                                 </select>
                             </div>
                             <div className="space-y-1.5">
-                                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest pl-1">Operator</label>
+                                <label className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest pl-1 transition-colors">Operator</label>
                                 {renderOperatorInput()}
                             </div>
                         </div>
@@ -566,77 +570,77 @@ export const AnalysisModal: React.FC<Props> = ({
                         {/* Direction Inputs - Silo for Cement/Rawmeal */}
                         {(isCementCategory || isRawmealCategory) && siloOptions.length > 0 && (
                             <div className="space-y-1.5">
-                                <label className="text-[11px] font-bold text-blue-500 uppercase tracking-widest pl-1 flex items-center gap-1.5">
-                                    <span className="w-3.5 h-3.5 rounded bg-blue-100 flex items-center justify-center text-[9px]">↗</span>
+                                <label className="text-[11px] font-bold text-blue-500 dark:text-blue-400 uppercase tracking-widest pl-1 flex items-center gap-1.5 transition-colors">
+                                    <span className="w-3.5 h-3.5 rounded bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center text-[9px] transition-colors">↗</span>
                                     Arah Pengisian Silo
                                 </label>
                                 <select
                                     disabled={isInputLocked}
                                     value={directionValues.silo_destination || ''}
                                     onChange={(e) => setDirectionValues({ ...directionValues, silo_destination: e.target.value })}
-                                    className="w-full bg-white border-2 border-blue-100 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 transition-all"
+                                    className="w-full bg-white dark:bg-slate-800 border-2 border-blue-100 dark:border-blue-900/30 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 dark:focus:border-blue-700 transition-all"
                                 >
-                                    <option value="">Pilih Silo...</option>
-                                    {siloOptions.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
+                                    <option value="" className="dark:bg-slate-900">Pilih Silo...</option>
+                                    {siloOptions.map(s => <option key={s.id} value={s.name} className="dark:bg-slate-900">{s.name}</option>)}
                                 </select>
                             </div>
                         )}
 
                         {isClinkerCategory && dustOptions.length > 0 && (
                             <div className="space-y-1.5">
-                                <label className="text-[11px] font-bold text-orange-500 uppercase tracking-widest pl-1 flex items-center gap-1.5">
-                                    <span className="w-3.5 h-3.5 rounded bg-orange-100 flex items-center justify-center text-[9px]">↗</span>
+                                <label className="text-[11px] font-bold text-orange-500 dark:text-orange-400 uppercase tracking-widest pl-1 flex items-center gap-1.5 transition-colors">
+                                    <span className="w-3.5 h-3.5 rounded bg-orange-100 dark:bg-orange-900/40 flex items-center justify-center text-[9px] transition-colors">↗</span>
                                     Arah CKD/EP Dust
                                 </label>
                                 <select
                                     disabled={isInputLocked}
                                     value={directionValues.dust_destination || ''}
                                     onChange={(e) => setDirectionValues({ ...directionValues, dust_destination: e.target.value })}
-                                    className="w-full bg-white border-2 border-orange-100 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-300 transition-all"
+                                    className="w-full bg-white dark:bg-slate-800 border-2 border-orange-100 dark:border-orange-900/30 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-300 dark:focus:border-orange-700 transition-all"
                                 >
-                                    <option value="">Pilih Tujuan...</option>
-                                    {dustOptions.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
+                                    <option value="" className="dark:bg-slate-900">Pilih Tujuan...</option>
+                                    {dustOptions.map(d => <option key={d.id} value={d.name} className="dark:bg-slate-900">{d.name}</option>)}
                                 </select>
                             </div>
                         )}
 
                         {/* Notes */}
                         <div className="space-y-1.5">
-                            <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest pl-1 flex justify-between">
+                            <label className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest pl-1 flex justify-between transition-colors">
                                 Notes
-                                {(status === 'revision' || initialRecordStatus === 'validated') && <span className="text-red-500 text-[9px]">* Required</span>}
+                                {(status === 'revision' || initialRecordStatus === 'validated') && <span className="text-red-500 dark:text-red-400 text-[9px] transition-colors">* Required</span>}
                             </label>
-                            <textarea disabled={isInputLocked && status !== 'revision'} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full bg-slate-50 border-0 rounded-xl p-3 text-sm text-slate-600 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none h-24 placeholder:text-slate-400 font-medium" placeholder="Add observations..."></textarea>
+                            <textarea disabled={isInputLocked && status !== 'revision'} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full bg-slate-50 dark:bg-slate-800/50 border-0 dark:border dark:border-slate-700 rounded-xl p-3 text-sm text-slate-600 dark:text-slate-300 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none h-24 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium transition-colors" placeholder="Add observations..."></textarea>
                         </div>
                     </div>
 
                     {/* Bottom Actions */}
-                    <div className="p-6 border-t border-slate-100 bg-white">
-                        <button onClick={handleSave} className={`w-full py-3.5 rounded-xl text-white font-bold shadow-lg shadow-blue-900/10 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2 mb-3 bg-[#0F172A]`}>
+                    <div className="p-6 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 transition-colors">
+                        <button onClick={handleSave} className={`w-full py-3.5 rounded-xl text-white font-bold shadow-lg shadow-blue-900/10 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2 mb-3 bg-[#0F172A] dark:bg-blue-600 dark:hover:bg-blue-500`}>
                             <Save size={18} />
                             <span>Save Record</span>
                         </button>
-                        <button onClick={handleClose} className="w-full py-3 rounded-xl text-slate-500 font-bold hover:bg-slate-50 transition-colors text-xs uppercase tracking-wider">Cancel</button>
+                        <button onClick={handleClose} className="w-full py-3 rounded-xl text-slate-500 dark:text-slate-400 font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-xs uppercase tracking-wider">Cancel</button>
                     </div>
                 </div>
 
                 {/* Right Content Area - Flexible */}
-                <div className="flex-1 flex flex-col min-w-0 bg-white relative order-1 md:order-2">
-                    <button onClick={handleClose} className="absolute top-4 right-4 md:top-6 md:right-8 z-20 w-8 h-8 rounded-full bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-500 flex items-center justify-center transition-colors"><X size={18} /></button>
+                <div className="flex-1 flex flex-col min-w-0 bg-white dark:bg-slate-900 relative order-1 md:order-2 transition-colors">
+                    <button onClick={handleClose} className="absolute top-4 right-4 md:top-6 md:right-8 z-20 w-8 h-8 rounded-full bg-slate-50 dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-900/30 text-slate-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-400 flex items-center justify-center transition-colors"><X size={18} /></button>
 
                     {/* Mobile Header */}
                     <div className="md:hidden pt-8 px-8 pb-2">
-                        <h2 className="text-3xl font-black text-slate-800 leading-none tracking-tight mb-2">{sampleDef.name}</h2>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-bold text-xs uppercase tracking-wider">{sampleDef.category}</span>
+                        <h2 className="text-3xl font-black text-slate-800 dark:text-slate-100 leading-none tracking-tight mb-2 transition-colors">{sampleDef.name}</h2>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold text-xs uppercase tracking-wider transition-colors">{sampleDef.category}</span>
                     </div>
 
                     {/* Inputs Scrollable Area */}
-                    <div className="flex-1 md:overflow-y-auto px-6 py-6 md:px-8 md:py-8 scrollbar-thin scrollbar-thumb-slate-200 hover:scrollbar-thumb-slate-300">
+                    <div className="flex-1 md:overflow-y-auto px-6 py-6 md:px-8 md:py-8 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700 hover:scrollbar-thumb-slate-300 dark:hover:scrollbar-thumb-slate-600 transition-colors">
 
                         {/* Quality Inputs */}
                         <div className="mb-8">
-                            <h3 className="text-sm font-black text-slate-800 mb-6 flex items-center gap-3 uppercase tracking-widest">
-                                <FlaskConical size={18} className="text-blue-500" /> Quality Analysis
+                            <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-3 uppercase tracking-widest transition-colors">
+                                <FlaskConical size={18} className="text-blue-500 dark:text-blue-400" /> Quality Analysis
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                 {manualQualityParams.map((param, index) => (
@@ -647,9 +651,9 @@ export const AnalysisModal: React.FC<Props> = ({
 
                         {/* Production Inputs */}
                         {manualProdParams.length > 0 && (
-                            <div className="mt-8 mb-8 pt-8 border-t border-dashed border-slate-100">
-                                <h3 className="text-sm font-black text-slate-800 mb-6 flex items-center gap-3 uppercase tracking-widest">
-                                    <BarChart3 size={18} className="text-emerald-500" /> Production Data
+                            <div className="mt-8 mb-8 pt-8 border-t border-dashed border-slate-100 dark:border-slate-800 transition-colors">
+                                <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-3 uppercase tracking-widest transition-colors">
+                                    <BarChart3 size={18} className="text-emerald-500 dark:text-emerald-400" /> Production Data
                                 </h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                     {manualProdParams.map((param, index) => (
@@ -674,12 +678,12 @@ export const AnalysisModal: React.FC<Props> = ({
 
                     {/* Bottom Calculations - Fixed at bottom of right panel */}
                     {(calcQualityParams.length > 0 || calcProdParams.length > 0) && (
-                        <div className="flex-shrink-0 bg-slate-50 border-t border-slate-100 p-6">
-                            <div className="flex items-center gap-2 mb-4 text-slate-400 font-bold text-[10px] uppercase tracking-widest">
+                        <div className="flex-shrink-0 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 p-6 transition-colors">
+                            <div className="flex items-center gap-2 mb-4 text-slate-400 dark:text-slate-500 font-bold text-[10px] uppercase tracking-widest transition-colors">
                                 <Activity size={14} /> Calculated Results
                             </div>
 
-                            <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-slate-200">
+                            <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700">
                                 {calcQualityParams.map(param => (
                                     <div key={param.id} className="w-28 flex-shrink-0">
                                         <ResultCard label={param.name} value={qualityValues[param.code]} unit={param.unit} min={param.min_valid} max={param.max_valid} />

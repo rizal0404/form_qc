@@ -15,6 +15,7 @@ import { api } from './services/api';
 import { UserProfile } from './types';
 import { supabase } from './services/supabaseClient';
 import { ToastProvider } from './components/Toast';
+import { ThemeProvider } from './components/ThemeProvider';
 
 // --- DEVELOPMENT CONFIG ---
 // Set to true to skip the Login screen and go straight to Dashboard
@@ -293,77 +294,83 @@ const App = () => {
 
   if (loading) return <div className="h-screen flex items-center justify-center text-cement-500 font-medium">Loading CemLab...</div>;
 
-  if (loading) return <div className="h-screen flex items-center justify-center text-cement-500 font-medium">Loading CemLab...</div>;
+  const renderContent = () => {
+    // --- Mobile Routes (Accessible via #mobile) ---
+    if (currentHash.startsWith('#mobile')) {
+      if (!session && !DEV_BYPASS_AUTH) {
+        return <MobileLogin />;
+      }
+      return <MobileDashboard userProfile={userProfile} />;
+    }
 
-  // --- Mobile Routes (Accessible via #mobile) ---
-  if (currentHash.startsWith('#mobile')) {
+    // --- Public Routes (Accessible without session) ---
+    if (currentHash === '#privacy') {
+      return <Legal type="privacy" onBack={() => window.location.hash = ''} />;
+    }
+
+    if (currentHash === '#terms') {
+      return <Legal type="terms" onBack={() => window.location.hash = ''} />;
+    }
+
     if (!session && !DEV_BYPASS_AUTH) {
-      return <MobileLogin />;
+      if (currentHash === '#login') {
+        return <Login />;
+      }
+      return <LandingPage />;
     }
-    return <MobileDashboard userProfile={userProfile} />;
-  }
 
-  // --- Public Routes (Accessible without session) ---
-
-  if (currentHash === '#privacy') {
-    return <Legal type="privacy" onBack={() => window.location.hash = ''} />;
-  }
-
-  if (currentHash === '#terms') {
-    return <Legal type="terms" onBack={() => window.location.hash = ''} />;
-  }
-
-  if (!session && !DEV_BYPASS_AUTH) {
-    if (currentHash === '#login') {
-      return <Login />;
+    // --- Protected Routes (Require Session) ---
+    if (currentHash === '#config') {
+      // Only Admin can access configuration
+      if (userProfile?.role === 'admin') {
+        return <Configuration onBack={() => window.location.hash = ''} />;
+      } else {
+        // Redirect unauthorized users back to dashboard
+        window.location.hash = '';
+        return null;
+      }
     }
-    return <LandingPage />;
-  }
 
-  // --- Protected Routes (Require Session) ---
-
-  if (currentHash === '#config') {
-    // Only Admin can access configuration
-    if (userProfile?.role === 'admin') {
-      return <Configuration onBack={() => window.location.hash = ''} />;
-    } else {
-      // Redirect unauthorized users back to dashboard
-      window.location.hash = '';
-      return null;
+    // Data QA - Admin and Operator only
+    if (currentHash === '#data-qa') {
+      if (userProfile?.role === 'admin' || userProfile?.role === 'operator') {
+        return <DataQA userProfile={userProfile} />;
+      } else {
+        window.location.hash = '';
+        return null;
+      }
     }
-  }
 
-  // Data QA - Admin and Operator only
-  if (currentHash === '#data-qa') {
-    if (userProfile?.role === 'admin' || userProfile?.role === 'operator') {
-      return <DataQA userProfile={userProfile} />;
-    } else {
-      window.location.hash = '';
-      return null;
+    // Offline Data Entry - Available to everyone
+    if (currentHash === '#offline-entry') {
+      return <OfflineData />;
     }
-  }
 
-  // Offline Data Entry - Available to everyone
-  if (currentHash === '#offline-entry') {
-    return <OfflineData />;
-  }
-
-  if (currentHash.startsWith('#report')) {
-    return <Report userProfile={userProfile} />;
-  }
-
-  // GUEST RESTRICTION: Guest users can only access Report page
-  // Redirect guest users from Dashboard (or any other protected route) to Report
-  if (userProfile?.role === 'guest') {
-    // If guest tries to access any route other than report, redirect them
-    if (!currentHash.startsWith('#report')) {
-      window.location.hash = '#report';
-      return null;
+    if (currentHash.startsWith('#report')) {
+      return <Report userProfile={userProfile} />;
     }
-    return <Report userProfile={userProfile} />;
-  }
 
-  return <ToastProvider><Dashboard userProfile={userProfile} /></ToastProvider>;
+    // GUEST RESTRICTION: Guest users can only access Report page
+    // Redirect guest users from Dashboard (or any other protected route) to Report
+    if (userProfile?.role === 'guest') {
+      // If guest tries to access any route other than report, redirect them
+      if (!currentHash.startsWith('#report')) {
+        window.location.hash = '#report';
+        return null;
+      }
+      return <Report userProfile={userProfile} />;
+    }
+
+    return <Dashboard userProfile={userProfile} />;
+  };
+
+  return (
+    <ThemeProvider>
+      <ToastProvider>
+        {renderContent()}
+      </ToastProvider>
+    </ThemeProvider>
+  );
 };
 
 

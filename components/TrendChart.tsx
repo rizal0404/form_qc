@@ -21,7 +21,7 @@ interface Props {
 }
 
 export const TrendChart: React.FC<Props> = ({
-  title, data, minValid, maxValid, unit, color = '#475569',
+  title, data, minValid, maxValid, unit, color = '#64748b',
   yMode = 'auto', yMin = 0, yMax = 100, xMode = 'auto'
 }) => {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -29,7 +29,7 @@ export const TrendChart: React.FC<Props> = ({
 
   if (data.length === 0) {
     return (
-      <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 h-64 flex items-center justify-center text-gray-400 text-sm">
+      <div className="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 h-64 flex items-center justify-center text-gray-400 dark:text-slate-600 text-sm transition-colors">
         No data for {title}
       </div>
     );
@@ -102,7 +102,8 @@ export const TrendChart: React.FC<Props> = ({
           x={getX(idx)}
           y={height - 10}
           fontSize="9"
-          fill={idx === 0 || idx === data.length - 1 ? "#94a3b8" : "#cbd5e1"}
+          fill="currentColor"
+          className={idx === 0 || idx === data.length - 1 ? "text-slate-400 dark:text-slate-500" : "text-slate-300 dark:text-slate-600"}
           textAnchor={idx === 0 ? "start" : idx === data.length - 1 ? "end" : "middle"}
           fontWeight="500"
         >
@@ -113,16 +114,16 @@ export const TrendChart: React.FC<Props> = ({
 
     return (
       <>
-        <text x={padding.left} y={height - 10} fontSize="9" fill="#94a3b8" textAnchor="start" fontWeight="500">
+        <text x={padding.left} y={height - 10} fontSize="9" fill="currentColor" className="text-slate-400 dark:text-slate-500" textAnchor="start" fontWeight="500">
           {data[0]?.label}
         </text>
         {data.length > 1 && (
-          <text x={padding.left + (graphWidth / 2)} y={height - 10} fontSize="9" fill="#cbd5e1" textAnchor="middle" fontWeight="500">
+          <text x={padding.left + (graphWidth / 2)} y={height - 10} fontSize="9" fill="currentColor" className="text-slate-300 dark:text-slate-600" textAnchor="middle" fontWeight="500">
             {data[Math.floor(data.length / 2)]?.label}
           </text>
         )}
         {data.length > 1 && (
-          <text x={width - padding.right} y={height - 10} fontSize="9" fill="#94a3b8" textAnchor="end" fontWeight="500">
+          <text x={width - padding.right} y={height - 10} fontSize="9" fill="currentColor" className="text-slate-400 dark:text-slate-500" textAnchor="end" fontWeight="500">
             {data[data.length - 1]?.label}
           </text>
         )}
@@ -165,18 +166,18 @@ export const TrendChart: React.FC<Props> = ({
   const hoveredPoint = hoveredIndex !== null ? data[hoveredIndex] : null;
 
   return (
-    <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+    <div className="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-gray-100 dark:border-slate-800 hover:shadow-md transition-all">
       <div className="flex justify-between items-start mb-4">
         <div>
-          <h4 className="font-bold text-gray-800 text-sm">{title}</h4>
+          <h4 className="font-bold text-gray-800 dark:text-slate-200 text-sm transition-colors">{title}</h4>
           {minValid !== undefined && maxValid !== undefined && (
-            <div className="text-[10px] text-gray-400 mt-0.5">Target: {minValid} - {maxValid} {unit}</div>
+            <div className="text-[10px] text-gray-400 dark:text-slate-500 mt-0.5 transition-colors">Target: {minValid} - {maxValid} {unit}</div>
           )}
         </div>
-        <div className={`px-3 py-1 rounded-lg text-right ${isLastValid ? 'bg-emerald-50 border border-emerald-100' : 'bg-red-50 border border-red-100'}`}>
-          <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Latest</div>
-          <div className={`font-mono font-bold text-lg leading-none ${isLastValid ? 'text-emerald-600' : 'text-red-600'}`}>
-            {lastValue !== null && lastValue !== undefined ? lastValue.toFixed(2) : '-'} <span className="text-xs text-gray-400 ml-0.5">{unit}</span>
+        <div className={`px-3 py-1 rounded-lg text-right transition-colors ${isLastValid ? 'bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800/30' : 'bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-800/30'}`}>
+          <div className="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider">Latest</div>
+          <div className={`font-mono font-bold text-lg leading-none ${isLastValid ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+            {lastValue !== null && lastValue !== undefined ? lastValue.toFixed(2) : '-'} <span className="text-xs text-gray-400 dark:text-slate-500 ml-0.5">{unit}</span>
           </div>
         </div>
       </div>
@@ -191,7 +192,7 @@ export const TrendChart: React.FC<Props> = ({
         >
           {/* Background Grid Lines */}
           {yLabels.map(({ pct, y }) => (
-            <line key={pct} x1={padding.left} y1={y} x2={width - padding.right} y2={y} stroke="#f1f5f9" strokeWidth="1" />
+            <line key={pct} x1={padding.left} y1={y} x2={width - padding.right} y2={y} stroke="currentColor" className="text-slate-100 dark:text-slate-800/50" strokeWidth="1" />
           ))}
 
           {/* Y-Axis Labels */}
@@ -201,7 +202,8 @@ export const TrendChart: React.FC<Props> = ({
               x={padding.left - 8}
               y={y + 3}
               fontSize="9"
-              fill="#94a3b8"
+              fill="currentColor"
+              className="text-slate-400 dark:text-slate-500"
               textAnchor="end"
               fontWeight="500"
             >
@@ -230,7 +232,7 @@ export const TrendChart: React.FC<Props> = ({
           )}
 
           {/* Area Fill */}
-          <path d={areaD} fill={color} fillOpacity="0.05" />
+          <path d={areaD} fill={color} fillOpacity="0.05" className="dark:opacity-20" />
 
           {/* Data Line */}
           <path d={pathD} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
