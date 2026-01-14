@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server, ChevronDown, ChevronRight, Droplets, Package, FileSpreadsheet, Keyboard, Factory, Layers, TrendingUp, BarChart2, GitCompare, ClipboardList } from 'lucide-react';
+import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server, ChevronDown, ChevronRight, Droplets, Package, FileSpreadsheet, Keyboard, Factory, Layers, TrendingUp, BarChart2, GitCompare, ClipboardList, Menu } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import { UserProfile, Plant, ProductionUnit, SubUnit } from '../types';
 
@@ -18,20 +18,27 @@ interface SidebarProps {
   onPlantSelect?: (plantId: string) => void;
 }
 
-const SidebarItem = ({ icon: Icon, label, active, onClick, isSubItem = false, hasSubMenu = false, isExpanded = false }: any) => (
+const SidebarItem = ({ icon: Icon, label, active, onClick, isSubItem = false, hasSubMenu = false, isExpanded = false, isCollapsed = false }: any) => (
   <button
     onClick={onClick}
     className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-300 group
       ${active
         ? 'bg-blue-600 shadow-lg shadow-blue-900/30 text-white'
         : 'text-slate-300 hover:bg-white/5 hover:text-white'
-      } ${isSubItem ? 'px-3 py-1.5' : ''}`}
+      } ${isSubItem ? 'px-3 py-1.5' : ''}
+      ${isCollapsed ? 'justify-center px-2' : ''}
+      `}
+    title={isCollapsed ? label : ''}
   >
     {Icon && <Icon size={isSubItem ? 16 : 18} className={`transition-transform duration-300 ${active ? 'scale-110 text-white' : 'group-hover:scale-110 text-slate-400 group-hover:text-blue-300'}`} />}
     {isSubItem && !Icon && <div className={`w-1.5 h-1.5 rounded-full mr-1 transition-colors ${active ? 'bg-white' : 'bg-slate-500 group-hover:bg-blue-400'}`} />}
-    <span className={`font-medium ${isSubItem ? 'text-xs' : 'text-sm'} tracking-wide flex-1 text-left`}>{label}</span>
-    {hasSubMenu && (
-      <ChevronRight size={14} className={`transition-transform duration-300 ${isExpanded ? 'rotate-90' : ''} ${active ? 'text-white' : 'text-slate-500'}`} />
+    {!isCollapsed && (
+      <>
+        <span className={`font-medium ${isSubItem ? 'text-xs' : 'text-sm'} tracking-wide flex-1 text-left`}>{label}</span>
+        {hasSubMenu && (
+          <ChevronRight size={14} className={`transition-transform duration-300 ${isExpanded ? 'rotate-90' : ''} ${active ? 'text-white' : 'text-slate-500'}`} />
+        )}
+      </>
     )}
   </button>
 );
@@ -52,8 +59,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [isInputDataExpanded, setIsInputDataExpanded] = useState(false);
   const [isAnalysisExpanded, setIsAnalysisExpanded] = useState(false);
   const [expandedPlantId, setExpandedPlantId] = useState<string | null>(null);
+  const [isCollapsed, setIsCollapsed] = useState(false); // Default expanded on desktop
+
+  // Effect to handle responsive default behavior
+  // Note: mobile visibility is handled by parent `isOpen` prop
+  // This state largely affects desktop "mini" sidebar mode
+  React.useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 768) {
+        // Mobile: Reset to expanded internally so when it slides in, it looks full
+        setIsCollapsed(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const toggleInputData = () => {
+    if (isCollapsed) {
+      setIsCollapsed(false);
+      setTimeout(() => setIsInputDataExpanded(true), 150);
+      return;
+    }
     if (currentHash !== '#input') {
       onNavigate('#input');
     }
@@ -61,6 +88,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const toggleAnalysis = () => {
+    if (isCollapsed) {
+      setIsCollapsed(false);
+      setTimeout(() => setIsAnalysisExpanded(true), 150);
+      return;
+    }
     if (!currentHash.startsWith('#analysis')) {
       onNavigate('#analysis/trends');
     }
@@ -85,30 +117,49 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       <aside className={`
-        fixed inset-y-0 left-0 z-50 w-64 bg-[#0F172A] border-r border-white/5 font-sans shadow-2xl
-        flex flex-col h-full transform transition-transform duration-300 ease-in-out
+        fixed inset-y-0 left-0 z-50 bg-[#0F172A] border-r border-white/5 font-sans shadow-2xl
+        flex flex-col h-full transform transition-all duration-300 ease-in-out
         md:relative md:translate-x-0
         ${isOpen ? 'translate-x-0' : '-translate-x-full'}
+        ${isCollapsed ? 'w-20' : 'w-64'}
       `}>
         {/* Header / Logo */}
-        <div className="px-6 pt-8 pb-6 bg-gradient-to-b from-blue-900/10 to-transparent">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-[0_0_20px_rgba(37,99,235,0.4)] transition-transform hover:scale-105 border border-blue-400/30">
-              <Activity size={22} className="text-white" />
+        <div className={`px-6 pt-6 pb-6 bg-gradient-to-b from-blue-900/10 to-transparent flex items-center ${isCollapsed ? 'justify-center flex-col gap-4' : 'justify-between'}`}>
+          <div className={`flex items-center gap-3 ${isCollapsed ? 'hidden' : ''}`}>
+            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shadow-[0_0_20px_rgba(37,99,235,0.4)] transition-transform hover:scale-105 border border-blue-400/30">
+              <Activity size={18} className="text-white" />
             </div>
             <div className="flex flex-col">
-              <h1 className="text-xl font-bold text-white tracking-tight -mb-1">
+              <h1 className="text-lg font-bold text-white tracking-tight -mb-1">
                 CemLab <span className="text-blue-400 font-light">QC</span>
               </h1>
-              <span className="text-[10px] text-slate-400 font-medium tracking-wide">v2.1 Analytics</span>
+              <span className="text-[9px] text-slate-400 font-medium tracking-wide">v2.1 Analytics</span>
             </div>
           </div>
+
+          {/* Hamburger - Visible in both states on desktop */}
+          <button
+            onClick={() => setIsCollapsed(!isCollapsed)}
+            className={`text-slate-400 hover:text-white transition-colors p-1 rounded-md hover:bg-white/5 hidden md:block ${isCollapsed ? 'mb-2' : ''}`}
+            title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          >
+            {isCollapsed ? (
+              <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shadow-lg">
+                <Activity size={18} className="text-white" />
+              </div>
+            ) : (
+              <Menu size={20} />
+            )}
+          </button>
         </div>
 
         {/* Navigation - Visible to all, but items restricted */}
-        <nav className="flex-1 px-3 space-y-1 overflow-y-auto scrollbar-hide">
-          {userProfile?.role !== 'guest' && (
-            <div className="px-4 mb-2 mt-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Platform</div>
+        <nav className="flex-1 px-3 space-y-1 overflow-y-auto scrollbar-hide overflow-x-hidden">
+          {userProfile?.role !== 'guest' && !isCollapsed && (
+            <div className="px-4 mb-2 mt-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] animate-in fade-in duration-300">Platform</div>
+          )}
+          {userProfile?.role !== 'guest' && isCollapsed && (
+            <div className="h-4" />
           )}
 
           {userProfile?.role !== 'guest' && (
@@ -117,6 +168,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               label="Dashboard"
               active={currentHash === '' || currentHash === '#dashboard'}
               onClick={() => onNavigate('#dashboard')}
+              isCollapsed={isCollapsed}
             />
           )}
 
@@ -130,9 +182,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={toggleInputData}
                 hasSubMenu={true}
                 isExpanded={isInputDataExpanded}
+                isCollapsed={isCollapsed}
               />
 
-              <div className={`overflow-hidden transition-all duration-300 ease-in-out ${isInputDataExpanded ? 'max-h-[800px] opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+              <div className={`overflow-hidden transition-all duration-300 ease-in-out ${isInputDataExpanded && !isCollapsed ? 'max-h-[800px] opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
                 <div className="ml-4 pl-4 border-l border-white/10 space-y-2 py-1">
                   {plants.length === 0 && <span className="text-xs text-slate-500 px-2 italic">No plants available</span>}
                   {plants.map(plant => {
@@ -199,8 +252,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={toggleAnalysis}
                 hasSubMenu={true}
                 isExpanded={isAnalysisExpanded}
+                isCollapsed={isCollapsed}
               />
-              <div className={`overflow-hidden transition-all duration-300 ease-in-out ${isAnalysisExpanded || currentHash.startsWith('#analysis') ? 'max-h-60 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+              <div className={`overflow-hidden transition-all duration-300 ease-in-out ${(isAnalysisExpanded || currentHash.startsWith('#analysis')) && !isCollapsed ? 'max-h-60 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
                 <div className="flex flex-col gap-0.5 ml-4 pl-4 border-l border-white/10">
                   <SidebarItem
                     icon={TrendingUp}
@@ -236,13 +290,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
 
           {/* Report Menu with Subitems */}
-          <div className="mt-2 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] px-4 mb-2 pt-2 border-t border-white/5">
-            Reports & Tools
-          </div>
+          {!isCollapsed && (
+            <div className="mt-2 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] px-4 mb-2 pt-2 border-t border-white/5 animate-in fade-in duration-300">
+              Reports & Tools
+            </div>
+          )}
+          {isCollapsed && <div className="h-4 border-t border-white/5 mt-2" />}
 
           <div className="mb-1">
             <button
               onClick={() => {
+                if (isCollapsed) {
+                  setIsCollapsed(false);
+                  return;
+                }
                 if (currentHash.startsWith('#report')) {
                   onNavigate('#report/tabular');
                 } else {
@@ -253,15 +314,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   ${currentHash.startsWith('#report')
                   ? 'bg-blue-600 shadow-lg shadow-blue-900/30 text-white'
                   : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                }`}
+                }
+                ${isCollapsed ? 'justify-center px-2' : ''}
+                `}
+              title="Reports"
             >
               <TableIcon size={18} className={`transition-transform duration-300 ${currentHash.startsWith('#report') ? 'scale-110 text-white' : 'group-hover:scale-110 text-slate-400 group-hover:text-blue-300'}`} />
-              <span className="font-medium text-sm tracking-wide flex-1 text-left">Report</span>
-              <ChevronDown size={14} className={`transition-transform duration-300 ${currentHash.startsWith('#report') ? 'rotate-180 text-white' : 'text-slate-500'}`} />
+              {!isCollapsed && (
+                <>
+                  <span className="font-medium text-sm tracking-wide flex-1 text-left">Report</span>
+                  <ChevronDown size={14} className={`transition-transform duration-300 ${currentHash.startsWith('#report') ? 'rotate-180 text-white' : 'text-slate-500'}`} />
+                </>
+              )}
             </button>
 
             {/* Submenu */}
-            <div className={`overflow-hidden transition-all duration-300 ease-in-out ${currentHash.startsWith('#report') ? 'max-h-80 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+            <div className={`overflow-hidden transition-all duration-300 ease-in-out ${currentHash.startsWith('#report') && !isCollapsed ? 'max-h-80 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
               <div className="flex flex-col gap-0.5 ml-4 pl-4 border-l border-white/10">
                 <SidebarItem
                   label="Tabular Report"
@@ -303,6 +371,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               label="Configuration"
               active={currentHash === '#config'}
               onClick={() => onNavigate('#config')}
+              isCollapsed={isCollapsed}
             />
           )}
 
@@ -312,6 +381,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               label="Data QA"
               active={currentHash === '#data-qa'}
               onClick={() => onNavigate('#data-qa')}
+              isCollapsed={isCollapsed}
             />
           )}
 
@@ -321,18 +391,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
               label="Offline Input"
               active={currentHash === '#offline-entry'}
               onClick={() => onNavigate('#offline-entry')}
+              isCollapsed={isCollapsed}
             />
           )}
         </nav>
 
         {/* Footer / Status */}
         <div className="mt-auto border-t border-white/10 pt-4 pb-4 bg-[#0B1120]/50">
-          <div className="px-6 flex justify-between items-center text-[10px] font-bold text-slate-500 uppercase tracking-widest">
-            <div className="flex gap-4">
-              <a href="/privacy.html" className="hover:text-slate-300 transition-colors">Privacy</a>
-              <a href="/terms.html" className="hover:text-slate-300 transition-colors">Terms</a>
-            </div>
-            <span className="opacity-50">V2.1</span>
+          <div className={`px-6 flex justify-between items-center text-[10px] font-bold text-slate-500 uppercase tracking-widest ${isCollapsed ? 'flex-col gap-2' : ''}`}>
+            {!isCollapsed && (
+              <div className="flex gap-4">
+                <a href="/privacy.html" className="hover:text-slate-300 transition-colors">Privacy</a>
+                <a href="/terms.html" className="hover:text-slate-300 transition-colors">Terms</a>
+              </div>
+            )}
+            <span className="opacity-50 text-[9px]">V2.1</span>
           </div>
         </div>
       </aside>
