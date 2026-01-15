@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Calendar, FileDown, Settings, Factory, RefreshCw, Printer, LineChart as LineChartIcon, BarChart3 } from 'lucide-react';
 
 import { api } from '../../services/api';
@@ -46,6 +46,16 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
     const [exporting, setExporting] = useState(false);
     const [viewMode, setViewMode] = useState<'line' | 'boxplot'>('line');
 
+    // Check sessionStorage for persistence
+    const [hasLoaded, setHasLoaded] = useState(() => {
+        const key = `exec-loaded-${selectedPlantId}-${selectedDate}`;
+        return sessionStorage.getItem(key) === 'true';
+    });
+
+    const generatedAt = useMemo(() => {
+        return new Date().toLocaleString();
+    }, [hasLoaded, selectedPlantId, selectedDate]);
+
     const printRef = useRef<HTMLDivElement>(null);
 
     // 1. Initial Load: Plants, Params, Samples
@@ -85,10 +95,29 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
 
     // 2. Fetch Config & Notes when Plant/Date changes
     useEffect(() => {
-        if (selectedPlantId) {
+        if (selectedPlantId && hasLoaded) {
             fetchReportData();
         }
+    }, [selectedPlantId, selectedDate, hasLoaded]);
+
+    // Reset hasLoaded when plant or date changes, BUT check sessionStorage first
+    useEffect(() => {
+        const key = `exec-loaded-${selectedPlantId}-${selectedDate}`;
+        const persisted = sessionStorage.getItem(key) === 'true';
+        setHasLoaded(persisted);
     }, [selectedPlantId, selectedDate]);
+
+    // Persist hasLoaded to sessionStorage
+    useEffect(() => {
+        if (selectedPlantId) {
+            const key = `exec-loaded-${selectedPlantId}-${selectedDate}`;
+            if (hasLoaded) {
+                sessionStorage.setItem(key, 'true');
+            } else {
+                sessionStorage.removeItem(key);
+            }
+        }
+    }, [hasLoaded, selectedPlantId, selectedDate]);
 
     const fetchReportData = async () => {
         if (!selectedPlantId) return;
@@ -206,60 +235,80 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
             const pageHeight = pdf.internal.pageSize.getHeight();
             const margin = 10;
             const contentWidth = pageWidth - (margin * 2);
-            const maxContentHeight = pageHeight - (margin * 2);
 
-            let currentY = margin;
-
-            // Items to capture from the CLONE: header + sections
+            // 1. Capture Header (Date/Plant) - stays on first page or we could put it on every page
             const headerItem = clone.querySelector('.pdf-export-item') as HTMLElement | null;
-            const sectionItems = clone.querySelectorAll('.pdf-export-section');
+            if (headerItem) {
+                const canvas = await html2canvas(headerItem, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+                const imgData = canvas.toDataURL('image/jpeg', 0.9);
+                const imgRatio = canvas.width / canvas.height;
+                const pdfImgHeight = contentWidth / imgRatio;
+                pdf.addImage(imgData, 'JPEG', margin, margin, contentWidth, pdfImgHeight);
+                // We'll start content below header or on next page. 
+                // Let's start content on next page to keep it clean, or just below if small.
+            }
 
-            const allItems: HTMLElement[] = [];
-            if (headerItem) allItems.push(headerItem);
-            sectionItems.forEach(s => allItems.push(s as HTMLElement));
+            // 2. Iterate through sections, then samples within sections
+            const sections = clone.querySelectorAll('.pdf-export-section');
 
-            for (let i = 0; i < allItems.length; i++) {
-                const item = allItems[i];
+            for (let i = 0; i < sections.length; i++) {
+                const sectionElem = sections[i] as HTMLElement;
+                const sectionNameElem = sectionElem.querySelector('.pdf-export-section-header') as HTMLElement | null;
+                const samples = sectionElem.querySelectorAll('.pdf-export-sample');
+                const notes = sectionElem.querySelector('.pdf-export-notes') as HTMLElement | null;
 
-                // Skip invisible items
-                if (item.offsetHeight === 0) continue;
+                const sectionTitle = sectionNameElem?.innerText || "";
 
-                try {
-                    const canvas = await html2canvas(item, {
-                        scale: 1.5, // Reduced from 2 to optimize file size
+                // For each sample in this section
+                for (let j = 0; j < samples.length; j++) {
+                    const sampleElem = samples[j] as HTMLElement;
+                    if (sampleElem.offsetHeight === 0) continue;
+
+                    pdf.addPage();
+
+                    // Add Section Title at top of page
+                    pdf.setFontSize(14);
+                    pdf.setTextColor(40, 40, 40);
+                    pdf.text(sectionTitle, margin, margin + 5);
+
+                    const canvas = await html2canvas(sampleElem, {
+                        scale: 2,
                         backgroundColor: '#ffffff',
                         logging: false,
                         useCORS: true
                     });
 
-                    // Use JPEG with 80% quality for smaller file size (vs PNG which is lossless)
-                    const imgData = canvas.toDataURL('image/jpeg', 0.8);
+                    const imgData = canvas.toDataURL('image/jpeg', 0.9);
                     const imgRatio = canvas.width / canvas.height;
 
                     let pdfImgWidth = contentWidth;
                     let pdfImgHeight = pdfImgWidth / imgRatio;
 
-                    // If item is taller than page, scale it down to fit
+                    // If it's too tall for one page (unlikely for a single sample but possible), scale it
+                    const maxContentHeight = pageHeight - (margin * 2) - 15; // 15 for title space
                     if (pdfImgHeight > maxContentHeight) {
                         pdfImgHeight = maxContentHeight;
                         pdfImgWidth = pdfImgHeight * imgRatio;
                     }
 
-                    // Check if we need a new page
-                    if (currentY + pdfImgHeight > pageHeight - margin) {
-                        if (currentY > margin) {
-                            pdf.addPage();
-                            currentY = margin;
-                        }
-                    }
-
-                    // Center horizontally if scaled down
                     const xOffset = (contentWidth - pdfImgWidth) / 2;
-                    pdf.addImage(imgData, 'JPEG', margin + xOffset, currentY, pdfImgWidth, pdfImgHeight);
-                    currentY += pdfImgHeight + 5;
+                    pdf.addImage(imgData, 'JPEG', margin + xOffset, margin + 15, pdfImgWidth, pdfImgHeight);
+                }
 
-                } catch (canvasErr) {
-                    console.error("Error capturing item", canvasErr);
+                // Capture notes if they exist and have content
+                if (notes && notes.innerText.trim().length > 0 && !notes.innerText.includes("No notes recorded")) {
+                    pdf.addPage();
+                    pdf.setFontSize(14);
+                    pdf.setTextColor(40, 40, 40);
+                    pdf.text(`${sectionTitle} - Abnormalities / Notes`, margin, margin + 5);
+
+                    const canvas = await html2canvas(notes, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+                    const imgData = canvas.toDataURL('image/jpeg', 0.9);
+                    const imgRatio = canvas.width / canvas.height;
+                    const pdfImgWidth = Math.min(contentWidth, 180); // Notes don't need to be full width
+                    const pdfImgHeight = pdfImgWidth / imgRatio;
+
+                    pdf.addImage(imgData, 'JPEG', margin, margin + 15, pdfImgWidth, pdfImgHeight);
                 }
             }
 
@@ -345,11 +394,12 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
                         )}
 
                         <button
-                            onClick={fetchReportData}
-                            disabled={loading || !selectedPlantId}
-                            className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-all shadow-sm"
+                            onClick={() => setHasLoaded(true)}
+                            disabled={loading || !selectedPlantId || hasLoaded}
+                            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg transition-all shadow-sm ${hasLoaded ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 border border-slate-200 dark:border-slate-700' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 font-bold'}`}
                         >
                             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+                            <span className="text-xs">{loading ? 'Loading...' : 'Load Data'}</span>
                         </button>
 
                         <button
@@ -399,76 +449,91 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
                             <p className="text-slate-500 dark:text-slate-400 font-medium transition-colors">{selectedPlantName}</p>
                         </div>
                         <div className="text-right">
-                            <div className="text-3xl font-bold text-slate-800 dark:text-slate-100 transition-colors">{new Date(selectedDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}</div>
-                            <div className="text-xs text-slate-400 dark:text-slate-500 transition-colors">Generated on {new Date().toLocaleString()}</div>
+                            <div className="text-3xl font-bold text-slate-800 dark:text-slate-100 transition-colors uppercase">{new Date(selectedDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}</div>
+                            <div className="text-xs text-slate-400 dark:text-slate-500 transition-colors">Generated on {generatedAt}</div>
                         </div>
                     </div>
 
                     {/* Sections */}
-                    <div className="space-y-8">
-                        {SECTIONS.map(section => {
-                            const config = configs.find(c => c.section === section);
-                            const note = notes.find(n => n.section === section);
+                    {!hasLoaded ? (
+                        <div className="flex flex-col items-center justify-center py-24 text-center">
+                            <div className="w-20 h-20 bg-indigo-50 dark:bg-indigo-900/20 rounded-full flex items-center justify-center mb-4">
+                                <Factory size={40} className="text-indigo-400 dark:text-indigo-600 animate-pulse" />
+                            </div>
+                            <h2 className="text-xl font-bold text-slate-700 dark:text-slate-200 mb-2">Ready to Generate Report</h2>
+                            <p className="text-slate-500 dark:text-slate-400 max-w-xs mb-6">Click the "Load Data" button to fetch and process quality data for {selectedPlantName} on {new Date(selectedDate).toLocaleDateString()}.</p>
+                            <button
+                                onClick={() => setHasLoaded(true)}
+                                className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200 dark:shadow-none"
+                            >
+                                Load Data Now
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="space-y-8">
+                            {SECTIONS.map(section => {
+                                // Memoize section config to keep reference stable
+                                const sectionConfig = configs.find(c => c.section === section) || {
+                                    id: `temp-${section}`,
+                                    plant_id: selectedPlantId,
+                                    section: section,
+                                    chart_parameter_ids: [],
+                                    summary_parameter_ids: [],
+                                    qaf_parameter_ids: []
+                                };
 
-                            // Default config if missing
-                            const safeConfig: ExecutiveReportConfigItem = config || {
-                                id: 'temp',
-                                plant_id: selectedPlantId,
-                                section: section,
-                                chart_parameter_ids: [],
-                                summary_parameter_ids: [],
-                                qaf_parameter_ids: []
-                            };
+                                const note = notes.find(n => n.section === section);
 
-                            // Collect notes from analysis_records for samples in this section
-                            // Get sample IDs from the section config's parameters
-                            const allConfigParamIds = [
-                                ...safeConfig.chart_parameter_ids,
-                                ...safeConfig.summary_parameter_ids,
-                                ...safeConfig.qaf_parameter_ids
-                            ];
-                            const sectionSampleIds = new Set<string>();
-                            allConfigParamIds.forEach(pid => {
-                                const param = allParameters.find(p => p.id === pid);
-                                if (param) sectionSampleIds.add(param.sample_definition_id);
-                            });
+                                // Collect notes from analysis_records for samples in this section
+                                // Get sample IDs from the section config's parameters
+                                const allConfigParamIds = [
+                                    ...sectionConfig.chart_parameter_ids,
+                                    ...sectionConfig.summary_parameter_ids,
+                                    ...sectionConfig.qaf_parameter_ids
+                                ];
+                                const sectionSampleIds = new Set<string>();
+                                allConfigParamIds.forEach(pid => {
+                                    const param = allParameters.find(p => p.id === pid);
+                                    if (param) sectionSampleIds.add(param.sample_definition_id);
+                                });
 
-                            const recordNotesForSection: string[] = [];
-                            sectionSampleIds.forEach(sid => {
-                                if (analysisNotes[sid]) {
-                                    recordNotesForSection.push(...analysisNotes[sid]);
-                                }
-                            });
+                                const recordNotesForSection: string[] = [];
+                                sectionSampleIds.forEach(sid => {
+                                    if (analysisNotes[sid]) {
+                                        recordNotesForSection.push(...analysisNotes[sid]);
+                                    }
+                                });
 
-                            // Handle local note changes (save to localStorage)
-                            const handleLocalNoteChange = (content: string) => {
-                                const storageKey = `exec-notes-${selectedPlantId}-${selectedDate}`;
-                                const newEdited = { ...editedNotes, [section]: content };
-                                setEditedNotes(newEdited);
-                                localStorage.setItem(storageKey, JSON.stringify(newEdited));
-                            };
+                                // Handle local note changes (save to localStorage)
+                                const handleLocalNoteChange = (content: string) => {
+                                    const storageKey = `exec-notes-${selectedPlantId}-${selectedDate}`;
+                                    const newEdited = { ...editedNotes, [section]: content };
+                                    setEditedNotes(newEdited);
+                                    localStorage.setItem(storageKey, JSON.stringify(newEdited));
+                                };
 
-                            return (
-                                <ExecutiveSection
-                                    key={section}
-                                    section={section}
-                                    plantId={selectedPlantId}
-                                    date={new Date(selectedDate)}
-                                    config={safeConfig}
-                                    allParameters={allParameters}
-                                    allSamples={allSamples}
-                                    noteContent={note?.content || ''}
-                                    onSaveNote={(content) => handleSaveNote(section, content)}
-                                    isPrinting={exporting}
-                                    dayChangeover={timeSettings.day_changeover_time}
-                                    viewMode={viewMode}
-                                    recordNotes={recordNotesForSection}
-                                    editedNote={editedNotes[section]}
-                                    onLocalNoteChange={handleLocalNoteChange}
-                                />
-                            );
-                        })}
-                    </div>
+                                return (
+                                    <ExecutiveSection
+                                        key={`${section}-${selectedPlantId}-${selectedDate}`}
+                                        section={section}
+                                        plantId={selectedPlantId}
+                                        dateString={selectedDate} // Pass string instead of object
+                                        config={sectionConfig}
+                                        allParameters={allParameters}
+                                        allSamples={allSamples}
+                                        noteContent={note?.content || ''}
+                                        onSaveNote={(content) => handleSaveNote(section, content)}
+                                        isPrinting={exporting}
+                                        dayChangeover={timeSettings.day_changeover_time}
+                                        viewMode={viewMode}
+                                        recordNotes={recordNotesForSection}
+                                        editedNote={editedNotes[section]}
+                                        onLocalNoteChange={handleLocalNoteChange}
+                                    />
+                                );
+                            })}
+                        </div>
+                    )}
 
                 </div>
 

@@ -3,7 +3,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord } from '../../types';
 import { TrendChart } from '../TrendChart';
-import { Layers, FlaskConical, Calendar, Settings, X, ChevronDown, ChevronUp, Check } from 'lucide-react';
+import { BoxPlotChart, BoxPlotDataPoint } from '../BoxPlotChart';
+import { Layers, FlaskConical, Calendar, Settings, X, ChevronDown, ChevronUp, Check, LineChart, BarChart3 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useToast } from '../Toast';
 
@@ -21,6 +22,8 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
     const [selectedUnitId, setSelectedUnitId] = useState('');
     const [selectedSubUnitId, setSelectedSubUnitId] = useState('');
     const [selectedSampleId, setSelectedSampleId] = useState('');
+    const [chartType, setChartType] = useState<'line' | 'boxplot'>('line');
+    const [dayChangeover, setDayChangeover] = useState('00:00');
     const [configOpen, setConfigOpen] = useState(false);
     const [globalConfig, setGlobalConfig] = useState({
         xMode: 'auto' as 'auto' | 'detail'
@@ -34,6 +37,21 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
     const [customEndDate, setCustomEndDate] = useState<string>(new Date().toISOString().split('T')[0]);
 
     const { showToast } = useToast();
+
+    // Fetch Day Changeover
+    useEffect(() => {
+        const fetchSettings = async () => {
+            try {
+                const ts = await api.system.getTimeSettings();
+                if (ts?.day_changeover_time) {
+                    setDayChangeover(ts.day_changeover_time);
+                }
+            } catch (error) {
+                console.error("Failed to fetch time settings", error);
+            }
+        };
+        fetchSettings();
+    }, []);
 
     // Sync dateRange with trendRange prop and vice versa
     useEffect(() => {
@@ -171,6 +189,13 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
 
     const activeSample = samples.find(s => s.id === selectedSampleId);
 
+    const sampleParams = useMemo(() => {
+        if (!activeSample) return [];
+        return parameters
+            .filter(p => p.sample_definition_id === activeSample.id)
+            .sort((a, b) => a.order_index - b.order_index);
+    }, [activeSample, parameters]);
+
     // Calculate filtered records based on date range - must be before conditional return
     const sampleRecords = useMemo(() => {
         if (!activeSample) return [];
@@ -207,11 +232,60 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
             .sort((a, b) => new Date(a.scheduled_time).getTime() - new Date(b.scheduled_time).getTime());
     }, [records, activeSample?.id, dateRange, customStartDate, customEndDate]);
 
-    if (!activeSample) return <div className="p-8 text-gray-500 dark:text-slate-400 text-center bg-white dark:bg-slate-900/50 rounded-3xl m-6 border border-slate-200 dark:border-slate-800 transition-colors">Please select a sample stream to view trends.</div>;
+    // Calculate boxplot data - must be before conditional return
+    const boxPlotData = useMemo(() => {
+        if (!activeSample || chartType !== 'boxplot') return {};
 
-    const sampleParams = parameters
-        .filter(p => p.sample_definition_id === activeSample.id)
-        .sort((a, b) => a.order_index - b.order_index);
+        const dataByParam: Record<string, BoxPlotDataPoint[]> = {};
+        const [coH, coM] = (dayChangeover || '00:00').split(':').map(Number);
+
+        sampleParams.forEach(param => {
+            const valuesByDay: Record<string, number[]> = {};
+
+            sampleRecords.forEach(r => {
+                const val = (r.values?.[param.code] !== undefined && r.values?.[param.code] !== null)
+                    ? r.values?.[param.code]
+                    : (r.production_values?.[param.code]);
+
+                if (typeof val !== 'number') return;
+
+                const t = new Date(r.scheduled_time);
+                const adj = new Date(t);
+                adj.setHours(adj.getHours() - coH);
+                adj.setMinutes(adj.getMinutes() - coM);
+                const dayStr = adj.toISOString().split('T')[0];
+
+                if (!valuesByDay[dayStr]) valuesByDay[dayStr] = [];
+                valuesByDay[dayStr].push(val);
+            });
+
+            const points: BoxPlotDataPoint[] = [];
+            Object.entries(valuesByDay).sort((a, b) => a[0].localeCompare(b[0])).forEach(([day, vals]) => {
+                const sortedVals = [...vals].sort((a, b) => a - b);
+                if (sortedVals.length === 0) return;
+
+                const min = sortedVals[0];
+                const max = sortedVals[sortedVals.length - 1];
+                const median = sortedVals[Math.floor(sortedVals.length * 0.5)];
+                const q1 = sortedVals[Math.floor(sortedVals.length * 0.25)];
+                const q3 = sortedVals[Math.floor(sortedVals.length * 0.75)];
+                const sum = sortedVals.reduce((a, b) => a + b, 0);
+                const avg = sum / sortedVals.length;
+
+                points.push({
+                    label: new Date(day).toLocaleDateString('id-ID', { day: 'numeric', month: 'numeric' }),
+                    min, q1, median, q3, max, avg,
+                    timestamp: new Date(day).getTime()
+                });
+            });
+
+            dataByParam[param.code] = points;
+        });
+
+        return dataByParam;
+    }, [sampleRecords, activeSample, chartType, dayChangeover]);
+
+    if (!activeSample) return <div className="p-8 text-gray-500 dark:text-slate-400 text-center bg-white dark:bg-slate-900/50 rounded-3xl m-6 border border-slate-200 dark:border-slate-800 transition-colors">Please select a sample stream to view trends.</div>;
 
     const currentVisibleParams = visibleParams[activeSample.id] || sampleParams.map(p => p.code);
 
@@ -309,6 +383,31 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                                 />
                             </div>
                         )}
+                    </div>
+
+                    <div className="h-8 w-px bg-slate-200 dark:bg-slate-800 mx-1" />
+
+                    <div className="flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-colors">
+                        <button
+                            onClick={() => setChartType('line')}
+                            className={`p-1.5 rounded-lg transition-all ${chartType === 'line'
+                                ? 'bg-blue-600 text-white shadow-md'
+                                : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700'
+                                }`}
+                            title="Line Chart"
+                        >
+                            <LineChart size={16} />
+                        </button>
+                        <button
+                            onClick={() => setChartType('boxplot')}
+                            className={`p-1.5 rounded-lg transition-all ${chartType === 'boxplot'
+                                ? 'bg-blue-600 text-white shadow-md'
+                                : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700'
+                                }`}
+                            title="Boxplot"
+                        >
+                            <BarChart3 size={16} />
+                        </button>
                     </div>
 
                     <button
@@ -485,6 +584,21 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {sampleParams.filter(p => currentVisibleParams.includes(p.code)).map(param => {
+                    if (chartType === 'boxplot') {
+                        const bpData = boxPlotData[param.code] || [];
+                        return (
+                            <BoxPlotChart
+                                key={param.id}
+                                title={`${param.name} (${param.code})`}
+                                data={bpData}
+                                unit={param.unit}
+                                minValid={param.min_valid ?? undefined}
+                                maxValid={param.max_valid ?? undefined}
+                                color="#2563eb"
+                            />
+                        );
+                    }
+
                     const chartData = sampleRecords
                         .filter(r => {
                             // Check both values and production_values

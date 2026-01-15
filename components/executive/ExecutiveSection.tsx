@@ -10,7 +10,7 @@ import { Edit2, Save } from 'lucide-react';
 interface Props {
     plantId: string;
     section: string;
-    date: Date;
+    dateString: string;
     config: ExecutiveReportConfigItem; // Full config item for this section
     allParameters: AnalysisParameter[];
     allSamples: SampleDefinition[];
@@ -28,13 +28,14 @@ interface Props {
 }
 
 export const ExecutiveSection: React.FC<Props> = ({
-    plantId, section, date, config, allParameters, allSamples, noteContent, onSaveNote, isPrinting, dayChangeover, viewMode,
+    plantId, section, dateString, config, allParameters, allSamples, noteContent, onSaveNote, isPrinting, dayChangeover, viewMode,
     recordNotes = [], editedNote, onLocalNoteChange
 }) => {
+    const date = useMemo(() => new Date(dateString), [dateString]);
     const [trendData, setTrendData] = useState<Record<string, any[]>>({});
     const [boxPlotTrendData, setBoxPlotTrendData] = useState<Record<string, BoxPlotDataPoint[]>>({});
-    const [dailyData, setDailyData] = useState<any[]>([]); // For Summary Stats of the DATE
-    const [monthData, setMonthData] = useState<any[]>([]); // For QAF
+    const [dailyData, setDailyData] = useState<Record<string, number[]>>({}); // For Summary Stats & Daily QAF of the DATE
+    const [monthData, setMonthData] = useState<Record<string, number[]>>({}); // For MTD QAF
     const [targets, setTargets] = useState<QualityTarget[]>([]);
     const [loading, setLoading] = useState(false);
 
@@ -154,15 +155,14 @@ export const ExecutiveSection: React.FC<Props> = ({
                     // Actually better to store stats directly
                 });
 
-                config.qaf_parameter_ids.forEach(pid => {
+                // Process for QAF & Summary (MTD)
+                const mtdParamIds = new Set([...config.qaf_parameter_ids, ...config.summary_parameter_ids]);
+                mtdParamIds.forEach(pid => {
                     const p = allParameters.find(ap => ap.id === pid);
                     if (p && p.sample_definition_id === sid) {
-                        // Collect values for this param
+                        // Collect values for this param from MTD data
                         const values = mtd.map(d => d.values?.[p.code] ?? d.production_values?.[p.code]).filter((v): v is number => typeof v === 'number');
-                        // Store somewhere? We can calc QAF later in render or here.
-                        // Let's store in a map: qafValues[pid] = number[]
-                        if (!newMonthData[pid as any]) newMonthData[pid as any] = [];
-                        newMonthData[pid as any] = values;
+                        newMonthData[pid] = values;
                     }
                 });
 
@@ -186,11 +186,23 @@ export const ExecutiveSection: React.FC<Props> = ({
 
                 const rawDayData = await api.records.getRawByDateRange(sid, specificDayStart, specificDayEnd);
 
+                // Quality Summary & Daily QAF
                 config.summary_parameter_ids.forEach(pid => {
                     const p = allParameters.find(ap => ap.id === pid);
                     if (p && p.sample_definition_id === sid) {
                         const values = rawDayData.map(d => d.values?.[p.code] ?? d.production_values?.[p.code]).filter((v): v is number => typeof v === 'number');
-                        if (!newDailyData[pid as any]) newDailyData[pid as any] = values; // Store raw values array
+                        newDailyData[pid] = values;
+                    }
+                });
+
+                // Also ensure qaf parameters are in dailyData if not already there via summary_parameter_ids
+                config.qaf_parameter_ids.forEach(pid => {
+                    const p = allParameters.find(ap => ap.id === pid);
+                    if (p && p.sample_definition_id === sid) {
+                        if (!newDailyData[pid]) {
+                            const values = rawDayData.map(d => d.values?.[p.code] ?? d.production_values?.[p.code]).filter((v): v is number => typeof v === 'number');
+                            newDailyData[pid] = values;
+                        }
                     }
                 });
 
@@ -302,7 +314,7 @@ export const ExecutiveSection: React.FC<Props> = ({
     return (
         <div className={`pdf-export-section mb-8 break-inside-avoid ${isPrinting ? 'mb-4' : ''}`}>
             <div className={`bg-gradient-to-r from-slate-800 to-slate-700 text-white px-4 py-2 rounded-t-xl flex justify-between items-center ${isPrinting ? 'py-1' : ''}`}>
-                <h3 className="font-bold text-lg uppercase tracking-widest">{section === 'rawmeal' ? 'Raw Meal' : section === 'kilnfeed' ? 'Kiln Feed' : section}</h3>
+                <h3 className="pdf-export-section-header font-bold text-lg uppercase tracking-widest">{section === 'rawmeal' ? 'Raw Meal' : section === 'kilnfeed' ? 'Kiln Feed' : section}</h3>
                 {/* Notes Field in Header (or below?) Requirement says separate point 4. But layout wise it fits nicely or side by side. 
                 Let's put notes at bottom of section or side.
             */}
@@ -350,7 +362,7 @@ export const ExecutiveSection: React.FC<Props> = ({
                                         if (startParamIds.length === 0 && summaryParamIds.length === 0 && trendParamIds.length === 0) return null;
 
                                         return (
-                                            <div key={sampleId} className="border-b border-slate-100 pb-12 last:border-0 last:pb-0">
+                                            <div key={sampleId} className="pdf-export-sample border-b border-slate-100 pb-12 last:border-0 last:pb-0">
                                                 <div>
                                                     <h4 className="text-sm font-black text-slate-800 uppercase mb-4 pl-2 border-l-4 border-slate-500">
                                                         {sample.name}
@@ -361,68 +373,142 @@ export const ExecutiveSection: React.FC<Props> = ({
                                                         {/* QAF */}
                                                         {startParamIds.length > 0 && (
                                                             <div className="flex-1 min-w-[300px]">
-                                                                <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Fulfillment QAF (MTD)</h5>
-                                                                <div className="space-y-3">
-                                                                    {startParamIds.map(pid => {
-                                                                        const param = allParameters.find(p => p.id === pid);
-                                                                        if (!param) return null;
-                                                                        const target = targets.find(t => t.parameter_id === pid);
-                                                                        const val = calcQAF(monthData[pid as any], target);
-                                                                        return (
-                                                                            <div key={pid}>
-                                                                                <div className="flex justify-between text-xs font-bold mb-1">
-                                                                                    <span className="text-slate-700">{param.name}</span>
-                                                                                    <span className={val >= 100 ? 'text-emerald-600' : val >= 80 ? 'text-blue-600' : 'text-amber-600'}>{val.toFixed(1)}%</span>
-                                                                                </div>
-                                                                                <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                                                                                    <div className={`h-full rounded-full transition-all duration-500 ${val >= 100 ? 'bg-emerald-500' : val >= 80 ? 'bg-blue-500' : 'bg-amber-500'}`} style={{ width: `${Math.min(val, 100)}%` }} />
-                                                                                </div>
-                                                                            </div>
-                                                                        );
-                                                                    })}
+                                                                <div className="space-y-6">
+                                                                    {/* MTD QAF */}
+                                                                    <div>
+                                                                        <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Fulfillment QAF (MTD)</h5>
+                                                                        <div className="space-y-3">
+                                                                            {startParamIds.map(pid => {
+                                                                                const param = allParameters.find(p => p.id === pid);
+                                                                                if (!param) return null;
+                                                                                const target = targets.find(t => t.parameter_id === pid);
+                                                                                const val = calcQAF(monthData[pid], target);
+                                                                                return (
+                                                                                    <div key={pid}>
+                                                                                        <div className="flex justify-between text-xs font-bold mb-1">
+                                                                                            <span className="text-slate-700">{param.name}</span>
+                                                                                            <span className={val >= 100 ? 'text-emerald-600' : val >= 80 ? 'text-blue-600' : 'text-amber-600'}>{val.toFixed(1)}%</span>
+                                                                                        </div>
+                                                                                        <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                                                                                            <div className={`h-full rounded-full transition-all duration-500 ${val >= 100 ? 'bg-emerald-500' : val >= 80 ? 'bg-blue-500' : 'bg-amber-500'}`} style={{ width: `${Math.min(val, 100)}%` }} />
+                                                                                        </div>
+                                                                                    </div>
+                                                                                );
+                                                                            })}
+                                                                        </div>
+                                                                    </div>
+
+                                                                    {/* Daily QAF */}
+                                                                    <div>
+                                                                        <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                                                                            Fulfillment QAF ({date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })})
+                                                                        </h5>
+                                                                        <div className="space-y-3">
+                                                                            {startParamIds.map(pid => {
+                                                                                const param = allParameters.find(p => p.id === pid);
+                                                                                if (!param) return null;
+                                                                                const target = targets.find(t => t.parameter_id === pid);
+                                                                                const val = calcQAF(dailyData[pid], target);
+                                                                                return (
+                                                                                    <div key={pid}>
+                                                                                        <div className="flex justify-between text-xs font-bold mb-1">
+                                                                                            <span className="text-slate-700">{param.name}</span>
+                                                                                            <span className={val >= 100 ? 'text-emerald-600' : val >= 80 ? 'text-blue-600' : 'text-amber-600'}>{val.toFixed(1)}%</span>
+                                                                                        </div>
+                                                                                        <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                                                                                            <div className={`h-full rounded-full transition-all duration-500 ${val >= 100 ? 'bg-emerald-500' : val >= 80 ? 'bg-blue-500' : 'bg-amber-500'}`} style={{ width: `${Math.min(val, 100)}%` }} />
+                                                                                        </div>
+                                                                                    </div>
+                                                                                );
+                                                                            })}
+                                                                        </div>
+                                                                    </div>
                                                                 </div>
                                                             </div>
                                                         )}
 
                                                         {/* Summary */}
                                                         {summaryParamIds.length > 0 && (
-                                                            <div className="flex-1">
-                                                                <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Quality Summary ({date.toLocaleDateString()})</h5>
-                                                                <table className="w-full text-xs">
-                                                                    <thead>
-                                                                        <tr className="border-b border-slate-200">
-                                                                            <th className="text-left py-2 text-slate-500 font-medium">Param</th>
-                                                                            <th className="text-right py-2 text-slate-500 font-medium">Avg</th>
-                                                                            <th className="text-right py-2 text-slate-500 font-medium">SD</th>
-                                                                            <th className="text-right py-2 text-slate-500 font-medium">Target</th>
-                                                                        </tr>
-                                                                    </thead>
-                                                                    <tbody className='divide-y divide-slate-50'>
-                                                                        {summaryParamIds.map(pid => {
-                                                                            const param = allParameters.find(p => p.id === pid);
-                                                                            if (!param) return null;
-                                                                            const stats = calcStats(dailyData[pid as any]);
-                                                                            const target = targets.find(t => t.parameter_id === pid);
-                                                                            const targetStr = target ? `${target.min_value ?? ''} - ${target.max_value ?? ''}` : '-';
+                                                            <div className="flex-1 space-y-6">
+                                                                {/* MTD Summary */}
+                                                                <div>
+                                                                    <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Quality Summary (MTD)</h5>
+                                                                    <table className="w-full text-xs">
+                                                                        <thead>
+                                                                            <tr className="border-b border-slate-200">
+                                                                                <th className="text-left py-2 text-slate-500 font-medium">Param</th>
+                                                                                <th className="text-right py-2 text-slate-500 font-medium">Avg</th>
+                                                                                <th className="text-right py-2 text-slate-500 font-medium">SD</th>
+                                                                                <th className="text-right py-2 text-slate-500 font-medium">Target</th>
+                                                                            </tr>
+                                                                        </thead>
+                                                                        <tbody className='divide-y divide-slate-50'>
+                                                                            {summaryParamIds.map(pid => {
+                                                                                const param = allParameters.find(p => p.id === pid);
+                                                                                if (!param) return null;
+                                                                                const stats = calcStats(monthData[pid]);
+                                                                                const target = targets.find(t => t.parameter_id === pid);
+                                                                                const targetStr = target ? `${target.min_value ?? ''} - ${target.max_value ?? ''}` : '-';
 
-                                                                            // Check validity
-                                                                            const avgVal = parseFloat(stats.avg);
-                                                                            const isInvalid = !isNaN(avgVal) && target && (
-                                                                                (target.min_value !== undefined && avgVal < target.min_value) ||
-                                                                                (target.max_value !== undefined && avgVal > target.max_value)
-                                                                            );
+                                                                                // Check validity (based on MTD avg)
+                                                                                const avgVal = parseFloat(stats.avg);
+                                                                                const isInvalid = !isNaN(avgVal) && target && (
+                                                                                    (target.min_value !== undefined && avgVal < target.min_value) ||
+                                                                                    (target.max_value !== undefined && avgVal > target.max_value)
+                                                                                );
 
-                                                                            return (
-                                                                                <tr key={pid}>
-                                                                                    <td className="py-2 font-bold text-slate-700">{param.name}</td>
-                                                                                    <td className={`py-2 text-right font-mono ${isInvalid ? 'text-red-600 font-bold' : 'text-slate-600'}`}>{stats.avg}</td>
-                                                                                    <td className="py-2 text-right font-mono text-slate-600">{stats.std}</td>
-                                                                                    <td className="py-2 text-right text-slate-400">{targetStr}</td>
-                                                                                </tr>
-                                                                            );
-                                                                        })}
-                                                                    </tbody>
-                                                                </table>
+                                                                                return (
+                                                                                    <tr key={pid}>
+                                                                                        <td className="py-2 font-bold text-slate-700">{param.name}</td>
+                                                                                        <td className={`py-2 text-right font-mono ${isInvalid ? 'text-red-600 font-bold' : 'text-slate-600'}`}>{stats.avg}</td>
+                                                                                        <td className="py-2 text-right font-mono text-slate-600">{stats.std}</td>
+                                                                                        <td className="py-2 text-right text-slate-400">{targetStr}</td>
+                                                                                    </tr>
+                                                                                );
+                                                                            })}
+                                                                        </tbody>
+                                                                    </table>
+                                                                </div>
+
+                                                                {/* Daily Summary */}
+                                                                <div>
+                                                                    <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Quality Summary ({date.toLocaleDateString()})</h5>
+                                                                    <table className="w-full text-xs">
+                                                                        <thead>
+                                                                            <tr className="border-b border-slate-200">
+                                                                                <th className="text-left py-2 text-slate-500 font-medium">Param</th>
+                                                                                <th className="text-right py-2 text-slate-500 font-medium">Avg</th>
+                                                                                <th className="text-right py-2 text-slate-500 font-medium">SD</th>
+                                                                                <th className="text-right py-2 text-slate-500 font-medium">Target</th>
+                                                                            </tr>
+                                                                        </thead>
+                                                                        <tbody className='divide-y divide-slate-50'>
+                                                                            {summaryParamIds.map(pid => {
+                                                                                const param = allParameters.find(p => p.id === pid);
+                                                                                if (!param) return null;
+                                                                                const stats = calcStats(dailyData[pid]);
+                                                                                const target = targets.find(t => t.parameter_id === pid);
+                                                                                const targetStr = target ? `${target.min_value ?? ''} - ${target.max_value ?? ''}` : '-';
+
+                                                                                // Check validity
+                                                                                const avgVal = parseFloat(stats.avg);
+                                                                                const isInvalid = !isNaN(avgVal) && target && (
+                                                                                    (target.min_value !== undefined && avgVal < target.min_value) ||
+                                                                                    (target.max_value !== undefined && avgVal > target.max_value)
+                                                                                );
+
+                                                                                return (
+                                                                                    <tr key={pid}>
+                                                                                        <td className="py-2 font-bold text-slate-700">{param.name}</td>
+                                                                                        <td className={`py-2 text-right font-mono ${isInvalid ? 'text-red-600 font-bold' : 'text-slate-600'}`}>{stats.avg}</td>
+                                                                                        <td className="py-2 text-right font-mono text-slate-600">{stats.std}</td>
+                                                                                        <td className="py-2 text-right text-slate-400">{targetStr}</td>
+                                                                                    </tr>
+                                                                                );
+                                                                            })}
+                                                                        </tbody>
+                                                                    </table>
+                                                                </div>
                                                             </div>
                                                         )}
                                                     </div>
@@ -472,7 +558,7 @@ export const ExecutiveSection: React.FC<Props> = ({
                         })()}
 
                         {/* Notes Section */}
-                        <div className="mt-2 bg-yellow-50/50 border border-yellow-100 rounded-xl p-4">
+                        <div className="pdf-export-notes mt-2 bg-yellow-50/50 border border-yellow-100 rounded-xl p-4">
                             <div className="flex justify-between items-center mb-2">
                                 <h4 className="text-xs font-bold text-yellow-700 uppercase tracking-wider flex items-center gap-2">
                                     ⚠️ Abnormalities / Notes
