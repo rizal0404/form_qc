@@ -446,7 +446,7 @@ export const ExecutiveSection: React.FC<Props> = ({
                                                                                 data={boxPlotTrendData[pid] || []}
                                                                                 minValid={target?.min_value ?? undefined}
                                                                                 maxValid={target?.max_value ?? undefined}
-                                                                                color="#0f172a"
+                                                                                color="#3b82f6"
                                                                             />
                                                                         ) : (
                                                                             <TrendChart
@@ -455,7 +455,7 @@ export const ExecutiveSection: React.FC<Props> = ({
                                                                                 data={trendData[pid] || []}
                                                                                 minValid={target?.min_value ?? undefined}
                                                                                 maxValid={target?.max_value ?? undefined}
-                                                                                color="#0f172a"
+                                                                                color="#3b82f6"
                                                                             />
                                                                         )}
                                                                     </div>

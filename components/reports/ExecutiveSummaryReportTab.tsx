@@ -292,27 +292,27 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
             />
 
             {/* Header Controls */}
-            <div className="bg-white/60 backdrop-blur-sm rounded-2xl border border-white/40 shadow-lg shadow-slate-200/50 p-4 sticky top-0 z-20">
+            <div className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-2xl border border-white/40 dark:border-slate-800 shadow-lg shadow-slate-200/50 dark:shadow-none p-4 sticky top-0 z-20 transition-colors">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-indigo-100 rounded-xl">
-                            <Printer size={20} className="text-indigo-600" />
+                        <div className="p-2 bg-indigo-100 dark:bg-indigo-900/30 rounded-xl">
+                            <Printer size={20} className="text-indigo-600 dark:text-indigo-400" />
                         </div>
                         <div>
-                            <h3 className="font-bold text-slate-800">Daily Executive Summary</h3>
-                            <p className="text-xs text-slate-500">Overview of quality trends, statistics, and QAF.</p>
+                            <h3 className="font-bold text-slate-800 dark:text-slate-100">Daily Executive Summary</h3>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">Overview of quality trends, statistics, and QAF.</p>
                         </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">
 
                         {/* Plant Selector */}
-                        <div className="flex items-center bg-white border border-slate-200 rounded-lg px-2 py-1.5 shadow-sm">
+                        <div className="flex items-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 shadow-sm transition-colors">
                             <Factory size={14} className="text-slate-400 mr-2" />
                             <select
                                 value={selectedPlantId}
                                 onChange={(e) => setSelectedPlantId(e.target.value)}
-                                className="text-xs font-bold text-slate-700 outline-none bg-transparent min-w-[120px]"
+                                className="text-xs font-bold text-slate-700 dark:text-slate-200 outline-none bg-transparent min-w-[120px]"
                                 disabled={loading}
                             >
                                 {plants.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -328,7 +328,7 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
                                 type="date"
                                 value={selectedDate}
                                 onChange={(e) => setSelectedDate(e.target.value)}
-                                className="pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                                className="pl-8 pr-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-indigo-500/20 outline-none transition-colors"
                             />
                         </div>
 
@@ -337,7 +337,7 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
                             <button
                                 onClick={() => setConfigModalOpen(true)}
                                 disabled={!selectedPlantId}
-                                className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-all shadow-sm"
+                                className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-all shadow-sm"
                                 title="Configure Report"
                             >
                                 <Settings size={16} />
@@ -347,7 +347,7 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
                         <button
                             onClick={fetchReportData}
                             disabled={loading || !selectedPlantId}
-                            className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-all shadow-sm"
+                            className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-all shadow-sm"
                         >
                             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
                         </button>
@@ -355,7 +355,7 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
                         <button
                             onClick={handleExportPDF}
                             disabled={loading || exporting}
-                            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200 disabled:opacity-50"
+                            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-indigo-600 dark:bg-indigo-500 text-white hover:bg-indigo-700 dark:hover:bg-indigo-600 transition-all shadow-lg shadow-indigo-200 dark:shadow-none disabled:opacity-50"
                         >
                             <FileDown size={14} className={exporting ? 'animate-bounce' : ''} />
                             <span className="text-xs font-medium">{exporting ? 'Exporting...' : 'Export PDF'}</span>
@@ -370,14 +370,14 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
                 <div className="flex bg-slate-200/50 p-1 rounded-lg">
                     <button
                         onClick={() => setViewMode('line')}
-                        className={`px-3 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-2 ${viewMode === 'line' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                        className={`px-3 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-2 ${viewMode === 'line' ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'}`}
                     >
                         <LineChartIcon size={14} />
                         Trend Line
                     </button>
                     <button
                         onClick={() => setViewMode('boxplot')}
-                        className={`px-3 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-2 ${viewMode === 'boxplot' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                        className={`px-3 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-2 ${viewMode === 'boxplot' ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'}`}
                     >
                         <BarChart3 size={14} />
                         Boxplot
@@ -387,20 +387,20 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
 
 
             {/* Report Content */}
-            <div className="flex-1 overflow-auto bg-slate-50/50 rounded-3xl pb-12">
+            <div className="flex-1 overflow-auto bg-slate-50/50 dark:bg-slate-900/50 rounded-3xl pb-12 transition-colors">
 
                 {/* Printable Container */}
-                <div ref={printRef} className="mx-auto max-w-7xl bg-white min-h-screen p-8 shadow-sm print:shadow-none print:w-full">
+                <div ref={printRef} className="mx-auto max-w-7xl bg-white dark:bg-slate-900 min-h-screen p-8 shadow-sm dark:shadow-none print:shadow-none print:w-full transition-colors">
 
                     {/* PDF Header */}
-                    <div className="pdf-export-item flex justify-between items-end mb-8 border-b-2 border-slate-800 pb-4">
+                    <div className="pdf-export-item flex justify-between items-end mb-8 border-b-2 border-slate-800 dark:border-slate-200 pb-4">
                         <div>
-                            <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tighter">Daily Executive Report</h1>
-                            <p className="text-slate-500 font-medium">{selectedPlantName}</p>
+                            <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tighter transition-colors">Daily Executive Report</h1>
+                            <p className="text-slate-500 dark:text-slate-400 font-medium transition-colors">{selectedPlantName}</p>
                         </div>
                         <div className="text-right">
-                            <div className="text-3xl font-bold text-slate-800">{new Date(selectedDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}</div>
-                            <div className="text-xs text-slate-400">Generated on {new Date().toLocaleString()}</div>
+                            <div className="text-3xl font-bold text-slate-800 dark:text-slate-100 transition-colors">{new Date(selectedDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}</div>
+                            <div className="text-xs text-slate-400 dark:text-slate-500 transition-colors">Generated on {new Date().toLocaleString()}</div>
                         </div>
                     </div>
 
