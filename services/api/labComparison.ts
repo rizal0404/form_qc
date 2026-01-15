@@ -34,6 +34,7 @@ export interface ComparisonData {
     dateRange: { start: string; end: string };
     rows: ComparisonRow[];
     parameters: string[];
+    parameterMetadata?: Record<string, { unit: string; group: string }>;
 }
 
 export const labComparisonService = {
@@ -110,10 +111,10 @@ export const labComparisonService = {
     /**
      * Fetch parameters for a sample definition
      */
-    fetchParameters: async (sampleDefinitionId: string): Promise<{ id: string; name: string; code: string }[]> => {
+    fetchParameters: async (sampleDefinitionId: string): Promise<{ id: string; name: string; code: string; unit?: string; category?: string }[]> => {
         const { data, error } = await supabase
             .from('parameters')
-            .select('id, name, code')
+            .select('id, name, code, unit, category')
             .eq('sample_definition_id', sampleDefinitionId)
             .order('order_index', { ascending: true });
 
@@ -160,7 +161,7 @@ export const labComparisonService = {
         sampleName: string,
         startDate: string,
         endDate: string
-    ): Promise<ComparisonData> => {
+    ): Promise<ComparisonData & { parameterMetadata: Record<string, { unit: string; group: string }> }> => {
         // Fetch data in parallel
         const [labResults, dailyAverages, parameters] = await Promise.all([
             labComparisonService.fetchLabResults(sampleName, startDate, endDate),
@@ -172,10 +173,25 @@ export const labComparisonService = {
         // First try exact match, then try fuzzy matching
         const paramNameToCode: Record<string, string> = {};
         const paramCodeToName: Record<string, string> = {};
+        const parameterMetadata: Record<string, { unit: string; group: string }> = {};
+
+        // Helper to map category to group
+        const mapCategoryToGroup = (cat?: string): string => {
+            if (!cat) return 'Other';
+            const lower = cat.toLowerCase();
+            if (lower === 'xrf' || lower === 'wetanalysis' || lower === 'kimia' || lower === 'calculated') return 'Kimia';
+            if (lower === 'physics' || lower === 'fisik' || lower === 'manual' || lower === 'visual') return 'Fisik';
+            return cat;
+        };
 
         for (const param of parameters) {
             paramNameToCode[param.name.toLowerCase()] = param.code;
             paramCodeToName[param.code] = param.name;
+            // Store metadata
+            parameterMetadata[param.name] = {
+                unit: param.unit || '',
+                group: mapCategoryToGroup(param.category)
+            };
         }
 
         // Index QA data by date+param
@@ -249,7 +265,8 @@ export const labComparisonService = {
             sampleId,
             dateRange: { start: startDate, end: endDate },
             rows,
-            parameters: sortedParams
+            parameters: sortedParams,
+            parameterMetadata
         };
     }
 };

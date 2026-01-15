@@ -127,9 +127,7 @@ export const SampleSlotCard: React.FC<Props> = ({ record, sampleDef, onClick, is
             </div>
           );
         })}
-        <div className="text-xs font-mono text-center text-slate-600 dark:text-slate-500 mt-2">
-          {Object.keys(record.values)[0]}: {Object.values(record.values)[0]}
-        </div>
+
       </div>
     );
   };
