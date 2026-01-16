@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Database, ArrowLeft, Factory,
-  Settings2, AlertCircle, CheckCircle, FlaskConical, Users, Archive, Library, UserCog, ClipboardList, Container, Droplets, Target, MessageCircle
+  Settings2, AlertCircle, CheckCircle, FlaskConical, Users, Archive, Library, UserCog, ClipboardList, Container, Droplets, Target, MessageCircle, HardDrive
 } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import {
@@ -21,11 +21,13 @@ import { SiloAndDustConfig } from '../components/configuration/SiloAndDustConfig
 import { MoistureConfig } from '../components/configuration/MoistureConfig';
 import { QualityTargetsConfig } from '../components/configuration/QualityTargetsConfig';
 import { WhatsAppRecipientsConfig } from '../components/configuration/WhatsAppRecipientsConfig';
+import { BackupRestore } from '../components/configuration/BackupRestore';
 
 export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const [activeTab, setActiveTab] = useState<'structure' | 'samples' | 'parameters' | 'library' | 'organization' | 'archiving' | 'users' | 'hourly' | 'silo' | 'moisture' | 'targets' | 'whatsapp'>('structure');
+  const [activeTab, setActiveTab] = useState<'structure' | 'samples' | 'parameters' | 'library' | 'organization' | 'archiving' | 'users' | 'hourly' | 'silo' | 'moisture' | 'targets' | 'whatsapp' | 'backup'>('structure');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   // Data State
   const [plants, setPlants] = useState<Plant[]>([]);
@@ -86,6 +88,17 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       // Fetch Data Entry Status separately as it's a simple boolean
       const des = await api.system.getDataEntryStatus();
       setDataEntryStatus(des);
+
+      // Check if user is admin
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: profile } = await supabase
+          .from('user_profiles')
+          .select('role')
+          .eq('id', user.id)
+          .single();
+        setIsAdmin(profile?.role === 'admin');
+      }
     } catch (error) {
       console.error("Failed to fetch configuration data:", error);
       showMessage('error', 'Could not load all configuration data. Ensure you have admin permissions.');
@@ -155,6 +168,7 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             <TabButton isActive={activeTab === 'silo'} onClick={() => setActiveTab('silo')} icon={Container} label="Silo & Dust" />
             <TabButton isActive={activeTab === 'users'} onClick={() => setActiveTab('users')} icon={UserCog} label="User Management" />
             <TabButton isActive={activeTab === 'archiving'} onClick={() => setActiveTab('archiving')} icon={Archive} label="System & Data" />
+            <TabButton isActive={activeTab === 'backup'} onClick={() => setActiveTab('backup')} icon={HardDrive} label="Backup & Restore" />
             <TabButton isActive={activeTab === 'whatsapp'} onClick={() => setActiveTab('whatsapp')} icon={MessageCircle} label="WhatsApp" />
           </div>
 
@@ -279,6 +293,13 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             {!loading && activeTab === 'whatsapp' && (
               <WhatsAppRecipientsConfig
                 showMessage={showMessage}
+              />
+            )}
+
+            {!loading && activeTab === 'backup' && (
+              <BackupRestore
+                showMessage={showMessage}
+                isAdmin={isAdmin}
               />
             )}
           </div>
