@@ -396,7 +396,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
               isCollapsed={isCollapsed}
             />
           )}
+
+          {userProfile?.role !== 'guest' && (
+            <SidebarItem
+              icon={Droplets}
+              label="Sampel Kontrol"
+              active={currentHash === '#sampel-kontrol'}
+              onClick={() => onNavigate('#sampel-kontrol')}
+              isCollapsed={isCollapsed}
+            />
+          )}
         </nav>
+
 
         {/* Footer / Status / Theme Switcher */}
         <div className="mt-auto border-t border-white/10 pt-4 pb-4 bg-[#0B1120]/50">

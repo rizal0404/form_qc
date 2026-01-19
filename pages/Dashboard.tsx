@@ -14,6 +14,7 @@ import { MainDashboard } from '../components/dashboard/MainDashboard';
 import { InputData } from '../components/dashboard/InputData';
 import { Analysis } from '../components/dashboard/Analysis';
 import { ReportView } from '../components/dashboard/ReportView';
+import { SampelKontrolView } from '../components/dashboard/SampelKontrolView';
 
 // Subcomponents for specific modals/views if needed
 
@@ -228,6 +229,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
   // Determine Active View & Props
   const viewState = useMemo(() => {
     if (currentHash === '#input') return { view: 'input' };
+    if (currentHash === '#sampel-kontrol') return { view: 'sampel-kontrol' };
     if (currentHash.startsWith('#analysis')) {
       let tab: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary' = 'trends';
       if (currentHash.includes('histogram')) tab = 'histogram';
@@ -241,10 +243,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
       else if (currentHash.includes('cement-quality')) tab = 'cementQuality';
       else if (currentHash.includes('clinker-qaf')) tab = 'qafClinker';
       else if (currentHash.includes('QISI')) tab = 'qisi';
-      // Histogram report legacy route might still exist, map to Analysis? 
-      // Or keep as Report tab if user wants tabular view of it?
-      // Report.tsx mapped histogram to HistogramReportTab.
-      // Let's keep it consistent: Report -> Reports. Analysis -> Analysis.
       return { view: 'report', tab };
     }
     return { view: 'dashboard' };
@@ -382,6 +380,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
               samples={samples}
               parameters={parameters}
               shifts={shifts}
+            />
+          ) : viewState.view === 'sampel-kontrol' ? (
+            <SampelKontrolView
+              plants={plants}
+              selectedPlantId={selectedPlantId}
+              userProfile={userProfile}
             />
           ) : (
             <MainDashboard />

@@ -350,6 +350,7 @@ const App = () => {
       return <Report userProfile={userProfile} />;
     }
 
+
     // GUEST RESTRICTION: Guest users can only access Report page
     // Redirect guest users from Dashboard (or any other protected route) to Report
     if (userProfile?.role === 'guest') {
