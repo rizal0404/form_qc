@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { controlSampleApi } from '../../../services/api/controlSample';
-import type { ControlSampleType, Plant } from '../../../types';
+import type { ControlSampleType, Plant, ControlSampleParameter } from '../../../types';
 import { Settings, Plus, Trash2, Edit3, Check, X, RefreshCw, AlertTriangle, Database } from 'lucide-react';
 
 interface Props {
@@ -23,6 +23,7 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [editingType, setEditingType] = useState<Partial<ControlSampleType> | null>(null);
+    const [parametersMap, setParametersMap] = useState<Record<string, ControlSampleParameter[]>>({});
     const [showForm, setShowForm] = useState(false);
 
     useEffect(() => {
@@ -38,8 +39,21 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
         try {
             const data = await controlSampleApi.types.getByPlant(selectedPlantId);
             setTypes(data);
+
+            // Fetch parameters for each type for the sequence preview
+            const paramsPromises = data.map(async (type) => {
+                const params = await controlSampleApi.parameters.getByType(type.id);
+                return { typeId: type.id, params };
+            });
+
+            const paramsResults = await Promise.all(paramsPromises);
+            const newMap: Record<string, ControlSampleParameter[]> = {};
+            paramsResults.forEach(res => {
+                newMap[res.typeId] = res.params;
+            });
+            setParametersMap(newMap);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to load types');
+            setError(err instanceof Error ? err.message : 'Gagal memuat tipe');
         } finally {
             setLoading(false);
         }
@@ -63,20 +77,20 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
             setEditingType(null);
             await loadTypes();
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to save configuration');
+            setError(err instanceof Error ? err.message : 'Gagal menyimpan konfigurasi');
         } finally {
             setLoading(false);
         }
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('Are you sure you want to delete this configuration?')) return;
+        if (!confirm('Apakah Anda yakin ingin menghapus konfigurasi ini?')) return;
         setLoading(true);
         try {
             await controlSampleApi.types.delete(id);
             await loadTypes();
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Deletion failed');
+            setError(err instanceof Error ? err.message : 'Penghapusan gagal');
         } finally {
             setLoading(false);
         }
@@ -84,7 +98,7 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
 
     const handleInitializeDefaults = async () => {
         if (!selectedPlantId) return;
-        if (!confirm('This will load standard control sample templates. Proceed?')) return;
+        if (!confirm('Ini akan memuat template standar sampel kontrol. Lanjutkan?')) return;
         setLoading(true);
         try {
             for (let i = 0; i < INITIAL_SAMPLE_TYPES.length; i++) {
@@ -100,7 +114,7 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
             }
             await loadTypes();
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Initialization failed');
+            setError(err instanceof Error ? err.message : 'Inisialisasi gagal');
         } finally {
             setLoading(false);
         }
@@ -115,6 +129,15 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
         }
     };
 
+    const getTranslatedCategory = (category?: string) => {
+        switch (category) {
+            case 'cement': return 'Semen';
+            case 'clinker': return 'Klinker';
+            case 'rawmaterial': return 'Bahan Baku';
+            default: return category || 'Tipe Lama';
+        }
+    };
+
     return (
         <div className="space-y-6">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -123,8 +146,8 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
                         <Settings size={20} />
                     </div>
                     <div>
-                        <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight leading-none mb-1">Type Configurations</h2>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Master Sample Definitions</p>
+                        <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight leading-none mb-1">Konfigurasi Tipe</h2>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Definisi Sampel Induk</p>
                     </div>
                 </div>
 
@@ -134,7 +157,7 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
                         onChange={(e) => setSelectedPlantId(e.target.value)}
                         className="appearance-none bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-xl px-4 py-2 text-sm font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all cursor-pointer min-w-[180px]"
                     >
-                        <option value="">Select Plant Unit</option>
+                        <option value="">Pilih Unit Pabrik</option>
                         {plants.map(p => (
                             <option key={p.id} value={p.id}>{p.name}</option>
                         ))}
@@ -159,14 +182,14 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
                             }}
                             className="flex items-center gap-2 px-6 py-3 bg-slate-900 dark:bg-indigo-600 hover:opacity-90 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-slate-900/10 dark:shadow-indigo-900/20"
                         >
-                            <Plus size={16} /> Add New Definition
+                            <Plus size={16} /> Tambah Definisi Baru
                         </button>
                         {types.length === 0 && (
                             <button
                                 onClick={handleInitializeDefaults}
                                 className="flex items-center gap-2 px-6 py-3 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 rounded-2xl font-black text-xs uppercase tracking-widest transition-all"
                             >
-                                <Database size={16} /> Load Default Templates
+                                <Database size={16} /> Muat Template Standar
                             </button>
                         )}
                     </div>
@@ -175,7 +198,7 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
                         <div className="p-8 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-800 rounded-[2rem] animate-in slide-in-from-top-4 duration-300">
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Type Code</label>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Kode Tipe</label>
                                     <input
                                         type="text"
                                         value={editingType?.code || ''}
@@ -185,7 +208,7 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Sample Name</label>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Nama Sampel</label>
                                     <input
                                         type="text"
                                         value={editingType?.name || ''}
@@ -195,16 +218,16 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Process Category</label>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Kategori Proses</label>
                                     <select
                                         value={editingType?.category || ''}
                                         onChange={(e) => setEditingType({ ...editingType, category: e.target.value })}
                                         className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-xl px-4 py-3 text-sm font-bold focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all"
                                     >
-                                        <option value="">Select Category</option>
-                                        <option value="rawmaterial">Raw Material</option>
-                                        <option value="clinker">Clinker</option>
-                                        <option value="cement">Cement</option>
+                                        <option value="">Pilih Kategori</option>
+                                        <option value="rawmaterial">Bahan Baku</option>
+                                        <option value="clinker">Klinker</option>
+                                        <option value="cement">Semen</option>
                                     </select>
                                 </div>
                             </div>
@@ -215,13 +238,13 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
                                     className="flex-1 px-4 py-4 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-indigo-500 transition-all flex items-center justify-center gap-2"
                                 >
                                     {loading ? <RefreshCw size={16} className="animate-spin" /> : <Check size={16} />}
-                                    Commit Configuration
+                                    Simpan Konfigurasi
                                 </button>
                                 <button
                                     onClick={() => { setShowForm(false); setEditingType(null); }}
                                     className="px-6 py-4 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-300 dark:hover:bg-slate-600 transition-all flex items-center justify-center gap-2"
                                 >
-                                    <X size={16} /> Discard
+                                    <X size={16} /> Batal
                                 </button>
                             </div>
                         </div>
@@ -231,15 +254,15 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
                         {loading && !showForm ? (
                             <div className="col-span-full py-12 flex flex-col items-center justify-center gap-4 opacity-50">
                                 <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Synchronizing Definitions...</span>
+                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Menyinkronkan Definisi...</span>
                             </div>
                         ) : types.length === 0 ? (
                             <div className="col-span-full py-16 border-2 border-dashed border-slate-100 dark:border-slate-800 rounded-[2.5rem] flex flex-col items-center justify-center text-center px-8">
                                 <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center text-slate-200 dark:text-slate-700 mb-6">
                                     <Database size={32} />
                                 </div>
-                                <h3 className="text-slate-500 dark:text-slate-400 font-black uppercase tracking-widest text-sm mb-2">Empty Configuration</h3>
-                                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-widest">No definitions found for this plant. Initialize defaults or add manually.</p>
+                                <h3 className="text-slate-500 dark:text-slate-400 font-black uppercase tracking-widest text-sm mb-2">Konfigurasi Kosong</h3>
+                                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-widest">Tidak ada definisi yang ditemukan untuk pabrik ini. Inisialisasi default atau tambah secara manual.</p>
                             </div>
                         ) : (
                             types.map((type) => (
@@ -285,8 +308,27 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
                                         </h4>
 
                                         <span className={`inline-block px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded-lg border ${getCategoryStyles(type.category)}`}>
-                                            {type.category || 'Legacy Type'}
+                                            {getTranslatedCategory(type.category)}
                                         </span>
+
+                                        {/* Parameter Sequence Preview */}
+                                        <div className="mt-6">
+                                            <div className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                                                <div className="w-1 h-1 rounded-full bg-slate-300"></div>
+                                                Urutan Kolom Parameter
+                                            </div>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {parametersMap[type.id]?.length ? (
+                                                    parametersMap[type.id].map((p) => (
+                                                        <span key={p.id} className="text-[8px] font-mono font-bold px-2 py-1 bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 rounded-md border border-slate-100 dark:border-slate-800">
+                                                            {p.code}
+                                                        </span>
+                                                    ))
+                                                ) : (
+                                                    <span className="text-[8px] font-bold text-slate-300 italic">Belum ada parameter</span>
+                                                )}
+                                            </div>
+                                        </div>
                                     </div>
                                     <div className="absolute bottom-0 left-0 w-full h-1 bg-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity"></div>
                                 </div>
@@ -299,8 +341,8 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
                     <div className="w-20 h-20 bg-indigo-50 dark:bg-indigo-900/20 rounded-[2rem] flex items-center justify-center text-indigo-300 dark:text-indigo-800 mb-8 animate-pulse">
                         <Settings size={40} />
                     </div>
-                    <h3 className="text-slate-400 font-black uppercase tracking-widest text-sm mb-2">Selection Required</h3>
-                    <p className="text-[10px] text-slate-400 uppercase font-bold tracking-[0.2em]">Select a plant unit to begin master data configuration</p>
+                    <h3 className="text-slate-400 font-black uppercase tracking-widest text-sm mb-2">Pilihan Diperlukan</h3>
+                    <p className="text-[10px] text-slate-400 uppercase font-bold tracking-[0.2em]">Pilih unit pabrik untuk memulai konfigurasi data induk</p>
                 </div>
             )}
         </div>

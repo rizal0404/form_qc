@@ -48,7 +48,7 @@ export default function StatisticsTable({ selectedType }: Props) {
             setParameters(paramData);
             setTrueValue(tvData);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to load statistical data');
+            setError(err instanceof Error ? err.message : 'Gagal memuat data statistik');
         } finally {
             setLoading(false);
         }
@@ -78,8 +78,8 @@ export default function StatisticsTable({ selectedType }: Props) {
                         <TrendingUp size={16} />
                     </div>
                     <div>
-                        <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase tracking-widest leading-none mb-1">Statistical Summary</h3>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Analyzed from {records.length} data points</p>
+                        <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase tracking-widest leading-none mb-1">Ringkasan Statistik</h3>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Dianalisis dari {records.length} titik data</p>
                     </div>
                 </div>
 
@@ -118,15 +118,15 @@ export default function StatisticsTable({ selectedType }: Props) {
                 {loading ? (
                     <div className="flex flex-col items-center justify-center py-24 gap-3">
                         <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                        <div className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Computing Stats...</div>
+                        <div className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Menghitung Statistik...</div>
                     </div>
                 ) : statistics.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-24 text-center px-6">
                         <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800/50 rounded-2xl flex items-center justify-center text-slate-200 dark:text-slate-700 mb-4">
                             <Hash size={32} />
                         </div>
-                        <h4 className="text-slate-400 font-bold mb-1 uppercase tracking-widest text-xs">Insufficient Data</h4>
-                        <p className="text-[10px] text-slate-400 uppercase tracking-widest italic">Ensure records exist for selected range</p>
+                        <h4 className="text-slate-400 font-bold mb-1 uppercase tracking-widest text-xs">Data Tidak Mencukupi</h4>
+                        <p className="text-[10px] text-slate-400 uppercase tracking-widest italic">Pastikan ada catatan untuk rentang yang dipilih</p>
                     </div>
                 ) : (
                     <table className="w-full border-collapse">
@@ -141,17 +141,17 @@ export default function StatisticsTable({ selectedType }: Props) {
                                 <th className="px-4 py-5 text-center border-b border-slate-100 dark:border-slate-800/50 bg-amber-500/[0.02]">
                                     <div className="flex items-center justify-center gap-2">
                                         <Target size={12} className="text-amber-500" />
-                                        <span className="text-[10px] font-black text-amber-500/80 uppercase tracking-widest">True Value</span>
+                                        <span className="text-[10px] font-black text-amber-500/80 uppercase tracking-widest">Nilai Sebenarnya</span>
                                     </div>
                                 </th>
                                 <th className="px-4 py-5 text-center border-b border-slate-100 dark:border-slate-800/50 bg-blue-500/[0.02]">
-                                    <span className="text-[10px] font-black text-blue-500/80 uppercase tracking-widest">Average</span>
+                                    <span className="text-[10px] font-black text-blue-500/80 uppercase tracking-widest">Rata-rata</span>
                                 </th>
                                 <th className="px-4 py-5 text-center border-b border-slate-100 dark:border-slate-800/50">
                                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">StdDev (σ)</span>
                                 </th>
                                 <th className="px-4 py-5 text-center border-b border-slate-100 dark:border-slate-800/50 bg-purple-500/[0.02]">
-                                    <span className="text-[10px] font-black text-purple-500/80 uppercase tracking-widest">Precision (3σ)</span>
+                                    <span className="text-[10px] font-black text-purple-500/80 uppercase tracking-widest">Presisi (3σ)</span>
                                 </th>
                                 <th className="px-4 py-5 text-center border-b border-slate-100 dark:border-slate-800/50">
                                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Bias (Δ)</span>
@@ -223,14 +223,14 @@ export default function StatisticsTable({ selectedType }: Props) {
             <div className="px-8 py-6 bg-slate-50/50 dark:bg-slate-800/30 border-t border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-3 mb-4">
                     <Info size={14} className="text-slate-400" />
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Statistical Definition Reference</span>
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Referensi Definisi Statistik</span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     {[
-                        { label: 'Average', formula: 'Σ(X) / n' },
+                        { label: 'Rata-rata', formula: 'Σ(X) / n' },
                         { label: 'Std Dev (σ)', formula: '√[Σ(X-μ)² / (n-1)]' },
-                        { label: 'Precision', formula: '3 × Standard Deviation' },
-                        { label: 'Bias (Δ)', formula: 'True Value - Average' }
+                        { label: 'Presisi', formula: '3 × Standar Deviasi' },
+                        { label: 'Bias (Δ)', formula: 'Nilai Sebenarnya - Rata-rata' }
                     ].map(f => (
                         <div key={f.label} className="bg-white dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800/50">
                             <div className="text-[9px] font-black text-slate-400 uppercase mb-1">{f.label}</div>

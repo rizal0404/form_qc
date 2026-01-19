@@ -38,7 +38,7 @@ export default function TrueValueConfig({ selectedType }: Props) {
             setTrueValues(tvData);
             setParameters(paramData);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to load reference data');
+            setError(err instanceof Error ? err.message : 'Gagal memuat data referensi');
         } finally {
             setLoading(false);
         }
@@ -85,13 +85,13 @@ export default function TrueValueConfig({ selectedType }: Props) {
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('Are you sure you want to delete this reference set?')) return;
+        if (!confirm('Apakah Anda yakin ingin menghapus set referensi ini?')) return;
         setLoading(true);
         try {
             await controlSampleApi.trueValues.delete(id);
             await loadData();
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Deletion failed');
+            setError(err instanceof Error ? err.message : 'Penghapusan gagal');
         } finally {
             setLoading(false);
         }
@@ -155,8 +155,8 @@ export default function TrueValueConfig({ selectedType }: Props) {
                         <Target size={20} />
                     </div>
                     <div>
-                        <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight leading-none mb-1">True Value Reference</h2>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{selectedType.name} Benchmarks</p>
+                        <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight leading-none mb-1">Referensi Nilai Sebenarnya</h2>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{selectedType.name} Tolok Ukur</p>
                     </div>
                 </div>
 
@@ -172,7 +172,7 @@ export default function TrueValueConfig({ selectedType }: Props) {
                         }}
                         className="flex items-center gap-2 px-6 py-3 bg-slate-900 dark:bg-emerald-600 hover:opacity-90 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg"
                     >
-                        <Plus size={16} /> New Reference Set
+                        <Plus size={16} /> Set Referensi Baru
                     </button>
                 </div>
             </div>
@@ -188,7 +188,7 @@ export default function TrueValueConfig({ selectedType }: Props) {
                 <div className="p-8 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-800 rounded-[2.5rem] animate-in slide-in-from-top-4 duration-300">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Effective Date</label>
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Tanggal Efektif</label>
                             <div className="relative">
                                 <input
                                     type="date"
@@ -202,7 +202,7 @@ export default function TrueValueConfig({ selectedType }: Props) {
                             </div>
                         </div>
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">End Date <span className="text-[8px] opacity-50">(Optional)</span></label>
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Tanggal Berakhir <span className="text-[8px] opacity-50">(Opsional)</span></label>
                             <div className="relative">
                                 <input
                                     type="date"
@@ -216,7 +216,7 @@ export default function TrueValueConfig({ selectedType }: Props) {
                             </div>
                         </div>
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">LOI Reference</label>
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Referensi LOI</label>
                             <div className="relative">
                                 <input
                                     type="number"
@@ -233,7 +233,7 @@ export default function TrueValueConfig({ selectedType }: Props) {
                     <div className="mb-8">
                         <div className="flex items-center gap-3 mb-6">
                             <div className="h-6 w-1 bg-emerald-500 rounded-full"></div>
-                            <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Parameter Baselines</h3>
+                            <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Parameter Baseline</h3>
                             <div className="h-[1px] flex-1 bg-slate-100 dark:bg-slate-800"></div>
                         </div>
                         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
@@ -260,23 +260,23 @@ export default function TrueValueConfig({ selectedType }: Props) {
                     </div>
 
                     <div className="space-y-2 mb-8">
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Documentation / Notes</label>
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Dokumentasi / Catatan</label>
                         <textarea
                             value={editingValue?.notes || ''}
                             onChange={(e) => setEditingValue({ ...editingValue, notes: e.target.value })}
                             rows={3}
                             className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-4 text-sm font-medium focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all resize-none"
-                            placeholder="Certificate number, laboratory calibration date, or source of material..."
+                            placeholder="Nomor sertifikat, tanggal kalibrasi laboratorium, atau sumber material..."
                         />
                     </div>
 
                     <div className="flex gap-3 text-xs">
                         <button onClick={handleSave} disabled={loading} className="flex-1 px-4 py-4 bg-emerald-600 text-white rounded-2xl font-black uppercase tracking-widest hover:bg-emerald-500 transition-all flex items-center justify-center gap-2">
                             {loading ? <RefreshCw size={16} className="animate-spin" /> : <Check size={16} />}
-                            Synchronize Matrix
+                            Sinkronkan Matriks
                         </button>
                         <button onClick={() => { setShowForm(false); setEditingValue(null); }} className="px-6 py-4 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-2xl font-black uppercase tracking-widest hover:bg-slate-300 dark:hover:bg-slate-600 transition-all">
-                            Discard
+                            Batal
                         </button>
                     </div>
                 </div>
@@ -286,15 +286,15 @@ export default function TrueValueConfig({ selectedType }: Props) {
                 {loading && !showForm ? (
                     <div className="py-20 flex flex-col items-center justify-center gap-4 opacity-50">
                         <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Querying database...</span>
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Menanyakan database...</span>
                     </div>
                 ) : trueValues.length === 0 ? (
                     <div className="py-24 border-2 border-dashed border-slate-100 dark:border-slate-800 rounded-[3rem] flex flex-col items-center justify-center text-center px-12">
                         <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center text-slate-200 dark:text-slate-700 mb-6">
                             <Target size={32} />
                         </div>
-                        <h4 className="text-slate-500 dark:text-slate-400 font-black uppercase tracking-widest text-sm mb-2">No Reference Sets</h4>
-                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Add your first true value certificate to begin statistical monitoring.</p>
+                        <h4 className="text-slate-500 dark:text-slate-400 font-black uppercase tracking-widest text-sm mb-2">Belum Ada Set Referensi</h4>
+                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Tambahkan sertifikat nilai sebenarnya pertama Anda untuk memulai pemantauan statistik.</p>
                     </div>
                 ) : (
                     trueValues.map((tv) => (
@@ -307,18 +307,18 @@ export default function TrueValueConfig({ selectedType }: Props) {
                                     <div>
                                         <div className="flex items-center gap-3 mb-1">
                                             <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-widest ${!tv.end_date ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-500'}`}>
-                                                {!tv.end_date ? 'Active' : 'Expired'}
+                                                {!tv.end_date ? 'Aktif' : 'Kedaluwarsa'}
                                             </span>
                                             <span className="text-sm font-black text-slate-700 dark:text-slate-100">
                                                 {new Date(tv.effective_date).toLocaleDateString(undefined, { dateStyle: 'long' })}
                                             </span>
                                         </div>
                                         <div className="flex items-center gap-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                                            <span>Period: {tv.effective_date} {tv.end_date ? `— ${tv.end_date}` : '(Ongoing)'}</span>
+                                            <span>Periode: {tv.effective_date} {tv.end_date ? `— ${tv.end_date}` : '(Berjalan)'}</span>
                                             {tv.loi_value && (
                                                 <>
                                                     <span className="w-1 h-1 rounded-full bg-slate-300"></span>
-                                                    <span className="text-emerald-600 font-black">LOI Content: {tv.loi_value}%</span>
+                                                    <span className="text-emerald-600 font-black">Kandungan LOI: {tv.loi_value}%</span>
                                                 </>
                                             )}
                                         </div>
@@ -338,10 +338,10 @@ export default function TrueValueConfig({ selectedType }: Props) {
                                         }}
                                         className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-black text-[10px] uppercase tracking-widest rounded-xl hover:bg-slate-200 transition-all flex items-center gap-2"
                                     >
-                                        <Edit3 size={14} /> Edit Certificate
+                                        <Edit3 size={14} /> Edit Sertifikat
                                     </button>
                                     <button onClick={() => handleDelete(tv.id)} className="px-4 py-2 bg-red-50 text-red-500 font-black text-[10px] uppercase tracking-widest rounded-xl hover:bg-red-100 transition-all flex items-center gap-2">
-                                        <Trash2 size={14} /> Delete
+                                        <Trash2 size={14} /> Hapus
                                     </button>
                                 </div>
                             </div>

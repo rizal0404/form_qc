@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { controlSampleApi } from '../../../services/api/controlSample';
 import type { ControlSampleParameter, ControlSampleType } from '../../../types';
-import { ListFilter, Plus, Trash2, Edit3, Check, X, RefreshCw, AlertTriangle, Cpu, FlaskConical, ChevronRight } from 'lucide-react';
+import { ListFilter, Plus, Trash2, Edit3, Check, X, RefreshCw, AlertTriangle, Cpu, FlaskConical, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react';
 
 interface Props {
     selectedType: ControlSampleType | null;
@@ -48,7 +48,7 @@ export default function ParameterConfig({ selectedType }: Props) {
             const data = await controlSampleApi.parameters.getByType(selectedType.id);
             setParameters(data);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to load parameters');
+            setError(err instanceof Error ? err.message : 'Gagal memuat parameter');
         } finally {
             setLoading(false);
         }
@@ -72,20 +72,43 @@ export default function ParameterConfig({ selectedType }: Props) {
             setEditingParam(null);
             await loadParameters();
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to save parameter');
+            setError(err instanceof Error ? err.message : 'Gagal menyimpan parameter');
         } finally {
             setLoading(false);
         }
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('Are you sure you want to delete this parameter?')) return;
+        if (!confirm('Apakah Anda yakin ingin menghapus parameter ini?')) return;
         setLoading(true);
         try {
             await controlSampleApi.parameters.delete(id);
             await loadParameters();
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Deletion failed');
+            setError(err instanceof Error ? err.message : 'Penghapusan gagal');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleMove = async (index: number, direction: 'up' | 'down') => {
+        const newIndex = direction === 'up' ? index - 1 : index + 1;
+        if (newIndex < 0 || newIndex >= parameters.length) return;
+
+        setLoading(true);
+        try {
+            const param1 = parameters[index];
+            const param2 = parameters[newIndex];
+
+            // Swap order_index
+            await Promise.all([
+                controlSampleApi.parameters.update(param1.id, { order_index: param2.order_index }),
+                controlSampleApi.parameters.update(param2.id, { order_index: param1.order_index })
+            ]);
+
+            await loadParameters();
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Gagal memindahkan parameter');
         } finally {
             setLoading(false);
         }
@@ -115,7 +138,7 @@ export default function ParameterConfig({ selectedType }: Props) {
             }
             await loadParameters();
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Initialization failed');
+            setError(err instanceof Error ? err.message : 'Inisialisasi gagal');
         } finally {
             setLoading(false);
         }
@@ -131,8 +154,8 @@ export default function ParameterConfig({ selectedType }: Props) {
                         <ListFilter size={20} />
                     </div>
                     <div>
-                        <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight leading-none mb-1">Parameter Matrix</h2>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{selectedType.name} Definitions</p>
+                        <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight leading-none mb-1">Matriks Parameter</h2>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Definisi {selectedType.name}</p>
                     </div>
                 </div>
 
@@ -144,13 +167,13 @@ export default function ParameterConfig({ selectedType }: Props) {
                         }}
                         className="flex items-center gap-2 px-6 py-3 bg-slate-900 dark:bg-blue-600 hover:opacity-90 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg"
                     >
-                        <Plus size={16} /> New Parameter
+                        <Plus size={16} /> Parameter Baru
                     </button>
                     <button
                         onClick={handleInitializeCommon}
                         className="flex items-center gap-2 px-6 py-3 bg-blue-50 dark:bg-blue-900/20 text-blue-600 rounded-2xl font-black text-xs uppercase tracking-widest transition-all border border-blue-100 dark:border-blue-800/50"
                     >
-                        <FlaskConical size={16} /> Load Templates
+                        <FlaskConical size={16} /> Muat Template
                     </button>
                 </div>
             </div>
@@ -166,7 +189,7 @@ export default function ParameterConfig({ selectedType }: Props) {
                 <div className="p-8 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-800 rounded-[2rem] animate-in slide-in-from-top-4 duration-300">
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Symbol</label>
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Simbol</label>
                             <input
                                 type="text"
                                 value={editingParam?.code || ''}
@@ -176,7 +199,7 @@ export default function ParameterConfig({ selectedType }: Props) {
                             />
                         </div>
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Full Name</label>
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Nama Lengkap</label>
                             <input
                                 type="text"
                                 value={editingParam?.name || ''}
@@ -186,7 +209,7 @@ export default function ParameterConfig({ selectedType }: Props) {
                             />
                         </div>
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Unit</label>
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Satuan</label>
                             <input
                                 type="text"
                                 value={editingParam?.unit || ''}
@@ -206,13 +229,13 @@ export default function ParameterConfig({ selectedType }: Props) {
                                     />
                                     <div className="w-10 h-6 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-checked:bg-blue-600 transition-all after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
                                 </div>
-                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest group-hover:text-blue-500 transition-colors">Calculated</span>
+                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest group-hover:text-blue-500 transition-colors">Kalkulasi</span>
                             </label>
                         </div>
 
                         {editingParam?.is_calculated && (
                             <div className="md:col-span-4 space-y-2">
-                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Algebraic Formula</label>
+                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Rumus Aljabar</label>
                                 <div className="relative">
                                     <input
                                         type="text"
@@ -231,10 +254,10 @@ export default function ParameterConfig({ selectedType }: Props) {
                     <div className="flex gap-3">
                         <button onClick={handleSave} disabled={loading} className="flex-1 px-4 py-4 bg-blue-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-blue-500 transition-all flex items-center justify-center gap-2">
                             {loading ? <RefreshCw size={16} className="animate-spin" /> : <Check size={16} />}
-                            Synchronize Matrix
+                            Sinkronkan Matriks
                         </button>
                         <button onClick={() => { setShowForm(false); setEditingParam(null); }} className="px-6 py-4 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-300 dark:hover:bg-slate-600 transition-all">
-                            Discard
+                            Batal
                         </button>
                     </div>
                 </div>
@@ -244,12 +267,12 @@ export default function ParameterConfig({ selectedType }: Props) {
                 <table className="w-full">
                     <thead>
                         <tr className="bg-slate-50/50 dark:bg-slate-800/30">
-                            <th className="px-8 py-4 text-left border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Order</span></th>
-                            <th className="px-4 py-4 text-left border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Symbol</span></th>
-                            <th className="px-4 py-4 text-left border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Parameter Name</span></th>
-                            <th className="px-4 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Unit</span></th>
-                            <th className="px-4 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Type</span></th>
-                            <th className="px-8 py-4 text-right border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Actions</span></th>
+                            <th className="px-8 py-4 text-left border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Urutan</span></th>
+                            <th className="px-4 py-4 text-left border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Simbol</span></th>
+                            <th className="px-4 py-4 text-left border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Nama Parameter</span></th>
+                            <th className="px-4 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Satuan</span></th>
+                            <th className="px-4 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tipe</span></th>
+                            <th className="px-8 py-4 text-right border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Aksi</span></th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50">
@@ -262,18 +285,34 @@ export default function ParameterConfig({ selectedType }: Props) {
                                 <td className="px-4 py-4 text-center">
                                     {param.is_calculated ? (
                                         <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-purple-50 dark:bg-purple-900/10 text-purple-600 rounded-lg text-[10px] font-black uppercase tracking-tighter border border-purple-100 dark:border-purple-900/20">
-                                            <Cpu size={10} /> Computed
+                                            <Cpu size={10} /> Dihitung
                                         </span>
                                     ) : (
                                         <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-50 dark:bg-blue-900/10 text-blue-600 rounded-lg text-[10px] font-black uppercase tracking-tighter border border-blue-100 dark:border-blue-900/20">
-                                            <Check size={10} /> Data Entry
+                                            <Check size={10} /> Entri Data
                                         </span>
                                     )}
                                 </td>
                                 <td className="px-8 py-4 text-right">
                                     <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                        <button onClick={() => { setEditingParam(param); setShowForm(true); }} className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-blue-500 rounded-xl transition-all"><Edit3 size={14} /></button>
-                                        <button onClick={() => handleDelete(param.id)} className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-red-500 rounded-xl transition-all"><Trash2 size={14} /></button>
+                                        <button
+                                            onClick={() => handleMove(idx, 'up')}
+                                            disabled={idx === 0 || loading}
+                                            className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-blue-500 rounded-xl transition-all disabled:opacity-30"
+                                            title="Pindahkan ke Atas"
+                                        >
+                                            <ChevronUp size={14} />
+                                        </button>
+                                        <button
+                                            onClick={() => handleMove(idx, 'down')}
+                                            disabled={idx === parameters.length - 1 || loading}
+                                            className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-blue-500 rounded-xl transition-all disabled:opacity-30"
+                                            title="Pindahkan ke Bawah"
+                                        >
+                                            <ChevronDown size={14} />
+                                        </button>
+                                        <button onClick={() => { setEditingParam(param); setShowForm(true); }} className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-blue-500 rounded-xl transition-all" title="Edit Parameter"><Edit3 size={14} /></button>
+                                        <button onClick={() => handleDelete(param.id)} className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-red-500 rounded-xl transition-all" title="Hapus Parameter"><Trash2 size={14} /></button>
                                     </div>
                                 </td>
                             </tr>
@@ -285,8 +324,8 @@ export default function ParameterConfig({ selectedType }: Props) {
                         <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center text-slate-200 dark:text-slate-700 mb-4">
                             <ListFilter size={32} />
                         </div>
-                        <h4 className="text-slate-500 font-black uppercase tracking-widest text-xs mb-1">Matrix Undefined</h4>
-                        <p className="text-[9px] font-bold uppercase tracking-widest">No parameter definitions found for this sample type</p>
+                        <h4 className="text-slate-500 font-black uppercase tracking-widest text-xs mb-1">Matriks Belum Terdefinisi</h4>
+                        <p className="text-[9px] font-bold uppercase tracking-widest">Tidak ada definisi parameter yang ditemukan untuk tipe sampel ini</p>
                     </div>
                 )}
             </div>

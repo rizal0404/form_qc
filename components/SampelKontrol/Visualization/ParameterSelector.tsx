@@ -46,15 +46,15 @@ export default function ParameterSelector({ selectedType, selectedParameter, onS
                     <FlaskConical size={16} />
                 </div>
                 <div>
-                    <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase tracking-widest leading-none mb-1">Select Parameter</h3>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Visualization Focus</p>
+                    <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase tracking-widest leading-none mb-1">Pilih Parameter</h3>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Fokus Visualisasi</p>
                 </div>
             </div>
 
             {loading ? (
                 <div className="flex items-center gap-2 px-4 py-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl animate-pulse">
                     <div className="w-4 h-4 rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-blue-500 animate-spin"></div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Listing parameters...</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Mendaftarkan parameter...</span>
                 </div>
             ) : (
                 <div className="flex flex-wrap gap-2.5 p-1">
@@ -68,10 +68,19 @@ export default function ParameterSelector({ selectedType, selectedParameter, onS
                                     : 'bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
                                 }`}
                         >
-                            <div className="flex items-center gap-3 relative z-10">
-                                <span className={`text-xs font-mono font-black tracking-tighter transition-transform group-hover:scale-110 ${selectedParameter === param.code ? 'scale-110' : ''}`}>
-                                    {param.code}
-                                </span>
+                            <div className="flex flex-col items-start gap-1">
+                                <div className="flex items-center gap-2">
+                                    <span className={`text-xs font-mono font-black tracking-tighter transition-transform group-hover:scale-110 ${selectedParameter === param.code ? 'scale-110' : ''}`}>
+                                        {param.code}
+                                    </span>
+                                    {param.is_calculated && (
+                                        <span className={`px-1 py-0.5 text-[7px] font-black uppercase tracking-tighter rounded border ${selectedParameter === param.code
+                                            ? 'bg-white/20 text-white border-white/20'
+                                            : 'bg-purple-50 dark:bg-purple-900/20 text-purple-500 border-purple-100 dark:border-purple-800'}`}>
+                                            Kalkulasi
+                                        </span>
+                                    )}
+                                </div>
                                 <span className={`text-[9px] font-bold uppercase tracking-widest opacity-40 group-hover:opacity-100 transition-opacity ${selectedParameter === param.code ? 'text-white' : ''}`}>
                                     {param.unit}
                                 </span>

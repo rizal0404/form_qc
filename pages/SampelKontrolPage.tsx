@@ -10,7 +10,7 @@ import EntryHistory from '../components/SampelKontrol/InputData/EntryHistory';
 import MonthlyReport from '../components/SampelKontrol/Reports/MonthlyReport';
 import ControlChart from '../components/SampelKontrol/Visualization/ControlChart';
 import ParameterSelector from '../components/SampelKontrol/Visualization/ParameterSelector';
-import type { ControlSampleType, Plant } from '../types';
+import type { ControlSampleType, Plant, ControlSampleParameter } from '../types';
 import { Layout, FileText, BarChart3, Settings, Database, FlaskConical, ClipboardList } from 'lucide-react';
 
 type TabId = 'input' | 'report' | 'chart' | 'config';
@@ -22,6 +22,8 @@ export default function SampelKontrolPage() {
     const [controlSampleTypes, setControlSampleTypes] = useState<ControlSampleType[]>([]);
     const [selectedType, setSelectedType] = useState<ControlSampleType | null>(null);
     const [selectedParameter, setSelectedParameter] = useState<string>('');
+    const [viewMode, setViewMode] = useState<'individual' | 'all'>('individual');
+    const [parameters, setParameters] = useState<ControlSampleParameter[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -34,8 +36,27 @@ export default function SampelKontrolPage() {
         } else {
             setControlSampleTypes([]);
             setSelectedType(null);
+            setParameters([]);
         }
     }, [selectedPlantId]);
+
+    useEffect(() => {
+        if (selectedType) {
+            loadParameters();
+        } else {
+            setParameters([]);
+        }
+    }, [selectedType]);
+
+    const loadParameters = async () => {
+        if (!selectedType) return;
+        try {
+            const data = await controlSampleApi.parameters.getByType(selectedType.id);
+            setParameters(data);
+        } catch (err) {
+            console.error('Error loading parameters:', err);
+        }
+    };
 
     const loadPlants = async () => {
         try {
@@ -65,10 +86,10 @@ export default function SampelKontrolPage() {
     };
 
     const tabs: { id: TabId; label: string; icon: React.ReactNode }[] = [
-        { id: 'input', label: 'Input Data', icon: <ClipboardList size={18} /> },
-        { id: 'report', label: 'Monthly Report', icon: <FileText size={18} /> },
-        { id: 'chart', label: 'Control Charts', icon: <BarChart3 size={18} /> },
-        { id: 'config', label: 'Configuration', icon: <Settings size={18} /> },
+        { id: 'input', label: 'Entri Data', icon: <ClipboardList size={18} /> },
+        { id: 'report', label: 'Laporan Bulanan', icon: <FileText size={18} /> },
+        { id: 'chart', label: 'Grafik Kontrol', icon: <BarChart3 size={18} /> },
+        { id: 'config', label: 'Konfigurasi', icon: <Settings size={18} /> },
     ];
 
     if (loading) {
@@ -76,7 +97,7 @@ export default function SampelKontrolPage() {
             <div className="flex items-center justify-center min-h-screen bg-slate-50 dark:bg-slate-950">
                 <div className="flex flex-col items-center gap-3">
                     <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                    <div className="text-slate-500 font-medium">Loading resources...</div>
+                    <div className="text-slate-50 font-medium">Memuat sumber daya...</div>
                 </div>
             </div>
         );
@@ -94,7 +115,7 @@ export default function SampelKontrolPage() {
                             </div>
                             <div>
                                 <h1 className="text-2xl font-black tracking-tight">Sampel Kontrol</h1>
-                                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Statistical Quality Control</p>
+                                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Kontrol Kualitas Statistik</p>
                             </div>
                         </div>
 
@@ -108,7 +129,7 @@ export default function SampelKontrolPage() {
                                     }}
                                     className="w-full md:w-48 appearance-none bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all cursor-pointer"
                                 >
-                                    <option value="">Select Plant</option>
+                                    <option value="">Pilih Plant</option>
                                     {plants.map(p => (
                                         <option key={p.id} value={p.id}>{p.name}</option>
                                     ))}
@@ -126,7 +147,7 @@ export default function SampelKontrolPage() {
                                         }}
                                         className="w-full md:w-64 appearance-none bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all cursor-pointer"
                                     >
-                                        <option value="">Select Sample Type</option>
+                                        <option value="">Pilih Tipe Sampel</option>
                                         {controlSampleTypes.map(t => (
                                             <option key={t.id} value={t.id}>{t.name} ({t.code})</option>
                                         ))}
@@ -167,8 +188,8 @@ export default function SampelKontrolPage() {
                             <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center text-slate-300 dark:text-slate-700 mx-auto mb-6">
                                 <Layout size={40} />
                             </div>
-                            <h3 className="text-xl font-black text-slate-800 dark:text-slate-100 mb-2">Welcome to Sampel Kontrol</h3>
-                            <p className="text-slate-500 dark:text-slate-400 max-w-sm mx-auto">Please select a manufacturing plant from the header to access control sample data and analytics.</p>
+                            <h3 className="text-xl font-black text-slate-800 dark:text-slate-100 mb-2">Selamat datang di Sampel Kontrol</h3>
+                            <p className="text-slate-500 dark:text-slate-400 max-w-sm mx-auto">Silakan pilih plant produksi dari header untuk mengakses data dan analitik sampel kontrol.</p>
                         </div>
                     ) : activeTab === 'input' ? (
                         <div className="space-y-8">
@@ -178,7 +199,7 @@ export default function SampelKontrolPage() {
                                     <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600">
                                         <Database size={16} />
                                     </div>
-                                    <h3 className="text-lg font-black tracking-tight">Recent Entries</h3>
+                                    <h3 className="text-lg font-black tracking-tight">Entri Terbaru</h3>
                                 </div>
                                 <EntryHistory selectedType={selectedType} />
                             </div>
@@ -190,18 +211,69 @@ export default function SampelKontrolPage() {
                     ) : activeTab === 'chart' ? (
                         <div className="space-y-6">
                             <div className="bg-white dark:bg-slate-900 p-6 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm">
-                                <ParameterSelector
-                                    selectedType={selectedType}
-                                    selectedParameter={selectedParameter}
-                                    onSelectParameter={setSelectedParameter}
-                                />
+                                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                                    <div className="flex-1 w-full">
+                                        {viewMode === 'individual' ? (
+                                            <ParameterSelector
+                                                selectedType={selectedType}
+                                                selectedParameter={selectedParameter}
+                                                onSelectParameter={setSelectedParameter}
+                                            />
+                                        ) : (
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-600">
+                                                    <BarChart3 size={16} />
+                                                </div>
+                                                <div>
+                                                    <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase tracking-widest leading-none mb-1">Semua Parameter</h3>
+                                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Review Visualisasi Menyeluruh</p>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="shrink-0 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-1">
+                                        <button
+                                            onClick={() => setViewMode('individual')}
+                                            className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${viewMode === 'individual' ? 'bg-white dark:bg-slate-700 text-blue-600 shadow-sm' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'}`}
+                                        >
+                                            Individu
+                                        </button>
+                                        <button
+                                            onClick={() => setViewMode('all')}
+                                            className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${viewMode === 'all' ? 'bg-white dark:bg-slate-700 text-blue-600 shadow-sm' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'}`}
+                                        >
+                                            Semua
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
-                            <div className="bg-white dark:bg-slate-900 p-8 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm min-h-[500px]">
-                                <ControlChart
-                                    selectedType={selectedType}
-                                    selectedParameter={selectedParameter}
-                                />
-                            </div>
+
+                            {viewMode === 'individual' ? (
+                                <div className="bg-white dark:bg-slate-900 p-8 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm min-h-[500px]">
+                                    <ControlChart
+                                        selectedType={selectedType}
+                                        selectedParameter={selectedParameter}
+                                    />
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                                    {parameters.map(param => (
+                                        <div key={param.id} className="bg-white dark:bg-slate-900 p-6 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm min-h-[400px]">
+                                            <ControlChart
+                                                selectedType={selectedType}
+                                                selectedParameter={param.code}
+                                                isCompact={true}
+                                            />
+                                        </div>
+                                    ))}
+                                    {parameters.length === 0 && (
+                                        <div className="lg:col-span-2 bg-slate-50 dark:bg-slate-800/50 p-12 rounded-[2rem] border border-dashed border-slate-200 dark:border-slate-700 text-center text-slate-400">
+                                            <p className="font-bold uppercase tracking-widest text-xs">Tidak ada parameter yang tersedia</p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     ) : activeTab === 'config' ? (
                         <div className="space-y-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -211,7 +283,7 @@ export default function SampelKontrolPage() {
                                         <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-600">
                                             <flask-conical size={16} />
                                         </div>
-                                        <h3 className="text-lg font-black tracking-tight">Main Types</h3>
+                                        <h3 className="text-lg font-black tracking-tight">Tipe Utama</h3>
                                     </div>
                                     <ControlSampleTypeConfig
                                         plants={plants}
@@ -238,7 +310,7 @@ export default function SampelKontrolPage() {
                                     </>
                                 ) : (
                                     <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 p-12 text-center border-dashed">
-                                        <p className="text-slate-400 font-medium">Select a sample type to configure parameters and limits.</p>
+                                        <p className="text-slate-400 font-medium">Pilih tipe sampel untuk mengonfigurasi parameter dan batas.</p>
                                     </div>
                                 )}
                             </div>

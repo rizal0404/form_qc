@@ -47,7 +47,7 @@ export default function ChartConfig({ selectedType }: Props) {
             });
             setEditingConfigs(editState);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to load configuration');
+            setError(err instanceof Error ? err.message : 'Gagal memuat konfigurasi');
         } finally {
             setLoading(false);
         }
@@ -68,7 +68,7 @@ export default function ChartConfig({ selectedType }: Props) {
         setLoading(true);
         setError(null);
         try {
-            const configsToSave = Object.values(editingConfigs)
+            const configsToSave = (Object.values(editingConfigs) as Partial<ControlSampleConfig>[])
                 .filter(c => c.parameter_code)
                 .map(c => ({
                     control_sample_type_id: selectedType.id,
@@ -85,7 +85,7 @@ export default function ChartConfig({ selectedType }: Props) {
             await controlSampleApi.config.bulkSave(configsToSave);
             await loadData();
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Batch synchronization failed');
+            setError(err instanceof Error ? err.message : 'Sinkronisasi batch gagal');
         } finally {
             setLoading(false);
         }
@@ -101,8 +101,8 @@ export default function ChartConfig({ selectedType }: Props) {
                         <AreaChart size={20} />
                     </div>
                     <div>
-                        <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight leading-none mb-1">Threshold Scaling</h2>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{selectedType.name} Visualization Bounds</p>
+                        <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight leading-none mb-1">Skala Ambang Batas</h2>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{selectedType.name} Batas Visualisasi</p>
                     </div>
                 </div>
 
@@ -112,7 +112,7 @@ export default function ChartConfig({ selectedType }: Props) {
                     className="flex items-center gap-2 px-8 py-3 bg-slate-900 dark:bg-amber-600 hover:opacity-90 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg"
                 >
                     {loading ? <RefreshCw size={16} className="animate-spin" /> : <Save size={16} />}
-                    Commit Batch Scaling
+                    Simpan Skala Batch
                 </button>
             </div>
 
@@ -130,12 +130,12 @@ export default function ChartConfig({ selectedType }: Props) {
                             <tr className="bg-slate-50/50 dark:bg-slate-800/30">
                                 <th className="px-6 py-4 text-left border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Parameter</span></th>
                                 <th className="px-3 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Target</span></th>
-                                <th className="px-3 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">LL (Min)</span></th>
-                                <th className="px-3 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">UL (Max)</span></th>
-                                <th className="px-3 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">σ Mult.</span></th>
-                                <th className="px-3 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">C-Min</span></th>
-                                <th className="px-3 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">C-Max</span></th>
-                                <th className="px-6 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Visibility</span></th>
+                                <th className="px-3 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">BB (Min)</span></th>
+                                <th className="px-3 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">BA (Max)</span></th>
+                                <th className="px-3 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">σ Pengali</span></th>
+                                <th className="px-3 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">G-Min</span></th>
+                                <th className="px-3 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">G-Max</span></th>
+                                <th className="px-6 py-4 text-center border-b border-slate-100 dark:border-slate-800/50"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Visibilitas</span></th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50">
@@ -149,7 +149,14 @@ export default function ChartConfig({ selectedType }: Props) {
                                                     <BarChart3 size={14} />
                                                 </div>
                                                 <div>
-                                                    <div className="text-sm font-black text-slate-700 dark:text-slate-200 font-mono">{param.code}</div>
+                                                    <div className="flex items-center gap-2">
+                                                        <div className="text-sm font-black text-slate-700 dark:text-slate-200 font-mono">{param.code}</div>
+                                                        {param.is_calculated && (
+                                                            <span className="px-1.5 py-0.5 bg-purple-50 dark:bg-purple-900/20 text-[8px] font-black text-purple-500 uppercase tracking-tighter rounded border border-purple-100 dark:border-purple-800">
+                                                                Kalkulasi
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                     <div className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">{param.name}</div>
                                                 </div>
                                             </div>
@@ -235,9 +242,9 @@ export default function ChartConfig({ selectedType }: Props) {
                         <Settings2 size={18} />
                     </div>
                     <div>
-                        <h4 className="text-xs font-black text-blue-900 dark:text-blue-300 uppercase tracking-widest mb-2">Threshold Logic</h4>
+                        <h4 className="text-xs font-black text-blue-900 dark:text-blue-300 uppercase tracking-widest mb-2">Logika Ambang Batas</h4>
                         <p className="text-[10px] text-blue-700 dark:text-blue-400 leading-relaxed font-medium">
-                            Target is used as the baseline. LL/UL will be automatically calculated if left blank using the σ Multiplier against historical data standard deviation.
+                            Target digunakan sebagai baseline. BB/BA akan dihitung secara otomatis jika dikosongkan menggunakan pengali σ terhadap standar deviasi data historis.
                         </p>
                     </div>
                 </div>
@@ -247,9 +254,9 @@ export default function ChartConfig({ selectedType }: Props) {
                         <Info size={18} />
                     </div>
                     <div>
-                        <h4 className="text-xs font-black text-slate-900 dark:text-slate-300 uppercase tracking-widest mb-2">Graphic Scaling</h4>
+                        <h4 className="text-xs font-black text-slate-900 dark:text-slate-300 uppercase tracking-widest mb-2">Skala Grafik</h4>
                         <p className="text-[10px] text-slate-700 dark:text-slate-400 leading-relaxed font-medium">
-                            Chart Min/Max defines the Y-axis fixed range. If blank, the chart will automatically scale to fit all data points with 20% vertical padding.
+                            G-Min/Max mendefinisikan rentang tetap sumbu Y. Jika kosong, grafik akan secara otomatis menyesuaikan rentang dengan padding vertikal 20%.
                         </p>
                     </div>
                 </div>

@@ -6,6 +6,7 @@ import type {
     ControlSampleRecord,
     ControlSampleConfig,
     ControlSampleTrueValue,
+    ControlSampleParameter,
     ControlChartDataPoint
 } from '../../../types';
 import { Calendar, ChevronRight, Activity, AlertCircle, Info } from 'lucide-react';
@@ -13,12 +14,14 @@ import { Calendar, ChevronRight, Activity, AlertCircle, Info } from 'lucide-reac
 interface Props {
     selectedType: ControlSampleType | null;
     selectedParameter: string;
+    isCompact?: boolean;
 }
 
-export default function ControlChart({ selectedType, selectedParameter }: Props) {
+export default function ControlChart({ selectedType, selectedParameter, isCompact }: Props) {
     const [records, setRecords] = useState<ControlSampleRecord[]>([]);
     const [config, setConfig] = useState<ControlSampleConfig | null>(null);
     const [trueValue, setTrueValue] = useState<ControlSampleTrueValue | null>(null);
+    const [parameter, setParameter] = useState<ControlSampleParameter | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [dateRange, setDateRange] = useState(() => {
@@ -42,18 +45,39 @@ export default function ControlChart({ selectedType, selectedParameter }: Props)
         setLoading(true);
         setError(null);
         try {
-            const [recordData, configData, tvData] = await Promise.all([
+            const [recordData, configData, tvData, allParams] = await Promise.all([
                 controlSampleApi.records.getByDateRange(selectedType.id, dateRange),
                 controlSampleApi.config.getByParameter(selectedType.id, selectedParameter),
                 controlSampleApi.trueValues.getActive(selectedType.id),
+                controlSampleApi.parameters.getByType(selectedType.id),
             ]);
             setRecords(recordData);
             setConfig(configData);
             setTrueValue(tvData);
+
+            const param = allParams.find(p => p.code === selectedParameter);
+            setParameter(param || null);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to load chart data');
+            setError(err instanceof Error ? err.message : 'Gagal memuat data grafik');
         } finally {
             setLoading(false);
+        }
+    };
+
+    const calculateFormulaValue = (formula: string, recordValues: Record<string, number | null>): number | null => {
+        try {
+            let expression = formula;
+            for (const [code, value] of Object.entries(recordValues)) {
+                if (value !== null && value !== undefined) {
+                    expression = expression.replace(new RegExp(`\\b${code}\\b`, 'g'), value.toString());
+                }
+            }
+            if (/[a-zA-Z]/.test(expression)) return null;
+            // eslint-disable-next-line no-eval
+            const result = eval(expression);
+            return typeof result === 'number' && !isNaN(result) ? Number(result.toFixed(2)) : null;
+        } catch {
+            return null;
         }
     };
 
@@ -84,7 +108,13 @@ export default function ControlChart({ selectedType, selectedParameter }: Props)
         }
 
         return records.map(record => {
-            const value = record.values[selectedParameter] ?? null;
+            let value = record.values[selectedParameter] ?? null;
+
+            // On-the-fly calculation if it's a calculated parameter and value is null/missing
+            if (value === null && parameter?.is_calculated && parameter.formula) {
+                value = calculateFormulaValue(parameter.formula, record.values);
+            }
+
             const isOutOfSpec = value !== null && (value < lowerLimit! || value > upperLimit!);
 
             return {
@@ -114,45 +144,61 @@ export default function ControlChart({ selectedType, selectedParameter }: Props)
                 <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center text-slate-300 dark:text-slate-700 mx-auto mb-4">
                     <Activity size={32} />
                 </div>
-                <p className="font-medium">Select a parameter to visualize control chart.</p>
+                <p className="font-medium">Pilih parameter untuk visualisasi grafik kontrol.</p>
             </div>
         );
     }
 
     return (
         <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600">
-                        <Activity size={16} />
+            {!isCompact && (
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600">
+                            <Activity size={16} />
+                        </div>
+                        <div>
+                            <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase tracking-widest leading-none mb-1">
+                                Grafik Kontrol: {selectedParameter}
+                            </h3>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{selectedType.name}</p>
+                        </div>
                     </div>
-                    <div>
-                        <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase tracking-widest leading-none mb-1">
-                            Control Chart: {selectedParameter}
-                        </h3>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{selectedType.name}</p>
-                    </div>
-                </div>
 
-                <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/50 p-1.5 rounded-xl border border-slate-100 dark:border-slate-800">
-                    <input
-                        type="date"
-                        value={dateRange.startDate}
-                        onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
-                        className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none px-2 py-1 cursor-pointer"
-                    />
-                    <span className="text-slate-300 dark:text-slate-600"><ChevronRight size={14} /></span>
-                    <input
-                        type="date"
-                        value={dateRange.endDate}
-                        onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
-                        className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none px-2 py-1 cursor-pointer"
-                    />
-                    <div className="ml-2 pl-3 border-l border-slate-200 dark:border-slate-700 text-slate-400">
-                        <Calendar size={14} />
+                    <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/50 p-1.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <input
+                            type="date"
+                            value={dateRange.startDate}
+                            onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
+                            className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none px-2 py-1 cursor-pointer"
+                        />
+                        <span className="text-slate-300 dark:text-slate-600"><ChevronRight size={14} /></span>
+                        <input
+                            type="date"
+                            value={dateRange.endDate}
+                            onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
+                            className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none px-2 py-1 cursor-pointer"
+                        />
+                        <div className="ml-2 pl-3 border-l border-slate-200 dark:border-slate-700 text-slate-400">
+                            <Calendar size={14} />
+                        </div>
                     </div>
                 </div>
-            </div>
+            )}
+
+            {isCompact && (
+                <div className="flex items-center justify-between px-2">
+                    <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-black text-slate-700 dark:text-slate-300 uppercase tracking-widest">{selectedParameter}</span>
+                        {parameter?.is_calculated && (
+                            <span className="px-1 py-0.5 bg-purple-50 dark:bg-purple-900/20 text-[7px] font-black text-purple-500 uppercase tracking-tighter rounded border border-purple-100 dark:border-purple-800">
+                                Kalkulasi
+                            </span>
+                        )}
+                    </div>
+                    <span className="text-[8px] font-bold text-slate-400 uppercase tracking-tighter">{selectedType.name}</span>
+                </div>
+            )}
 
             {error && (
                 <div className="p-4 bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/20 rounded-2xl flex items-center gap-3 animate-in fade-in zoom-in">
@@ -161,19 +207,19 @@ export default function ControlChart({ selectedType, selectedParameter }: Props)
                 </div>
             )}
 
-            <div className="h-[450px] w-full bg-slate-50/50 dark:bg-slate-800/20 rounded-[2rem] border border-slate-100 dark:border-slate-800 p-6 relative">
+            <div className={`${isCompact ? 'h-[250px]' : 'h-[450px]'} w-full bg-slate-50/50 dark:bg-slate-800/20 rounded-[2rem] border border-slate-100 dark:border-slate-800 p-6 relative`}>
                 {loading && (
                     <div className="absolute inset-0 z-20 bg-white/50 dark:bg-slate-900/50 backdrop-blur-[2px] rounded-[2rem] flex flex-col items-center justify-center gap-3">
                         <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Rendering Chart...</span>
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Merender Grafik...</span>
                     </div>
                 )}
 
                 {chartData.length === 0 && !loading ? (
                     <div className="h-full flex flex-col items-center justify-center text-center">
                         <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800/50 rounded-2xl flex items-center justify-center text-slate-200 dark:text-slate-700 mb-4 font-mono font-black italic">!</div>
-                        <h4 className="text-slate-400 font-bold mb-1 uppercase tracking-widest text-xs">No Data In Range</h4>
-                        <p className="text-[10px] text-slate-400 uppercase tracking-widest italic">Try selecting a different date period</p>
+                        <h4 className="text-slate-400 font-bold mb-1 uppercase tracking-widest text-xs">Tidak Ada Data dalam Rentang</h4>
+                        <p className="text-[10px] text-slate-400 uppercase tracking-widest italic">Coba pilih periode tanggal yang berbeda</p>
                     </div>
                 ) : (
                     <ResponsiveContainer width="100%" height="100%">
@@ -211,7 +257,7 @@ export default function ControlChart({ selectedType, selectedParameter }: Props)
                                                 </div>
                                                 <div className="space-y-1.5">
                                                     <div className="flex items-center justify-between gap-8">
-                                                        <span className="text-[10px] font-bold text-slate-500 uppercase">Actual</span>
+                                                        <span className="text-[10px] font-bold text-slate-500 uppercase">Aktual</span>
                                                         <span className="text-sm font-mono font-black text-blue-600">{payload[0].value?.toFixed(2)}</span>
                                                     </div>
                                                     <div className="flex items-center justify-between gap-8 opacity-50">
@@ -239,7 +285,7 @@ export default function ControlChart({ selectedType, selectedParameter }: Props)
                             <Line
                                 type="monotone"
                                 dataKey="value"
-                                name="Analysis Result"
+                                name="Hasil Analisis"
                                 stroke="#3b82f6"
                                 strokeWidth={3}
                                 dot={(props) => {
@@ -265,24 +311,26 @@ export default function ControlChart({ selectedType, selectedParameter }: Props)
                 )}
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-emerald-500/5 border border-emerald-500/10 p-4 rounded-2xl">
-                    <div className="text-[9px] font-black text-emerald-600 uppercase tracking-widest mb-1">Target Value</div>
-                    <div className="text-lg font-mono font-black text-emerald-700">{chartData[0]?.target?.toFixed(2) || '—'}</div>
+            {!isCompact && (
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="bg-emerald-500/5 border border-emerald-500/10 p-4 rounded-2xl">
+                        <div className="text-[9px] font-black text-emerald-600 uppercase tracking-widest mb-1">Nilai Target</div>
+                        <div className="text-lg font-mono font-black text-emerald-700">{chartData[0]?.target?.toFixed(2) || '—'}</div>
+                    </div>
+                    <div className="bg-blue-500/5 border border-blue-500/10 p-4 rounded-2xl">
+                        <div className="text-[9px] font-black text-blue-600 uppercase tracking-widest mb-1">Batas Bawah (BB)</div>
+                        <div className="text-lg font-mono font-black text-blue-700">{chartData[0]?.lowerLimit?.toFixed(2) || '—'}</div>
+                    </div>
+                    <div className="bg-red-500/5 border border-red-500/10 p-4 rounded-2xl">
+                        <div className="text-[9px] font-black text-red-600 uppercase tracking-widest mb-1">Batas Atas (BA)</div>
+                        <div className="text-lg font-mono font-black text-red-700">{chartData[0]?.upperLimit?.toFixed(2) || '—'}</div>
+                    </div>
+                    <div className="bg-slate-500/5 border border-slate-500/10 p-4 rounded-2xl">
+                        <div className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">Total Catatan</div>
+                        <div className="text-lg font-mono font-black text-slate-700">{records.length}</div>
+                    </div>
                 </div>
-                <div className="bg-blue-500/5 border border-blue-500/10 p-4 rounded-2xl">
-                    <div className="text-[9px] font-black text-blue-600 uppercase tracking-widest mb-1">Lower Limit (LL)</div>
-                    <div className="text-lg font-mono font-black text-blue-700">{chartData[0]?.lowerLimit?.toFixed(2) || '—'}</div>
-                </div>
-                <div className="bg-red-500/5 border border-red-500/10 p-4 rounded-2xl">
-                    <div className="text-[9px] font-black text-red-600 uppercase tracking-widest mb-1">Upper Limit (UL)</div>
-                    <div className="text-lg font-mono font-black text-red-700">{chartData[0]?.upperLimit?.toFixed(2) || '—'}</div>
-                </div>
-                <div className="bg-slate-500/5 border border-slate-500/10 p-4 rounded-2xl">
-                    <div className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">Total Records</div>
-                    <div className="text-lg font-mono font-black text-slate-700">{records.length}</div>
-                </div>
-            </div>
+            )}
         </div>
     );
 }

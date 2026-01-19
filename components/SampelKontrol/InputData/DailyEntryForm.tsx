@@ -211,7 +211,7 @@ export default function DailyEntryForm({ selectedType, operators = [] }: Props) 
             };
 
             await controlSampleApi.records.upsert(recordData);
-            setSuccess('Data successfully synchronized!');
+            setSuccess('Data berhasil disinkronkan!');
             await loadRecordForDate();
 
             // Auto hide success message
@@ -249,8 +249,8 @@ export default function DailyEntryForm({ selectedType, operators = [] }: Props) 
                 <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center text-slate-300 dark:text-slate-700 mx-auto mb-4">
                     <FlaskConical size={32} />
                 </div>
-                <h3 className="text-xl font-black text-slate-800 dark:text-slate-100 mb-2">Ready to Entry</h3>
-                <p className="text-slate-500 dark:text-slate-400 max-w-xs mx-auto text-sm">Select a control sample configuration to start laboratory data entry.</p>
+                <h3 className="text-xl font-black text-slate-800 dark:text-slate-100 mb-2">Siap untuk Entri</h3>
+                <p className="text-slate-500 dark:text-slate-400 max-w-xs mx-auto text-sm">Pilih konfigurasi sampel kontrol untuk memulai entri data laboratorium.</p>
             </div>
         );
     }
@@ -274,14 +274,14 @@ export default function DailyEntryForm({ selectedType, operators = [] }: Props) 
                             <div className="flex items-center gap-2">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{selectedType.code}</span>
                                 <span className="w-1 h-1 rounded-full bg-slate-300"></span>
-                                <span className="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Entry Form</span>
+                                <span className="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Formulir Entri</span>
                             </div>
                         </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-4">
                         <div className="space-y-1">
-                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Analysis Date</label>
+                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Tanggal Analisis</label>
                             <div className="relative">
                                 <input
                                     type="date"
@@ -296,7 +296,7 @@ export default function DailyEntryForm({ selectedType, operators = [] }: Props) 
                         </div>
 
                         <div className="space-y-1">
-                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Laboratory Analyst</label>
+                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Analis Laboratorium</label>
                             <div className="relative">
                                 {operators.length > 0 ? (
                                     <select
@@ -304,7 +304,7 @@ export default function DailyEntryForm({ selectedType, operators = [] }: Props) 
                                         onChange={(e) => setAnalyst(e.target.value)}
                                         className="appearance-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-10 py-2 text-sm font-bold outline-none focus:ring-4 focus:ring-blue-500/10 transition-all cursor-pointer min-w-[200px]"
                                     >
-                                        <option value="">Select Analyst</option>
+                                        <option value="">Pilih Analis</option>
                                         {operators.map(op => (
                                             <option key={op.id} value={op.name}>{op.name}</option>
                                         ))}
@@ -315,7 +315,7 @@ export default function DailyEntryForm({ selectedType, operators = [] }: Props) 
                                         value={analyst}
                                         onChange={(e) => setAnalyst(e.target.value)}
                                         className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-10 py-2 text-sm font-bold outline-none focus:ring-4 focus:ring-blue-500/10 transition-all min-w-[200px]"
-                                        placeholder="Enter analyst name"
+                                        placeholder="Masukkan nama analis"
                                     />
                                 )}
                                 <div className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
@@ -345,7 +345,7 @@ export default function DailyEntryForm({ selectedType, operators = [] }: Props) 
                     {existingRecord && !success && (
                         <div className="flex items-center gap-3 p-4 bg-amber-50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/20 rounded-2xl">
                             <Info size={18} className="text-amber-500" />
-                            <p className="text-sm font-bold text-amber-700 dark:text-amber-400">Updating existing record for {selectedDate}</p>
+                            <p className="text-sm font-bold text-amber-700 dark:text-amber-400">Memperbarui catatan yang ada untuk {selectedDate}</p>
                         </div>
                     )}
                 </div>
@@ -358,9 +358,9 @@ export default function DailyEntryForm({ selectedType, operators = [] }: Props) 
                         <div className="bg-slate-100 dark:bg-slate-800/40 px-6 py-3 flex items-center justify-between border-b border-slate-200/50 dark:border-slate-800">
                             <div className="flex items-center gap-2">
                                 <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                                <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Master True Value Reference</span>
+                                <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Referensi Nilai Sebenarnya Utama</span>
                             </div>
-                            <span className="text-[10px] font-bold text-slate-400">Effective Since: {new Date(activeTrueValue.effective_date).toLocaleDateString()}</span>
+                            <span className="text-[10px] font-bold text-slate-400">Efektif Sejak: {new Date(activeTrueValue.effective_date).toLocaleDateString()}</span>
                         </div>
                         <div className="p-4 overflow-x-auto no-scrollbar">
                             <div className="flex gap-4">
@@ -381,9 +381,9 @@ export default function DailyEntryForm({ selectedType, operators = [] }: Props) 
                 <div className="mb-12">
                     <div className="flex items-center gap-3 mb-6">
                         <div className="h-6 w-1 bg-blue-500 rounded-full"></div>
-                        <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 uppercase tracking-widest">Primary Oxide Values</h3>
+                        <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 uppercase tracking-widest">Nilai Oksida Utama</h3>
                         <div className="h-[1px] flex-1 bg-slate-100 dark:bg-slate-800"></div>
-                        <span className="text-[10px] font-bold text-slate-400 italic">Support Excel copy-paste</span>
+                        <span className="text-[10px] font-bold text-slate-400 italic">Mendukung copy-paste Excel</span>
                     </div>
 
                     <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-5">
@@ -409,7 +409,7 @@ export default function DailyEntryForm({ selectedType, operators = [] }: Props) 
                     <div className="mb-12 pt-8 border-t border-dashed border-slate-200 dark:border-slate-800">
                         <div className="flex items-center gap-3 mb-6">
                             <div className="h-6 w-1 bg-purple-500 rounded-full"></div>
-                            <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 uppercase tracking-widest">Computational Results</h3>
+                            <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 uppercase tracking-widest">Hasil Perhitungan</h3>
                             <div className="h-[1px] flex-1 bg-slate-100 dark:bg-slate-800"></div>
                         </div>
 
@@ -437,13 +437,13 @@ export default function DailyEntryForm({ selectedType, operators = [] }: Props) 
                 {/* Observations & Actions */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-end pt-4">
                     <div className="lg:col-span-2 space-y-2">
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Observational Notes</label>
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Catatan Observasi</label>
                         <textarea
                             value={notes}
                             onChange={(e) => setNotes(e.target.value)}
                             rows={3}
                             className="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-4 text-sm text-slate-600 dark:text-slate-300 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none resize-none placeholder:text-slate-400 font-medium transition-all"
-                            placeholder="Add any laboratory observations or deviation remarks here..."
+                            placeholder="Tambahkan observasi laboratorium atau catatan deviasi di sini..."
                         />
                     </div>
 
@@ -459,13 +459,13 @@ export default function DailyEntryForm({ selectedType, operators = [] }: Props) 
                                 <Save size={20} />
                             )}
                             <span className="uppercase tracking-widest text-xs">
-                                {existingRecord ? 'Sync Updates' : 'Secure Save'}
+                                {existingRecord ? 'Sinkronkan Pembaruan' : 'Simpan Aman'}
                             </span>
                         </button>
                         <button
                             onClick={resetForm}
                             className="px-6 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 font-black rounded-2xl transition-all active:scale-[0.98] flex items-center justify-center"
-                            title="Reset Form"
+                            title="Reset Formulir"
                         >
                             <RefreshCw size={18} />
                         </button>

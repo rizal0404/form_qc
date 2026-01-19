@@ -14,7 +14,7 @@ export default function MonthlyReport({ selectedType }: Props) {
                 <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center text-slate-300 dark:text-slate-700 mx-auto mb-4">
                     <FileText size={32} />
                 </div>
-                <p className="font-medium">Select a control sample type to view the report.</p>
+                <p className="font-medium">Pilih tipe sampel kontrol untuk melihat laporan.</p>
             </div>
         );
     }
@@ -33,9 +33,9 @@ export default function MonthlyReport({ selectedType }: Props) {
                         </div>
                         <div>
                             <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight">
-                                Monthly Analysis Report
+                                Laporan Analisis Bulanan
                             </h2>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">Statistical Performance Review</p>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">Tinjauan Performa Statistik</p>
                         </div>
                     </div>
 
@@ -43,14 +43,14 @@ export default function MonthlyReport({ selectedType }: Props) {
                         <div className="max-w-2xl">
                             <h3 className="text-2xl font-black text-blue-600 dark:text-blue-400 mb-2">{selectedType.name}</h3>
                             <p className="text-sm text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-                                Detailed control sample record with statistical summaries including average, standard deviation, precision, and bias analysis relative to the defined true values.
+                                Catatan sampel kontrol terperinci dengan ringkasan statistik termasuk rata-rata, standar deviasi, presisi, dan analisis bias relatif terhadap nilai sebenarnya yang ditentukan.
                             </p>
                         </div>
 
                         <div className="flex items-center gap-3 px-4 py-3 bg-blue-50 dark:bg-blue-900/20 rounded-2xl border border-blue-100 dark:border-blue-800/50">
                             <Info size={16} className="text-blue-500" />
                             <div className="text-[10px] font-bold text-blue-700 dark:text-blue-400 uppercase tracking-tight">
-                                Generating dynamic statistics based on <br /> filtered archive data
+                                Menghasilkan statistik dinamis berdasarkan <br /> data arsip yang difilter
                             </div>
                         </div>
                     </div>
