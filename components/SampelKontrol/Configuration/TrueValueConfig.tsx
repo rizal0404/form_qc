@@ -13,7 +13,9 @@ export default function TrueValueConfig({ selectedType }: Props) {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [editingValue, setEditingValue] = useState<Partial<ControlSampleTrueValue> | null>(null);
+    const [editingFormValues, setEditingFormValues] = useState<Record<string, string>>({});
     const [showForm, setShowForm] = useState(false);
+    const inputRefs = React.useRef<(HTMLInputElement | null)[]>([]);
 
     useEffect(() => {
         if (selectedType) {
@@ -47,19 +49,36 @@ export default function TrueValueConfig({ selectedType }: Props) {
         setLoading(true);
         try {
             if (editingValue.id) {
-                await controlSampleApi.trueValues.update(editingValue.id, editingValue);
+                // Convert string values back to numbers
+                const numericValues: Record<string, number> = {};
+                Object.entries(editingFormValues).forEach(([code, val]) => {
+                    const num = parseFloat(val as string);
+                    if (!isNaN(num)) numericValues[code] = num;
+                });
+
+                await controlSampleApi.trueValues.update(editingValue.id, {
+                    ...editingValue,
+                    values: numericValues,
+                });
             } else {
+                const numericValues: Record<string, number> = {};
+                Object.entries(editingFormValues).forEach(([code, val]) => {
+                    const num = parseFloat(val as string);
+                    if (!isNaN(num)) numericValues[code] = num;
+                });
+
                 await controlSampleApi.trueValues.create({
                     ...editingValue,
                     control_sample_type_id: selectedType.id,
-                    values: editingValue.values || {},
+                    values: numericValues,
                 } as Omit<ControlSampleTrueValue, 'id' | 'created_at' | 'updated_at'>);
             }
             setShowForm(false);
             setEditingValue(null);
+            setEditingFormValues({});
             await loadData();
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to save reference set');
+        } catch (err: any) {
+            setError(err instanceof Error ? err.message : String(err));
         } finally {
             setLoading(false);
         }
@@ -79,14 +98,51 @@ export default function TrueValueConfig({ selectedType }: Props) {
     };
 
     const handleValueChange = (code: string, value: string) => {
-        const numValue = value === '' ? undefined : parseFloat(value);
-        setEditingValue(prev => ({
-            ...prev,
-            values: {
-                ...(prev?.values || {}),
-                [code]: numValue as number,
-            },
-        }));
+        if (value === '' || /^-?\d*\.?\d*$/.test(value)) {
+            setEditingFormValues(prev => ({
+                ...prev,
+                [code]: value,
+            }));
+        }
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent, index: number) => {
+        if (['ArrowRight', 'ArrowDown', 'Enter'].includes(e.key)) {
+            e.preventDefault();
+            const nextInput = inputRefs.current[index + 1];
+            if (nextInput) nextInput.focus();
+        } else if (['ArrowLeft', 'ArrowUp'].includes(e.key)) {
+            e.preventDefault();
+            const prevInput = inputRefs.current[index - 1];
+            if (prevInput) prevInput.focus();
+        }
+    };
+
+    const handlePaste = (e: React.ClipboardEvent, startIndex: number, params: ControlSampleParameter[]) => {
+        e.preventDefault();
+        const clipboardData = e.clipboardData.getData('text/plain');
+        if (!clipboardData) return;
+
+        const pasteValues = clipboardData
+            .split(/[\t\n\r]+/)
+            .map(v => v.trim().replace(',', '.'))
+            .filter(v => v !== '');
+
+        if (pasteValues.length === 0) return;
+
+        setEditingFormValues(prev => {
+            const next = { ...prev };
+            pasteValues.forEach((val, i) => {
+                const targetIdx = startIndex + i;
+                if (targetIdx < params.length) {
+                    const param = params[targetIdx];
+                    if (!isNaN(parseFloat(val)) || val === '') {
+                        next[param.code] = val;
+                    }
+                }
+            });
+            return next;
+        });
     };
 
     if (!selectedType) return null;
@@ -111,6 +167,7 @@ export default function TrueValueConfig({ selectedType }: Props) {
                                 effective_date: new Date().toISOString().split('T')[0],
                                 values: {},
                             });
+                            setEditingFormValues({});
                             setShowForm(true);
                         }}
                         className="flex items-center gap-2 px-6 py-3 bg-slate-900 dark:bg-emerald-600 hover:opacity-90 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg"
@@ -180,16 +237,20 @@ export default function TrueValueConfig({ selectedType }: Props) {
                             <div className="h-[1px] flex-1 bg-slate-100 dark:bg-slate-800"></div>
                         </div>
                         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                            {parameters.filter(p => !p.is_calculated).map(param => (
+                            {parameters.filter(p => !p.is_calculated).map((param, index) => (
                                 <div key={param.id} className="space-y-1.5 group">
                                     <label className="block text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 group-hover:text-emerald-500 transition-colors">
                                         {param.code}
                                     </label>
                                     <input
-                                        type="number"
-                                        step="0.01"
-                                        value={editingValue?.values?.[param.code] ?? ''}
+                                        ref={(el) => { inputRefs.current[index] = el }}
+                                        type="text"
+                                        inputMode="decimal"
+                                        value={editingFormValues[param.code] ?? ''}
                                         onChange={(e) => handleValueChange(param.code, e.target.value)}
+                                        onKeyDown={(e) => handleKeyDown(e, index)}
+                                        onPaste={(e) => handlePaste(e, index, parameters.filter(p => !p.is_calculated))}
+                                        onFocus={(e) => e.target.select()}
                                         className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-xl text-sm font-mono font-bold focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all"
                                         placeholder={param.unit || '0.00'}
                                     />
@@ -264,7 +325,19 @@ export default function TrueValueConfig({ selectedType }: Props) {
                                     </div>
                                 </div>
                                 <div className="flex gap-2">
-                                    <button onClick={() => { setEditingValue(tv); setShowForm(true); }} className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-black text-[10px] uppercase tracking-widest rounded-xl hover:bg-slate-200 transition-all flex items-center gap-2">
+                                    <button
+                                        onClick={() => {
+                                            setEditingValue(tv);
+                                            // Convert numeric values to strings for form editing
+                                            const formValues: Record<string, string> = {};
+                                            Object.entries(tv.values).forEach(([code, val]) => {
+                                                formValues[code] = val !== null ? val.toString() : '';
+                                            });
+                                            setEditingFormValues(formValues);
+                                            setShowForm(true);
+                                        }}
+                                        className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-black text-[10px] uppercase tracking-widest rounded-xl hover:bg-slate-200 transition-all flex items-center gap-2"
+                                    >
                                         <Edit3 size={14} /> Edit Certificate
                                     </button>
                                     <button onClick={() => handleDelete(tv.id)} className="px-4 py-2 bg-red-50 text-red-500 font-black text-[10px] uppercase tracking-widest rounded-xl hover:bg-red-100 transition-all flex items-center gap-2">
@@ -277,7 +350,7 @@ export default function TrueValueConfig({ selectedType }: Props) {
                                 {Object.entries(tv.values).map(([code, value]) => (
                                     <div key={code} className="bg-slate-50/50 dark:bg-slate-800/20 border border-slate-100 dark:border-slate-800 p-3 rounded-2xl flex flex-col items-center transition-all group-hover:border-emerald-500/20">
                                         <span className="text-[9px] font-black text-slate-400 uppercase tracking-tighter mb-1">{code}</span>
-                                        <span className="text-sm font-mono font-black text-slate-800 dark:text-slate-100">{value?.toFixed(2)}</span>
+                                        <span className="text-sm font-mono font-black text-slate-800 dark:text-slate-100">{(value as number)?.toFixed(2)}</span>
                                     </div>
                                 ))}
                             </div>
