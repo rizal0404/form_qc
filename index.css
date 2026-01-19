@@ -1,2 +1,35 @@
-/* Placeholder stylesheet to satisfy index.html reference.
-   Add custom global styles here if needed. */
+/* Import Manrope Font */
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+   body {
+      @apply font-sans text-slate-800 dark:text-slate-100 bg-background-light dark:bg-background-dark;
+   }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+   width: 6px;
+   height: 6px;
+}
+
+::-webkit-scrollbar-track {
+   background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+   background: #cbd5e1;
+   border-radius: 3px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+   background: #475569;
+}
+
+::-webkit-scrollbar-thumb:hover {
+   background: #94a3b8;
+}

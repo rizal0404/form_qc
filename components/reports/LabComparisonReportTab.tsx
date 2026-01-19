@@ -216,6 +216,116 @@ export const LabComparisonReportTab: React.FC = () => {
     const groups = useMemo(() => ['All', ...new Set(summaries.map(s => s.group))], [summaries]);
     const selectedSample = matchingSamples.find(s => s.id === selectedSampleId);
 
+    // --- Chart Logic ---
+
+    const [selectedChartParam, setSelectedChartParam] = useState<string>('');
+
+    // Auto-select first parameter for chart when data loads
+    useEffect(() => {
+        if (comparisonData && comparisonData.parameters.length > 0 && !selectedChartParam) {
+            setSelectedChartParam(comparisonData.parameters[0]);
+        }
+    }, [comparisonData, selectedChartParam]);
+
+    const chartData = useMemo(() => {
+        if (!comparisonData || !selectedChartParam) return null;
+
+        const rows = comparisonData.rows.filter(r => r.parameter === selectedChartParam);
+        const uniqueDates = [...new Set(rows.map(r => r.date))].sort() as string[];
+
+        const qaValues = uniqueDates.map(date => {
+            const row = rows.find(r => r.date === date);
+            return row?.qaValue ?? null;
+        });
+
+        const qcValues = uniqueDates.map(date => {
+            const row = rows.find(r => r.date === date);
+            return row?.qcValue ?? null;
+        });
+
+        // Special check for IKest to show Prod series
+        const isIKest = selectedChartParam.toLowerCase() === 'ikest';
+        const prodDataset = isIKest ? (() => {
+            const prodRows = comparisonData.rows.filter(r => r.parameter.toLowerCase() === 'ik_feed');
+            const values = uniqueDates.map(date => {
+                const row = prodRows.find(r => r.date === date);
+                return row?.qaValue ?? null;
+            });
+            return {
+                label: 'Prod (IK_feed)',
+                data: values,
+                borderColor: 'rgb(249, 115, 22)',
+                backgroundColor: 'rgba(249, 115, 22, 0.5)',
+                tension: 0.3,
+                pointRadius: 4,
+                pointHoverRadius: 6
+            };
+        })() : null;
+
+        const datasets = [
+            {
+                label: 'QA (Lab)',
+                data: qaValues,
+                borderColor: 'rgb(59, 130, 246)',
+                backgroundColor: 'rgba(59, 130, 246, 0.5)',
+                tension: 0.3,
+                pointRadius: 4,
+                pointHoverRadius: 6
+            },
+            {
+                label: 'QC (Avg)',
+                data: qcValues,
+                borderColor: 'rgb(16, 185, 129)',
+                backgroundColor: 'rgba(16, 185, 129, 0.5)',
+                tension: 0.3,
+                pointRadius: 4,
+                pointHoverRadius: 6
+            }
+        ];
+
+        if (prodDataset) datasets.push(prodDataset);
+
+        return {
+            labels: uniqueDates.map(d => d.split('-').reverse().join('/')),
+            datasets
+        };
+    }, [comparisonData, selectedChartParam]);
+
+    const chartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'top' as const },
+            title: {
+                display: true,
+                text: `Trend ${selectedChartParam} - QA vs QC`
+            },
+            tooltip: {
+                callbacks: {
+                    label: (context: any) => {
+                        const value = context.parsed.y;
+                        return `${context.dataset.label}: ${value !== null ? value.toFixed(2) : 'N/A'}`;
+                    }
+                }
+            }
+        },
+        scales: {
+            y: { beginAtZero: false }
+        }
+    };
+
+    // Chart stats
+    const chartStats = useMemo(() => {
+        if (!comparisonData || !selectedChartParam) return null;
+        const rows = comparisonData.rows.filter(r => r.parameter === selectedChartParam);
+
+        const avgQA = calculateMean(rows.map(r => r.qaValue));
+        const avgQC = calculateMean(rows.map(r => r.qcValue));
+        const avgBias = (avgQA !== null && avgQC !== null) ? avgQA - avgQC : null;
+
+        return { count: rows.length, avgQA, avgQC, avgBias };
+    }, [comparisonData, selectedChartParam]);
+
     // --- Render ---
 
     return (
@@ -309,40 +419,76 @@ export const LabComparisonReportTab: React.FC = () => {
 
                         <div className="h-6 w-px bg-slate-200 mx-1"></div>
 
-                        {/* Search */}
-                        <div className="relative">
-                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                            <input
-                                type="text"
-                                placeholder="Search parameter..."
-                                value={searchParam}
-                                onChange={e => setSearchParam(e.target.value)}
-                                className="pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium focus:ring-2 focus:ring-indigo-500/20 outline-none w-[180px]"
-                            />
-                        </div>
+                        {/* Search (only for table/pivot) */}
+                        {viewMode !== 'chart' && (
+                            <>
+                                <div className="relative">
+                                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                                    <input
+                                        type="text"
+                                        placeholder="Search parameter..."
+                                        value={searchParam}
+                                        onChange={e => setSearchParam(e.target.value)}
+                                        className="pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium focus:ring-2 focus:ring-indigo-500/20 outline-none w-[180px]"
+                                    />
+                                </div>
 
-                        {/* Category Filter */}
-                        <div className="relative">
-                            <select
-                                value={filterGroup}
-                                onChange={e => setFilterGroup(e.target.value)}
-                                className="pl-3 pr-8 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-600 focus:ring-2 focus:ring-indigo-500/20 outline-none appearance-none cursor-pointer"
-                            >
-                                {groups.map(g => <option key={g} value={g}>{g}</option>)}
-                            </select>
-                            <Filter size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                        </div>
+                                {/* Category Filter */}
+                                <div className="relative">
+                                    <select
+                                        value={filterGroup}
+                                        onChange={e => setFilterGroup(e.target.value)}
+                                        className="pl-3 pr-8 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-600 focus:ring-2 focus:ring-indigo-500/20 outline-none appearance-none cursor-pointer"
+                                    >
+                                        {groups.map(g => <option key={g} value={g}>{g}</option>)}
+                                    </select>
+                                    <Filter size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                                </div>
 
-                        {/* Warning Checkbox */}
-                        <label className="flex items-center gap-2 cursor-pointer select-none px-2 py-1.5 rounded-lg hover:bg-slate-50">
-                            <input
-                                type="checkbox"
-                                checked={onlyWarning}
-                                onChange={e => setOnlyWarning(e.target.checked)}
-                                className="w-3.5 h-3.5 text-amber-500 rounded border-slate-300 focus:ring-amber-500"
-                            />
-                            <span className="text-xs font-medium text-slate-600">Hanya Warning</span>
-                        </label>
+                                {/* Warning Checkbox */}
+                                <label className="flex items-center gap-2 cursor-pointer select-none px-2 py-1.5 rounded-lg hover:bg-slate-50">
+                                    <input
+                                        type="checkbox"
+                                        checked={onlyWarning}
+                                        onChange={e => setOnlyWarning(e.target.checked)}
+                                        className="w-3.5 h-3.5 text-amber-500 rounded border-slate-300 focus:ring-amber-500"
+                                    />
+                                    <span className="text-xs font-medium text-slate-600">Hanya Warning</span>
+                                </label>
+                            </>
+                        )}
+
+                        {/* Chart Controls */}
+                        {viewMode === 'chart' && comparisonData && (
+                            <>
+                                <div className="relative">
+                                    <select
+                                        value={selectedChartParam}
+                                        onChange={(e) => setSelectedChartParam(e.target.value)}
+                                        className="pl-3 pr-8 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-600 focus:ring-2 focus:ring-indigo-500/20 outline-none appearance-none cursor-pointer min-w-[150px]"
+                                    >
+                                        {comparisonData.parameters.map(p => (
+                                            <option key={p} value={p}>{p}</option>
+                                        ))}
+                                    </select>
+                                    <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                                </div>
+                                <div className="flex bg-slate-100 p-0.5 rounded-lg">
+                                    <button
+                                        onClick={() => setChartType('line')}
+                                        className={`px-2 py-1 rounded text-[10px] font-bold transition-all ${chartType === 'line' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-400'}`}
+                                    >
+                                        Line
+                                    </button>
+                                    <button
+                                        onClick={() => setChartType('bar')}
+                                        className={`px-2 py-1 rounded text-[10px] font-bold transition-all ${chartType === 'bar' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-400'}`}
+                                    >
+                                        Bar
+                                    </button>
+                                </div>
+                            </>
+                        )}
                     </div>
                 </div>
             </div>
@@ -476,9 +622,39 @@ export const LabComparisonReportTab: React.FC = () => {
                 )}
 
                 {/* Chart View */}
-                {!loading && !error && viewMode === 'chart' && (
-                    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center justify-center min-h-[400px]">
-                        <p className="text-slate-400 italic">Chart view available via existing implementation (simplified for redesign task)</p>
+                {!loading && !error && viewMode === 'chart' && chartData && (
+                    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4">
+                            <div>
+                                <h3 className="font-bold text-slate-800 text-lg">{selectedChartParam}</h3>
+                                <p className="text-slate-500 text-sm">Comparison Trend</p>
+                            </div>
+                            {chartStats && (
+                                <div className="flex gap-4 text-xs">
+                                    <div className="px-3 py-1.5 bg-slate-50 rounded-lg">
+                                        <span className="block text-slate-400 mb-0.5">Avg QA</span>
+                                        <span className="font-mono font-bold text-blue-600 text-sm">{formatValue(chartStats.avgQA)}</span>
+                                    </div>
+                                    <div className="px-3 py-1.5 bg-slate-50 rounded-lg">
+                                        <span className="block text-slate-400 mb-0.5">Avg QC</span>
+                                        <span className="font-mono font-bold text-emerald-600 text-sm">{formatValue(chartStats.avgQC)}</span>
+                                    </div>
+                                    <div className="px-3 py-1.5 bg-slate-50 rounded-lg">
+                                        <span className="block text-slate-400 mb-0.5">Avg Bias</span>
+                                        <span className={`font-mono font-bold text-sm ${(chartStats.avgBias || 0) < 0 ? 'text-orange-600' : 'text-slate-700'}`}>
+                                            {(chartStats.avgBias || 0) > 0 ? '+' : ''}{formatValue(chartStats.avgBias)}
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                        <div className="h-[400px]">
+                            {chartType === 'line' ? (
+                                <Line data={chartData} options={chartOptions} />
+                            ) : (
+                                <Bar data={chartData} options={chartOptions} />
+                            )}
+                        </div>
                     </div>
                 )}
             </div>
