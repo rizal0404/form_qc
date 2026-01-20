@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server, ChevronDown, ChevronRight, Droplets, Package, FileSpreadsheet, Keyboard, Factory, Layers, TrendingUp, BarChart2, GitCompare, ClipboardList, Menu, Sun, Moon, Monitor } from 'lucide-react';
+import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server, ChevronDown, ChevronRight, Droplets, Package, FileSpreadsheet, Keyboard, Factory, Layers, TrendingUp, BarChart2, GitCompare, ClipboardList, Menu, Sun, Moon, Monitor, Search } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import { UserProfile, Plant, ProductionUnit, SubUnit } from '../types';
 import { useTheme } from './ThemeProvider';
@@ -256,7 +256,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 isExpanded={isAnalysisExpanded}
                 isCollapsed={isCollapsed}
               />
-              <div className={`overflow-hidden transition-all duration-300 ease-in-out ${(isAnalysisExpanded || currentHash.startsWith('#analysis')) && !isCollapsed ? 'max-h-60 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+              <div className={`overflow-hidden transition-all duration-300 ease-in-out ${(isAnalysisExpanded || currentHash.startsWith('#analysis')) && !isCollapsed ? 'max-h-80 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
                 <div className="flex flex-col gap-0.5 ml-4 pl-4 border-l border-white/10">
                   <SidebarItem
                     icon={TrendingUp}
@@ -284,6 +284,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     label="Executive Summary"
                     active={currentHash === '#analysis/executive-summary'}
                     onClick={() => onNavigate('#analysis/executive-summary')}
+                    isSubItem={true}
+                  />
+                  <SidebarItem
+                    icon={Search}
+                    label="Browser Sampel"
+                    active={currentHash === '#analysis/browser-sampel'}
+                    onClick={() => onNavigate('#analysis/browser-sampel')}
                     isSubItem={true}
                   />
                 </div>

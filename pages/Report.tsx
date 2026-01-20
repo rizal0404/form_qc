@@ -4,6 +4,8 @@ import {
   ChevronRight, Factory, Calculator, Table as TableIcon, Briefcase, ArrowUpDown,
   Activity, Layers, FileSpreadsheet, Droplets, Package, LogOut, User
 } from 'lucide-react';
+import ExcelJS from 'exceljs';
+import { saveAs } from 'file-saver';
 import { api } from '../services/api';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, TimeSettings, Shift, UserProfile, QualityTarget } from '../types';
 import { Sidebar } from '../components/Sidebar';
@@ -495,29 +497,147 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
     return qaf;
   }, [finalData, activeParameters, clinkerExportTargets, isCurrentSampleClinker]);
 
-  const handleExport = () => {
-    const headers = ['Time', 'Status', ...activeParameters.map(p => p.name), 'Notes'];
-    const rows = finalData.map(r => {
-      const rowData = [
-        `"${r._timeLabel}"`,
-        r.status,
-        ...activeParameters.map(p => r.values?.[p.code] ?? r.production_values?.[p.code] ?? ''),
-        `"${(r.notes || '').replace(/"/g, '""')}"`
-      ];
-      return rowData.join(',');
-    });
+  const handleExport = async () => {
+    if (finalData.length === 0) return;
 
-    const csvContent = "data:text/csv;charset=utf-8,"
-      + headers.join(',') + "\n"
-      + rows.join("\n");
+    try {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet('Report');
 
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `Report_${selectedSampleId}_${dateRange}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+      // Define border style
+      const borderStyle: Partial<ExcelJS.Borders> = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' }
+      };
+      const headerFont: Partial<ExcelJS.Font> = { bold: true, name: 'Calibri', size: 11 };
+
+      // Title Row
+      const sampleName = samples.find(s => s.id === selectedSampleId)?.name || 'Report';
+      const totalCols = 2 + activeParameters.length + 1; // Time, Status, Params..., Notes
+      sheet.mergeCells(1, 1, 1, totalCols);
+      const titleCell = sheet.getCell(1, 1);
+      titleCell.value = `Quality Data Report - ${sampleName}`;
+      titleCell.font = { ...headerFont, size: 14 };
+      titleCell.alignment = { horizontal: 'center' };
+
+      // Date/Filter Row
+      sheet.mergeCells(2, 1, 2, totalCols);
+      const dateCell = sheet.getCell(2, 1);
+      dateCell.value = `Date Range: ${dateRange} | Aggregation: ${aggregation}`;
+      dateCell.font = { name: 'Calibri', size: 10, italic: true };
+      dateCell.alignment = { horizontal: 'center' };
+
+      // Header Row
+      const headerRow = sheet.getRow(4);
+      const headers = ['Time', 'Status', ...activeParameters.map(p => p.name), 'Notes'];
+      headers.forEach((h, idx) => {
+        const cell = headerRow.getCell(idx + 1);
+        cell.value = h;
+        cell.border = borderStyle;
+        cell.font = headerFont;
+        cell.alignment = { horizontal: 'center' };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+      });
+
+      // Set column widths
+      sheet.getColumn(1).width = 20; // Time
+      sheet.getColumn(2).width = 12; // Status
+      activeParameters.forEach((_, idx) => {
+        sheet.getColumn(idx + 3).width = 12;
+      });
+      sheet.getColumn(headers.length).width = 30; // Notes
+
+      // Data Rows
+      finalData.forEach((row, rIdx) => {
+        const dataRow = sheet.getRow(5 + rIdx);
+
+        // Time
+        const timeCell = dataRow.getCell(1);
+        timeCell.value = row._timeLabel || '';
+        timeCell.border = borderStyle;
+        timeCell.alignment = { horizontal: 'center' };
+
+        // Status
+        const statusCell = dataRow.getCell(2);
+        statusCell.value = row.status || '';
+        statusCell.border = borderStyle;
+        statusCell.alignment = { horizontal: 'center' };
+
+        // Parameter Values
+        activeParameters.forEach((p, pIdx) => {
+          const cell = dataRow.getCell(pIdx + 3);
+          const val = row.values?.[p.code] ?? row.production_values?.[p.code];
+          if (typeof val === 'number') {
+            cell.value = val;
+            cell.numFmt = '0.00';
+          }
+          cell.border = borderStyle;
+          cell.alignment = { horizontal: 'center' };
+        });
+
+        // Notes
+        const notesCell = dataRow.getCell(headers.length);
+        notesCell.value = row.notes || '';
+        notesCell.border = borderStyle;
+      });
+
+      // Statistics Footer
+      const statsStartRow = 5 + finalData.length + 1;
+      const statsLabels = ['Average', 'Min', 'Max', 'SD', 'QAF (%)'];
+      const statsKeys = ['avg', 'min', 'max', 'std', 'qaf'] as const;
+
+      statsLabels.forEach((label, sIdx) => {
+        const row = sheet.getRow(statsStartRow + sIdx);
+
+        // Label
+        const labelCell = row.getCell(1);
+        labelCell.value = label;
+        labelCell.border = borderStyle;
+        labelCell.font = { ...headerFont, italic: true };
+        labelCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+        labelCell.font = { ...headerFont, color: { argb: 'FFFFFFFF' } };
+
+        // Empty Status cell
+        const statusCell = row.getCell(2);
+        statusCell.value = '';
+        statusCell.border = borderStyle;
+        statusCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+
+        // Stats Values
+        activeParameters.forEach((p, pIdx) => {
+          const cell = row.getCell(pIdx + 3);
+          let val: number | null | undefined;
+          if (statsKeys[sIdx] === 'qaf') {
+            val = qafStats[p.code];
+          } else {
+            val = statistics[p.code] ? statistics[p.code][statsKeys[sIdx] as keyof typeof statistics[typeof p.code]] : null;
+          }
+          if (typeof val === 'number') {
+            cell.value = val;
+            cell.numFmt = '0.00';
+          }
+          cell.border = borderStyle;
+          cell.alignment = { horizontal: 'center' };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+          cell.font = { color: { argb: 'FFFFFFFF' }, name: 'Calibri', size: 11 };
+        });
+
+        // Empty Notes cell
+        const notesCell = row.getCell(headers.length);
+        notesCell.value = '';
+        notesCell.border = borderStyle;
+        notesCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+      });
+
+      // Generate and save file
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      saveAs(blob, `Report_${sampleName.replace(/\s+/g, '_')}_${dateRange}.xlsx`);
+    } catch (error) {
+      console.error('Export failed:', error);
+    }
   };
 
   // Check if user can export daily report (admin only)
@@ -753,7 +873,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
 
                   <div className="flex gap-2">
                     <button onClick={fetchData} disabled={loading} className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 hover:border-blue-100 transition-all shadow-sm" title="Refresh"><RefreshCw size={16} className={`${loading ? 'animate-spin' : ''}`} /></button>
-                    <button onClick={handleExport} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 hover:shadow-lg hover:shadow-slate-900/20 transition-all shadow-sm"><FileDown size={14} /><span>Export CSV</span></button>
+                    <button onClick={handleExport} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 hover:shadow-lg hover:shadow-slate-900/20 transition-all shadow-sm"><FileDown size={14} /><span>Export XLSX</span></button>
                     {canExportDaily && (
                       <button
                         onClick={handleExportDailyReport}

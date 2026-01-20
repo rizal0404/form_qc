@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord } from '../../types';
 import { TrendChart } from '../TrendChart';
 import { BoxPlotChart, BoxPlotDataPoint } from '../BoxPlotChart';
-import { Layers, FlaskConical, Calendar, Settings, X, ChevronDown, ChevronUp, Check, LineChart, BarChart3 } from 'lucide-react';
+import { Layers, FlaskConical, Calendar, Settings, X, ChevronDown, ChevronUp, Check, LineChart, BarChart3, Loader2 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useToast } from '../Toast';
 
@@ -36,6 +36,10 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
     const [customStartDate, setCustomStartDate] = useState<string>(new Date().toISOString().split('T')[0]);
     const [customEndDate, setCustomEndDate] = useState<string>(new Date().toISOString().split('T')[0]);
 
+    // Extended date range: fetch records independently when range > 7 days
+    const [extendedRecords, setExtendedRecords] = useState<AnalysisRecord[]>([]);
+    const [isLoadingExtended, setIsLoadingExtended] = useState(false);
+
     const { showToast } = useToast();
 
     // Fetch Day Changeover
@@ -64,6 +68,51 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
         }
         // For 'custom', we don't change trendRange as the parent may not support custom dates
     }, [dateRange]);
+
+    // Fetch extended records when date range requires more data than props provide
+    useEffect(() => {
+        const fetchExtendedRecords = async () => {
+            if (!selectedSampleId) {
+                setExtendedRecords([]);
+                return;
+            }
+
+            // Only fetch extended data for month or custom ranges
+            // For today/week, the props records (7 days) are sufficient
+            if (dateRange === 'today' || dateRange === 'week') {
+                setExtendedRecords([]);
+                return;
+            }
+
+            let startDate = new Date();
+            let endDate = new Date();
+
+            if (dateRange === 'custom') {
+                startDate = new Date(customStartDate);
+                startDate.setHours(0, 0, 0, 0);
+                endDate = new Date(customEndDate);
+                endDate.setHours(23, 59, 59, 999);
+            } else if (dateRange === 'month') {
+                endDate.setHours(23, 59, 59, 999);
+                startDate.setHours(0, 0, 0, 0);
+                startDate.setDate(startDate.getDate() - 30);
+            }
+
+            setIsLoadingExtended(true);
+            try {
+                const data = await api.records.getRawByDateRange(selectedSampleId, startDate, endDate);
+                setExtendedRecords(data || []);
+            } catch (error) {
+                console.error('Error fetching extended records:', error);
+                showToast('error', 'Failed to load extended date range data');
+                setExtendedRecords([]);
+            } finally {
+                setIsLoadingExtended(false);
+            }
+        };
+
+        fetchExtendedRecords();
+    }, [selectedSampleId, dateRange, customStartDate, customEndDate]);
 
     // Sync paramAxisConfig with parameters prop (DB source of truth)
     // Reset fully when sample changes to avoid stale config from previous sample
@@ -197,10 +246,18 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
     }, [activeSample, parameters]);
 
     // Calculate filtered records based on date range - must be before conditional return
+    // Use extendedRecords for month/custom ranges (self-fetched), props records for today/week
     const sampleRecords = useMemo(() => {
         if (!activeSample) return [];
 
-        // Calculate date range boundaries
+        // Determine which data source to use
+        // For month and custom ranges, use extendedRecords (fetched specifically for this sample)
+        // For today and week, use props records (which cover 7 days)
+        const dataSource = (dateRange === 'month' || dateRange === 'custom')
+            ? extendedRecords
+            : records;
+
+        // Calculate date range boundaries for filtering
         let startDate = new Date();
         let endDate = new Date();
 
@@ -223,14 +280,16 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
             }
         }
 
-        return records
+        return dataSource
             .filter(r => {
+                // For extendedRecords, we already fetched by sample_definition_id, 
+                // but still filter for safety and date range
                 if (r.sample_definition_id !== activeSample.id) return false;
                 const recordTime = new Date(r.scheduled_time).getTime();
                 return recordTime >= startDate.getTime() && recordTime <= endDate.getTime();
             })
             .sort((a, b) => new Date(a.scheduled_time).getTime() - new Date(b.scheduled_time).getTime());
-    }, [records, activeSample?.id, dateRange, customStartDate, customEndDate]);
+    }, [records, extendedRecords, activeSample?.id, dateRange, customStartDate, customEndDate]);
 
     // Calculate boxplot data - must be before conditional return
     const boxPlotData = useMemo(() => {
@@ -582,7 +641,16 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                 document.body
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative">
+                {/* Loading overlay for extended date range fetch */}
+                {isLoadingExtended && (
+                    <div className="absolute inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-10 flex items-center justify-center rounded-2xl">
+                        <div className="flex flex-col items-center gap-3">
+                            <Loader2 size={32} className="text-blue-500 animate-spin" />
+                            <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Loading data...</span>
+                        </div>
+                    </div>
+                )}
                 {sampleParams.filter(p => currentVisibleParams.includes(p.code)).map(param => {
                     if (chartType === 'boxplot') {
                         const bpData = boxPlotData[param.code] || [];

@@ -15,6 +15,7 @@ import { InputData } from '../components/dashboard/InputData';
 import { Analysis } from '../components/dashboard/Analysis';
 import { ReportView } from '../components/dashboard/ReportView';
 import { SampelKontrolView } from '../components/dashboard/SampelKontrolView';
+import { SampleBrowserView } from '../components/dashboard/SampleBrowserView';
 
 // Subcomponents for specific modals/views if needed
 
@@ -231,10 +232,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
     if (currentHash === '#input') return { view: 'input' };
     if (currentHash === '#sampel-kontrol') return { view: 'sampel-kontrol' };
     if (currentHash.startsWith('#analysis')) {
-      let tab: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary' = 'trends';
+      let tab: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary' | 'browser-sampel' = 'trends';
       if (currentHash.includes('histogram')) tab = 'histogram';
       else if (currentHash.includes('lab-comparison')) tab = 'lab-comparison';
       else if (currentHash.includes('executive-summary')) tab = 'executive-summary';
+      else if (currentHash.includes('browser-sampel')) tab = 'browser-sampel';
       return { view: 'analysis', tab };
     }
     if (currentHash.startsWith('#report')) {
@@ -359,6 +361,16 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
               userRole={userProfile?.role}
               targetSubUnitId={targetSubUnitId}
               plantId={selectedPlantId}
+            />
+          ) : viewState.view === 'analysis' && viewState.tab === 'browser-sampel' ? (
+            <SampleBrowserView
+              plants={plants}
+              units={units}
+              subUnits={subUnits}
+              samples={samples}
+              parameters={parameters}
+              shifts={shifts}
+              userProfile={userProfile}
             />
           ) : viewState.view === 'analysis' ? (
             <Analysis
