@@ -145,6 +145,7 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage }) => {
     const getRoleBadgeColor = (role: UserRole) => {
         switch (role) {
             case 'admin': return 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800';
+            case 'manager': return 'bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800';
             case 'operator': return 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
             case 'analyst': return 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800';
             default: return 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-400 border-gray-200 dark:border-slate-700';
@@ -310,9 +311,10 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage }) => {
                                             <option value="guest" className="dark:bg-slate-900">Guest</option>
                                             <option value="analyst" className="dark:bg-slate-900">Analyst</option>
                                             <option value="operator" className="dark:bg-slate-900">Operator</option>
+                                            <option value="manager" className="dark:bg-slate-900">Manager</option>
                                             <option value="admin" className="dark:bg-slate-900">Admin</option>
                                         </select>
-                                        {user.role !== 'admin' && (
+                                        {user.role !== 'admin' && user.role !== 'guest' && (
                                             <button
                                                 onClick={() => openAccessModal(user)}
                                                 className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded border border-blue-200 dark:border-blue-800 transition-colors"
@@ -353,6 +355,7 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage }) => {
                         <li><strong>Guest:</strong> Can only view the Dashboard and Reports for assigned plants.</li>
                         <li><strong>Analyst:</strong> Can enter data for assigned categories. Data requires validation by Operator.</li>
                         <li><strong>Operator:</strong> Can view Dashboard, enter/edit Data, and validate Analyst entries for assigned plants.</li>
+                        <li><strong>Manager:</strong> Full read-only access like Admin (view all menus, download, export). Assigned to specific plants.</li>
                         <li><strong>Admin:</strong> Full access to Configuration, User Management, and all Data features.</li>
                     </ul>
                 </div>
@@ -448,6 +451,7 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage }) => {
                                     <option value="guest" className="dark:bg-slate-900">Guest</option>
                                     <option value="analyst" className="dark:bg-slate-900">Analyst</option>
                                     <option value="operator" className="dark:bg-slate-900">Operator</option>
+                                    <option value="manager" className="dark:bg-slate-900">Manager</option>
                                     <option value="admin" className="dark:bg-slate-900">Admin</option>
                                 </select>
                             </div>

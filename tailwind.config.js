@@ -16,10 +16,17 @@ module.exports = {
                 "surface-dark": "#252932",
                 "border-light": "#e5e7eb",
                 "border-dark": "#374151",
+                "whatsapp-teal": "#008069",
+                "whatsapp-teal-dark": "#202c33",
+                "whatsapp-bubble": "#DCF8C6",
+                "whatsapp-bubble-dark": "#005c4b",
+                "whatsapp-green": "#25D366",
+                "whatsapp-background-light": "#F0F2F5",
+                "whatsapp-background-dark": "#0b141a",
             },
             fontFamily: {
                 "display": ["Manrope", "sans-serif"],
-                "sans": ["Inter", "sans-serif"], // Keep Inter as default sans if needed
+                "sans": ["Inter", "sans-serif"],
             },
             borderRadius: {
                 "xl": "0.75rem",

@@ -209,111 +209,157 @@ export const ShiftReportModal: React.FC<ShiftReportModalProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-colors">
-            <div className="bg-white dark:bg-slate-900 border dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh] animate-in fade-in zoom-in duration-200 transition-colors">
-
-                <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between transition-colors">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 bg-emerald-50 dark:bg-emerald-900/40 rounded-lg text-emerald-600 dark:text-emerald-400 transition-colors">
-                            <ClipboardList size={20} />
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-colors duration-200 overflow-y-auto">
+            <div className="w-full max-w-2xl bg-white dark:bg-[#111b21] rounded-2xl shadow-2xl overflow-hidden flex flex-col transition-colors duration-200 scale-100 animate-in fade-in zoom-in duration-200">
+                {/* Header */}
+                <div className="bg-whatsapp-teal dark:bg-whatsapp-teal-dark px-6 py-4 flex items-center justify-between text-white border-b border-whatsapp-teal/20">
+                    <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                            <span className="material-icons-round text-white text-2xl">assignment_turned_in</span>
                         </div>
                         <div>
-                            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 transition-colors">Laporan Shift</h3>
-                            <p className="text-xs text-slate-400 dark:text-slate-500 transition-colors">Rerata kualitas per shift</p>
+                            <h1 className="text-lg font-semibold leading-none">Laporan Shift</h1>
+                            <p className="text-xs text-white/80 mt-1">Rerata kualitas per shift</p>
                         </div>
                     </div>
-                    <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
-                        <X size={20} />
+                    <button onClick={onClose} className="hover:bg-white/10 p-2 rounded-full transition-colors">
+                        <span className="material-icons-round">close</span>
                     </button>
                 </div>
 
-                <div className="p-6 space-y-4 overflow-y-auto flex-1">
-                    {/* Controls */}
-                    <div className="grid grid-cols-3 gap-3">
-                        <div>
-                            <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 transition-colors">Template</label>
-                            <select
-                                value={selectedTemplate}
-                                onChange={(e) => setSelectedTemplate(e.target.value)}
-                                className="w-full text-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium text-slate-700 dark:text-slate-200"
-                                disabled={templates.length === 0}
-                            >
-                                {templates.map(t => <option key={t.id} value={t.id} className="dark:bg-slate-900">{t.name}</option>)}
-                                {templates.length === 0 && <option value="" className="dark:bg-slate-900">No templates</option>}
-                            </select>
+                <div className="p-6 space-y-6 overflow-y-auto max-h-[75vh]">
+                    {/* Controls Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="flex flex-col gap-1.5">
+                            <label className="text-[11px] font-bold text-gray-500 dark:text-gray-400 tracking-wider uppercase">Template</label>
+                            <div className="relative">
+                                <select
+                                    value={selectedTemplate}
+                                    onChange={(e) => setSelectedTemplate(e.target.value)}
+                                    className="w-full bg-gray-50 dark:bg-[#202c33] border-none rounded-xl py-3 px-4 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-whatsapp-teal shadow-sm appearance-none outline-none"
+                                    disabled={templates.length === 0}
+                                >
+                                    {templates.map(t => <option key={t.id} value={t.id} className="dark:bg-[#111b21]">{t.name}</option>)}
+                                    {templates.length === 0 && <option value="">No templates</option>}
+                                </select>
+                                <span className="material-icons-round absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">expand_more</span>
+                            </div>
                         </div>
-                        <div>
-                            <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 transition-colors">Shift</label>
-                            <select
-                                value={selectedShiftId}
-                                onChange={(e) => setSelectedShiftId(e.target.value)}
-                                className="w-full text-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium text-slate-700 dark:text-slate-200"
-                                disabled={shifts.length === 0}
-                            >
-                                {shifts.map(s => (
-                                    <option key={s.id} value={s.id} className="dark:bg-slate-900">
-                                        {s.name} ({s.start_time}-{s.end_time})
-                                    </option>
-                                ))}
-                                {shifts.length === 0 && <option value="" className="dark:bg-slate-900">No shifts</option>}
-                            </select>
+
+                        <div className="flex flex-col gap-1.5">
+                            <label className="text-[11px] font-bold text-gray-500 dark:text-gray-400 tracking-wider uppercase">Shift</label>
+                            <div className="relative">
+                                <select
+                                    value={selectedShiftId}
+                                    onChange={(e) => setSelectedShiftId(e.target.value)}
+                                    className="w-full bg-gray-50 dark:bg-[#202c33] border-none rounded-xl py-3 px-4 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-whatsapp-teal shadow-sm appearance-none outline-none"
+                                    disabled={shifts.length === 0}
+                                >
+                                    {shifts.map(s => (
+                                        <option key={s.id} value={s.id} className="dark:bg-[#111b21]">
+                                            {s.name} ({s.start_time}-{s.end_time})
+                                        </option>
+                                    ))}
+                                    {shifts.length === 0 && <option value="">No shifts</option>}
+                                </select>
+                                <span className="material-icons-round absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">expand_more</span>
+                            </div>
                         </div>
-                        <div>
-                            <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 transition-colors">Tanggal</label>
-                            <input
-                                type="date"
-                                value={selectedDate}
-                                onChange={(e) => setSelectedDate(e.target.value)}
-                                className="w-full text-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium text-slate-700 dark:text-slate-200"
-                            />
+
+                        <div className="flex flex-col gap-1.5">
+                            <label className="text-[11px] font-bold text-gray-500 dark:text-gray-400 tracking-wider uppercase">Tanggal</label>
+                            <div className="relative">
+                                <input
+                                    type="date"
+                                    value={selectedDate}
+                                    onChange={(e) => setSelectedDate(e.target.value)}
+                                    className="w-full bg-gray-50 dark:bg-[#202c33] border-none rounded-xl py-3 px-4 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-whatsapp-teal shadow-sm outline-none"
+                                />
+                                <span className="material-icons-round absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">calendar_today</span>
+                            </div>
                         </div>
                     </div>
 
-                    {/* Empty items toggle */}
-                    <label className="flex items-center gap-2 cursor-pointer group">
-                        <input
-                            type="checkbox"
-                            checked={showEmptyItems}
-                            onChange={(e) => setShowEmptyItems(e.target.checked)}
-                            className="rounded text-emerald-600 dark:text-emerald-500 focus:ring-emerald-500 dark:bg-slate-800 dark:border-slate-700"
-                        />
-                        <span className="text-xs text-slate-600 dark:text-slate-300 transition-colors">Tampilkan item tanpa data (Unit Stop)</span>
-                    </label>
+                    {/* Toggles */}
+                    <div className="space-y-3">
+                        <label className="flex items-center gap-3 cursor-pointer group">
+                            <div className="relative flex items-center">
+                                <input
+                                    type="checkbox"
+                                    checked={showEmptyItems}
+                                    onChange={(e) => setShowEmptyItems(e.target.checked)}
+                                    className="w-5 h-5 rounded border-gray-300 dark:border-gray-600 text-whatsapp-teal focus:ring-whatsapp-teal dark:bg-[#202c33]"
+                                />
+                            </div>
+                            <span className="text-sm text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-200 transition-colors">Tampilkan item tanpa data (Unit Stop)</span>
+                        </label>
+                    </div>
 
-                    <button
-                        onClick={generateReport}
-                        disabled={loading || !selectedTemplate || !selectedShiftId}
-                        className="w-full py-2.5 bg-emerald-600 dark:bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-500 active:bg-emerald-800 text-white rounded-xl font-medium shadow-sm shadow-emerald-600/20 transition-all flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        <RefreshCw size={18} className={`group-hover:rotate-180 transition-transform duration-500 ${loading ? 'animate-spin' : ''}`} />
-                        {loading ? 'Generating...' : 'Generate Report'}
-                    </button>
+                    {/* Main Action Button */}
+                    <div className="flex flex-col gap-3">
+                        <button
+                            onClick={generateReport}
+                            disabled={loading || !selectedTemplate || !selectedShiftId}
+                            className="w-full bg-whatsapp-green hover:bg-[#20bd5a] text-white font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-lg shadow-green-500/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                            <span className={`material-icons-round text-[20px] ${loading ? 'animate-spin' : ''}`}>refresh</span>
+                            {loading ? 'Generating...' : 'Generate Report'}
+                        </button>
+                    </div>
 
-                    {/* Preview Area */}
-                    <div className="relative">
-                        <textarea
-                            value={reportText}
-                            readOnly
-                            className="w-full h-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl p-4 font-mono text-xs text-slate-600 dark:text-slate-300 focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none resize-none transition-colors"
-                            placeholder="Report preview will appear here..."
-                        />
-                        {reportText && (
-                            <button
-                                onClick={handleCopy}
-                                className="absolute top-2 right-2 p-2 bg-white dark:bg-slate-700 shadow-sm border border-slate-200 dark:border-slate-600 rounded-lg text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-200 dark:hover:border-emerald-900/50 transition-all"
-                                title="Copy to Clipboard"
-                            >
-                                {copied ? <Check size={16} className="text-green-500 dark:text-green-400" /> : <Copy size={16} />}
-                            </button>
-                        )}
+                    {/* Preview Section */}
+                    <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 tracking-wider uppercase">Preview Laporan</span>
+                        </div>
+
+                        <div className="relative bg-whatsapp-background-light dark:bg-[#0b141a] rounded-2xl p-6 min-h-[300px] border border-gray-100 dark:border-[#222d34] overflow-hidden">
+                            <div className="whatsapp-pattern absolute inset-0"></div>
+
+                            {reportText ? (
+                                <div className="relative flex justify-end">
+                                    <div className="max-w-[90%] bg-whatsapp-bubble dark:bg-whatsapp-bubble-dark p-4 rounded-xl rounded-tr-none shadow-sm relative group animate-in slide-in-from-right-4 duration-300">
+                                        <div className="absolute -right-2 top-0 w-4 h-4 bg-whatsapp-bubble dark:bg-whatsapp-bubble-dark" style={{ clipPath: 'polygon(0 0, 100% 0, 0 100%)' }}></div>
+
+                                        <button
+                                            onClick={handleCopy}
+                                            className="absolute -left-12 top-0 p-2 bg-white dark:bg-[#202c33] rounded-lg shadow-md text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white transition-all opacity-0 group-hover:opacity-100 flex items-center justify-center"
+                                            title="Salin Laporan"
+                                        >
+                                            <span className="material-icons-round text-sm">{copied ? 'check' : 'content_copy'}</span>
+                                        </button>
+
+                                        <pre className="whitespace-pre-wrap font-mono text-[13px] leading-relaxed text-gray-800 dark:text-gray-100">
+                                            {reportText}
+                                        </pre>
+
+                                        <div className="flex justify-end items-center gap-1 mt-1">
+                                            <span className="text-[10px] text-gray-500 dark:text-gray-300">
+                                                {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
+                                            </span>
+                                            <span className="material-icons-round text-[14px] text-[#53bdeb]">done_all</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="relative h-full flex items-center justify-center text-gray-400 dark:text-gray-600 italic text-sm">
+                                    Belum ada laporan yang dibuat
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
 
-                <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 rounded-b-2xl flex justify-between items-center transition-colors">
-                    <span className="text-xs text-slate-400 dark:text-slate-500 italic transition-colors">Nilai rata-rata dari semua data dalam shift</span>
-                    {copied && <span className="text-xs font-bold text-green-600 dark:text-green-400 animate-in fade-in transition-colors">Copied to clipboard!</span>}
+                {/* Footer */}
+                <div className="bg-gray-50 dark:bg-[#182229] px-6 py-4 flex items-center justify-between border-t border-gray-100 dark:border-[#222d34]">
+                    <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-whatsapp-green animate-pulse"></div>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">System Ready</span>
+                    </div>
+                    <div>
+                        <span className="text-xs text-slate-400 dark:text-slate-500 italic">Nilai rata-rata dari semua data dalam shift</span>
+                    </div>
                 </div>
-
             </div>
         </div>
     );

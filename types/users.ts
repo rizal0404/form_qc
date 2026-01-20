@@ -1,6 +1,6 @@
 import { ParameterCategory } from './analysis';
 
-export type UserRole = 'admin' | 'operator' | 'analyst' | 'guest';
+export type UserRole = 'admin' | 'manager' | 'operator' | 'analyst' | 'guest';
 
 export type Operator = {
     id: string;

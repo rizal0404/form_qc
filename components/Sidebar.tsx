@@ -367,7 +367,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           </div>
 
-          {userProfile?.role === 'admin' && (
+          {(userProfile?.role === 'admin' || userProfile?.role === 'manager') && (
             <SidebarItem
               icon={Settings}
               label="Configuration"
@@ -377,7 +377,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             />
           )}
 
-          {(userProfile?.role === 'admin' || userProfile?.role === 'operator') && (
+          {(userProfile?.role === 'admin' || userProfile?.role === 'manager' || userProfile?.role === 'operator') && (
             <SidebarItem
               icon={Database}
               label="Data QA"

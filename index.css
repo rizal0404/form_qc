@@ -33,3 +33,17 @@
 ::-webkit-scrollbar-thumb:hover {
    background: #94a3b8;
 }
+
+@layer utilities {
+   .whatsapp-pattern {
+      background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuDjRqKjYTXfbS1JhaEwjW3abWauhDWnk_6leo2t6aSDlJBN0esg9xtOyPTDD2GtYaYVHlwHISobGGoxB2E_kT_c2sANwypTlRDjol_WCMKvThM76ceCz0JVp-c3xClwnG1qW8OXPVGtRyBk7tTqPEXGlrcoQIhceliSqaebSnYRZr5AJlTtaaVrNEkif2yU4Ew1Z1q0UK2rPCF9W7rAsTwUP-0Ck9yDARB5bfOFUKThLyQwhc1DorWRstABZjHvv_9dK68xKRFJ1Es);
+      background-repeat: repeat;
+      opacity: 0.06;
+      pointer-events: none;
+   }
+
+   .dark .whatsapp-pattern {
+      opacity: 0.03;
+      filter: invert(1);
+   }
+}
