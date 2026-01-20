@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { controlSampleApi } from '../../../services/api/controlSample';
-import type { ControlSampleType, ControlSampleRecord, ControlSampleDateRange, ControlSampleParameter } from '../../../types';
+import type { ControlSampleType, ControlSampleRecord, ControlSampleDateRange, ControlSampleParameter, ControlSampleConfig, ControlSampleTrueValue } from '../../../types';
 import { Calendar, Trash2, Database, ChevronLeft, ChevronRight, Activity, User, Pencil, X, Save, AlertTriangle } from 'lucide-react';
 
 interface Props {
@@ -16,6 +16,8 @@ interface EditingRecord {
 export default function EntryHistory({ selectedType }: Props) {
     const [records, setRecords] = useState<ControlSampleRecord[]>([]);
     const [parameters, setParameters] = useState<ControlSampleParameter[]>([]);
+    const [configs, setConfigs] = useState<ControlSampleConfig[]>([]);
+    const [activeTrueValue, setActiveTrueValue] = useState<ControlSampleTrueValue | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [dateRange, setDateRange] = useState<ControlSampleDateRange>(() => {
@@ -46,12 +48,16 @@ export default function EntryHistory({ selectedType }: Props) {
         setLoading(true);
         setError(null);
         try {
-            const [data, paramData] = await Promise.all([
+            const [data, paramData, configData, activeTVData] = await Promise.all([
                 controlSampleApi.records.getByDateRange(selectedType.id, dateRange),
-                controlSampleApi.parameters.getByType(selectedType.id)
+                controlSampleApi.parameters.getByType(selectedType.id),
+                controlSampleApi.config.getByType(selectedType.id),
+                controlSampleApi.trueValues.getActive(selectedType.id)
             ]);
             setRecords(data);
             setParameters(paramData);
+            setConfigs(configData);
+            setActiveTrueValue(activeTVData);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Gagal memuat data riwayat');
         } finally {
@@ -134,6 +140,23 @@ export default function EntryHistory({ selectedType }: Props) {
         return Array.from(allCodes).sort();
     };
 
+    const paramCodes = getParameterCodes();
+
+    const stats = useMemo(() => {
+        const result: Record<string, { stdDev: number, mean: number, count: number }> = {};
+        paramCodes.forEach(code => {
+            const values = records
+                .map(r => r.values[code])
+                .filter((v): v is number => v !== null && v !== undefined);
+            if (values.length > 1) {
+                const avg = values.reduce((a, b) => a + b, 0) / values.length;
+                const variance = values.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / (values.length - 1);
+                result[code] = { stdDev: Math.sqrt(variance), mean: avg, count: values.length };
+            }
+        });
+        return result;
+    }, [records, paramCodes]);
+
     if (!selectedType) {
         return (
             <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 p-12 text-center text-slate-500">
@@ -145,7 +168,44 @@ export default function EntryHistory({ selectedType }: Props) {
         );
     }
 
-    const paramCodes = getParameterCodes();
+    const getOutlierStatus = (code: string, value: number | null) => {
+        if (value === null || value === undefined) return 'normal';
+
+        const config = configs.find(c => c.parameter_code === code);
+        // Target priority: Config -> TrueValue
+        const tvVal = activeTrueValue?.values[code];
+        const target = config?.target_value ?? tvVal;
+
+        if (target === undefined) return 'normal';
+
+        // Determine Sigma
+        let sigma = 0;
+        const multiplier = config?.precision_multiplier ?? 3;
+
+        if (config?.upper_limit !== undefined) {
+            // Derive sigma from limits assuming limits are Target +/- Multiplier*Sigma
+            sigma = (config.upper_limit - target) / multiplier;
+        } else if (config?.lower_limit !== undefined) {
+            sigma = (target - config.lower_limit) / multiplier;
+        } else {
+            // Fallback to calculated stats
+            if (stats[code]) {
+                sigma = stats[code].stdDev;
+            }
+        }
+
+        if (sigma === 0) return 'normal';
+
+        const bias = Math.abs(value - target);
+
+        // Outlier: > Multiplier * Sigma (Standard: 3s)
+        if (bias > multiplier * sigma) return 'outlier';
+
+        // Warning: > 2 * Sigma
+        if (bias > 2 * sigma) return 'warning';
+
+        return 'normal';
+    };
 
     return (
         <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-all duration-300">
@@ -208,68 +268,114 @@ export default function EntryHistory({ selectedType }: Props) {
                     </div>
                 ) : (
                     <table className="w-full">
-                        <thead>
+                        <thead className="sticky top-0 bg-white dark:bg-slate-900 z-10 shadow-sm">
                             <tr className="bg-slate-50/50 dark:bg-slate-800/30">
-                                <th className="px-8 py-4 text-left">
-                                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tanggal Analisis</span>
+                                <th className="px-4 py-3 text-left w-[120px]">
+                                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tanggal</span>
                                 </th>
-                                <th className="px-4 py-4 text-left">
+                                <th className="px-3 py-3 text-left w-[120px]">
                                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Analis</span>
                                 </th>
                                 {paramCodes.map(code => (
-                                    <th key={code} className="px-3 py-4 text-center">
-                                        <span className="text-[10px] font-black text-slate-500 dark:text-slate-300 uppercase tracking-tighter bg-slate-100 dark:bg-slate-700 px-2 py-1 rounded-md">{code}</span>
+                                    <th key={code} className="px-2 py-3 text-center min-w-[70px]">
+                                        <span className="text-[10px] font-black text-slate-500 dark:text-slate-300 uppercase tracking-tighter bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded flex items-center justify-center gap-1">
+                                            {code}
+                                            {configs.find(c => c.parameter_code === code)?.upper_limit && (
+                                                <span className="w-1 h-1 rounded-full bg-blue-400" title="Limit active"></span>
+                                            )}
+                                        </span>
                                     </th>
                                 ))}
-                                <th className="px-8 py-4 text-right">
+                                <th className="px-4 py-3 text-center w-[80px]">
                                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Aksi</span>
                                 </th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50">
+                            {/* True Value Row */}
+                            {activeTrueValue && (
+                                <tr className="bg-emerald-50/40 dark:bg-emerald-900/10 border-b border-emerald-100/50 dark:border-emerald-800/30">
+                                    <td className="px-4 py-3 whitespace-nowrap">
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-1 h-4 rounded-full bg-emerald-500"></div>
+                                            <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
+                                                Target
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td className="px-3 py-3">
+                                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">REFERENSI</span>
+                                    </td>
+                                    {paramCodes.map(code => {
+                                        const val = activeTrueValue.values[code];
+                                        return (
+                                            <td key={`tv-${code}`} className="px-2 py-3 text-center border-l border-emerald-100/30 dark:border-emerald-800/20">
+                                                <span className="text-xs font-mono font-black text-emerald-700 dark:text-emerald-300">
+                                                    {val !== undefined && val !== null ? Number(val).toFixed(2) : '—'}
+                                                </span>
+                                            </td>
+                                        );
+                                    })}
+                                    <td className="px-4 py-3 text-right">
+                                        <span className="text-[9px] font-bold text-emerald-500/50">AKTIF</span>
+                                    </td>
+                                </tr>
+                            )}
+
                             {records.map(record => (
                                 <tr key={record.id} className="group hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
-                                    <td className="px-8 py-5 whitespace-nowrap">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-1 h-6 rounded-full bg-blue-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                                            <span className="text-sm font-black text-slate-700 dark:text-slate-200 tabular-nums">
-                                                {new Date(record.analysis_date).toLocaleDateString()}
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td className="px-4 py-5 font-bold text-slate-500 dark:text-slate-400 text-sm">
+                                    <td className="px-4 py-2 whitespace-nowrap">
                                         <div className="flex items-center gap-2">
-                                            <User size={12} className="opacity-40" />
-                                            {record.analyst || <span className="italic font-normal opacity-50">Tidak Diketahui</span>}
+                                            <div className="w-1 h-4 rounded-full bg-blue-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums">
+                                                {new Date(record.analysis_date).toLocaleDateString(undefined, { day: 'numeric', month: 'numeric', year: '2-digit' })}
+                                            </span>
                                         </div>
                                     </td>
-                                    {paramCodes.map(code => (
-                                        <td key={code} className="px-3 py-5 text-center">
-                                            <span className={`text-sm font-mono font-bold ${record.values[code] !== null && record.values[code] !== undefined
-                                                ? 'text-slate-700 dark:text-slate-200'
-                                                : 'text-slate-300 dark:text-slate-700'
-                                                }`}>
-                                                {record.values[code] !== null && record.values[code] !== undefined
-                                                    ? Number(record.values[code]).toFixed(2)
-                                                    : '—'}
-                                            </span>
-                                        </td>
-                                    ))}
-                                    <td className="px-8 py-5 text-right">
+                                    <td className="px-3 py-2 font-medium text-slate-500 dark:text-slate-400 text-xs truncate max-w-[120px]">
+                                        <div className="flex items-center gap-1.5">
+                                            <User size={10} className="opacity-40 shrink-0" />
+                                            <span className="truncate">{record.analyst || <span className="italic opacity-50 font-normal">N/A</span>}</span>
+                                        </div>
+                                    </td>
+                                    {paramCodes.map(code => {
+                                        const val = record.values[code];
+                                        const status = getOutlierStatus(code, val);
+                                        return (
+                                            <td key={code} className={`px-2 py-2 text-center border-l border-transparent relative
+                                                ${status === 'outlier' ? 'bg-red-100 dark:bg-red-900/40' : ''}
+                                                ${status === 'warning' ? 'bg-amber-100 dark:bg-amber-900/40' : ''}
+                                            `}>
+                                                <span className={`text-xs font-mono font-bold block ${val !== null && val !== undefined
+                                                    ? status === 'outlier'
+                                                        ? 'text-red-700 dark:text-red-300'
+                                                        : status === 'warning'
+                                                            ? 'text-amber-700 dark:text-amber-300'
+                                                            : 'text-slate-700 dark:text-slate-200'
+                                                    : 'text-slate-300 dark:text-slate-700'
+                                                    }`}>
+                                                    {val !== null && val !== undefined
+                                                        ? Number(val).toFixed(2)
+                                                        : '—'}
+                                                </span>
+                                            </td>
+                                        );
+                                    })}
+                                    <td className="px-4 py-2 text-right">
                                         <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all">
                                             <button
                                                 onClick={() => handleEdit(record)}
-                                                className="p-2 rounded-lg text-slate-300 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all"
+                                                className="p-1.5 rounded-lg text-slate-300 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all"
                                                 title="Edit Entri"
                                             >
-                                                <Pencil size={16} />
+                                                <Pencil size={14} />
                                             </button>
                                             <button
                                                 onClick={() => handleDelete(record.id)}
-                                                className="p-2 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all"
+                                                className="p-1.5 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all"
                                                 title="Hapus Entri"
                                             >
-                                                <Trash2 size={16} />
+                                                <Trash2 size={14} />
                                             </button>
                                         </div>
                                     </td>

@@ -5,13 +5,14 @@ import ControlSampleTypeConfig from '../components/SampelKontrol/Configuration/C
 import ParameterConfig from '../components/SampelKontrol/Configuration/ParameterConfig';
 import TrueValueConfig from '../components/SampelKontrol/Configuration/TrueValueConfig';
 import ChartConfig from '../components/SampelKontrol/Configuration/ChartConfig';
-import DailyEntryForm from '../components/SampelKontrol/InputData/DailyEntryForm';
+
+import InputDataModal from '../components/SampelKontrol/InputData/InputDataModal';
 import EntryHistory from '../components/SampelKontrol/InputData/EntryHistory';
 import MonthlyReport from '../components/SampelKontrol/Reports/MonthlyReport';
 import ControlChart from '../components/SampelKontrol/Visualization/ControlChart';
 import ParameterSelector from '../components/SampelKontrol/Visualization/ParameterSelector';
 import type { ControlSampleType, Plant, ControlSampleParameter } from '../types';
-import { Layout, FileText, BarChart3, Settings, Database, FlaskConical, ClipboardList } from 'lucide-react';
+import { Layout, FileText, BarChart3, Settings, Database, FlaskConical, ClipboardList, Plus } from 'lucide-react';
 
 type TabId = 'input' | 'report' | 'chart' | 'config';
 
@@ -24,6 +25,7 @@ export default function SampelKontrolPage() {
     const [selectedParameter, setSelectedParameter] = useState<string>('');
     const [viewMode, setViewMode] = useState<'individual' | 'all'>('individual');
     const [parameters, setParameters] = useState<ControlSampleParameter[]>([]);
+    const [showInputModal, setShowInputModal] = useState(false);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -192,17 +194,32 @@ export default function SampelKontrolPage() {
                             <p className="text-slate-500 dark:text-slate-400 max-w-sm mx-auto">Silakan pilih plant produksi dari header untuk mengakses data dan analitik sampel kontrol.</p>
                         </div>
                     ) : activeTab === 'input' ? (
-                        <div className="space-y-8">
-                            <DailyEntryForm selectedType={selectedType} />
-                            <div className="pt-4">
-                                <div className="flex items-center gap-3 mb-6">
-                                    <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600">
-                                        <Database size={16} />
-                                    </div>
-                                    <h3 className="text-lg font-black tracking-tight">Entri Terbaru</h3>
+                        <div className="space-y-6">
+                            {/* Actions Header */}
+                            <div className="bg-white dark:bg-slate-900 p-6 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4">
+                                <div>
+                                    <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight">Data Harian</h2>
+                                    <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">Kelola dan input data sampel kontrol harian</p>
                                 </div>
-                                <EntryHistory selectedType={selectedType} />
+
+                                <button
+                                    onClick={() => setShowInputModal(true)}
+                                    disabled={!selectedType}
+                                    className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-lg shadow-blue-500/20 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group"
+                                >
+                                    <Plus size={20} className="group-hover:rotate-90 transition-transform" />
+                                    <span>Input Data Baru</span>
+                                </button>
                             </div>
+
+                            <EntryHistory selectedType={selectedType} />
+
+                            {/* Input Modal */}
+                            <InputDataModal
+                                isOpen={showInputModal}
+                                onClose={() => setShowInputModal(false)}
+                                selectedType={selectedType}
+                            />
                         </div>
                     ) : activeTab === 'report' ? (
                         <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">

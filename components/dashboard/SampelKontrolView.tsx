@@ -4,13 +4,13 @@ import ControlSampleTypeConfig from '../SampelKontrol/Configuration/ControlSampl
 import ParameterConfig from '../SampelKontrol/Configuration/ParameterConfig';
 import TrueValueConfig from '../SampelKontrol/Configuration/TrueValueConfig';
 import ChartConfig from '../SampelKontrol/Configuration/ChartConfig';
-import DailyEntryForm from '../SampelKontrol/InputData/DailyEntryForm';
+import InputDataModal from '../SampelKontrol/InputData/InputDataModal';
 import EntryHistory from '../SampelKontrol/InputData/EntryHistory';
 import MonthlyReport from '../SampelKontrol/Reports/MonthlyReport';
 import ControlChart from '../SampelKontrol/Visualization/ControlChart';
 import ParameterSelector from '../SampelKontrol/Visualization/ParameterSelector';
 import type { ControlSampleType, Plant, UserProfile } from '../../types';
-import { ClipboardList, FileText, BarChart3, Settings, FlaskConical, Layout } from 'lucide-react';
+import { ClipboardList, FileText, BarChart3, Settings, FlaskConical, Layout, Plus, Database } from 'lucide-react';
 
 type TabId = 'input' | 'report' | 'chart' | 'config';
 
@@ -25,6 +25,7 @@ export const SampelKontrolView: React.FC<Props> = ({ plants, selectedPlantId, us
     const [controlSampleTypes, setControlSampleTypes] = useState<ControlSampleType[]>([]);
     const [selectedType, setSelectedType] = useState<ControlSampleType | null>(null);
     const [selectedParameter, setSelectedParameter] = useState<string>('');
+    const [showInputModal, setShowInputModal] = useState(false);
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
@@ -138,10 +139,33 @@ export const SampelKontrolView: React.FC<Props> = ({ plants, selectedPlantId, us
                     </div>
                 ) : activeTab === 'input' ? (
                     <div className="space-y-6">
-                        <DailyEntryForm selectedType={selectedType} />
-                        <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden p-6">
+                        {/* Actions Header */}
+                        <div className="bg-white dark:bg-slate-900 p-6 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4">
+                            <div>
+                                <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight">Data Harian</h2>
+                                <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">Kelola dan input data sampel kontrol harian</p>
+                            </div>
+
+                            <button
+                                onClick={() => setShowInputModal(true)}
+                                disabled={!selectedType}
+                                className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-lg shadow-blue-500/20 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group"
+                            >
+                                <Plus size={20} className="group-hover:rotate-90 transition-transform" />
+                                <span>Input Data Baru</span>
+                            </button>
+                        </div>
+
+                        <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-all">
                             <EntryHistory selectedType={selectedType} />
                         </div>
+
+                        {/* Input Modal */}
+                        <InputDataModal
+                            isOpen={showInputModal}
+                            onClose={() => setShowInputModal(false)}
+                            selectedType={selectedType}
+                        />
                     </div>
                 ) : activeTab === 'report' ? (
                     <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">

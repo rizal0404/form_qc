@@ -259,7 +259,7 @@ export default function DailyEntryForm({ selectedType, operators = [] }: Props) 
     const calcParams = parameters.filter(p => p.is_calculated);
 
     return (
-        <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-200/20 dark:shadow-none overflow-hidden transition-all duration-300">
+        <div className="w-full transition-all duration-300">
             {/* Header Section */}
             <div className="bg-slate-50/50 dark:bg-slate-800/30 border-b border-slate-100 dark:border-slate-800/50 p-8">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
