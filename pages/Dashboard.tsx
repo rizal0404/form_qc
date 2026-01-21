@@ -232,11 +232,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
     if (currentHash === '#input') return { view: 'input' };
     if (currentHash === '#sampel-kontrol') return { view: 'sampel-kontrol' };
     if (currentHash.startsWith('#analysis')) {
-      let tab: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary' | 'browser-sampel' = 'trends';
+      let tab: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary' | 'browser-sampel' | 'abnormality' = 'trends';
       if (currentHash.includes('histogram')) tab = 'histogram';
       else if (currentHash.includes('lab-comparison')) tab = 'lab-comparison';
       else if (currentHash.includes('executive-summary')) tab = 'executive-summary';
       else if (currentHash.includes('browser-sampel')) tab = 'browser-sampel';
+      else if (currentHash.includes('abnormality')) tab = 'abnormality';
       return { view: 'analysis', tab };
     }
     if (currentHash.startsWith('#report')) {

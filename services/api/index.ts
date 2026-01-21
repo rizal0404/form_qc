@@ -23,6 +23,7 @@ export { cementReportConfig } from './cementReportConfig';
 export { labComparisonService } from './labComparison';
 export { executiveReport } from './executiveReport';
 export { sampleBrowserService } from './sampleBrowser';
+export { abnormalityService } from './abnormality';
 
 // Import for unified api object
 import { authService } from './auth';
@@ -42,6 +43,7 @@ import { cementReportConfig } from './cementReportConfig';
 import { labComparisonService } from './labComparison';
 import { executiveReport } from './executiveReport';
 import { sampleBrowserService } from './sampleBrowser';
+import { abnormalityService } from './abnormality';
 
 /**
  * Unified API object for backward compatibility
@@ -68,7 +70,8 @@ export const api = {
     cementReportConfig: cementReportConfig,
     labComparison: labComparisonService,
     executiveReport: executiveReport,
-    sampleBrowser: sampleBrowserService
+    sampleBrowser: sampleBrowserService,
+    abnormality: abnormalityService
 };
 
 

@@ -39,6 +39,11 @@ export const unitService = {
         if (error) throw error;
         return data as ProductionUnit[];
     },
+    getByPlant: async (plantId: string) => {
+        const { data, error } = await supabase.from('units').select('*').eq('plant_id', plantId).order('display_order');
+        if (error) throw error;
+        return data as ProductionUnit[];
+    },
     create: async (plantId: string, name: string) => {
         const { data, error } = await supabase.from('units').insert({ plant_id: plantId, name }).select().single();
         if (error) throw error;
@@ -61,6 +66,11 @@ export const unitService = {
 export const subUnitService = {
     getAll: async () => {
         const { data, error } = await supabase.from('sub_units').select('*').order('display_order', { ascending: true });
+        if (error) throw error;
+        return data as SubUnit[];
+    },
+    getByUnit: async (unitId: string) => {
+        const { data, error } = await supabase.from('sub_units').select('*').eq('unit_id', unitId).order('display_order');
         if (error) throw error;
         return data as SubUnit[];
     },

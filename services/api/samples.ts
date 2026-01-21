@@ -11,6 +11,11 @@ export const sampleService = {
         if (error) throw error;
         return data as SampleDefinition[];
     },
+    getBySubUnit: async (subUnitId: string) => {
+        const { data, error } = await supabase.from('sample_definitions').select('*').eq('sub_unit_id', subUnitId).order('display_order');
+        if (error) throw error;
+        return data as SampleDefinition[];
+    },
     getByIds: async (ids: string[]) => {
         if (ids.length === 0) return [];
         const { data, error } = await supabase.from('sample_definitions').select('*').in('id', ids);

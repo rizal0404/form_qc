@@ -4,7 +4,8 @@ import { HistogramReportTab } from '../reports/HistogramReportTab';
 import { LabComparisonReportTab } from '../reports/LabComparisonReportTab';
 import { ExecutiveSummaryReportTab } from '../reports/ExecutiveSummaryReportTab';
 import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, UserProfile } from '../../types';
-import { TrendingUp, BarChart2, GitCompare, ClipboardList } from 'lucide-react';
+import { TrendingUp, BarChart2, GitCompare, ClipboardList, AlertTriangle } from 'lucide-react';
+import { AbnormalityView } from './AbnormalityView';
 
 interface AnalysisProps {
     userProfile?: UserProfile | null;
@@ -13,7 +14,7 @@ interface AnalysisProps {
     samples: SampleDefinition[];
     parameters: AnalysisParameter[];
     records: AnalysisRecord[];
-    activeTab?: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary'; // Controlled by parent
+    activeTab?: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary' | 'abnormality'; // Controlled by parent
 }
 
 export const Analysis: React.FC<AnalysisProps> = ({
@@ -32,7 +33,7 @@ export const Analysis: React.FC<AnalysisProps> = ({
     // So we just use the prop. But what if user clicks the button?
     // We should probably update the URL hash.
 
-    const handleTabChange = (tab: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary') => {
+    const handleTabChange = (tab: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary' | 'abnormality') => {
         window.location.hash = `#analysis/${tab}`;
     };
 
@@ -85,6 +86,16 @@ export const Analysis: React.FC<AnalysisProps> = ({
                         <ClipboardList size={16} />
                         Executive
                     </button>
+                    <button
+                        onClick={() => handleTabChange('abnormality')}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'abnormality'
+                            ? 'bg-blue-600 text-white shadow-md'
+                            : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
+                            }`}
+                    >
+                        <AlertTriangle size={16} />
+                        Abnormalitas
+                    </button>
                 </div>
             </div>
 
@@ -113,6 +124,11 @@ export const Analysis: React.FC<AnalysisProps> = ({
                 {activeTab === 'executive-summary' && (
                     <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/60 dark:border-slate-700/60 shadow-sm p-6 overflow-hidden transition-colors">
                         <ExecutiveSummaryReportTab userProfile={userProfile || null} />
+                    </div>
+                )}
+                {activeTab === 'abnormality' && (
+                    <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/60 dark:border-slate-700/60 shadow-sm transition-colors">
+                        <AbnormalityView />
                     </div>
                 )}
             </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server, ChevronDown, ChevronRight, Droplets, Package, FileSpreadsheet, Keyboard, Factory, Layers, TrendingUp, BarChart2, GitCompare, ClipboardList, Menu, Sun, Moon, Monitor, Search } from 'lucide-react';
+import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server, ChevronDown, ChevronRight, Droplets, Package, FileSpreadsheet, Keyboard, Factory, Layers, TrendingUp, BarChart2, GitCompare, ClipboardList, Menu, Sun, Moon, Monitor, Search, AlertTriangle } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import { UserProfile, Plant, ProductionUnit, SubUnit } from '../types';
 import { useTheme } from './ThemeProvider';
@@ -291,6 +291,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     label="Browser Sampel"
                     active={currentHash === '#analysis/browser-sampel'}
                     onClick={() => onNavigate('#analysis/browser-sampel')}
+                    isSubItem={true}
+                  />
+                  <SidebarItem
+                    icon={AlertTriangle}
+                    label="Abnormalitas"
+                    active={currentHash === '#analysis/abnormality'}
+                    onClick={() => onNavigate('#analysis/abnormality')}
                     isSubItem={true}
                   />
                 </div>

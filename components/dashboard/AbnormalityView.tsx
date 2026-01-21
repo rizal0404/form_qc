@@ -1,0 +1,430 @@
+import React, { useState, useEffect } from 'react';
+import { AbnormalityDataTable as NotesTable } from '../reports/AbnormalityDataTable';
+import { StartStopTable as SSTable } from '../reports/StartStopTable';
+import { ControlSampleValidation as CSTable } from '../reports/ControlSampleValidation';
+import { AbnormalityPareto as ParetoChart } from '../AbnormalityPareto';
+import { AbnormalitySpiderChart as SpiderChart } from '../AbnormalitySpiderChart';
+import { SpiderConfigModal } from '../configuration/SpiderConfigModal';
+
+import { api } from '../../services/api';
+import {
+    NoteAbnormality,
+    StartStopData,
+    ControlSampleValidation as ICtrlValidation,
+    SpiderChartData,
+    ParetoDataPoint,
+    AbnormalityFilter
+} from '../../types/abnormality';
+import { Plant, ProductionUnit as Unit, SubUnit, SampleDefinition } from '../../types';
+import { RefreshCcw, Settings, AlertCircle, Search } from 'lucide-react';
+
+export const AbnormalityView: React.FC = () => {
+    // Filter State
+    const [dateRange, setDateRange] = useState({
+        startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        endDate: new Date().toISOString().split('T')[0]
+    });
+    const [selectedPlant, setSelectedPlant] = useState<string>('');
+    const [selectedUnit, setSelectedUnit] = useState<string>('');
+    const [selectedSubUnit, setSelectedSubUnit] = useState<string>('');
+    const [selectedSample, setSelectedSample] = useState<string>('');
+
+    // Master Data State
+    const [plants, setPlants] = useState<Plant[]>([]);
+    const [units, setUnits] = useState<Unit[]>([]);
+    const [subUnits, setSubUnits] = useState<SubUnit[]>([]);
+    const [samples, setSamples] = useState<SampleDefinition[]>([]);
+
+    // Data State
+    const [loading, setLoading] = useState(false);
+    const [dataFetched, setDataFetched] = useState(false);
+    const [notesData, setNotesData] = useState<NoteAbnormality[]>([]);
+    const [startStopData, setStartStopData] = useState<StartStopData[]>([]);
+    const [controlData, setControlData] = useState<ICtrlValidation[]>([]);
+    const [spiderData, setSpiderData] = useState<SpiderChartData | null>(null);
+    const [paretoData, setParetoData] = useState<ParetoDataPoint[]>([]);
+
+    // Modal State
+    const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
+
+    // Check if all required filters are filled
+    const isFilterComplete = selectedPlant && selectedUnit && selectedSubUnit && selectedSample;
+
+    // Initial Load - only master data (plants)
+    useEffect(() => {
+        loadMasterData();
+    }, []);
+
+    const loadMasterData = async () => {
+        try {
+            const plantsData = await api.plants.getAll();
+            setPlants(plantsData);
+            // Do NOT auto-select plant
+        } catch (error) {
+            console.error('Error loading master data:', error);
+        }
+    };
+
+    // Cascading dropdowns - only fetch options, don't trigger data fetch
+    useEffect(() => {
+        if (!selectedPlant) {
+            setUnits([]);
+            setSelectedUnit('');
+            return;
+        }
+        api.units.getByPlant(selectedPlant).then(setUnits);
+        setSelectedUnit('');
+        setDataFetched(false);
+    }, [selectedPlant]);
+
+    useEffect(() => {
+        if (!selectedUnit) {
+            setSubUnits([]);
+            setSelectedSubUnit('');
+            return;
+        }
+        api.subUnits.getByUnit(selectedUnit).then(setSubUnits);
+        setSelectedSubUnit('');
+        setDataFetched(false);
+    }, [selectedUnit]);
+
+    useEffect(() => {
+        if (!selectedSubUnit) {
+            setSamples([]);
+            setSelectedSample('');
+            return;
+        }
+        api.samples.getBySubUnit(selectedSubUnit).then(setSamples);
+        setSelectedSample('');
+        setDataFetched(false);
+    }, [selectedSubUnit]);
+
+    useEffect(() => {
+        // When sample changes, mark data as not fetched
+        setDataFetched(false);
+    }, [selectedSample]);
+
+    const fetchData = async () => {
+        if (!isFilterComplete) {
+            alert('Silakan lengkapi semua filter terlebih dahulu (Plant, Unit, Sub-Unit, dan Sample).');
+            return;
+        }
+
+        setLoading(true);
+        setDataFetched(false);
+        try {
+            const filter: AbnormalityFilter = {
+                plantId: selectedPlant,
+                unitId: selectedUnit,
+                subUnitId: selectedSubUnit,
+                sampleId: selectedSample,
+                dateFrom: dateRange.startDate,
+                dateTo: dateRange.endDate
+            };
+
+            // 1. Fetch Notes
+            const notes = await api.abnormality.getNotesAbnormalities(filter);
+            setNotesData(notes);
+
+            // 2. Fetch Start-Stop Data for selected unit
+            let ssDataList: StartStopData[] = [];
+            const ss = await api.abnormality.getStartStopData('unit', selectedUnit, filter.dateFrom, filter.dateTo);
+            ssDataList.push(ss);
+            setStartStopData(ssDataList);
+
+            // 3. Fetch Control Validation
+            const ctrl = await api.abnormality.getControlSampleValidation(filter);
+            setControlData(ctrl);
+
+            // 4. Prepare Pareto Data
+            const startStopCount = ssDataList.reduce((acc, curr) => acc + curr.stopCount, 0);
+            const outlierCount = ctrl.reduce((acc, curr) => acc + curr.outlierCount, 0);
+            const notesCount = notes.length;
+
+            const rawPareto = [
+                { category: 'Start-Stop', categoryCode: 'START_STOP', count: startStopCount, color: '#ef4444' },
+                { category: 'Control Outlier', categoryCode: 'CONTROL_OUTLIER', count: outlierCount, color: '#f59e0b' },
+                { category: 'Notes Abnormal', categoryCode: 'NOTES', count: notesCount, color: '#8b5cf6' }
+            ].sort((a, b) => b.count - a.count);
+
+            const totalCount = rawPareto.reduce((sum, item) => sum + item.count, 0);
+            let cumulative = 0;
+            const finalPareto = rawPareto.map(item => {
+                cumulative += item.count;
+                return {
+                    ...item,
+                    percentage: totalCount > 0 ? (item.count / totalCount) * 100 : 0,
+                    cumulativePercentage: totalCount > 0 ? (cumulative / totalCount) * 100 : 0
+                };
+            });
+            setParetoData(finalPareto);
+
+            // 5. Prepare Spider Chart Data - use Sample as target entity
+            const targetEntityId = selectedSample;
+            const targetEntityType = 'sample';
+            const targetEntityName = samples.find(s => s.id === selectedSample)?.name || '';
+
+            const configs = await api.abnormality.getSpiderConfig(targetEntityType, targetEntityId);
+            if (configs.length > 0) {
+                const points = [];
+
+                // Calculate number of days in the date range
+                const msPerDay = 24 * 60 * 60 * 1000;
+                const numDays = Math.max(1, Math.ceil((new Date(filter.dateTo).getTime() - new Date(filter.dateFrom).getTime()) / msPerDay));
+
+                for (const cfg of configs) {
+                    let val = 0;
+                    let displayVal = '0';
+                    let normalizedVal = 0;
+
+                    if (cfg.parameterCode === 'START_STOP_PCT') {
+                        // Actual stop hours / (target hours per day × number of days) × 100
+                        val = ss.totalStopDurationHours;
+                        const targetTotal = (cfg.targetPerDay || 2) * numDays; // Default 2 hours/day
+                        displayVal = `${val.toFixed(1)} jam`;
+                        // Score: 100 - (actual / target × 100). Lower stop = higher score
+                        normalizedVal = targetTotal > 0 ? Math.max(0, 100 - (val / targetTotal) * 100) : 100;
+                    }
+                    else if (cfg.parameterCode === 'START_STOP_FREQ') {
+                        // Actual stop count / (target per day × number of days) × 100
+                        val = ss.stopCount;
+                        const targetTotal = (cfg.targetPerDay || 1) * numDays; // Default 1 stop/day
+                        displayVal = `${val}x`;
+                        normalizedVal = targetTotal > 0 ? Math.max(0, 100 - (val / targetTotal) * 100) : 100;
+                    }
+                    else if (cfg.parameterCode === 'OUTLIER_PCT') {
+                        const totalRecs = ctrl.reduce((sum, c) => sum + c.totalRecords, 0);
+                        const totalOut = ctrl.reduce((sum, c) => sum + c.outlierCount, 0);
+                        val = totalRecs > 0 ? (totalOut / totalRecs) * 100 : 0;
+                        displayVal = `${val.toFixed(2)}%`;
+                        // Lower outlier = higher score
+                        const maxOutlier = cfg.targetValue || 5; // Default max 5%
+                        normalizedVal = Math.max(0, 100 - (val / maxOutlier) * 100);
+                    }
+                    else if (cfg.parameterCode === 'QAF') {
+                        // Calculate QAF using quality targets
+                        const qafParams = cfg.qualityParameters || [];
+                        if (qafParams.length > 0) {
+                            const qafResult = await api.abnormality.calculateQAF(
+                                selectedSample,
+                                qafParams,
+                                filter.dateFrom,
+                                filter.dateTo
+                            );
+                            val = qafResult.qaf;
+                            displayVal = `${val.toFixed(1)}%`;
+                            // Higher QAF = better. Score = (actual / minTarget) × 100, capped at 100
+                            const minQaf = cfg.minQaf || 90; // Default min 90%
+                            // If QAF >= minQaf, score = 100. If QAF = 0, score = 0
+                            normalizedVal = (val / minQaf) * 100;
+                        } else {
+                            displayVal = 'N/A';
+                            normalizedVal = 0;
+                        }
+                    }
+                    else if (cfg.parameterCode === 'STDDEV') {
+                        // Calculate StdDev for selected parameters
+                        const stddevParams = cfg.qualityParameters || [];
+                        if (stddevParams.length > 0) {
+                            const stddevResult = await api.abnormality.calculateStdDev(
+                                selectedSample,
+                                stddevParams,
+                                filter.dateFrom,
+                                filter.dateTo
+                            );
+                            val = stddevResult.avgStdDev;
+                            displayVal = val.toFixed(3);
+                            // Lower StdDev = better. Score = 100 - (actual / maxStdDev) × 100
+                            const maxStdDev = cfg.maxStddev || 2; // Default max 2
+                            normalizedVal = Math.max(0, 100 - (val / maxStdDev) * 100);
+                        } else {
+                            displayVal = 'N/A';
+                            normalizedVal = 0;
+                        }
+                    }
+                    else {
+                        displayVal = 'N/A';
+                        normalizedVal = 0;
+                    }
+
+                    // Clamp to 0-100
+                    normalizedVal = Math.max(0, Math.min(100, normalizedVal));
+
+                    points.push({
+                        axis: cfg.parameterName,
+                        value: val,
+                        normalizedValue: normalizedVal,
+                        displayValue: displayVal,
+                        target: cfg.targetValue
+                    });
+                }
+
+                setSpiderData({
+                    entityId: targetEntityId,
+                    entityName: targetEntityName,
+                    dataPoints: points
+                });
+            } else {
+                setSpiderData({
+                    entityId: targetEntityId,
+                    entityName: targetEntityName,
+                    dataPoints: []
+                });
+            }
+
+            setDataFetched(true);
+        } catch (error) {
+            console.error('Error fetching abnormality data:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="p-6 space-y-6">
+            {/* Filter Bar */}
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-wrap gap-4 items-end">
+                <div>
+                    <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Start Date</label>
+                    <input
+                        type="date"
+                        value={dateRange.startDate}
+                        onChange={e => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
+                        className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm"
+                    />
+                </div>
+                <div>
+                    <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">End Date</label>
+                    <input
+                        type="date"
+                        value={dateRange.endDate}
+                        onChange={e => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
+                        className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm"
+                    />
+                </div>
+
+                <div className="w-px h-10 bg-slate-200 dark:bg-slate-700 mx-2 hidden md:block"></div>
+
+                <div>
+                    <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Plant <span className="text-red-500">*</span></label>
+                    <select
+                        value={selectedPlant}
+                        onChange={e => setSelectedPlant(e.target.value)}
+                        className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm min-w-[140px]"
+                    >
+                        <option value="">-- Pilih Plant --</option>
+                        {plants.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    </select>
+                </div>
+                <div>
+                    <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Unit <span className="text-red-500">*</span></label>
+                    <select
+                        value={selectedUnit}
+                        onChange={e => setSelectedUnit(e.target.value)}
+                        className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm min-w-[140px]"
+                        disabled={!selectedPlant}
+                    >
+                        <option value="">-- Pilih Unit --</option>
+                        {units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+                    </select>
+                </div>
+                <div>
+                    <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Sub Unit <span className="text-red-500">*</span></label>
+                    <select
+                        value={selectedSubUnit}
+                        onChange={e => setSelectedSubUnit(e.target.value)}
+                        className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm min-w-[140px]"
+                        disabled={!selectedUnit}
+                    >
+                        <option value="">-- Pilih Sub-Unit --</option>
+                        {subUnits.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </select>
+                </div>
+                <div>
+                    <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Sampel <span className="text-red-500">*</span></label>
+                    <select
+                        value={selectedSample}
+                        onChange={e => setSelectedSample(e.target.value)}
+                        className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm min-w-[140px]"
+                        disabled={!selectedSubUnit}
+                    >
+                        <option value="">-- Pilih Sampel --</option>
+                        {samples.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </select>
+                </div>
+
+                <div className="ml-auto flex gap-2">
+                    <button
+                        onClick={fetchData}
+                        disabled={!isFilterComplete || loading}
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-bold transition-all shadow-lg ${isFilterComplete
+                            ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20'
+                            : 'bg-slate-300 dark:bg-slate-700 text-slate-500 cursor-not-allowed shadow-none'
+                            }`}
+                        title={isFilterComplete ? 'Fetch Data' : 'Lengkapi semua filter terlebih dahulu'}
+                    >
+                        {loading ? (
+                            <RefreshCcw size={18} className="animate-spin" />
+                        ) : (
+                            <Search size={18} />
+                        )}
+                        Tampilkan Data
+                    </button>
+                </div>
+            </div>
+
+            {/* Content Area */}
+            {!dataFetched ? (
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 flex flex-col items-center justify-center text-center min-h-[400px]">
+                    <AlertCircle size={48} className="text-slate-300 dark:text-slate-600 mb-4" />
+                    <h3 className="text-lg font-bold text-slate-500 dark:text-slate-400 mb-2">
+                        Pilih Filter untuk Menampilkan Data
+                    </h3>
+                    <p className="text-sm text-slate-400 dark:text-slate-500 max-w-md">
+                        Silakan lengkapi semua filter (Plant, Unit, Sub-Unit, dan Sampel) kemudian klik tombol "Tampilkan Data" untuk melihat analisis abnormalitas.
+                    </p>
+                </div>
+            ) : (
+                <>
+                    {/* Dashboard Row */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <ParetoChart data={paretoData} loading={loading} />
+                        <SpiderChart
+                            data={spiderData!}
+                            loading={loading}
+                            onEditConfig={() => setIsConfigModalOpen(true)}
+                        />
+                    </div>
+
+                    {/* Details Section */}
+                    <div className="space-y-6">
+                        <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                            <Settings size={22} className="text-slate-400" />
+                            Data Detail
+                        </h2>
+
+                        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                            <SSTable data={startStopData} loading={loading} />
+                            <CSTable data={controlData} loading={loading} />
+                        </div>
+
+                        <NotesTable data={notesData} loading={loading} />
+                    </div>
+                </>
+            )}
+
+            {/* Configuration Modal */}
+            {spiderData && (
+                <SpiderConfigModal
+                    isOpen={isConfigModalOpen}
+                    onClose={() => setIsConfigModalOpen(false)}
+                    entityType="sample"
+                    entityId={spiderData.entityId}
+                    entityName={spiderData.entityName}
+                    sampleId={selectedSample}
+                    onSave={fetchData}
+                />
+            )}
+        </div>
+    );
+};

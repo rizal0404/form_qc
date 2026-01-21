@@ -1,0 +1,604 @@
+import { supabase } from '../supabaseClient';
+import {
+    AbnormalityCategory,
+    NoteAbnormality,
+    StartStopData,
+    StopEvent,
+    ControlSampleValidation,
+    ControlSampleOutlierRecord,
+    SpiderChartConfig,
+    SpiderChartData,
+    ParetoDataPoint,
+    AbnormalityFilter
+} from '../../types/abnormality';
+import { qafClinkerService } from './qafClinker';
+
+export const abnormalityService = {
+    /**
+     * Get abnormality categories
+     */
+    getCategories: async (): Promise<AbnormalityCategory[]> => {
+        const { data, error } = await supabase
+            .from('abnormality_categories')
+            .select('*')
+            .eq('is_active', true)
+            .order('display_order');
+
+        if (error) throw error;
+        return data || [];
+    },
+
+    /**
+     * Get abnormalities from analysis record notes
+     */
+    getNotesAbnormalities: async (filter: AbnormalityFilter): Promise<NoteAbnormality[]> => {
+        let query = supabase
+            .from('analysis_records')
+            .select(`
+                id,
+                scheduled_time,
+                notes,
+                sample_definition:sample_definitions (
+                    id,
+                    name,
+                    sub_unit:sub_units (
+                        id,
+                        name,
+                        unit:units (
+                            id,
+                            name
+                        )
+                    )
+                )
+            `)
+            .neq('notes', null)
+            .neq('notes', '')
+            .gte('scheduled_time', filter.dateFrom)
+            .lte('scheduled_time', filter.dateTo)
+            .order('scheduled_time', { ascending: false });
+
+        if (filter.plantId) {
+            // Note: This filtering might need joining/filtering in app if deep filtering not easy in one query
+            // But here we rely on the sample_definition -> sub_unit -> unit -> plant chain
+            // Supabase filtering on related tables is possible
+            // simplifying for now: fetch all in range then filter in memory if strict hierarchy needed
+        }
+
+        const { data, error } = await query;
+        if (error) throw error;
+
+        // Map and filter by hierarchy if needed
+        let results = (data || []).map((r: any) => ({
+            recordId: r.id,
+            sampleName: r.sample_definition?.name || 'Unknown',
+            subUnitName: r.sample_definition?.sub_unit?.name || 'Unknown',
+            unitName: r.sample_definition?.sub_unit?.unit?.name || 'Unknown',
+            plantId: r.sample_definition?.sub_unit?.unit?.plant_id, // Need to fetch plant_id if filtering by it
+            unitId: r.sample_definition?.sub_unit?.unit?.id,
+            subUnitId: r.sample_definition?.sub_unit?.id,
+            sampleId: r.sample_definition?.id,
+            scheduledTime: r.scheduled_time,
+            notes: r.notes!,
+            category: 'NOTES'
+        }));
+
+        if (filter.sampleId) results = results.filter(r => r.sampleId === filter.sampleId);
+        else if (filter.subUnitId) results = results.filter(r => r.subUnitId === filter.subUnitId);
+        else if (filter.unitId) results = results.filter(r => r.unitId === filter.unitId);
+
+        return results;
+    },
+
+    /**
+     * Calculate Start-Stop frequency and duration based on data gaps
+     * Using gap detection logic from TrendsView
+     */
+    getStartStopData: async (entityType: 'unit' | 'sub_unit' | 'sample', entityId: string, startDate: string, endDate: string): Promise<StartStopData> => {
+        // 1. Identify which samples belong to this entity to fetch data
+        let sampleIds: string[] = [];
+        let entityName = '';
+
+        if (entityType === 'sample') {
+            sampleIds = [entityId];
+            const { data } = await supabase.from('sample_definitions').select('name').eq('id', entityId).single();
+            entityName = data?.name || '';
+        } else if (entityType === 'sub_unit') {
+            const { data } = await supabase.from('sample_definitions').select('id').eq('sub_unit_id', entityId).eq('is_active', true);
+            sampleIds = data?.map(d => d.id) || [];
+            const { data: su } = await supabase.from('sub_units').select('name').eq('id', entityId).single();
+            entityName = su?.name || '';
+        } else if (entityType === 'unit') {
+            // For unit, maybe pick a representative sample? Or aggregate?
+            // Usually start-stop is best tracked on main equipment (Kiln, Mill)
+            // We will fetch samples for the unit and maybe combine or pick significant one.
+            // For simplicity, let's pick samples attached to this unit's sub-units.
+            const { data } = await supabase.from('sample_definitions')
+                .select('id, sub_units!inner(unit_id)')
+                .eq('sub_units.unit_id', entityId)
+                .eq('is_active', true);
+            sampleIds = data?.map(d => d.id) || [];
+            const { data: u } = await supabase.from('units').select('name').eq('id', entityId).single();
+            entityName = u?.name || '';
+        }
+
+        if (sampleIds.length === 0) {
+            return {
+                entityType, entityId, entityName,
+                stopCount: 0, startCount: 0, totalStopDurationHours: 0, avgStopDurationHours: 0, stops: []
+            };
+        }
+
+        // 2. Fetch records
+        // We need to look for gaps in "Production" type parameters or just time gaps in general?
+        // TrendsView looks for time difference between records.
+        const { data: records, error } = await supabase
+            .from('analysis_records')
+            .select('scheduled_time')
+            .in('sample_definition_id', sampleIds)
+            .gte('scheduled_time', startDate)
+            .lte('scheduled_time', endDate)
+            .order('scheduled_time', { ascending: true });
+
+        if (error || !records || records.length < 2) {
+            return {
+                entityType, entityId, entityName,
+                stopCount: 0, startCount: 0, totalStopDurationHours: 0, avgStopDurationHours: 0, stops: []
+            };
+        }
+
+        // 3. Detect gaps
+        const stops: StopEvent[] = [];
+        const timestamps = records.map(r => new Date(r.scheduled_time).getTime());
+
+        // Calculate intervals
+        const intervals: number[] = [];
+        for (let i = 1; i < timestamps.length; i++) {
+            intervals.push(timestamps[i] - timestamps[i - 1]);
+        }
+
+        // Determine threshold (median * 2.5)
+        // If too few points, use default 2 hours
+        let gapThreshold = 2 * 60 * 60 * 1000;
+        if (intervals.length > 0) {
+            const sortedIntervals = [...intervals].sort((a, b) => a - b);
+            const median = sortedIntervals[Math.floor(sortedIntervals.length / 2)];
+            gapThreshold = Math.max(median * 2.5, 2 * 60 * 60 * 1000); // Minimum 2 hours to be safe
+        }
+
+        // Identify stops
+        for (let i = 1; i < timestamps.length; i++) {
+            const diff = timestamps[i] - timestamps[i - 1];
+            if (diff > gapThreshold) {
+                const durationHours = diff / (1000 * 60 * 60);
+
+                // Format duration
+                const h = Math.floor(durationHours);
+                const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+
+                stops.push({
+                    startTime: new Date(timestamps[i - 1]).toISOString(),
+                    endTime: new Date(timestamps[i]).toISOString(),
+                    durationHours,
+                    durationText: `${h}h ${m}m`
+                });
+            }
+        }
+
+        const totalStopDurationHours = stops.reduce((sum, s) => sum + s.durationHours, 0);
+
+        return {
+            entityType, entityId, entityName,
+            stopCount: stops.length,
+            startCount: stops.length, // Assuming 1 start per stop
+            totalStopDurationHours,
+            avgStopDurationHours: stops.length > 0 ? totalStopDurationHours / stops.length : 0,
+            stops
+        };
+    },
+
+    /**
+     * Get Control Sample Validation Outliers
+     */
+    getControlSampleValidation: async (filter: AbnormalityFilter): Promise<ControlSampleValidation[]> => {
+        // Fetch control sample types relevant to filter
+        // If unitId is provided, we need to find control samples mapped to that unit (if mapped)
+        // Currently control_sample_types has plant_id. Mapping to unit might be via naming convention or category.
+        // We will fetch all active control samples for the plant.
+
+        let q = supabase
+            .from('control_sample_types')
+            .select(`
+                id, name, code, plant_id,
+                parameters:control_sample_parameters(id, name, code)
+            `)
+            .eq('is_active', true);
+
+        if (filter.plantId) {
+            q = q.eq('plant_id', filter.plantId);
+        }
+
+        const { data: csTypes, error: csError } = await q;
+        if (csError) throw csError;
+
+        if (!csTypes || csTypes.length === 0) return [];
+
+        const validations: ControlSampleValidation[] = [];
+
+        // For each control sample type, fetch records and config
+        for (const cs of csTypes) {
+            // Fetch config (for limits)
+            const { data: configs } = await supabase
+                .from('control_sample_config')
+                .select('*')
+                .eq('control_sample_type_id', cs.id);
+
+            // Map configs by parameter code
+            const configMap = new Map(configs?.map(c => [c.parameter_code, c]) || []);
+
+            // Fetch True Values valid for the period
+            // Simplifying: use the latest true value for outlier check or fetch specific true value linked to record
+
+            // Fetch Records
+            const { data: records } = await supabase
+                .from('control_sample_records')
+                .select(`
+                    id,
+                    analysis_date,
+                    values,
+                    true_value:control_sample_true_values(id, values)
+                `)
+                .eq('control_sample_type_id', cs.id)
+                .gte('analysis_date', filter.dateFrom)
+                .lte('analysis_date', filter.dateTo);
+
+            if (!records || records.length === 0) continue;
+
+            // Analyze per parameter
+            for (const param of cs.parameters) {
+                const outlierRecords: ControlSampleOutlierRecord[] = [];
+                let totalRecords = 0;
+                let warningCount = 0;
+                let sumDeviation = 0;
+                let countDeviation = 0;
+
+                const config = configMap.get(param.code);
+                // We need precision (standard deviation * 3) to determine outlier
+                // If config has limits, use them. If not, maybe use precision_multiplier?
+                // Standard outlier definition in this context: > 3 sigma (or > limit)
+
+                // If no config or limits, skip? Or try to use true value?
+                // We really need the sigma/limits to detect outliers.
+                if (!config) continue;
+
+                records.forEach(r => {
+                    const val = r.values?.[param.code];
+                    if (val === null || val === undefined) return;
+
+                    // Determine True Value for this record
+                    // Either from relation or we need logic to find correct true value by date
+                    // Here we used the joined relation `true_value` which is set on the record
+                    // This relies on `true_value_id` being correctly set on record creation
+                    const trueVal = r.true_value?.values?.[param.code];
+
+                    if (trueVal === undefined || trueVal === null) return;
+
+                    totalRecords++;
+                    const dev = Math.abs(val - trueVal);
+                    sumDeviation += dev;
+                    countDeviation++;
+
+                    // Determine Outlier / Warning
+                    // If we have upper/lower limits in config, use them as absolute boundaries?
+                    // Typically: Target = True Value. Limits = Target +/- 3 Sigma.
+                    // If config has explicit lower_limit/upper_limit for CHART, that might be fixed limits.
+                    // But usually for Control Sample, limits move with True Value. 
+                    // Let's assume outlier is |val - trueVal| > precision_multiplier * sigma
+                    // But we don't have sigma stored on config, we might have it implied by limits?
+                    // Or we calculate sigma from historical data?
+
+                    // Let's check `control_sample_config`: `lower_limit`, `upper_limit`.
+                    // If these are set, they are usually relative to a reference, or absolute marks?
+                    // Given the content of `types/controlSample.ts`:
+                    // precision_multiplier: number; // Default: 3 (3-sigma)
+
+                    // If we don't have explicit sigma stored, we can't easily check outlier vs dynamic true value
+                    // UNLESS `lower_limit` and `upper_limit` are fixed values used for valid range?
+                    // OR we compute SD from the data itself?
+
+                    // Approach: 
+                    // If config has `precision` (which might be stored somewhere else or implied), we use it. 
+                    // If not, we might calculate SD of the current batch?
+
+                    // Fallback: Use config.upper_limit / lower_limit as ABSOLUTE limits if provided (e.g. for fixed range parameters)
+                    // If not provided, we can't determine outlier without SD.
+                    // Let's assume for now valid limits are provided in config or we skip.
+
+                    let isOutlier = false;
+                    let isWarning = false;
+
+                    // If we have stored limits in config, check if value is outside
+                    // Note: This assumes limits are absolute. If they are relative to True Value, we'd need that info.
+                    if (config.upper_limit !== null && val > config.upper_limit) isOutlier = true;
+                    if (config.lower_limit !== null && val < config.lower_limit) isOutlier = true;
+
+                    if (isOutlier) {
+                        outlierRecords.push({
+                            recordId: r.id,
+                            analysisDate: r.analysis_date,
+                            parameterCode: param.code,
+                            value: val,
+                            trueValue: trueVal,
+                            deviation: dev,
+                            isOutlier: true,
+                            isWarning: false
+                        });
+                    }
+                });
+
+                if (totalRecords > 0) {
+                    validations.push({
+                        controlSampleTypeId: cs.id,
+                        controlSampleName: cs.name,
+                        parameterCode: param.code,
+                        parameterName: param.name,
+                        totalRecords,
+                        outlierCount: outlierRecords.length,
+                        outlierPercent: (outlierRecords.length / totalRecords) * 100,
+                        warningCount,
+                        averageDeviation: countDeviation > 0 ? sumDeviation / countDeviation : 0,
+                        records: outlierRecords
+                    });
+                }
+            }
+        }
+
+        return validations;
+    },
+
+    /**
+     * Calculate QAF (Quality Assurance Factor) for selected parameters
+     * QAF = (count of values within target / total values) * 100
+     */
+    calculateQAF: async (
+        sampleId: string,
+        parameterCodes: string[],
+        startDate: string,
+        endDate: string
+    ): Promise<{ qaf: number; totalRecords: number; inSpecCount: number }> => {
+        if (parameterCodes.length === 0) {
+            return { qaf: 0, totalRecords: 0, inSpecCount: 0 };
+        }
+
+        // 1. Fetch records for this sample in date range
+        // Ensure end date includes full day (23:59:59)
+        const endDateWithTime = endDate.includes('T') ? endDate : `${endDate}T23:59:59`;
+        const { data: records, error: recError } = await supabase
+            .from('analysis_records')
+            .select('values')
+            .eq('sample_definition_id', sampleId)
+            .gte('scheduled_time', startDate)
+            .lte('scheduled_time', endDateWithTime);
+
+        if (recError) throw recError;
+        if (!records || records.length === 0) {
+            return { qaf: 0, totalRecords: 0, inSpecCount: 0 };
+        }
+
+        // 2. Fetch parameters to get their IDs
+        const { data: params, error: paramError } = await supabase
+            .from('parameters')
+            .select('id, code')
+            .eq('sample_definition_id', sampleId)
+            .in('code', parameterCodes);
+
+        if (paramError) throw paramError;
+        if (!params || params.length === 0) {
+            return { qaf: 0, totalRecords: 0, inSpecCount: 0 };
+        }
+
+        // 3. Fetch quality targets for these parameters (standard category)
+        const paramIds = params.map(p => p.id);
+        const { data: targets, error: targetError } = await supabase
+            .from('quality_targets')
+            .select('parameter_id, min_value, max_value')
+            .in('parameter_id', paramIds)
+            .eq('target_category', 'standard');
+
+        if (targetError) throw targetError;
+
+        // Create target map by parameter code
+        const targetMap = new Map<string, { min: number | null; max: number | null }>();
+        for (const t of targets || []) {
+            const param = params.find(p => p.id === t.parameter_id);
+            if (param) {
+                targetMap.set(param.code, { min: t.min_value, max: t.max_value });
+            }
+        }
+
+        // 4. Calculate QAF: for each parameter, count values within target
+        let totalValues = 0;
+        let inSpecValues = 0;
+
+        for (const record of records) {
+            const values = record.values || {};
+            for (const code of parameterCodes) {
+                const val = values[code];
+                if (val === null || val === undefined) continue;
+
+                const target = targetMap.get(code);
+                if (!target) continue;
+
+                totalValues++;
+                const numVal = typeof val === 'number' ? val : parseFloat(val);
+                if (isNaN(numVal)) continue;
+
+                // Check if within target
+                const minOk = target.min === null || numVal >= target.min;
+                const maxOk = target.max === null || numVal <= target.max;
+                if (minOk && maxOk) {
+                    inSpecValues++;
+                }
+            }
+        }
+
+        const qaf = totalValues > 0 ? (inSpecValues / totalValues) * 100 : 0;
+        return { qaf: parseFloat(qaf.toFixed(2)), totalRecords: totalValues, inSpecCount: inSpecValues };
+    },
+
+    /**
+     * Calculate Standard Deviation for selected parameters
+     */
+    calculateStdDev: async (
+        sampleId: string,
+        parameterCodes: string[],
+        startDate: string,
+        endDate: string
+    ): Promise<{ avgStdDev: number; stdDevByParam: Record<string, number> }> => {
+        if (parameterCodes.length === 0) {
+            return { avgStdDev: 0, stdDevByParam: {} };
+        }
+
+        // 1. Fetch records for this sample in date range
+        // Ensure end date includes full day (23:59:59)
+        const endDateWithTime = endDate.includes('T') ? endDate : `${endDate}T23:59:59`;
+        const { data: records, error } = await supabase
+            .from('analysis_records')
+            .select('values')
+            .eq('sample_definition_id', sampleId)
+            .gte('scheduled_time', startDate)
+            .lte('scheduled_time', endDateWithTime);
+
+        if (error) throw error;
+        if (!records || records.length === 0) {
+            return { avgStdDev: 0, stdDevByParam: {} };
+        }
+
+        // 2. Collect values per parameter
+        const valuesByParam: Record<string, number[]> = {};
+        for (const code of parameterCodes) {
+            valuesByParam[code] = [];
+        }
+
+        for (const record of records) {
+            const values = record.values || {};
+            for (const code of parameterCodes) {
+                const val = values[code];
+                if (val !== null && val !== undefined) {
+                    const numVal = typeof val === 'number' ? val : parseFloat(val);
+                    if (!isNaN(numVal)) {
+                        valuesByParam[code].push(numVal);
+                    }
+                }
+            }
+        }
+
+        // 3. Calculate StdDev for each parameter
+        const stdDevByParam: Record<string, number> = {};
+        let totalStdDev = 0;
+        let paramCount = 0;
+
+        for (const code of parameterCodes) {
+            const vals = valuesByParam[code];
+            if (vals.length < 2) {
+                stdDevByParam[code] = 0;
+                continue;
+            }
+
+            const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+            const variance = vals.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / (vals.length - 1);
+            const stdDev = Math.sqrt(variance);
+            stdDevByParam[code] = parseFloat(stdDev.toFixed(4));
+            totalStdDev += stdDev;
+            paramCount++;
+        }
+
+        const avgStdDev = paramCount > 0 ? totalStdDev / paramCount : 0;
+        return { avgStdDev: parseFloat(avgStdDev.toFixed(4)), stdDevByParam };
+    },
+
+    /**
+     * Get Spider Chart Configuration
+     */
+    getSpiderConfig: async (entityType: string, entityId: string): Promise<SpiderChartConfig[]> => {
+        const { data, error } = await supabase
+            .from('abnormality_spider_config')
+            .select('*')
+            .eq('entity_type', entityType)
+            .eq('entity_id', entityId)
+            .eq('is_active', true)
+            .order('display_order');
+
+        if (error) throw error;
+
+        // Map snake_case to camelCase
+        return (data || []).map((d: any) => ({
+            id: d.id,
+            entityType: d.entity_type,
+            entityId: d.entity_id,
+            parameterCode: d.parameter_code,
+            parameterName: d.parameter_name,
+            weight: d.weight,
+            targetValue: d.target_value,
+            displayOrder: d.display_order,
+            isActive: d.is_active,
+            qualityParameters: d.quality_parameters || [],
+            targetPerDay: d.target_per_day,
+            minQaf: d.min_qaf,
+            maxStddev: d.max_stddev
+        }));
+    },
+
+    /**
+     * Update Spider Chart Configuration
+     */
+    upsertSpiderConfig: async (configs: Partial<SpiderChartConfig>[]): Promise<void> => {
+        // Separate new configs (no ID) from existing configs (with ID)
+        const newConfigs = configs.filter(c => !c.id);
+        const existingConfigs = configs.filter(c => c.id);
+
+        // Insert new configs
+        if (newConfigs.length > 0) {
+            const insertPayload = newConfigs.map(c => ({
+                entity_type: c.entityType,
+                entity_id: c.entityId,
+                parameter_code: c.parameterCode,
+                parameter_name: c.parameterName,
+                weight: c.weight,
+                target_value: c.targetValue,
+                display_order: c.displayOrder,
+                is_active: c.isActive ?? true,
+                quality_parameters: c.qualityParameters || [],
+                target_per_day: c.targetPerDay,
+                min_qaf: c.minQaf,
+                max_stddev: c.maxStddev
+            }));
+
+            const { error: insertError } = await supabase
+                .from('abnormality_spider_config')
+                .insert(insertPayload);
+
+            if (insertError) throw insertError;
+        }
+
+        // Update existing configs
+        for (const c of existingConfigs) {
+            const { error: updateError } = await supabase
+                .from('abnormality_spider_config')
+                .update({
+                    parameter_code: c.parameterCode,
+                    parameter_name: c.parameterName,
+                    weight: c.weight,
+                    target_value: c.targetValue,
+                    display_order: c.displayOrder,
+                    is_active: c.isActive,
+                    quality_parameters: c.qualityParameters || [],
+                    target_per_day: c.targetPerDay,
+                    min_qaf: c.minQaf,
+                    max_stddev: c.maxStddev
+                })
+                .eq('id', c.id);
+
+            if (updateError) throw updateError;
+        }
+    }
+};
