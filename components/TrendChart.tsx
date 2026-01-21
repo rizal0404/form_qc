@@ -316,24 +316,25 @@ export const TrendChart: React.FC<Props> = ({
           {/* Gap Zone Shaded Areas */}
           {gapZones.map((zone, idx) => (
             <g key={`gap-${idx}`}>
-              {/* Shaded rectangle */}
+              {/* Shaded rectangle - amber background */}
               <rect
                 x={zone.startX}
                 y={padding.top}
                 width={zone.endX - zone.startX}
                 height={graphHeight}
-                fill="url(#gapPattern)"
-                opacity="0.4"
+                fill="#f59e0b"
+                opacity="0.2"
+                className="dark:opacity-20"
               />
               {/* Gap annotation */}
               <text
                 x={(zone.startX + zone.endX) / 2}
                 y={padding.top + graphHeight / 2 - 8}
                 fontSize="10"
-                fill="#94a3b8"
+                fill="#b45309"
                 textAnchor="middle"
                 fontWeight="600"
-                className="dark:fill-slate-500"
+                className="dark:fill-amber-400"
               >
                 No Data
               </text>
@@ -341,22 +342,15 @@ export const TrendChart: React.FC<Props> = ({
                 x={(zone.startX + zone.endX) / 2}
                 y={padding.top + graphHeight / 2 + 8}
                 fontSize="9"
-                fill="#cbd5e1"
+                fill="#d97706"
                 textAnchor="middle"
                 fontWeight="500"
-                className="dark:fill-slate-600"
+                className="dark:fill-amber-500"
               >
                 ({zone.duration})
               </text>
             </g>
           ))}
-
-          {/* Striped pattern definition for gaps */}
-          <defs>
-            <pattern id="gapPattern" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
-              <line x1="0" y1="0" x2="0" y2="8" stroke="#e2e8f0" strokeWidth="4" className="dark:stroke-slate-700" />
-            </pattern>
-          </defs>
 
           {/* Area Fill - for each segment */}
           {areaSegments.filter(a => a).map((areaD, idx) => (
