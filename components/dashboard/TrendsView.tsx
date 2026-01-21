@@ -666,28 +666,75 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                             />
                         );
                     }
+                    // Generate chart data with gap detection
+                    const rawDataPoints = sampleRecords.map(r => {
+                        const hasQualityValue = r.values?.[param.code] !== undefined && r.values?.[param.code] !== null;
+                        const hasProductionValue = r.production_values?.[param.code] !== undefined && r.production_values?.[param.code] !== null;
+                        const value = hasQualityValue
+                            ? r.values?.[param.code]
+                            : (hasProductionValue ? r.production_values?.[param.code] : null);
 
-                    const chartData = sampleRecords
-                        .filter(r => {
-                            // Check both values and production_values
-                            const hasQualityValue = r.values?.[param.code] !== undefined && r.values?.[param.code] !== null;
-                            const hasProductionValue = r.production_values?.[param.code] !== undefined && r.production_values?.[param.code] !== null;
-                            return hasQualityValue || hasProductionValue;
-                        })
-                        .map(r => {
-                            // Get value from either values or production_values
-                            const value = (r.values?.[param.code] !== undefined && r.values?.[param.code] !== null)
-                                ? r.values?.[param.code]
-                                : (r.production_values?.[param.code]);
-                            return {
-                                label: dateRange !== 'today'
-                                    ? new Date(r.scheduled_time).toLocaleString('id-ID', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' })
-                                    : new Date(r.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' }),
-                                value: value as number,
-                                timestamp: new Date(r.scheduled_time).getTime()
-                            };
-                        });
+                        return {
+                            label: dateRange !== 'today'
+                                ? new Date(r.scheduled_time).toLocaleString('id-ID', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' })
+                                : new Date(r.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' }),
+                            value: value as number | null,
+                            timestamp: new Date(r.scheduled_time).getTime(),
+                            hasValue: hasQualityValue || hasProductionValue
+                        };
+                    });
 
+                    // Calculate gap threshold based on median interval between data points
+                    const intervalsMs: number[] = [];
+                    for (let i = 1; i < rawDataPoints.length; i++) {
+                        intervalsMs.push(rawDataPoints[i].timestamp - rawDataPoints[i - 1].timestamp);
+                    }
+                    const medianInterval = intervalsMs.length > 0
+                        ? intervalsMs.sort((a, b) => a - b)[Math.floor(intervalsMs.length / 2)]
+                        : 2 * 60 * 60 * 1000; // Default 2 hours
+                    const gapThreshold = medianInterval * 2.5; // 2.5x median interval
+
+                    // Format duration for display
+                    const formatDuration = (ms: number): string => {
+                        const hours = Math.floor(ms / (1000 * 60 * 60));
+                        const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+                        if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`;
+                        if (hours > 0) return `${hours}h`;
+                        return `${minutes}m`;
+                    };
+
+                    // Build chart data with gap markers
+                    const chartData: { label: string; value: number | null; timestamp: number; isGapMarker?: boolean; gapDuration?: string }[] = [];
+
+                    for (let i = 0; i < rawDataPoints.length; i++) {
+                        const current = rawDataPoints[i];
+
+                        // Check for gap before this point
+                        if (i > 0) {
+                            const prev = rawDataPoints[i - 1];
+                            const timeDiff = current.timestamp - prev.timestamp;
+
+                            // Insert gap marker if time difference exceeds threshold
+                            if (timeDiff > gapThreshold) {
+                                chartData.push({
+                                    label: '',
+                                    value: null,
+                                    timestamp: prev.timestamp + (timeDiff / 2),
+                                    isGapMarker: true,
+                                    gapDuration: formatDuration(timeDiff)
+                                });
+                            }
+                        }
+
+                        // Only add points with values
+                        if (current.hasValue && current.value !== null) {
+                            chartData.push({
+                                label: current.label,
+                                value: current.value,
+                                timestamp: current.timestamp
+                            });
+                        }
+                    }
 
                     return (
                         <TrendChart

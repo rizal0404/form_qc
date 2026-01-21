@@ -3,8 +3,16 @@ import React, { useState, useRef } from 'react';
 
 interface DataPoint {
   label: string; // Time or DateTime
-  value: number;
+  value: number | null; // Allow null for gap markers
   timestamp: number;
+  isGapMarker?: boolean; // Marks this as a gap placeholder
+  gapDuration?: string;  // Human readable gap duration (e.g., "4h 30m")
+}
+
+interface GapZone {
+  startX: number;
+  endX: number;
+  duration: string;
 }
 
 interface Props {
@@ -19,6 +27,7 @@ interface Props {
   yMax?: number;
   xMode?: 'auto' | 'detail';
 }
+
 
 export const TrendChart: React.FC<Props> = ({
   title, data, minValid, maxValid, unit, color = '#64748b',
@@ -67,22 +76,95 @@ export const TrendChart: React.FC<Props> = ({
   const getX = (index: number) => padding.left + (index / (data.length - 1 || 1)) * graphWidth;
   const getY = (val: number) => padding.top + graphHeight - ((val - yMinFinal) / yRange) * graphHeight;
 
-  // Path Generation
-  const pathD = data.map((d, i) =>
-    `${i === 0 ? 'M' : 'L'} ${getX(i)} ${getY(d.value)}`
-  ).join(' ');
+  // Filter valid data points (non-gap markers with actual values)
+  const validDataPoints = data.filter(d => d.value !== null && !d.isGapMarker);
 
-  // Area fill
-  const areaD = `${pathD} L ${getX(data.length - 1)} ${height - padding.bottom} L ${padding.left} ${height - padding.bottom} Z`;
+  // Detect gap zones for shaded rendering
+  const gapZones: GapZone[] = [];
+  let gapStart: { index: number; duration: string } | null = null;
 
-  const lastValue = data[data.length - 1].value;
-  const isLastValid = (minValid === undefined || lastValue >= minValid) && (maxValid === undefined || lastValue <= maxValid);
+  data.forEach((d, i) => {
+    if (d.isGapMarker) {
+      if (gapStart === null) {
+        gapStart = { index: i, duration: d.gapDuration || 'No Data' };
+      }
+    } else {
+      if (gapStart !== null) {
+        gapZones.push({
+          startX: getX(gapStart.index > 0 ? gapStart.index - 1 : 0),
+          endX: getX(i),
+          duration: gapStart.duration
+        });
+        gapStart = null;
+      }
+    }
+  });
+  // Handle gap at end
+  if (gapStart !== null) {
+    gapZones.push({
+      startX: getX(gapStart.index > 0 ? gapStart.index - 1 : 0),
+      endX: getX(data.length - 1),
+      duration: gapStart.duration
+    });
+  }
+
+  // Path Generation - split at gaps
+  const pathSegments: string[] = [];
+  let currentSegment = '';
+  let isFirstPoint = true;
+
+  data.forEach((d, i) => {
+    if (d.value === null || d.isGapMarker) {
+      // End current segment if exists
+      if (currentSegment) {
+        pathSegments.push(currentSegment);
+        currentSegment = '';
+        isFirstPoint = true;
+      }
+    } else {
+      const x = getX(i);
+      const y = getY(d.value);
+      if (isFirstPoint) {
+        currentSegment = `M ${x} ${y}`;
+        isFirstPoint = false;
+      } else {
+        currentSegment += ` L ${x} ${y}`;
+      }
+    }
+  });
+
+  // Push last segment
+  if (currentSegment) {
+    pathSegments.push(currentSegment);
+  }
+
+  // Area fill for each segment
+  const areaSegments: string[] = pathSegments.map((segment, idx) => {
+    // Find the first and last x coordinates from the segment
+    const matches = segment.match(/[ML]\s+([\d.]+)\s+[\d.]+/g);
+    if (!matches || matches.length < 2) return '';
+
+    const firstMatch = matches[0].match(/[\d.]+/g);
+    const lastMatch = matches[matches.length - 1].match(/[\d.]+/g);
+    if (!firstMatch || !lastMatch) return '';
+
+    const firstX = parseFloat(firstMatch[0]);
+    const lastX = parseFloat(lastMatch[0]);
+
+    return `${segment} L ${lastX} ${height - padding.bottom} L ${firstX} ${height - padding.bottom} Z`;
+  });
+
+  // Find last valid value for "Latest" display
+  const lastValidPoint = [...data].reverse().find(d => d.value !== null && !d.isGapMarker);
+  const lastValue = lastValidPoint?.value ?? null;
+  const isLastValid = lastValue !== null && (minValid === undefined || lastValue >= minValid) && (maxValid === undefined || lastValue <= maxValid);
 
   // Y-Axis Labels (5 labels)
   const yLabels = [0, 0.25, 0.5, 0.75, 1].map(pct => {
     const value = yMinFinal + (pct * yRange);
     return { pct, value, y: padding.top + graphHeight - (pct * graphHeight) };
   });
+
 
   // X Axis Labels logic
   const renderXLabels = () => {
@@ -231,38 +313,96 @@ export const TrendChart: React.FC<Props> = ({
             </g>
           )}
 
-          {/* Area Fill */}
-          <path d={areaD} fill={color} fillOpacity="0.05" className="dark:opacity-20" />
-
-          {/* Data Line */}
-          <path d={pathD} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-
-          {/* Data Points */}
-          {data.length < 100 && data.map((d, i) => (
-            <circle
-              key={i}
-              cx={getX(i)}
-              cy={getY(d.value)}
-              r={hoveredIndex === i ? 5 : 2.5}
-              fill={hoveredIndex === i ? color : "white"}
-              stroke={color}
-              strokeWidth={hoveredIndex === i ? 2 : 1.5}
-              className="transition-all duration-150"
-            />
+          {/* Gap Zone Shaded Areas */}
+          {gapZones.map((zone, idx) => (
+            <g key={`gap-${idx}`}>
+              {/* Shaded rectangle */}
+              <rect
+                x={zone.startX}
+                y={padding.top}
+                width={zone.endX - zone.startX}
+                height={graphHeight}
+                fill="url(#gapPattern)"
+                opacity="0.4"
+              />
+              {/* Gap annotation */}
+              <text
+                x={(zone.startX + zone.endX) / 2}
+                y={padding.top + graphHeight / 2 - 8}
+                fontSize="10"
+                fill="#94a3b8"
+                textAnchor="middle"
+                fontWeight="600"
+                className="dark:fill-slate-500"
+              >
+                No Data
+              </text>
+              <text
+                x={(zone.startX + zone.endX) / 2}
+                y={padding.top + graphHeight / 2 + 8}
+                fontSize="9"
+                fill="#cbd5e1"
+                textAnchor="middle"
+                fontWeight="500"
+                className="dark:fill-slate-600"
+              >
+                ({zone.duration})
+              </text>
+            </g>
           ))}
 
-          {/* Always show last point */}
-          <circle
-            cx={getX(data.length - 1)}
-            cy={getY(lastValue)}
-            r="4"
-            fill="white"
-            stroke={isLastValid ? '#10b981' : '#f59e0b'}
-            strokeWidth="2.5"
-          />
+          {/* Striped pattern definition for gaps */}
+          <defs>
+            <pattern id="gapPattern" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="8" stroke="#e2e8f0" strokeWidth="4" className="dark:stroke-slate-700" />
+            </pattern>
+          </defs>
 
-          {/* Hover Vertical Line */}
-          {hoveredIndex !== null && hoveredPoint && (
+          {/* Area Fill - for each segment */}
+          {areaSegments.filter(a => a).map((areaD, idx) => (
+            <path key={`area-${idx}`} d={areaD} fill={color} fillOpacity="0.05" className="dark:opacity-20" />
+          ))}
+
+          {/* Data Lines - for each segment */}
+          {pathSegments.map((pathD, idx) => (
+            <path key={`path-${idx}`} d={pathD} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          ))}
+
+          {/* Data Points - only for non-gap data */}
+          {data.length < 100 && data.map((d, i) => {
+            if (d.value === null || d.isGapMarker) return null;
+            return (
+              <circle
+                key={i}
+                cx={getX(i)}
+                cy={getY(d.value)}
+                r={hoveredIndex === i ? 5 : 2.5}
+                fill={hoveredIndex === i ? color : "white"}
+                stroke={color}
+                strokeWidth={hoveredIndex === i ? 2 : 1.5}
+                className="transition-all duration-150"
+              />
+            );
+          })}
+
+          {/* Always show last valid point */}
+          {lastValidPoint && (() => {
+            const lastValidIndex = data.findIndex(d => d === lastValidPoint);
+            return (
+              <circle
+                cx={getX(lastValidIndex)}
+                cy={getY(lastValidPoint.value!)}
+                r="4"
+                fill="white"
+                stroke={isLastValid ? '#10b981' : '#f59e0b'}
+                strokeWidth="2.5"
+              />
+            );
+          })()}
+
+
+          {/* Hover Vertical Line - only for non-gap points */}
+          {hoveredIndex !== null && hoveredPoint && hoveredPoint.value !== null && !hoveredPoint.isGapMarker && (
             <line
               x1={getX(hoveredIndex)}
               y1={padding.top}
@@ -275,8 +415,8 @@ export const TrendChart: React.FC<Props> = ({
             />
           )}
 
-          {/* Tooltip */}
-          {hoveredIndex !== null && hoveredPoint && (
+          {/* Tooltip - only for non-gap points */}
+          {hoveredIndex !== null && hoveredPoint && hoveredPoint.value !== null && !hoveredPoint.isGapMarker && (
             <g>
               <rect
                 x={getX(hoveredIndex) - 40}
