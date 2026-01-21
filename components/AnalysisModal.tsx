@@ -1,7 +1,8 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { X, Save, Activity, CheckCircle2, Clock, FlaskConical, AlertCircle, BarChart3, Lock, ShieldCheck, FileEdit } from 'lucide-react';
+import { X, Save, Activity, CheckCircle2, Clock, FlaskConical, AlertCircle, BarChart3, Lock, ShieldCheck, FileEdit, AlertTriangle, Plus, Trash2 } from 'lucide-react';
 import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator, UserRole, AccessRules, ParameterCategory, DirectionValues, SiloDestination, DustDestination } from '../types';
+import { AbnormalityRecord, AnalysisAbnormality } from '../types/abnormality';
 import { calculateValues } from '../services/formulaEngine';
 import { api } from '../services/api';
 import { getShiftForTime, getShiftNameForTime } from '../services/timeUtils';
@@ -147,6 +148,15 @@ export const AnalysisModal: React.FC<Props> = ({
     const [siloOptions, setSiloOptions] = useState<SiloDestination[]>([]);
     const [dustOptions, setDustOptions] = useState<DustDestination[]>([]);
 
+    // Abnormality selection state
+    const [selectedAbnormalities, setSelectedAbnormalities] = useState<AbnormalityRecord[]>([]);
+    const [kategoriList, setKategoriList] = useState<string[]>([]);
+    const [subKategoriList, setSubKategoriList] = useState<string[]>([]);
+    const [abnormalDescList, setAbnormalDescList] = useState<AbnormalityRecord[]>([]);
+    const [selectedKategori, setSelectedKategori] = useState<string>('');
+    const [selectedSubKategori, setSelectedSubKategori] = useState<string>('');
+    const [selectedAbnormalDesc, setSelectedAbnormalDesc] = useState<string>('');
+
     // Strict Mode State
     const [isStrictMode, setIsStrictMode] = useState<boolean>(() => {
         const stored = localStorage.getItem('analysis_strict_mode');
@@ -228,8 +238,51 @@ export const AnalysisModal: React.FC<Props> = ({
             setShift(record.shift || defaultShift || '');
             setNotes(record.notes || '');
             setDirectionValues(record.direction_values || {});
+
+            // Fetch existing abnormalities for this record
+            api.abnormality.getAnalysisAbnormalities(record.id).then(abnorms => {
+                setSelectedAbnormalities(abnorms.map(a => a.abnormality!).filter(Boolean));
+            }).catch(console.error);
         }
     }, [isOpen, record, defaultOperator, defaultShift, isOperatorRole, userFullName]);
+
+    // Fetch kategori list when modal opens (based on sample category)
+    useEffect(() => {
+        if (isOpen && sampleDef) {
+            const sampleCategory = sampleDef.category || '';
+            api.abnormality.getKategoriList(sampleCategory).then(setKategoriList).catch(console.error);
+            // Reset selections
+            setSelectedKategori('');
+            setSelectedSubKategori('');
+            setSelectedAbnormalDesc('');
+            setSubKategoriList([]);
+            setAbnormalDescList([]);
+        }
+    }, [isOpen, sampleDef]);
+
+    // Fetch sub-kategori list when kategori changes
+    useEffect(() => {
+        if (selectedKategori && sampleDef) {
+            const sampleCategory = sampleDef.category || '';
+            api.abnormality.getSubKategoriList(sampleCategory, selectedKategori).then(setSubKategoriList).catch(console.error);
+            setSelectedSubKategori('');
+            setSelectedAbnormalDesc('');
+            setAbnormalDescList([]);
+        } else {
+            setSubKategoriList([]);
+        }
+    }, [selectedKategori, sampleDef]);
+
+    // Fetch abnormal descriptions when sub-kategori changes
+    useEffect(() => {
+        if (selectedKategori && selectedSubKategori && sampleDef) {
+            const sampleCategory = sampleDef.category || '';
+            api.abnormality.getAbnormalDescList(sampleCategory, selectedKategori, selectedSubKategori).then(setAbnormalDescList).catch(console.error);
+            setSelectedAbnormalDesc('');
+        } else {
+            setAbnormalDescList([]);
+        }
+    }, [selectedSubKategori, selectedKategori, sampleDef]);
 
     useEffect(() => {
         if (isOpen && record && !record.shift && !shift && !defaultShift && shifts.length > 0) {
@@ -469,6 +522,11 @@ export const AnalysisModal: React.FC<Props> = ({
                 notes,
                 collected_time: new Date().toISOString()
             });
+
+            // Save selected abnormalities
+            const abnormalityIds = selectedAbnormalities.map(a => a.id);
+            api.abnormality.saveAnalysisAbnormalities(record.id, abnormalityIds).catch(console.error);
+
             onClose();
         }, 300);
     };
@@ -603,6 +661,92 @@ export const AnalysisModal: React.FC<Props> = ({
                                 </select>
                             </div>
                         )}
+
+                        {/* Abnormality Selection */}
+                        <div className="space-y-3 p-3 bg-amber-50/50 dark:bg-amber-900/10 rounded-xl border border-amber-200/50 dark:border-amber-900/30">
+                            <label className="text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-widest pl-1 flex items-center gap-1.5 transition-colors">
+                                <AlertTriangle size={12} />
+                                Abnormalitas
+                            </label>
+
+                            {/* Cascading Dropdowns */}
+                            <div className="space-y-2">
+                                <select
+                                    disabled={isInputLocked}
+                                    value={selectedKategori}
+                                    onChange={(e) => setSelectedKategori(e.target.value)}
+                                    className="w-full bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                                >
+                                    <option value="" className="dark:bg-slate-900">Pilih Kategori...</option>
+                                    {kategoriList.map(k => <option key={k} value={k} className="dark:bg-slate-900">{k}</option>)}
+                                </select>
+
+                                {selectedKategori && (
+                                    <select
+                                        disabled={isInputLocked}
+                                        value={selectedSubKategori}
+                                        onChange={(e) => setSelectedSubKategori(e.target.value)}
+                                        className="w-full bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                                    >
+                                        <option value="" className="dark:bg-slate-900">Pilih Sub-Kategori...</option>
+                                        {subKategoriList.map(s => <option key={s} value={s} className="dark:bg-slate-900">{s}</option>)}
+                                    </select>
+                                )}
+
+                                {selectedSubKategori && (
+                                    <div className="flex gap-2">
+                                        <select
+                                            disabled={isInputLocked}
+                                            value={selectedAbnormalDesc}
+                                            onChange={(e) => setSelectedAbnormalDesc(e.target.value)}
+                                            className="flex-1 bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                                        >
+                                            <option value="" className="dark:bg-slate-900">Pilih Abnormalitas...</option>
+                                            {abnormalDescList.map(a => <option key={a.id} value={a.id} className="dark:bg-slate-900">{a.abnormal_desc}</option>)}
+                                        </select>
+                                        <button
+                                            type="button"
+                                            disabled={!selectedAbnormalDesc || isInputLocked}
+                                            onClick={() => {
+                                                const abnorm = abnormalDescList.find(a => a.id === selectedAbnormalDesc);
+                                                if (abnorm && !selectedAbnormalities.find(s => s.id === abnorm.id)) {
+                                                    setSelectedAbnormalities([...selectedAbnormalities, abnorm]);
+                                                }
+                                                setSelectedKategori('');
+                                                setSelectedSubKategori('');
+                                                setSelectedAbnormalDesc('');
+                                            }}
+                                            className="px-3 py-2 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white rounded-lg transition-colors"
+                                        >
+                                            <Plus size={14} />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Selected Abnormalities List */}
+                            {selectedAbnormalities.length > 0 && (
+                                <div className="space-y-1.5 mt-2">
+                                    {selectedAbnormalities.map((abnorm) => (
+                                        <div key={abnorm.id} className="flex items-center justify-between bg-white dark:bg-slate-800 rounded-lg px-3 py-2 border border-amber-200/50 dark:border-amber-900/30">
+                                            <div className="flex-1 min-w-0">
+                                                <div className="text-[10px] text-amber-600 dark:text-amber-400 font-medium truncate">{abnorm.kategori} / {abnorm.sub_kategori}</div>
+                                                <div className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">{abnorm.abnormal_desc}</div>
+                                            </div>
+                                            {!isInputLocked && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSelectedAbnormalities(selectedAbnormalities.filter(s => s.id !== abnorm.id))}
+                                                    className="ml-2 p-1 text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded transition-colors"
+                                                >
+                                                    <Trash2 size={12} />
+                                                </button>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
 
                         {/* Notes */}
                         <div className="space-y-1.5">

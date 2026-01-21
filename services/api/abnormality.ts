@@ -9,7 +9,9 @@ import {
     SpiderChartConfig,
     SpiderChartData,
     ParetoDataPoint,
-    AbnormalityFilter
+    AbnormalityFilter,
+    AbnormalityRecord,
+    AnalysisAbnormality
 } from '../../types/abnormality';
 import { qafClinkerService } from './qafClinker';
 
@@ -600,5 +602,191 @@ export const abnormalityService = {
 
             if (updateError) throw updateError;
         }
+    },
+
+    // ==========================================
+    // ABNORMALITY RECORDS API METHODS
+    // ==========================================
+
+    /**
+     * Get all abnormality records, optionally filtered by sample category
+     */
+    getAbnormalityRecords: async (sampleCategory?: string): Promise<AbnormalityRecord[]> => {
+        let query = supabase
+            .from('abnormality_records')
+            .select('*')
+            .eq('is_active', true)
+            .order('display_order');
+
+        if (sampleCategory) {
+            // Include both specific category and 'All' category
+            query = query.or(`sample_category.eq.${sampleCategory},sample_category.eq.All`);
+        }
+
+        const { data, error } = await query;
+        if (error) throw error;
+        return data || [];
+    },
+
+    /**
+     * Get unique kategori list for a sample category
+     */
+    getKategoriList: async (sampleCategory: string): Promise<string[]> => {
+        const { data, error } = await supabase
+            .from('abnormality_records')
+            .select('kategori')
+            .or(`sample_category.eq.${sampleCategory},sample_category.eq.All`)
+            .eq('is_active', true)
+            .order('display_order');
+
+        if (error) throw error;
+
+        // Return unique kategori values
+        const uniqueKategori = [...new Set((data || []).map(d => d.kategori))];
+        return uniqueKategori;
+    },
+
+    /**
+     * Get unique sub-kategori list for a given kategori
+     */
+    getSubKategoriList: async (sampleCategory: string, kategori: string): Promise<string[]> => {
+        const { data, error } = await supabase
+            .from('abnormality_records')
+            .select('sub_kategori')
+            .or(`sample_category.eq.${sampleCategory},sample_category.eq.All`)
+            .eq('kategori', kategori)
+            .eq('is_active', true)
+            .order('display_order');
+
+        if (error) throw error;
+
+        // Return unique sub_kategori values
+        const uniqueSubKategori = [...new Set((data || []).map(d => d.sub_kategori))];
+        return uniqueSubKategori;
+    },
+
+    /**
+     * Get abnormal descriptions for a given sub-kategori
+     */
+    getAbnormalDescList: async (sampleCategory: string, kategori: string, subKategori: string): Promise<AbnormalityRecord[]> => {
+        const { data, error } = await supabase
+            .from('abnormality_records')
+            .select('*')
+            .or(`sample_category.eq.${sampleCategory},sample_category.eq.All`)
+            .eq('kategori', kategori)
+            .eq('sub_kategori', subKategori)
+            .eq('is_active', true)
+            .order('display_order');
+
+        if (error) throw error;
+        return data || [];
+    },
+
+    /**
+     * Get abnormalities linked to an analysis record
+     */
+    getAnalysisAbnormalities: async (analysisRecordId: string): Promise<AnalysisAbnormality[]> => {
+        const { data, error } = await supabase
+            .from('analysis_abnormalities')
+            .select(`
+                *,
+                abnormality:abnormality_records(*)
+            `)
+            .eq('analysis_record_id', analysisRecordId);
+
+        if (error) throw error;
+
+        return (data || []).map((d: any) => ({
+            id: d.id,
+            analysis_record_id: d.analysis_record_id,
+            abnormality_record_id: d.abnormality_record_id,
+            abnormality: d.abnormality,
+            notes: d.notes,
+            created_at: d.created_at
+        }));
+    },
+
+    /**
+     * Save abnormalities for an analysis record
+     * This replaces all existing abnormalities with the new set
+     */
+    saveAnalysisAbnormalities: async (analysisRecordId: string, abnormalityRecordIds: string[]): Promise<void> => {
+        // Delete existing abnormalities for this analysis
+        const { error: deleteError } = await supabase
+            .from('analysis_abnormalities')
+            .delete()
+            .eq('analysis_record_id', analysisRecordId);
+
+        if (deleteError) throw deleteError;
+
+        // Insert new abnormalities
+        if (abnormalityRecordIds.length > 0) {
+            const insertData = abnormalityRecordIds.map(abnormalityId => ({
+                analysis_record_id: analysisRecordId,
+                abnormality_record_id: abnormalityId
+            }));
+
+            const { error: insertError } = await supabase
+                .from('analysis_abnormalities')
+                .insert(insertData);
+
+            if (insertError) throw insertError;
+        }
+    },
+
+    /**
+     * Create a new abnormality record
+     */
+    createAbnormalityRecord: async (record: Omit<AbnormalityRecord, 'id' | 'created_at' | 'updated_at'>): Promise<AbnormalityRecord> => {
+        const { data, error } = await supabase
+            .from('abnormality_records')
+            .insert({
+                sample_category: record.sample_category,
+                kategori: record.kategori,
+                sub_kategori: record.sub_kategori,
+                abnormal_desc: record.abnormal_desc,
+                is_active: record.is_active ?? true,
+                display_order: record.display_order ?? 0
+            })
+            .select()
+            .single();
+
+        if (error) throw error;
+        return data;
+    },
+
+    /**
+     * Update an existing abnormality record
+     */
+    updateAbnormalityRecord: async (id: string, record: Partial<AbnormalityRecord>): Promise<AbnormalityRecord> => {
+        const { data, error } = await supabase
+            .from('abnormality_records')
+            .update({
+                sample_category: record.sample_category,
+                kategori: record.kategori,
+                sub_kategori: record.sub_kategori,
+                abnormal_desc: record.abnormal_desc,
+                is_active: record.is_active,
+                display_order: record.display_order,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', id)
+            .select()
+            .single();
+
+        if (error) throw error;
+        return data;
+    },
+
+    /**
+     * Soft delete an abnormality record (set is_active to false)
+     */
+    deleteAbnormalityRecord: async (id: string): Promise<void> => {
+        const { error } = await supabase
+            .from('abnormality_records')
+            .update({ is_active: false, updated_at: new Date().toISOString() })
+            .eq('id', id);
+
+        if (error) throw error;
     }
 };

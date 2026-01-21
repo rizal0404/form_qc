@@ -5,6 +5,7 @@ import { ControlSampleValidation as CSTable } from '../reports/ControlSampleVali
 import { AbnormalityPareto as ParetoChart } from '../AbnormalityPareto';
 import { AbnormalitySpiderChart as SpiderChart } from '../AbnormalitySpiderChart';
 import { SpiderConfigModal } from '../configuration/SpiderConfigModal';
+import { AbnormalityManagementModal } from '../configuration/AbnormalityManagementModal';
 
 import { api } from '../../services/api';
 import {
@@ -16,7 +17,7 @@ import {
     AbnormalityFilter
 } from '../../types/abnormality';
 import { Plant, ProductionUnit as Unit, SubUnit, SampleDefinition } from '../../types';
-import { RefreshCcw, Settings, AlertCircle, Search } from 'lucide-react';
+import { RefreshCcw, Settings, AlertCircle, Search, Database } from 'lucide-react';
 
 export const AbnormalityView: React.FC = () => {
     // Filter State
@@ -46,6 +47,7 @@ export const AbnormalityView: React.FC = () => {
 
     // Modal State
     const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
+    const [isAbnormalityModalOpen, setIsAbnormalityModalOpen] = useState(false);
 
     // Check if all required filters are filled
     const isFilterComplete = selectedPlant && selectedUnit && selectedSubUnit && selectedSample;
@@ -113,13 +115,17 @@ export const AbnormalityView: React.FC = () => {
         setLoading(true);
         setDataFetched(false);
         try {
+            // Format dates with proper time and timezone (UTC+08 / Asia/Makassar)
+            const dateFromFormatted = `${dateRange.startDate}T00:00:00+08:00`;
+            const dateToFormatted = `${dateRange.endDate}T23:59:59+08:00`;
+
             const filter: AbnormalityFilter = {
                 plantId: selectedPlant,
                 unitId: selectedUnit,
                 subUnitId: selectedSubUnit,
                 sampleId: selectedSample,
-                dateFrom: dateRange.startDate,
-                dateTo: dateRange.endDate
+                dateFrom: dateFromFormatted,
+                dateTo: dateToFormatted
             };
 
             // 1. Fetch Notes
@@ -234,9 +240,13 @@ export const AbnormalityView: React.FC = () => {
                             );
                             val = stddevResult.avgStdDev;
                             displayVal = val.toFixed(3);
-                            // Lower StdDev = better. Score = 100 - (actual / maxStdDev) × 100
+                            // Lower StdDev = better. 
+                            // Formula: Skor = min(100, 100 × (1 - (StdDev_actual - StdDev_max) / StdDev_max))
+                            // - actual <= max: score = 100
+                            // - actual > max: score decreases linearly
+                            // - actual = 2*max: score = 0
                             const maxStdDev = cfg.maxStddev || 2; // Default max 2
-                            normalizedVal = Math.max(0, 100 - (val / maxStdDev) * 100);
+                            normalizedVal = Math.min(100, Math.max(0, 100 * (1 - (val - maxStdDev) / maxStdDev)));
                         } else {
                             displayVal = 'N/A';
                             normalizedVal = 0;
@@ -355,6 +365,14 @@ export const AbnormalityView: React.FC = () => {
 
                 <div className="ml-auto flex gap-2">
                     <button
+                        onClick={() => setIsAbnormalityModalOpen(true)}
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-lg font-bold bg-amber-500 hover:bg-amber-600 text-white transition-all"
+                        title="Kelola Master Data Abnormalitas"
+                    >
+                        <Database size={18} />
+                        Master Data
+                    </button>
+                    <button
                         onClick={fetchData}
                         disabled={!isFilterComplete || loading}
                         className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-bold transition-all shadow-lg ${isFilterComplete
@@ -425,6 +443,12 @@ export const AbnormalityView: React.FC = () => {
                     onSave={fetchData}
                 />
             )}
+
+            {/* Abnormality Management Modal */}
+            <AbnormalityManagementModal
+                isOpen={isAbnormalityModalOpen}
+                onClose={() => setIsAbnormalityModalOpen(false)}
+            />
         </div>
     );
 };

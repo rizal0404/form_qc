@@ -121,3 +121,34 @@ export interface AbnormalityFilter {
     dateTo: string;
     categoryCode?: string;
 }
+
+// Abnormality record from database (hierarchical structure)
+export interface AbnormalityRecord {
+    id: string;
+    sample_category: string;  // 'Rawmeal' | 'Clinker' | 'Cement' | 'All'
+    kategori: string;
+    sub_kategori: string;
+    abnormal_desc: string;
+    is_active: boolean;
+    display_order: number;
+    created_at?: string;
+    updated_at?: string;
+}
+
+// Link between analysis_records and abnormality_records
+export interface AnalysisAbnormality {
+    id: string;
+    analysis_record_id: string;
+    abnormality_record_id: string;
+    abnormality?: AbnormalityRecord;  // Joined data
+    notes?: string;
+    created_at?: string;
+}
+
+// For cascading dropdown selections
+export interface AbnormalitySelection {
+    kategori: string;
+    sub_kategori: string;
+    abnormal_desc: string;
+    abnormality_id: string;
+}
