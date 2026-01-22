@@ -157,6 +157,13 @@ export const AnalysisModal: React.FC<Props> = ({
     const [selectedSubKategori, setSelectedSubKategori] = useState<string>('');
     const [selectedAbnormalDesc, setSelectedAbnormalDesc] = useState<string>('');
 
+    // State for "Add New" abnormality modal
+    const [showAddNewAbnormalityModal, setShowAddNewAbnormalityModal] = useState(false);
+    const [newKategoriInput, setNewKategoriInput] = useState('');
+    const [newSubKategoriInput, setNewSubKategoriInput] = useState('');
+    const [newDescInput, setNewDescInput] = useState('');
+    const [isSavingNewAbnormality, setIsSavingNewAbnormality] = useState(false);
+
     // Strict Mode State
     const [isStrictMode, setIsStrictMode] = useState<boolean>(() => {
         const stored = localStorage.getItem('analysis_strict_mode');
@@ -536,6 +543,52 @@ export const AnalysisModal: React.FC<Props> = ({
         setTimeout(onClose, 300);
     }
 
+    // Handler for saving new abnormality record
+    const handleSaveNewAbnormality = async () => {
+        if (!newKategoriInput.trim() || !newSubKategoriInput.trim() || !newDescInput.trim() || !sampleDef) {
+            alert('Semua field harus diisi');
+            return;
+        }
+
+        setIsSavingNewAbnormality(true);
+        try {
+            const newRecord = await api.abnormality.createAbnormalityRecord({
+                sample_category: sampleDef.category || 'All',
+                kategori: newKategoriInput.trim(),
+                sub_kategori: newSubKategoriInput.trim(),
+                abnormal_desc: newDescInput.trim(),
+                is_active: true,
+                display_order: 999 // Will be at end
+            });
+
+            // Refresh kategori list
+            const sampleCategory = sampleDef.category || '';
+            const updatedKategoriList = await api.abnormality.getKategoriList(sampleCategory);
+            setKategoriList(updatedKategoriList);
+
+            // Add the new record to selected abnormalities
+            setSelectedAbnormalities([...selectedAbnormalities, newRecord]);
+
+            // Reset modal state
+            setShowAddNewAbnormalityModal(false);
+            setNewKategoriInput('');
+            setNewSubKategoriInput('');
+            setNewDescInput('');
+        } catch (err) {
+            console.error('Failed to create new abnormality:', err);
+            alert('Gagal menyimpan abnormalitas baru');
+        } finally {
+            setIsSavingNewAbnormality(false);
+        }
+    };
+
+    const handleCancelAddNewAbnormality = () => {
+        setShowAddNewAbnormalityModal(false);
+        setNewKategoriInput('');
+        setNewSubKategoriInput('');
+        setNewDescInput('');
+    };
+
     const renderOperatorInput = () => {
         if (isOperatorRole && userFullName) {
             return (
@@ -724,6 +777,65 @@ export const AnalysisModal: React.FC<Props> = ({
                                 )}
                             </div>
 
+                            {/* Add New Abnormality Button */}
+                            {!isInputLocked && (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAddNewAbnormalityModal(true)}
+                                    className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-amber-100 dark:bg-amber-900/30 hover:bg-amber-200 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-xs font-bold rounded-lg transition-colors border border-amber-300/50 dark:border-amber-700/50"
+                                >
+                                    <Plus size={12} />
+                                    Tambah Kategori Baru
+                                </button>
+                            )}
+
+                            {/* Inline Add New Modal */}
+                            {showAddNewAbnormalityModal && (
+                                <div className="mt-3 p-3 bg-white dark:bg-slate-800 rounded-lg border-2 border-amber-400 dark:border-amber-600 space-y-3">
+                                    <div className="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                                        Tambah Abnormalitas Baru
+                                    </div>
+                                    <input
+                                        type="text"
+                                        value={newKategoriInput}
+                                        onChange={(e) => setNewKategoriInput(e.target.value)}
+                                        placeholder="Nama Kategori..."
+                                        className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20"
+                                    />
+                                    <input
+                                        type="text"
+                                        value={newSubKategoriInput}
+                                        onChange={(e) => setNewSubKategoriInput(e.target.value)}
+                                        placeholder="Nama Sub-Kategori..."
+                                        className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20"
+                                    />
+                                    <input
+                                        type="text"
+                                        value={newDescInput}
+                                        onChange={(e) => setNewDescInput(e.target.value)}
+                                        placeholder="Deskripsi Abnormalitas..."
+                                        className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20"
+                                    />
+                                    <div className="flex gap-2">
+                                        <button
+                                            type="button"
+                                            disabled={isSavingNewAbnormality || !newKategoriInput.trim() || !newSubKategoriInput.trim() || !newDescInput.trim()}
+                                            onClick={handleSaveNewAbnormality}
+                                            className="flex-1 px-3 py-2 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white text-xs font-bold rounded-lg transition-colors"
+                                        >
+                                            {isSavingNewAbnormality ? 'Menyimpan...' : 'Simpan'}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={handleCancelAddNewAbnormality}
+                                            className="px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-lg transition-colors"
+                                        >
+                                            Batal
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
                             {/* Selected Abnormalities List */}
                             {selectedAbnormalities.length > 0 && (
                                 <div className="space-y-1.5 mt-2">
@@ -746,16 +858,34 @@ export const AnalysisModal: React.FC<Props> = ({
                                     ))}
                                 </div>
                             )}
+
+                            {/* Deskripsi Abnormalitas (Manual Notes) - Only visible after Kategori + Sub-Kategori selected */}
+                            {selectedKategori && selectedSubKategori && (
+                                <div className="space-y-1.5 mt-2">
+                                    <label className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider pl-1">
+                                        Deskripsi Abnormalitas (Manual)
+                                    </label>
+                                    <textarea
+                                        disabled={isInputLocked}
+                                        value={notes}
+                                        onChange={(e) => setNotes(e.target.value)}
+                                        className="w-full bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded-lg p-2 text-xs text-slate-600 dark:text-slate-300 focus:ring-2 focus:ring-amber-500/20 outline-none resize-none h-16 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium transition-colors"
+                                        placeholder="Tambahkan deskripsi abnormalitas secara manual..."
+                                    />
+                                </div>
+                            )}
                         </div>
 
-                        {/* Notes */}
-                        <div className="space-y-1.5">
-                            <label className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest pl-1 flex justify-between transition-colors">
-                                Notes
-                                {(status === 'revision' || initialRecordStatus === 'validated') && <span className="text-red-500 dark:text-red-400 text-[9px] transition-colors">* Required</span>}
-                            </label>
-                            <textarea disabled={isInputLocked && status !== 'revision'} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full bg-slate-50 dark:bg-slate-800/50 border-0 dark:border dark:border-slate-700 rounded-xl p-3 text-sm text-slate-600 dark:text-slate-300 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none h-24 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium transition-colors" placeholder="Add observations..."></textarea>
-                        </div>
+                        {/* Notes - Only shown if NOT selecting abnormality (for revision/validated records) */}
+                        {(!selectedKategori || !selectedSubKategori) && (status === 'revision' || initialRecordStatus === 'validated') && (
+                            <div className="space-y-1.5">
+                                <label className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest pl-1 flex justify-between transition-colors">
+                                    Notes
+                                    <span className="text-red-500 dark:text-red-400 text-[9px] transition-colors">* Required</span>
+                                </label>
+                                <textarea disabled={isInputLocked && status !== 'revision'} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full bg-slate-50 dark:bg-slate-800/50 border-0 dark:border dark:border-slate-700 rounded-xl p-3 text-sm text-slate-600 dark:text-slate-300 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none h-24 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium transition-colors" placeholder="Add observations..."></textarea>
+                            </div>
+                        )}
                     </div>
 
                     {/* Bottom Actions */}
