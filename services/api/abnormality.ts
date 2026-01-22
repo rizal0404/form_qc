@@ -707,6 +707,54 @@ export const abnormalityService = {
     },
 
     /**
+     * Get abnormality counts by kategori for Pareto chart
+     * Fetches analysis_abnormalities linked to analysis_records filtered by sample and date range
+     */
+    getAbnormalityCountsByKategori: async (
+        sampleId: string,
+        dateFrom: string,
+        dateTo: string
+    ): Promise<{ kategori: string; count: number }[]> => {
+        // First get analysis_records for the sample in date range
+        const { data: records, error: recordsError } = await supabase
+            .from('analysis_records')
+            .select('id')
+            .eq('sample_definition_id', sampleId)
+            .gte('scheduled_time', dateFrom)
+            .lte('scheduled_time', dateTo);
+
+        if (recordsError) throw recordsError;
+        if (!records || records.length === 0) return [];
+
+        const recordIds = records.map(r => r.id);
+
+        // Get all abnormalities for these records with kategori info
+        const { data: abnormalities, error: abnError } = await supabase
+            .from('analysis_abnormalities')
+            .select(`
+                abnormality:abnormality_records(kategori)
+            `)
+            .in('analysis_record_id', recordIds);
+
+        if (abnError) throw abnError;
+        if (!abnormalities || abnormalities.length === 0) return [];
+
+        // Count by kategori
+        const counts: Record<string, number> = {};
+        abnormalities.forEach((a: any) => {
+            const kategori = a.abnormality?.kategori;
+            if (kategori) {
+                counts[kategori] = (counts[kategori] || 0) + 1;
+            }
+        });
+
+        // Convert to array and sort by count descending
+        return Object.entries(counts)
+            .map(([kategori, count]) => ({ kategori, count }))
+            .sort((a, b) => b.count - a.count);
+    },
+
+    /**
      * Save abnormalities for an analysis record
      * This replaces all existing abnormalities with the new set
      */

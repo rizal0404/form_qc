@@ -22,7 +22,7 @@ import { RefreshCcw, Settings, AlertCircle, Search, Database } from 'lucide-reac
 export const AbnormalityView: React.FC = () => {
     // Filter State
     const [dateRange, setDateRange] = useState({
-        startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        startDate: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // Yesterday
         endDate: new Date().toISOString().split('T')[0]
     });
     const [selectedPlant, setSelectedPlant] = useState<string>('');
@@ -142,16 +142,32 @@ export const AbnormalityView: React.FC = () => {
             const ctrl = await api.abnormality.getControlSampleValidation(filter);
             setControlData(ctrl);
 
-            // 4. Prepare Pareto Data
+            // 4. Prepare Pareto Data with dynamic abnormality categories
             const startStopCount = ssDataList.reduce((acc, curr) => acc + curr.stopCount, 0);
             const outlierCount = ctrl.reduce((acc, curr) => acc + curr.outlierCount, 0);
-            const notesCount = notes.length;
 
+            // Fetch abnormality counts by kategori from abnormality_records
+            const abnormalityCounts = await api.abnormality.getAbnormalityCountsByKategori(
+                selectedSample,
+                filter.dateFrom,
+                filter.dateTo
+            );
+
+            // Define colors for different kategori (cycle through if more than available)
+            const kategoriColors = ['#8b5cf6', '#10b981', '#f59e0b', '#ec4899', '#6366f1', '#14b8a6', '#f97316'];
+
+            // Build raw Pareto data with Start-Stop, Control Outlier, and dynamic abnormality categories
             const rawPareto = [
                 { category: 'Start-Stop', categoryCode: 'START_STOP', count: startStopCount, color: '#ef4444' },
-                { category: 'Control Outlier', categoryCode: 'CONTROL_OUTLIER', count: outlierCount, color: '#f59e0b' },
-                { category: 'Notes Abnormal', categoryCode: 'NOTES', count: notesCount, color: '#8b5cf6' }
-            ].sort((a, b) => b.count - a.count);
+                { category: 'Control Outlier', categoryCode: 'CONTROL_OUTLIER', count: outlierCount, color: '#3b82f6' },
+                ...abnormalityCounts.map((item, index) => ({
+                    category: item.kategori,
+                    categoryCode: `ABNORM_${item.kategori.toUpperCase().replace(/\s+/g, '_')}`,
+                    count: item.count,
+                    color: kategoriColors[index % kategoriColors.length]
+                }))
+            ].filter(item => item.count > 0) // Only include categories with data
+                .sort((a, b) => b.count - a.count);
 
             const totalCount = rawPareto.reduce((sum, item) => sum + item.count, 0);
             let cumulative = 0;
