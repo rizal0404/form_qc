@@ -16,6 +16,7 @@ import { UserProfile } from './types';
 import { supabase } from './services/supabaseClient';
 import { ToastProvider } from './components/Toast';
 import { ThemeProvider } from './components/ThemeProvider';
+import { PermissionService } from './services/permissions';
 
 // --- DEVELOPMENT CONFIG ---
 // Set to true to skip the Login screen and go straight to Dashboard
@@ -320,10 +321,25 @@ const App = () => {
     }
 
     // --- Protected Routes (Require Session) ---
+    // Create permission service for granular access control
+    const permissions = new PermissionService(userProfile);
+
     if (currentHash === '#config') {
-      // Only Admin can access configuration
-      if (userProfile?.role === 'admin') {
-        return <Configuration onBack={() => window.location.hash = ''} />;
+      // Admin has full access, Manager can access if granted
+      if (permissions.canView('configuration')) {
+        // Refresh callback for when current user's permissions are updated
+        const refreshCurrentUserProfile = async () => {
+          if (session?.user?.id) {
+            await fetchProfile(session.user.id);
+          }
+        };
+        return (
+          <Configuration
+            onBack={() => window.location.hash = ''}
+            userProfile={userProfile ? { id: userProfile.id } : undefined}
+            onRefreshUserProfile={refreshCurrentUserProfile}
+          />
+        );
       } else {
         // Redirect unauthorized users back to dashboard
         window.location.hash = '';
@@ -331,9 +347,9 @@ const App = () => {
       }
     }
 
-    // Data QA - Admin and Operator only
+    // Data QA - Based on granular permissions
     if (currentHash === '#data-qa') {
-      if (userProfile?.role === 'admin' || userProfile?.role === 'operator') {
+      if (permissions.canView('data_qa')) {
         return <DataQA userProfile={userProfile} />;
       } else {
         window.location.hash = '';
@@ -351,15 +367,17 @@ const App = () => {
     }
 
 
-    // GUEST RESTRICTION: Guest users can only access Report page
-    // Redirect guest users from Dashboard (or any other protected route) to Report
-    if (userProfile?.role === 'guest') {
-      // If guest tries to access any route other than report, redirect them
-      if (!currentHash.startsWith('#report')) {
-        window.location.hash = '#report';
-        return null;
+    // Analysis Route - accessible if granular permission exists (even for guest)
+    if (currentHash.startsWith('#analysis')) {
+      if (permissions.canView('analysis')) {
+        return <Dashboard userProfile={userProfile} />;
       }
-      return <Report userProfile={userProfile} />;
+    }
+
+    // Default Fallback for Guest: redirect to Report if they try to access Dashboard or other restricted areas
+    if (userProfile?.role === 'guest' && !currentHash.startsWith('#analysis') && !currentHash.startsWith('#report')) {
+      window.location.hash = '#report';
+      return null;
     }
 
     return <Dashboard userProfile={userProfile} />;

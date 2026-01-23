@@ -9,6 +9,65 @@ export type Operator = {
     is_active: boolean;
 };
 
+// === GRANULAR RBAC PERMISSION TYPES ===
+export type PermissionLevel = 'none' | 'view' | 'edit' | 'full';
+
+export type FeaturePermissions = {
+    dashboard?: PermissionLevel;
+    input_data?: PermissionLevel;
+    analysis?: PermissionLevel;
+    report?: PermissionLevel;
+    sampel_kontrol?: PermissionLevel;
+    offline_input?: PermissionLevel;
+    data_qa?: PermissionLevel;
+    configuration?: PermissionLevel;
+};
+
+export type ScopePermissions = {
+    plants?: string[];
+    units?: string[];
+    sub_units?: string[];
+};
+
+export type ReportPermissions = {
+    tabular?: boolean;
+    cement_quality?: boolean;
+    moisture?: boolean;
+    clinker_qaf?: boolean;
+    qisi?: boolean;
+    executive_summary?: boolean;
+    lab_comparison?: boolean;
+};
+
+export type ConfigPermissions = {
+    organization?: boolean;
+    parameters?: boolean;
+    moisture?: boolean;
+    hourly_report?: boolean;
+    whatsapp?: boolean;
+    quality_targets?: boolean;
+    user_management?: boolean;
+    backup_restore?: boolean;
+    system?: boolean;
+};
+
+export type AnalysisPermissions = {
+    trends?: boolean;
+    histogram?: boolean;
+    lab_comparison?: boolean;
+    executive_summary?: boolean;
+    browser_sampel?: boolean;
+    abnormality?: boolean;
+};
+
+export type GranularPermissions = {
+    features?: FeaturePermissions;
+    scope?: ScopePermissions;
+    reports?: ReportPermissions;
+    config_tabs?: ConfigPermissions;
+    analysis?: AnalysisPermissions;
+};
+
 export type AccessRules = {
     can_edit_config?: boolean;
     can_approve_requests?: boolean;
@@ -16,6 +75,8 @@ export type AccessRules = {
     plants?: string[]; // Legacy support for older records
     // ABAC: Category-based access for analysts
     allowed_categories?: ParameterCategory[];
+    // Granular RBAC permissions
+    permissions?: GranularPermissions;
 };
 
 export type UserProfile = {

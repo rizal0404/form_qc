@@ -3,6 +3,7 @@ import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, S
 import { supabase } from '../services/supabaseClient';
 import { UserProfile, Plant, ProductionUnit, SubUnit } from '../types';
 import { useTheme } from './ThemeProvider';
+import { PermissionService } from '../services/permissions';
 
 interface SidebarProps {
   currentHash?: string;
@@ -62,6 +63,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [isAnalysisExpanded, setIsAnalysisExpanded] = useState(false);
   const [expandedPlantId, setExpandedPlantId] = useState<string | null>(null);
   const [isCollapsed, setIsCollapsed] = useState(false); // Default expanded on desktop
+
+  // Permission service for granular access control
+  const permissions = new PermissionService(userProfile ?? null);
 
   // Effect to handle responsive default behavior
   // Note: mobile visibility is handled by parent `isOpen` prop
@@ -157,14 +161,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Navigation - Visible to all, but items restricted */}
         <nav className="flex-1 px-3 space-y-1 overflow-y-auto scrollbar-hide overflow-x-hidden">
-          {userProfile?.role !== 'guest' && !isCollapsed && (
+          {permissions.canView('dashboard') && !isCollapsed && (
             <div className="px-4 mb-2 mt-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] animate-in fade-in duration-300">Platform</div>
           )}
-          {userProfile?.role !== 'guest' && isCollapsed && (
+          {permissions.canView('dashboard') && isCollapsed && (
             <div className="h-4" />
           )}
 
-          {userProfile?.role !== 'guest' && (
+          {permissions.canView('dashboard') && (
             <SidebarItem
               icon={LayoutGrid}
               label="Dashboard"
@@ -174,8 +178,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             />
           )}
 
-          {/* Expandable Input Data Menu - Hidden for Guests */}
-          {userProfile?.role !== 'guest' && (
+          {/* Expandable Input Data Menu - Based on permissions */}
+          {permissions.canView('input_data') && (
             <div>
               <SidebarItem
                 icon={Keyboard}
@@ -244,8 +248,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           )}
 
-          {/* Expandable Analysis Menu */}
-          {userProfile?.role !== 'guest' && (
+          {/* Expandable Analysis Menu - Based on permissions */}
+          {permissions.canView('analysis') && (
             <div>
               <SidebarItem
                 icon={Activity}
@@ -258,48 +262,60 @@ export const Sidebar: React.FC<SidebarProps> = ({
               />
               <div className={`overflow-hidden transition-all duration-300 ease-in-out ${(isAnalysisExpanded || currentHash.startsWith('#analysis')) && !isCollapsed ? 'max-h-80 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
                 <div className="flex flex-col gap-0.5 ml-4 pl-4 border-l border-white/10">
-                  <SidebarItem
-                    icon={TrendingUp}
-                    label="Trends"
-                    active={currentHash === '#analysis/trends' || currentHash === '#analysis'}
-                    onClick={() => onNavigate('#analysis/trends')}
-                    isSubItem={true}
-                  />
-                  <SidebarItem
-                    icon={BarChart2}
-                    label="Histogram"
-                    active={currentHash === '#analysis/histogram'}
-                    onClick={() => onNavigate('#analysis/histogram')}
-                    isSubItem={true}
-                  />
-                  <SidebarItem
-                    icon={GitCompare}
-                    label="Komparasi QA-QC"
-                    active={currentHash === '#analysis/lab-comparison'}
-                    onClick={() => onNavigate('#analysis/lab-comparison')}
-                    isSubItem={true}
-                  />
-                  <SidebarItem
-                    icon={ClipboardList}
-                    label="Executive Summary"
-                    active={currentHash === '#analysis/executive-summary'}
-                    onClick={() => onNavigate('#analysis/executive-summary')}
-                    isSubItem={true}
-                  />
-                  <SidebarItem
-                    icon={Search}
-                    label="Browser Sampel"
-                    active={currentHash === '#analysis/browser-sampel'}
-                    onClick={() => onNavigate('#analysis/browser-sampel')}
-                    isSubItem={true}
-                  />
-                  <SidebarItem
-                    icon={AlertTriangle}
-                    label="Abnormalitas"
-                    active={currentHash === '#analysis/abnormality'}
-                    onClick={() => onNavigate('#analysis/abnormality')}
-                    isSubItem={true}
-                  />
+                  {permissions.canAccessAnalysis('trends') && (
+                    <SidebarItem
+                      icon={TrendingUp}
+                      label="Trends"
+                      active={currentHash === '#analysis/trends' || currentHash === '#analysis'}
+                      onClick={() => onNavigate('#analysis/trends')}
+                      isSubItem={true}
+                    />
+                  )}
+                  {permissions.canAccessAnalysis('histogram') && (
+                    <SidebarItem
+                      icon={BarChart2}
+                      label="Histogram"
+                      active={currentHash === '#analysis/histogram'}
+                      onClick={() => onNavigate('#analysis/histogram')}
+                      isSubItem={true}
+                    />
+                  )}
+                  {permissions.canAccessAnalysis('lab_comparison') && (
+                    <SidebarItem
+                      icon={GitCompare}
+                      label="Komparasi QA-QC"
+                      active={currentHash === '#analysis/lab-comparison'}
+                      onClick={() => onNavigate('#analysis/lab-comparison')}
+                      isSubItem={true}
+                    />
+                  )}
+                  {permissions.canAccessAnalysis('executive_summary') && (
+                    <SidebarItem
+                      icon={ClipboardList}
+                      label="Executive Summary"
+                      active={currentHash === '#analysis/executive-summary'}
+                      onClick={() => onNavigate('#analysis/executive-summary')}
+                      isSubItem={true}
+                    />
+                  )}
+                  {permissions.canAccessAnalysis('browser_sampel') && (
+                    <SidebarItem
+                      icon={Search}
+                      label="Browser Sampel"
+                      active={currentHash === '#analysis/browser-sampel'}
+                      onClick={() => onNavigate('#analysis/browser-sampel')}
+                      isSubItem={true}
+                    />
+                  )}
+                  {permissions.canAccessAnalysis('abnormality') && (
+                    <SidebarItem
+                      icon={AlertTriangle}
+                      label="Abnormalitas"
+                      active={currentHash === '#analysis/abnormality'}
+                      onClick={() => onNavigate('#analysis/abnormality')}
+                      isSubItem={true}
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -347,41 +363,51 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {/* Submenu */}
             <div className={`overflow-hidden transition-all duration-300 ease-in-out ${currentHash.startsWith('#report') && !isCollapsed ? 'max-h-80 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
               <div className="flex flex-col gap-0.5 ml-4 pl-4 border-l border-white/10">
-                <SidebarItem
-                  label="Tabular Report"
-                  active={currentHash === '#report' || currentHash === '#report/tabular'}
-                  onClick={() => onNavigate('#report/tabular')}
-                  isSubItem={true}
-                />
-                <SidebarItem
-                  label="Mutu Semen"
-                  active={currentHash === '#report/cement-quality'}
-                  onClick={() => onNavigate('#report/cement-quality')}
-                  isSubItem={true}
-                />
-                <SidebarItem
-                  label="Moisture Report"
-                  active={currentHash === '#report/moisture'}
-                  onClick={() => onNavigate('#report/moisture')}
-                  isSubItem={true}
-                />
-                <SidebarItem
-                  label="QAF Clinker"
-                  active={currentHash === '#report/clinker-qaf'}
-                  onClick={() => onNavigate('#report/clinker-qaf')}
-                  isSubItem={true}
-                />
-                <SidebarItem
-                  label="QISI Dashboard"
-                  active={currentHash === '#report/QISI'}
-                  onClick={() => onNavigate('#report/QISI')}
-                  isSubItem={true}
-                />
+                {permissions.canAccessReport('tabular') && (
+                  <SidebarItem
+                    label="Tabular Report"
+                    active={currentHash === '#report' || currentHash === '#report/tabular'}
+                    onClick={() => onNavigate('#report/tabular')}
+                    isSubItem={true}
+                  />
+                )}
+                {permissions.canAccessReport('cement_quality') && (
+                  <SidebarItem
+                    label="Mutu Semen"
+                    active={currentHash === '#report/cement-quality'}
+                    onClick={() => onNavigate('#report/cement-quality')}
+                    isSubItem={true}
+                  />
+                )}
+                {permissions.canAccessReport('moisture') && (
+                  <SidebarItem
+                    label="Moisture Report"
+                    active={currentHash === '#report/moisture'}
+                    onClick={() => onNavigate('#report/moisture')}
+                    isSubItem={true}
+                  />
+                )}
+                {permissions.canAccessReport('clinker_qaf') && (
+                  <SidebarItem
+                    label="QAF Clinker"
+                    active={currentHash === '#report/clinker-qaf'}
+                    onClick={() => onNavigate('#report/clinker-qaf')}
+                    isSubItem={true}
+                  />
+                )}
+                {permissions.canAccessReport('qisi') && (
+                  <SidebarItem
+                    label="QISI Dashboard"
+                    active={currentHash === '#report/QISI'}
+                    onClick={() => onNavigate('#report/QISI')}
+                    isSubItem={true}
+                  />
+                )}
               </div>
             </div>
           </div>
 
-          {(userProfile?.role === 'admin' || userProfile?.role === 'manager') && (
+          {permissions.canView('configuration') && (
             <SidebarItem
               icon={Settings}
               label="Configuration"
@@ -391,7 +417,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             />
           )}
 
-          {(userProfile?.role === 'admin' || userProfile?.role === 'manager' || userProfile?.role === 'operator') && (
+          {permissions.canView('data_qa') && (
             <SidebarItem
               icon={Database}
               label="Data QA"
@@ -401,7 +427,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             />
           )}
 
-          {userProfile?.role !== 'guest' && (
+          {permissions.canView('offline_input') && (
             <SidebarItem
               icon={FileSpreadsheet}
               label="Offline Input"
@@ -411,7 +437,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             />
           )}
 
-          {userProfile?.role !== 'guest' && (
+          {permissions.canView('sampel_kontrol') && (
             <SidebarItem
               icon={Droplets}
               label="Sampel Kontrol"

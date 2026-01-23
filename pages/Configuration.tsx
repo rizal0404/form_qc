@@ -27,7 +27,11 @@ import { QualityTargetsConfig } from '../components/configuration/QualityTargets
 import { WhatsAppRecipientsConfig } from '../components/configuration/WhatsAppRecipientsConfig';
 import { BackupRestore } from '../components/configuration/BackupRestore';
 
-export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+export const Configuration: React.FC<{
+  onBack: () => void;
+  userProfile?: { id: string };
+  onRefreshUserProfile?: () => Promise<void>;
+}> = ({ onBack, userProfile, onRefreshUserProfile }) => {
   const [loading, setLoading] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [currentHash, setCurrentHash] = useState(window.location.hash);
@@ -257,6 +261,8 @@ export const Configuration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                   <UserManagement
                     onRefresh={fetchData}
                     showMessage={showMessage}
+                    currentUserProfile={userProfile}
+                    onCurrentUserPermissionsUpdate={onRefreshUserProfile}
                   />
                 )}
                 {!loading && activeTab === 'archiving' && (

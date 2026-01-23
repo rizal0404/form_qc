@@ -1,19 +1,27 @@
 
 import React, { useEffect, useState } from 'react';
-import { UserCog, Shield, AlertTriangle, User, Plus, X, Loader2, Factory, CheckSquare, Square, FlaskConical, Clock, History } from 'lucide-react';
+import { UserCog, Shield, AlertTriangle, User, Plus, X, Loader2, Factory, CheckSquare, Square, FlaskConical, Clock, History, Key } from 'lucide-react';
 import { api } from '../../services/api';
-import { UserProfile, UserRole, Plant, ParameterCategory, UserLoginRecord } from '../../types';
+import { UserProfile, UserRole, Plant, ParameterCategory, UserLoginRecord, ProductionUnit, SubUnit, GranularPermissions } from '../../types';
+import { PermissionConfigModal } from './PermissionConfigModal';
 
 interface Props {
     onRefresh: () => void;
     showMessage: (type: 'success' | 'error', text: string) => void;
+    currentUserProfile?: { id: string };
+    onCurrentUserPermissionsUpdate?: () => Promise<void>;
 }
 
-export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage }) => {
+export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage, currentUserProfile, onCurrentUserPermissionsUpdate }) => {
     const [users, setUsers] = useState<UserProfile[]>([]);
     const [plants, setPlants] = useState<Plant[]>([]);
+    const [units, setUnits] = useState<ProductionUnit[]>([]);
+    const [subUnits, setSubUnits] = useState<SubUnit[]>([]);
     const [loading, setLoading] = useState(false);
     const [currentUserId, setCurrentUserId] = useState<string>('');
+
+    // Granular Permission Modal
+    const [permissionUser, setPermissionUser] = useState<UserProfile | null>(null);
 
     // Add User Modal State
     const [isAddUserOpen, setIsAddUserOpen] = useState(false);
@@ -44,12 +52,16 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage }) => {
     const fetchUsersAndPlants = async () => {
         setLoading(true);
         try {
-            const [u, p] = await Promise.all([
+            const [u, p, un, su] = await Promise.all([
                 api.users.getAll(),
-                api.plants.getAll()
+                api.plants.getAll(),
+                api.units.getAll(),
+                api.subUnits.getAll()
             ]);
             setUsers(u || []);
             setPlants(p || []);
+            setUnits(un || []);
+            setSubUnits(su || []);
         } catch (e: any) {
             if (e.message?.includes('infinite recursion')) {
                 console.error("DATABASE CONFIG ERROR: Infinite recursion detected in RLS policies.");
@@ -212,6 +224,34 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage }) => {
         }
     };
 
+    // Save granular permissions
+    const saveGranularPermissions = async (userId: string, permissions: GranularPermissions) => {
+        const user = users.find(u => u.id === userId);
+        if (!user) return;
+
+        try {
+            const rules = {
+                ...user.access_rules,
+                // Update scope.plants to also update legacy plants for backward compatibility
+                plants: permissions.scope?.plants ?? user.access_rules?.plants,
+                permissions
+            };
+            await api.users.updateAccess(userId, rules);
+
+            setUsers(prev => prev.map(u => u.id === userId ? { ...u, access_rules: rules } : u));
+
+            // If updating current user's permissions, refresh their profile
+            if (userId === currentUserProfile?.id && onCurrentUserPermissionsUpdate) {
+                await onCurrentUserPermissionsUpdate();
+            }
+
+            showMessage('success', 'Granular permissions updated successfully.');
+        } catch (e: any) {
+            showMessage('error', 'Failed to save permissions: ' + e.message);
+            throw e;
+        }
+    };
+
     return (
         <div className="space-y-6 animate-fade-in-up transition-colors">
             <div className="flex justify-between items-start mb-6">
@@ -339,6 +379,15 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage }) => {
                                         >
                                             <History size={14} />
                                         </button>
+                                        {user.role !== 'admin' && (
+                                            <button
+                                                onClick={() => setPermissionUser(user)}
+                                                className="p-1 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-900/30 rounded border border-orange-200 dark:border-orange-800 transition-colors"
+                                                title="Granular Permissions"
+                                            >
+                                                <Key size={14} />
+                                            </button>
+                                        )}
                                     </div>
                                 </td>
                             </tr>
@@ -577,6 +626,18 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage }) => {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {/* Granular Permission Config Modal */}
+            {permissionUser && (
+                <PermissionConfigModal
+                    user={permissionUser}
+                    plants={plants}
+                    units={units}
+                    subUnits={subUnits}
+                    onClose={() => setPermissionUser(null)}
+                    onSave={saveGranularPermissions}
+                />
             )}
         </div>
     );
