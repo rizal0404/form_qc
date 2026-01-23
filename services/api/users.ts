@@ -30,5 +30,9 @@ export const userService = {
             .limit(limit);
         if (error) throw error;
         return data as UserLoginRecord[];
+    },
+    delete: async (userId: string) => {
+        const { error } = await supabase.from('user_profiles').delete().eq('id', userId);
+        if (error) throw error;
     }
 };

@@ -1,6 +1,6 @@
 
 import React, { useEffect, useState } from 'react';
-import { UserCog, Shield, AlertTriangle, User, Plus, X, Loader2, Factory, CheckSquare, Square, FlaskConical, Clock, History, Key } from 'lucide-react';
+import { UserCog, Shield, AlertTriangle, User, Plus, X, Loader2, Factory, CheckSquare, Square, FlaskConical, Clock, History, Key, Search, Trash2 } from 'lucide-react';
 import { api } from '../../services/api';
 import { UserProfile, UserRole, Plant, ParameterCategory, UserLoginRecord, ProductionUnit, SubUnit, GranularPermissions } from '../../types';
 import { PermissionConfigModal } from './PermissionConfigModal';
@@ -36,6 +36,10 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage, curren
     const [editingCategoryUser, setEditingCategoryUser] = useState<UserProfile | null>(null);
     const [selectedCategories, setSelectedCategories] = useState<ParameterCategory[]>([]);
     const availableCategories: ParameterCategory[] = ['XRF', 'Manual', 'Production', 'Calculated'];
+
+    // Filter & Search State
+    const [searchTerm, setSearchTerm] = useState('');
+    const [roleFilter, setRoleFilter] = useState<UserRole | 'all'>('all');
 
     // Login History Modal
     const [historyUser, setHistoryUser] = useState<UserProfile | null>(null);
@@ -252,23 +256,80 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage, curren
         }
     };
 
+    const handleDeleteUser = async (user: UserProfile) => {
+        if (!window.confirm(`Are you sure you want to delete user "${user.full_name}"? This action cannot be undone.`)) {
+            return;
+        }
+
+        if (user.id === currentUserId) {
+            showMessage('error', 'You cannot delete your own account.');
+            return;
+        }
+
+        try {
+            await api.users.delete(user.id);
+            setUsers(prev => prev.filter(u => u.id !== user.id));
+            showMessage('success', 'User deleted successfully.');
+        } catch (e: any) {
+            showMessage('error', 'Failed to delete user: ' + e.message);
+        }
+    };
+
+    const filteredUsers = users.filter(user => {
+        const matchesSearch = (user.full_name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+            (user.email?.toLowerCase() || '').includes(searchTerm.toLowerCase());
+        const matchesRole = roleFilter === 'all' || user.role === roleFilter;
+        return matchesSearch && matchesRole;
+    });
+
     return (
         <div className="space-y-6 animate-fade-in-up transition-colors">
-            <div className="flex justify-between items-start mb-6">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
                 <div>
-                    <h3 className="text-lg font-bold text-gray-800 dark:text-slate-100 mb-2 flex items-center gap-2 transition-colors">
-                        <UserCog size={20} className="text-cement-600 dark:text-cement-400" /> Registered Users
+                    <h3 className="text-lg font-bold text-gray-800 dark:text-slate-100 mb-1 flex items-center gap-2 transition-colors">
+                        <UserCog size={20} className="text-cement-600 dark:text-cement-400" /> User Management
                     </h3>
                     <p className="text-sm text-gray-500 dark:text-slate-400 transition-colors">
-                        Manage roles and granular plant access for application users.
+                        Manage system access, roles, and permissions.
                     </p>
                 </div>
-                <button
-                    onClick={() => setIsAddUserOpen(true)}
-                    className="bg-cement-800 dark:bg-cement-700 text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-cement-900 dark:hover:bg-cement-600 transition-all shadow-sm"
-                >
-                    <Plus size={16} /> Add New User
-                </button>
+                <div className="flex items-center gap-3">
+                    <button
+                        onClick={() => setIsAddUserOpen(true)}
+                        className="bg-cement-800 dark:bg-cement-700 text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-cement-900 dark:hover:bg-cement-600 transition-all shadow-sm"
+                    >
+                        <Plus size={16} /> Add New User
+                    </button>
+                </div>
+            </div>
+
+            {/* Filters & Search */}
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-lg border dark:border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4 shadow-sm transition-colors">
+                <div className="flex items-center bg-gray-100 dark:bg-slate-800 rounded-lg p-1">
+                    {['all', 'admin', 'manager', 'operator', 'analyst', 'guest'].map((role) => (
+                        <button
+                            key={role}
+                            onClick={() => setRoleFilter(role as UserRole | 'all')}
+                            className={`px-3 py-1.5 rounded-md text-xs font-bold capitalize transition-all ${roleFilter === role
+                                ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm'
+                                : 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
+                                }`}
+                        >
+                            {role}
+                        </button>
+                    ))}
+                </div>
+
+                <div className="relative w-full md:w-64">
+                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500" />
+                    <input
+                        type="text"
+                        placeholder="Search users..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="w-full pl-9 pr-4 py-2 bg-gray-50 dark:bg-slate-800 border-none rounded-lg text-sm text-gray-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/50 outline-none transition-colors"
+                    />
+                </div>
             </div>
 
             <div className="bg-white dark:bg-slate-900 border dark:border-slate-800 rounded-lg overflow-hidden shadow-sm transition-colors">
@@ -282,116 +343,135 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage, curren
                             <th className="p-4 font-bold text-gray-600 dark:text-slate-400 text-right">Action</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y">
-                        {loading && (
+                    <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+                        {loading ? (
                             <tr><td colSpan={5} className="p-8 text-center text-gray-400">Loading users...</td></tr>
-                        )}
-                        {!loading && users.map(user => (
-                            <tr key={user.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800/50 border-b dark:border-slate-800 transition-colors ${user.id === currentUserId ? 'bg-blue-50/50 dark:bg-blue-900/10' : ''}`}>
-                                <td className="p-4">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-full bg-gray-200 dark:bg-slate-800 flex items-center justify-center text-gray-500 dark:text-slate-400 transition-colors">
-                                            <User size={16} />
-                                        </div>
-                                        <div>
-                                            <div className="font-bold text-gray-800 dark:text-slate-200 flex items-center gap-2 transition-colors">
-                                                {user.full_name || 'Unnamed User'}
-                                                {user.id === currentUserId && <span className="text-[10px] bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400 px-1.5 py-0.5 rounded font-bold transition-colors">YOU</span>}
+                        ) : filteredUsers.length === 0 ? (
+                            <tr><td colSpan={5} className="p-8 text-center text-gray-400 dark:text-slate-500">No users found matching your criteria.</td></tr>
+                        ) : (
+                            filteredUsers.map(user => (
+                                <tr key={user.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors ${user.id === currentUserId ? 'bg-blue-50/30 dark:bg-blue-900/10' : ''}`}>
+                                    <td className="p-4">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 transition-colors">
+                                                <User size={18} />
                                             </div>
-                                            <div className="text-xs text-gray-400 dark:text-slate-500 font-mono mt-0.5 transition-colors">{user.id.slice(0, 8)}...</div>
+                                            <div>
+                                                <div className="font-bold text-gray-800 dark:text-slate-200 flex items-center gap-2 transition-colors">
+                                                    {user.full_name || 'Unnamed User'}
+                                                    {user.id === currentUserId && <span className="text-[10px] bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400 px-1.5 py-0.5 rounded font-bold transition-colors">YOU</span>}
+                                                </div>
+                                                <div className="text-xs text-gray-400 dark:text-slate-500 font-mono mt-0.5 transition-colors">{user.email || user.id.slice(0, 8)}</div>
+                                            </div>
                                         </div>
-                                    </div>
-                                </td>
-                                <td className="p-4">
-                                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold border uppercase flex items-center w-fit gap-1.5 ${getRoleBadgeColor(user.role)}`}>
-                                        {user.role === 'admin' && <Shield size={10} />}
-                                        {user.role}
-                                    </span>
-                                </td>
-                                <td className="p-4">
-                                    <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-slate-400 transition-colors">
-                                        <Clock size={12} className="text-gray-400 dark:text-slate-500" />
-                                        {formatRelativeTime(user.last_sign_in_at)}
-                                    </div>
-                                </td>
-                                <td className="p-4">
-                                    {user.role === 'admin' ? (
-                                        <span className="text-xs text-gray-400 dark:text-slate-500 italic transition-colors">Full System Access</span>
-                                    ) : (
-                                        <div className="flex flex-wrap gap-1">
-                                            {(user.access_rules?.plants || []).length === 0 ? (
-                                                <span className="text-xs text-red-500 dark:text-red-400 font-bold bg-red-50 dark:bg-red-900/20 px-2 py-1 rounded transition-colors">No Plants Assigned</span>
-                                            ) : (
-                                                user.access_rules?.plants?.includes('*')
-                                                    ? <span className="text-xs bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 px-2 py-1 rounded font-bold transition-colors">All Plants</span>
-                                                    : user.access_rules?.plants?.map(pid => {
-                                                        const pName = plants.find(p => p.id === pid)?.name || 'Unknown';
-                                                        return <span key={pid} className="text-[10px] bg-gray-100 dark:bg-slate-800 border dark:border-slate-700 px-1.5 py-0.5 rounded text-gray-600 dark:text-slate-300 transition-colors">{pName}</span>
-                                                    })
+                                    </td>
+                                    <td className="p-4">
+                                        <span className={`px-2.5 py-1 rounded-full text-xs font-bold border uppercase flex items-center w-fit gap-1.5 ${getRoleBadgeColor(user.role)}`}>
+                                            {user.role === 'admin' && <Shield size={10} />}
+                                            {user.role}
+                                        </span>
+                                    </td>
+                                    <td className="p-4">
+                                        <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-slate-400 transition-colors">
+                                            <Clock size={12} className="text-gray-400 dark:text-slate-500" />
+                                            {formatRelativeTime(user.last_sign_in_at)}
+                                        </div>
+                                    </td>
+                                    <td className="p-4">
+                                        {user.role === 'admin' ? (
+                                            <span className="text-xs text-gray-400 dark:text-slate-500 italic flex items-center gap-1 transition-colors">
+                                                <Shield size={12} /> Full System Access
+                                            </span>
+                                        ) : (
+                                            <div className="flex flex-wrap gap-1 max-w-xs">
+                                                {(user.access_rules?.plants || []).length === 0 ? (
+                                                    <span className="text-xs text-red-500 dark:text-red-400 font-bold bg-red-50 dark:bg-red-900/20 px-2 py-1 rounded transition-colors">No Plants Assigned</span>
+                                                ) : (
+                                                    user.access_rules?.plants?.includes('*')
+                                                        ? <span className="text-xs bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 px-2 py-1 rounded font-bold border border-blue-100 dark:border-blue-900/50 transition-colors">All Plants</span>
+                                                        : user.access_rules?.plants?.map(pid => {
+                                                            const pName = plants.find(p => p.id === pid)?.name || 'Unknown';
+                                                            return <span key={pid} className="text-[10px] bg-gray-100 dark:bg-slate-800 border dark:border-slate-700 px-1.5 py-0.5 rounded text-gray-600 dark:text-slate-300 transition-colors">{pName}</span>
+                                                        })
+                                                )}
+                                                {/* Show category access for analysts */}
+                                                {user.role === 'analyst' && (user.access_rules?.allowed_categories || []).length > 0 && (
+                                                    <>
+                                                        <span className="text-[10px] text-gray-400 dark:text-slate-600 mx-1">|</span>
+                                                        {user.access_rules?.allowed_categories?.map(cat => (
+                                                            <span key={cat} className="text-[10px] bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-800 px-1.5 py-0.5 rounded transition-colors">{cat}</span>
+                                                        ))}
+                                                    </>
+                                                )}
+                                            </div>
+                                        )}
+                                    </td>
+                                    <td className="p-4 text-right">
+                                        <div className="flex justify-end gap-1.5 items-center">
+                                            <select
+                                                value={user.role}
+                                                onChange={(e) => handleRoleChange(user.id, e.target.value as UserRole)}
+                                                className="border border-gray-300 dark:border-slate-700 rounded-md px-2 py-1 text-xs bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500 outline-none transition-all mr-2"
+                                            >
+                                                <option value="guest" className="dark:bg-slate-900">Guest</option>
+                                                <option value="analyst" className="dark:bg-slate-900">Analyst</option>
+                                                <option value="operator" className="dark:bg-slate-900">Operator</option>
+                                                <option value="manager" className="dark:bg-slate-900">Manager</option>
+                                                <option value="admin" className="dark:bg-slate-900">Admin</option>
+                                            </select>
+
+                                            {user.role !== 'admin' && user.role !== 'guest' && (
+                                                <button
+                                                    onClick={() => openAccessModal(user)}
+                                                    className="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-md border border-blue-200 dark:border-blue-800 transition-colors"
+                                                    title="Manage Plant Access"
+                                                >
+                                                    <Factory size={14} />
+                                                </button>
                                             )}
-                                            {/* Show category access for analysts */}
-                                            {user.role === 'analyst' && (user.access_rules?.allowed_categories || []).length > 0 && (
-                                                <>
-                                                    <span className="text-[10px] text-gray-400 dark:text-slate-600 mx-1">|</span>
-                                                    {user.access_rules?.allowed_categories?.map(cat => (
-                                                        <span key={cat} className="text-[10px] bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 px-1.5 py-0.5 rounded transition-colors">{cat}</span>
-                                                    ))}
-                                                </>
+
+                                            {user.role === 'analyst' && (
+                                                <button
+                                                    onClick={() => openCategoryModal(user)}
+                                                    className="p-1.5 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/30 rounded-md border border-purple-200 dark:border-purple-800 transition-colors"
+                                                    title="Manage Category Access"
+                                                >
+                                                    <FlaskConical size={14} />
+                                                </button>
+                                            )}
+
+                                            <button
+                                                onClick={() => openHistoryModal(user)}
+                                                className="p-1.5 text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-md border border-gray-200 dark:border-slate-700 transition-colors"
+                                                title="View Login History"
+                                            >
+                                                <History size={14} />
+                                            </button>
+
+                                            {user.role !== 'admin' && (
+                                                <button
+                                                    onClick={() => setPermissionUser(user)}
+                                                    className="p-1.5 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-900/30 rounded-md border border-orange-200 dark:border-orange-800 transition-colors"
+                                                    title="Granular Permissions"
+                                                >
+                                                    <Key size={14} />
+                                                </button>
+                                            )}
+
+                                            {user.id !== currentUserId && (
+                                                <button
+                                                    onClick={() => handleDeleteUser(user)}
+                                                    className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-md border border-red-200 dark:border-red-800 transition-colors ml-1"
+                                                    title="Delete User"
+                                                >
+                                                    <Trash2 size={14} />
+                                                </button>
                                             )}
                                         </div>
-                                    )}
-                                </td>
-                                <td className="p-4 text-right">
-                                    <div className="flex justify-end gap-2 items-center">
-                                        <select
-                                            value={user.role}
-                                            onChange={(e) => handleRoleChange(user.id, e.target.value as UserRole)}
-                                            className="border border-gray-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-                                        >
-                                            <option value="guest" className="dark:bg-slate-900">Guest</option>
-                                            <option value="analyst" className="dark:bg-slate-900">Analyst</option>
-                                            <option value="operator" className="dark:bg-slate-900">Operator</option>
-                                            <option value="manager" className="dark:bg-slate-900">Manager</option>
-                                            <option value="admin" className="dark:bg-slate-900">Admin</option>
-                                        </select>
-                                        {user.role !== 'admin' && user.role !== 'guest' && (
-                                            <button
-                                                onClick={() => openAccessModal(user)}
-                                                className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded border border-blue-200 dark:border-blue-800 transition-colors"
-                                                title="Manage Plant Access"
-                                            >
-                                                <Factory size={14} />
-                                            </button>
-                                        )}
-                                        {user.role === 'analyst' && (
-                                            <button
-                                                onClick={() => openCategoryModal(user)}
-                                                className="p-1 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/30 rounded border border-purple-200 dark:border-purple-800 transition-colors"
-                                                title="Manage Category Access"
-                                            >
-                                                <FlaskConical size={14} />
-                                            </button>
-                                        )}
-                                        <button
-                                            onClick={() => openHistoryModal(user)}
-                                            className="p-1 text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded border border-gray-200 dark:border-slate-700 transition-colors"
-                                            title="View Login History"
-                                        >
-                                            <History size={14} />
-                                        </button>
-                                        {user.role !== 'admin' && (
-                                            <button
-                                                onClick={() => setPermissionUser(user)}
-                                                className="p-1 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-900/30 rounded border border-orange-200 dark:border-orange-800 transition-colors"
-                                                title="Granular Permissions"
-                                            >
-                                                <Key size={14} />
-                                            </button>
-                                        )}
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
+                                    </td>
+                                </tr>
+                            ))
+                        )}
                     </tbody>
                 </table>
             </div>
