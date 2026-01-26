@@ -28,7 +28,10 @@ export const ControlSampleValidation: React.FC<Props> = ({ data, loading }) => {
         );
     }
 
-    if (data.length === 0) {
+    // Filter data to only show items with warning (>5%) or outlier (>10%) status
+    const filteredData = data.filter(item => item.outlierPercent > 5 || item.outlierCount > 0);
+
+    if (filteredData.length === 0) {
         return (
             <div className="p-8 text-center text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-800">
                 <CheckCircle size={24} className="mx-auto mb-2 opacity-50 text-green-500" />
@@ -60,7 +63,7 @@ export const ControlSampleValidation: React.FC<Props> = ({ data, loading }) => {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                        {data.map((item, idx) => {
+                        {filteredData.map((item, idx) => {
                             const uniqueKey = `${item.controlSampleTypeId}-${item.parameterCode}`;
                             // Determine status color
                             const statusColor = item.outlierPercent > 10 ? 'text-red-500' : item.outlierPercent > 5 ? 'text-amber-500' : 'text-green-500';
