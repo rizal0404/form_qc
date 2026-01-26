@@ -16,6 +16,16 @@ export const sampleService = {
         if (error) throw error;
         return data as SampleDefinition[];
     },
+    getByUnit: async (unitId: string) => {
+        // Get all samples belonging to sub-units of this unit
+        const { data, error } = await supabase
+            .from('sample_definitions')
+            .select('*, sub_unit:sub_units!inner(id, name, unit_id)')
+            .eq('sub_unit.unit_id', unitId)
+            .order('display_order');
+        if (error) throw error;
+        return data as SampleDefinition[];
+    },
     getByIds: async (ids: string[]) => {
         if (ids.length === 0) return [];
         const { data, error } = await supabase.from('sample_definitions').select('*').in('id', ids);

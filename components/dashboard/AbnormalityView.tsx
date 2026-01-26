@@ -16,7 +16,7 @@ import {
     ParetoDataPoint,
     AbnormalityFilter
 } from '../../types/abnormality';
-import { Plant, ProductionUnit as Unit, SubUnit, SampleDefinition } from '../../types';
+import { Plant, ProductionUnit as Unit, SampleDefinition } from '../../types';
 import { RefreshCcw, Settings, AlertCircle, Search, Database } from 'lucide-react';
 
 export const AbnormalityView: React.FC = () => {
@@ -27,13 +27,11 @@ export const AbnormalityView: React.FC = () => {
     });
     const [selectedPlant, setSelectedPlant] = useState<string>('');
     const [selectedUnit, setSelectedUnit] = useState<string>('');
-    const [selectedSubUnit, setSelectedSubUnit] = useState<string>('');
     const [selectedSample, setSelectedSample] = useState<string>('');
 
     // Master Data State
     const [plants, setPlants] = useState<Plant[]>([]);
     const [units, setUnits] = useState<Unit[]>([]);
-    const [subUnits, setSubUnits] = useState<SubUnit[]>([]);
     const [samples, setSamples] = useState<SampleDefinition[]>([]);
 
     // Data State
@@ -50,7 +48,7 @@ export const AbnormalityView: React.FC = () => {
     const [isAbnormalityModalOpen, setIsAbnormalityModalOpen] = useState(false);
 
     // Check if all required filters are filled
-    const isFilterComplete = selectedPlant && selectedUnit && selectedSubUnit && selectedSample;
+    const isFilterComplete = selectedPlant && selectedUnit && selectedSample;
 
     // Initial Load - only master data (plants)
     useEffect(() => {
@@ -81,25 +79,15 @@ export const AbnormalityView: React.FC = () => {
 
     useEffect(() => {
         if (!selectedUnit) {
-            setSubUnits([]);
-            setSelectedSubUnit('');
-            return;
-        }
-        api.subUnits.getByUnit(selectedUnit).then(setSubUnits);
-        setSelectedSubUnit('');
-        setDataFetched(false);
-    }, [selectedUnit]);
-
-    useEffect(() => {
-        if (!selectedSubUnit) {
             setSamples([]);
             setSelectedSample('');
             return;
         }
-        api.samples.getBySubUnit(selectedSubUnit).then(setSamples);
+        // Fetch samples directly by unit (skip sub-unit)
+        api.samples.getByUnit(selectedUnit).then(setSamples);
         setSelectedSample('');
         setDataFetched(false);
-    }, [selectedSubUnit]);
+    }, [selectedUnit]);
 
     useEffect(() => {
         // When sample changes, mark data as not fetched
@@ -122,7 +110,6 @@ export const AbnormalityView: React.FC = () => {
             const filter: AbnormalityFilter = {
                 plantId: selectedPlant,
                 unitId: selectedUnit,
-                subUnitId: selectedSubUnit,
                 sampleId: selectedSample,
                 dateFrom: dateFromFormatted,
                 dateTo: dateToFormatted
@@ -355,24 +342,12 @@ export const AbnormalityView: React.FC = () => {
                     </select>
                 </div>
                 <div>
-                    <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Sub Unit <span className="text-red-500">*</span></label>
-                    <select
-                        value={selectedSubUnit}
-                        onChange={e => setSelectedSubUnit(e.target.value)}
-                        className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm min-w-[140px]"
-                        disabled={!selectedUnit}
-                    >
-                        <option value="">-- Pilih Sub-Unit --</option>
-                        {subUnits.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-                    </select>
-                </div>
-                <div>
                     <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Sampel <span className="text-red-500">*</span></label>
                     <select
                         value={selectedSample}
                         onChange={e => setSelectedSample(e.target.value)}
                         className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm min-w-[140px]"
-                        disabled={!selectedSubUnit}
+                        disabled={!selectedUnit}
                     >
                         <option value="">-- Pilih Sampel --</option>
                         {samples.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
