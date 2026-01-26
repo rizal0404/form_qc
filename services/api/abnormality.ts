@@ -31,62 +31,80 @@ export const abnormalityService = {
     },
 
     /**
-     * Get abnormalities from analysis record notes
+     * Get abnormalities from analysis_abnormalities junction table
+     * Returns structured abnormality data with kategori, sub_kategori, and abnormal_desc
      */
     getNotesAbnormalities: async (filter: AbnormalityFilter): Promise<NoteAbnormality[]> => {
+        // Query analysis_abnormalities with joins to get full data
         let query = supabase
-            .from('analysis_records')
+            .from('analysis_abnormalities')
             .select(`
                 id,
-                scheduled_time,
+                analysis_record_id,
+                abnormality_record_id,
                 notes,
-                sample_definition:sample_definitions (
+                analysis_record:analysis_records (
                     id,
-                    name,
-                    sub_unit:sub_units (
+                    scheduled_time,
+                    notes,
+                    sample_definition:sample_definitions (
                         id,
                         name,
-                        unit:units (
+                        sub_unit:sub_units (
                             id,
-                            name
+                            name,
+                            unit:units (
+                                id,
+                                name
+                            )
                         )
                     )
+                ),
+                abnormality:abnormality_records (
+                    id,
+                    kategori,
+                    sub_kategori,
+                    abnormal_desc
                 )
             `)
-            .neq('notes', null)
-            .neq('notes', '')
-            .gte('scheduled_time', filter.dateFrom)
-            .lte('scheduled_time', filter.dateTo)
-            .order('scheduled_time', { ascending: false });
-
-        if (filter.plantId) {
-            // Note: This filtering might need joining/filtering in app if deep filtering not easy in one query
-            // But here we rely on the sample_definition -> sub_unit -> unit -> plant chain
-            // Supabase filtering on related tables is possible
-            // simplifying for now: fetch all in range then filter in memory if strict hierarchy needed
-        }
+            .order('created_at', { ascending: false });
 
         const { data, error } = await query;
         if (error) throw error;
 
-        // Map and filter by hierarchy if needed
-        let results = (data || []).map((r: any) => ({
-            recordId: r.id,
-            sampleName: r.sample_definition?.name || 'Unknown',
-            subUnitName: r.sample_definition?.sub_unit?.name || 'Unknown',
-            unitName: r.sample_definition?.sub_unit?.unit?.name || 'Unknown',
-            plantId: r.sample_definition?.sub_unit?.unit?.plant_id, // Need to fetch plant_id if filtering by it
-            unitId: r.sample_definition?.sub_unit?.unit?.id,
-            subUnitId: r.sample_definition?.sub_unit?.id,
-            sampleId: r.sample_definition?.id,
-            scheduledTime: r.scheduled_time,
-            notes: r.notes!,
-            category: 'NOTES'
-        }));
+        // Map to NoteAbnormality format and filter by date/hierarchy
+        let results = (data || [])
+            .filter((r: any) => {
+                const scheduledTime = r.analysis_record?.scheduled_time;
+                if (!scheduledTime) return false;
+                // Filter by date range
+                return scheduledTime >= filter.dateFrom && scheduledTime <= filter.dateTo;
+            })
+            .map((r: any) => ({
+                recordId: r.analysis_record?.id || r.analysis_record_id,
+                sampleName: r.analysis_record?.sample_definition?.name || 'Unknown',
+                subUnitName: r.analysis_record?.sample_definition?.sub_unit?.name || 'Unknown',
+                unitName: r.analysis_record?.sample_definition?.sub_unit?.unit?.name || 'Unknown',
+                plantId: r.analysis_record?.sample_definition?.sub_unit?.unit?.plant_id,
+                unitId: r.analysis_record?.sample_definition?.sub_unit?.unit?.id,
+                subUnitId: r.analysis_record?.sample_definition?.sub_unit?.id,
+                sampleId: r.analysis_record?.sample_definition?.id,
+                scheduledTime: r.analysis_record?.scheduled_time,
+                notes: r.notes || r.analysis_record?.notes, // Junction notes or record notes
+                abnormalDesc: r.abnormality?.abnormal_desc || '',
+                kategori: r.abnormality?.kategori || '',
+                subKategori: r.abnormality?.sub_kategori || '',
+                abnormalityRecordId: r.abnormality?.id,
+                category: 'ABNORMALITY'
+            }));
 
+        // Filter by hierarchy
         if (filter.sampleId) results = results.filter(r => r.sampleId === filter.sampleId);
         else if (filter.subUnitId) results = results.filter(r => r.subUnitId === filter.subUnitId);
         else if (filter.unitId) results = results.filter(r => r.unitId === filter.unitId);
+
+        // Sort by scheduled time descending
+        results.sort((a, b) => new Date(b.scheduledTime).getTime() - new Date(a.scheduledTime).getTime());
 
         return results;
     },

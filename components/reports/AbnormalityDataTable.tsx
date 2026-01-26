@@ -43,12 +43,14 @@ export const AbnormalityDataTable: React.FC<Props> = ({ data, loading }) => {
                         <tr>
                             <th className="px-4 py-3 font-semibold w-40">Waktu</th>
                             <th className="px-4 py-3 font-semibold w-64">Lokasi (Unit / Sample)</th>
+                            <th className="px-4 py-3 font-semibold w-48">Kategori</th>
+                            <th className="px-4 py-3 font-semibold w-64">Sub-Kategori</th>
                             <th className="px-4 py-3 font-semibold">Deskripsi Abnormalitas</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {data.map((item) => (
-                            <tr key={item.recordId} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                            <tr key={`${item.recordId}-${item.abnormalityRecordId || item.kategori}`} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                                 <td className="px-4 py-3 text-slate-600 dark:text-slate-300 align-top whitespace-nowrap">
                                     <div className="flex items-center gap-2">
                                         <Calendar size={14} className="text-slate-400" />
@@ -61,8 +63,14 @@ export const AbnormalityDataTable: React.FC<Props> = ({ data, loading }) => {
                                         <span className="text-xs text-slate-400">{item.subUnitName} - {item.sampleName}</span>
                                     </div>
                                 </td>
+                                <td className="px-4 py-3 align-top">
+                                    <span className="text-slate-700 dark:text-slate-300">{item.kategori || '-'}</span>
+                                </td>
+                                <td className="px-4 py-3 align-top">
+                                    <span className="text-slate-700 dark:text-slate-300">{item.subKategori || '-'}</span>
+                                </td>
                                 <td className="px-4 py-3 text-slate-700 dark:text-slate-300 align-top">
-                                    <p className="whitespace-pre-wrap leading-relaxed">{item.notes}</p>
+                                    <p className="whitespace-pre-wrap leading-relaxed">{item.abnormalDesc || item.notes || '-'}</p>
                                 </td>
                             </tr>
                         ))}

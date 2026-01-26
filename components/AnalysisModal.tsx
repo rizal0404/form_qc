@@ -157,8 +157,10 @@ export const AnalysisModal: React.FC<Props> = ({
     const [selectedSubKategori, setSelectedSubKategori] = useState<string>('');
     const [selectedAbnormalDesc, setSelectedAbnormalDesc] = useState<string>('');
 
-    // State for "Add New" abnormality modal
-    const [showAddNewAbnormalityModal, setShowAddNewAbnormalityModal] = useState(false);
+    // State for inline "Add New" at each level
+    const [isAddingKategori, setIsAddingKategori] = useState(false);
+    const [isAddingSubKategori, setIsAddingSubKategori] = useState(false);
+    const [isAddingDesc, setIsAddingDesc] = useState(false);
     const [newKategoriInput, setNewKategoriInput] = useState('');
     const [newSubKategoriInput, setNewSubKategoriInput] = useState('');
     const [newDescInput, setNewDescInput] = useState('');
@@ -543,49 +545,85 @@ export const AnalysisModal: React.FC<Props> = ({
         setTimeout(onClose, 300);
     }
 
-    // Handler for saving new abnormality record
-    const handleSaveNewAbnormality = async () => {
-        if (!newKategoriInput.trim() || !newSubKategoriInput.trim() || !newDescInput.trim() || !sampleDef) {
-            alert('Semua field harus diisi');
-            return;
+    // Handler for saving new Kategori - only update local state, no DB record yet
+    const handleSaveNewKategori = () => {
+        if (!newKategoriInput.trim()) return;
+        const newKat = newKategoriInput.trim();
+        // Add to local kategori list if not exists
+        if (!kategoriList.includes(newKat)) {
+            setKategoriList([...kategoriList, newKat]);
         }
+        // Auto-select the new kategori
+        setSelectedKategori(newKat);
+        setIsAddingKategori(false);
+        setNewKategoriInput('');
+        // Clear downstream selections
+        setSelectedSubKategori('');
+        setSubKategoriList([]);
+        setSelectedAbnormalDesc('');
+        setAbnormalDescList([]);
+    };
 
+    // Handler for saving new Sub-Kategori - only update local state, no DB record yet
+    const handleSaveNewSubKategori = () => {
+        if (!newSubKategoriInput.trim()) return;
+        const newSubKat = newSubKategoriInput.trim();
+        // Add to local sub-kategori list if not exists
+        if (!subKategoriList.includes(newSubKat)) {
+            setSubKategoriList([...subKategoriList, newSubKat]);
+        }
+        // Auto-select the new sub-kategori
+        setSelectedSubKategori(newSubKat);
+        setIsAddingSubKategori(false);
+        setNewSubKategoriInput('');
+        // Clear downstream selections
+        setSelectedAbnormalDesc('');
+        setAbnormalDescList([]);
+    };
+
+    // Handler for saving new Deskripsi - THIS is where we create the DB record
+    const handleSaveNewDesc = async () => {
+        if (!newDescInput.trim() || !selectedKategori || !selectedSubKategori || !sampleDef) return;
         setIsSavingNewAbnormality(true);
         try {
             const newRecord = await api.abnormality.createAbnormalityRecord({
                 sample_category: sampleDef.category || 'All',
-                kategori: newKategoriInput.trim(),
-                sub_kategori: newSubKategoriInput.trim(),
+                kategori: selectedKategori,
+                sub_kategori: selectedSubKategori,
                 abnormal_desc: newDescInput.trim(),
                 is_active: true,
-                display_order: 999 // Will be at end
+                display_order: 999
             });
-
-            // Refresh kategori list
-            const sampleCategory = sampleDef.category || '';
-            const updatedKategoriList = await api.abnormality.getKategoriList(sampleCategory);
-            setKategoriList(updatedKategoriList);
-
-            // Add the new record to selected abnormalities
+            // Refresh desc list
+            const updatedList = await api.abnormality.getAbnormalDescList(sampleDef.category || '', selectedKategori, selectedSubKategori);
+            setAbnormalDescList(updatedList);
+            // Add to selected abnormalities
             setSelectedAbnormalities([...selectedAbnormalities, newRecord]);
-
-            // Reset modal state
-            setShowAddNewAbnormalityModal(false);
-            setNewKategoriInput('');
-            setNewSubKategoriInput('');
+            // Reset state
+            setIsAddingDesc(false);
             setNewDescInput('');
+            setSelectedKategori('');
+            setSelectedSubKategori('');
+            setSelectedAbnormalDesc('');
         } catch (err) {
-            console.error('Failed to create new abnormality:', err);
-            alert('Gagal menyimpan abnormalitas baru');
+            console.error('Failed to create new desc:', err);
+            alert('Gagal menyimpan deskripsi baru');
         } finally {
             setIsSavingNewAbnormality(false);
         }
     };
 
-    const handleCancelAddNewAbnormality = () => {
-        setShowAddNewAbnormalityModal(false);
+    // Cancel handlers for each level
+    const handleCancelAddKategori = () => {
+        setIsAddingKategori(false);
         setNewKategoriInput('');
+    };
+    const handleCancelAddSubKategori = () => {
+        setIsAddingSubKategori(false);
         setNewSubKategoriInput('');
+    };
+    const handleCancelAddDesc = () => {
+        setIsAddingDesc(false);
         setNewDescInput('');
     };
 
@@ -722,118 +760,124 @@ export const AnalysisModal: React.FC<Props> = ({
                                 Abnormalitas
                             </label>
 
-                            {/* Cascading Dropdowns */}
+                            {/* Cascading Dropdowns with Inline Add */}
                             <div className="space-y-2">
-                                <select
-                                    disabled={isInputLocked}
-                                    value={selectedKategori}
-                                    onChange={(e) => setSelectedKategori(e.target.value)}
-                                    className="w-full bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
-                                >
-                                    <option value="" className="dark:bg-slate-900">Pilih Kategori...</option>
-                                    {kategoriList.map(k => <option key={k} value={k} className="dark:bg-slate-900">{k}</option>)}
-                                </select>
-
-                                {selectedKategori && (
-                                    <select
-                                        disabled={isInputLocked}
-                                        value={selectedSubKategori}
-                                        onChange={(e) => setSelectedSubKategori(e.target.value)}
-                                        className="w-full bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
-                                    >
-                                        <option value="" className="dark:bg-slate-900">Pilih Sub-Kategori...</option>
-                                        {subKategoriList.map(s => <option key={s} value={s} className="dark:bg-slate-900">{s}</option>)}
-                                    </select>
-                                )}
-
-                                {selectedSubKategori && (
+                                {/* Kategori Dropdown or Add New */}
+                                {isAddingKategori ? (
+                                    <div className="flex gap-2">
+                                        <input
+                                            type="text"
+                                            value={newKategoriInput}
+                                            onChange={(e) => setNewKategoriInput(e.target.value)}
+                                            placeholder="Nama Kategori Baru..."
+                                            className="flex-1 bg-white dark:bg-slate-800 border border-amber-400 dark:border-amber-600 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20"
+                                            autoFocus
+                                        />
+                                        <button type="button" disabled={isSavingNewAbnormality || !newKategoriInput.trim()} onClick={handleSaveNewKategori} className="px-2 py-1 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-300 text-white rounded-lg text-xs font-bold">✓</button>
+                                        <button type="button" onClick={handleCancelAddKategori} className="px-2 py-1 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg text-xs font-bold">✕</button>
+                                    </div>
+                                ) : (
                                     <div className="flex gap-2">
                                         <select
                                             disabled={isInputLocked}
-                                            value={selectedAbnormalDesc}
-                                            onChange={(e) => setSelectedAbnormalDesc(e.target.value)}
+                                            value={selectedKategori}
+                                            onChange={(e) => setSelectedKategori(e.target.value)}
                                             className="flex-1 bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
                                         >
-                                            <option value="" className="dark:bg-slate-900">Pilih Abnormalitas...</option>
-                                            {abnormalDescList.map(a => <option key={a.id} value={a.id} className="dark:bg-slate-900">{a.abnormal_desc}</option>)}
+                                            <option value="" className="dark:bg-slate-900">Pilih Kategori...</option>
+                                            {kategoriList.map(k => <option key={k} value={k} className="dark:bg-slate-900">{k}</option>)}
                                         </select>
-                                        <button
-                                            type="button"
-                                            disabled={!selectedAbnormalDesc || isInputLocked}
-                                            onClick={() => {
-                                                const abnorm = abnormalDescList.find(a => a.id === selectedAbnormalDesc);
-                                                if (abnorm && !selectedAbnormalities.find(s => s.id === abnorm.id)) {
-                                                    setSelectedAbnormalities([...selectedAbnormalities, abnorm]);
-                                                }
-                                                setSelectedKategori('');
-                                                setSelectedSubKategori('');
-                                                setSelectedAbnormalDesc('');
-                                            }}
-                                            className="px-3 py-2 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white rounded-lg transition-colors"
-                                        >
-                                            <Plus size={14} />
-                                        </button>
+                                        {!isInputLocked && (
+                                            <button type="button" onClick={() => setIsAddingKategori(true)} className="px-2 py-1 bg-amber-100 dark:bg-amber-900/30 hover:bg-amber-200 text-amber-700 dark:text-amber-300 rounded-lg text-xs font-bold" title="Tambah Kategori Baru">+</button>
+                                        )}
                                     </div>
+                                )}
+
+                                {/* Sub-Kategori Dropdown or Add New */}
+                                {selectedKategori && (
+                                    isAddingSubKategori ? (
+                                        <div className="flex gap-2">
+                                            <input
+                                                type="text"
+                                                value={newSubKategoriInput}
+                                                onChange={(e) => setNewSubKategoriInput(e.target.value)}
+                                                placeholder="Nama Sub-Kategori Baru..."
+                                                className="flex-1 bg-white dark:bg-slate-800 border border-amber-400 dark:border-amber-600 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20"
+                                                autoFocus
+                                            />
+                                            <button type="button" disabled={isSavingNewAbnormality || !newSubKategoriInput.trim()} onClick={handleSaveNewSubKategori} className="px-2 py-1 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-300 text-white rounded-lg text-xs font-bold">✓</button>
+                                            <button type="button" onClick={handleCancelAddSubKategori} className="px-2 py-1 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg text-xs font-bold">✕</button>
+                                        </div>
+                                    ) : (
+                                        <div className="flex gap-2">
+                                            <select
+                                                disabled={isInputLocked}
+                                                value={selectedSubKategori}
+                                                onChange={(e) => setSelectedSubKategori(e.target.value)}
+                                                className="flex-1 bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                                            >
+                                                <option value="" className="dark:bg-slate-900">Pilih Sub-Kategori...</option>
+                                                {subKategoriList.map(s => <option key={s} value={s} className="dark:bg-slate-900">{s}</option>)}
+                                            </select>
+                                            {!isInputLocked && (
+                                                <button type="button" onClick={() => setIsAddingSubKategori(true)} className="px-2 py-1 bg-amber-100 dark:bg-amber-900/30 hover:bg-amber-200 text-amber-700 dark:text-amber-300 rounded-lg text-xs font-bold" title="Tambah Sub-Kategori Baru">+</button>
+                                            )}
+                                        </div>
+                                    )
+                                )}
+
+                                {/* Deskripsi Dropdown or Add New */}
+                                {selectedSubKategori && (
+                                    isAddingDesc ? (
+                                        <div className="flex gap-2">
+                                            <input
+                                                type="text"
+                                                value={newDescInput}
+                                                onChange={(e) => setNewDescInput(e.target.value)}
+                                                placeholder="Deskripsi Abnormalitas Baru..."
+                                                className="flex-1 bg-white dark:bg-slate-800 border border-amber-400 dark:border-amber-600 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20"
+                                                autoFocus
+                                            />
+                                            <button type="button" disabled={isSavingNewAbnormality || !newDescInput.trim()} onClick={handleSaveNewDesc} className="px-2 py-1 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-300 text-white rounded-lg text-xs font-bold">✓</button>
+                                            <button type="button" onClick={handleCancelAddDesc} className="px-2 py-1 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg text-xs font-bold">✕</button>
+                                        </div>
+                                    ) : (
+                                        <div className="flex gap-2">
+                                            <select
+                                                disabled={isInputLocked}
+                                                value={selectedAbnormalDesc}
+                                                onChange={(e) => setSelectedAbnormalDesc(e.target.value)}
+                                                className="flex-1 bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                                            >
+                                                <option value="" className="dark:bg-slate-900">Pilih Deskripsi...</option>
+                                                {abnormalDescList.map(a => <option key={a.id} value={a.id} className="dark:bg-slate-900">{a.abnormal_desc}</option>)}
+                                            </select>
+                                            {!isInputLocked && (
+                                                <button type="button" onClick={() => setIsAddingDesc(true)} className="px-2 py-1 bg-amber-100 dark:bg-amber-900/30 hover:bg-amber-200 text-amber-700 dark:text-amber-300 rounded-lg text-xs font-bold" title="Tambah Deskripsi Baru">+</button>
+                                            )}
+                                        </div>
+                                    )
                                 )}
                             </div>
 
-                            {/* Add New Abnormality Button */}
-                            {!isInputLocked && (
+                            {/* Simpan Abnormalitas Button - Prominent red button */}
+                            {selectedSubKategori && selectedAbnormalDesc && !isInputLocked && (
                                 <button
                                     type="button"
-                                    onClick={() => setShowAddNewAbnormalityModal(true)}
-                                    className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-amber-100 dark:bg-amber-900/30 hover:bg-amber-200 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-xs font-bold rounded-lg transition-colors border border-amber-300/50 dark:border-amber-700/50"
+                                    onClick={() => {
+                                        const abnorm = abnormalDescList.find(a => a.id === selectedAbnormalDesc);
+                                        if (abnorm && !selectedAbnormalities.find(s => s.id === abnorm.id)) {
+                                            setSelectedAbnormalities([...selectedAbnormalities, abnorm]);
+                                        }
+                                        setSelectedKategori('');
+                                        setSelectedSubKategori('');
+                                        setSelectedAbnormalDesc('');
+                                    }}
+                                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white text-xs font-bold rounded-lg transition-colors shadow-sm"
                                 >
-                                    <Plus size={12} />
-                                    Tambah Kategori Baru
+                                    <Plus size={14} />
+                                    Simpan Abnormalitas
                                 </button>
-                            )}
-
-                            {/* Inline Add New Modal */}
-                            {showAddNewAbnormalityModal && (
-                                <div className="mt-3 p-3 bg-white dark:bg-slate-800 rounded-lg border-2 border-amber-400 dark:border-amber-600 space-y-3">
-                                    <div className="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
-                                        Tambah Abnormalitas Baru
-                                    </div>
-                                    <input
-                                        type="text"
-                                        value={newKategoriInput}
-                                        onChange={(e) => setNewKategoriInput(e.target.value)}
-                                        placeholder="Nama Kategori..."
-                                        className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20"
-                                    />
-                                    <input
-                                        type="text"
-                                        value={newSubKategoriInput}
-                                        onChange={(e) => setNewSubKategoriInput(e.target.value)}
-                                        placeholder="Nama Sub-Kategori..."
-                                        className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20"
-                                    />
-                                    <input
-                                        type="text"
-                                        value={newDescInput}
-                                        onChange={(e) => setNewDescInput(e.target.value)}
-                                        placeholder="Deskripsi Abnormalitas..."
-                                        className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20"
-                                    />
-                                    <div className="flex gap-2">
-                                        <button
-                                            type="button"
-                                            disabled={isSavingNewAbnormality || !newKategoriInput.trim() || !newSubKategoriInput.trim() || !newDescInput.trim()}
-                                            onClick={handleSaveNewAbnormality}
-                                            className="flex-1 px-3 py-2 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white text-xs font-bold rounded-lg transition-colors"
-                                        >
-                                            {isSavingNewAbnormality ? 'Menyimpan...' : 'Simpan'}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={handleCancelAddNewAbnormality}
-                                            className="px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-lg transition-colors"
-                                        >
-                                            Batal
-                                        </button>
-                                    </div>
-                                </div>
                             )}
 
                             {/* Selected Abnormalities List */}
@@ -856,22 +900,6 @@ export const AnalysisModal: React.FC<Props> = ({
                                             )}
                                         </div>
                                     ))}
-                                </div>
-                            )}
-
-                            {/* Deskripsi Abnormalitas (Manual Notes) - Only visible after Kategori + Sub-Kategori selected */}
-                            {selectedKategori && selectedSubKategori && (
-                                <div className="space-y-1.5 mt-2">
-                                    <label className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider pl-1">
-                                        Deskripsi Abnormalitas (Manual)
-                                    </label>
-                                    <textarea
-                                        disabled={isInputLocked}
-                                        value={notes}
-                                        onChange={(e) => setNotes(e.target.value)}
-                                        className="w-full bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded-lg p-2 text-xs text-slate-600 dark:text-slate-300 focus:ring-2 focus:ring-amber-500/20 outline-none resize-none h-16 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium transition-colors"
-                                        placeholder="Tambahkan deskripsi abnormalitas secara manual..."
-                                    />
                                 </div>
                             )}
                         </div>

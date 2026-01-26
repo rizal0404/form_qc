@@ -14,15 +14,19 @@ export interface AbnormalityCategory {
     is_active: boolean;
 }
 
-// Data abnormalitas dari notes
+// Data abnormalitas dari analysis_abnormalities (structured) atau notes (legacy)
 export interface NoteAbnormality {
     recordId: string;
     sampleName: string;
     subUnitName: string;
     unitName: string;
     scheduledTime: string;
-    notes: string;
-    category?: string;  // Kategori yang di-assign
+    notes?: string;              // Legacy notes field (optional)
+    abnormalDesc?: string;       // Deskripsi dari abnormality_records
+    category?: string;           // Kategori yang di-assign (e.g., 'NOTES')
+    kategori?: string;           // Kategori dari abnormality_records
+    subKategori?: string;        // Sub-kategori dari abnormality_records
+    abnormalityRecordId?: string; // ID of the abnormality_record
 }
 
 // Data start-stop (dari gap detection seperti di TrendsView)
