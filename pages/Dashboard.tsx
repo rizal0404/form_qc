@@ -8,6 +8,7 @@ import { ShiftReportModal } from '../components/ShiftReportModal';
 import { api } from '../services/api';
 import { Sidebar } from '../components/Sidebar';
 import { useToast } from '../components/Toast';
+import { getOrderedSamples, getNavigateSample, getNavigateTimeSlot } from '../services/navigationUtils';
 
 // New Components
 import { MainDashboard } from '../components/dashboard/MainDashboard';
@@ -227,6 +228,66 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
     }
   };
 
+  const handleNavigate = (direction: 'up' | 'down' | 'left' | 'right') => {
+    if (!editingRecord || !editingSampleDef) return;
+
+    let targetSample = editingSampleDef;
+    let targetTime = new Date(editingRecord.scheduled_time);
+
+    // 1. Determine Target Sample & Time
+    if (direction === 'up' || direction === 'down') {
+      const orderedSamples = getOrderedSamples(currentUnits, currentSubUnits, samples);
+      const nextSample = getNavigateSample(editingSampleDef, orderedSamples, direction);
+      if (nextSample) {
+        targetSample = nextSample;
+        // Keep the same time, but we might need to snap to the new sample's interval if they differ?
+        // For simplicity, we keep the exact same time for now, assuming parallel schedules.
+        // Or better yet, find the closest scheduled slot for the new sample.
+        // For now, let's just keep the time.
+      } else {
+        return; // End of list
+      }
+    } else {
+      // Left/Right
+      targetTime = getNavigateTimeSlot(editingRecord, editingSampleDef, direction === 'right' ? 'next' : 'prev');
+    }
+
+    // 2. Find Existing Record
+    const existingRecord = records.find(r =>
+      r.sample_definition_id === targetSample.id &&
+      new Date(r.scheduled_time).getTime() === targetTime.getTime()
+    );
+
+    if (existingRecord) {
+      setEditingRecord(existingRecord);
+      setEditingSampleDef(targetSample);
+    } else {
+      // 3. Create Phantom Record
+      // Check if active session shift covers this time? 
+      // Actually, we should try to determine the shift for the target time.
+      const shiftForTime = shifts.find(s => {
+        if (!s.start_time || !s.end_time) return false;
+        // Simple check - this logic is duplicated in DataEntryView and needs to be robust
+        // For now, let's use the current active session shift as fallback or "Unknown"
+        return false; // TODO: Better shift detection
+      })?.name || activeSession.shift || '';
+
+      const phantomRecord: AnalysisRecord = {
+        id: `phantom-${targetSample.id}-${targetTime.getTime()}`,
+        sample_definition_id: targetSample.id,
+        scheduled_time: targetTime.toISOString(),
+        status: 'scheduled',
+        shift: shiftForTime,
+        values: {},
+        production_values: {},
+        direction_values: {}
+      } as any;
+
+      setEditingRecord(phantomRecord);
+      setEditingSampleDef(targetSample);
+    }
+  };
+
   // Determine Active View & Props
   const viewState = useMemo(() => {
     if (currentHash === '#input') return { view: 'input' };
@@ -421,6 +482,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
           userFullName={userProfile?.full_name}
           userId={userProfile?.id}
           userAccessRules={userProfile?.access_rules as AccessRules}
+          onNavigate={handleNavigate}
         />
       )}
     </div>

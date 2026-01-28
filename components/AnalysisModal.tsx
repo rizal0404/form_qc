@@ -23,6 +23,7 @@ interface Props {
     userId?: string;
     // ABAC Props for category filtering
     userAccessRules?: AccessRules;
+    onNavigate?: (direction: 'up' | 'down' | 'left' | 'right') => void;
 }
 
 // Updated ChemicalInput to handle Refs and Events
@@ -128,7 +129,8 @@ const ResultCard: React.FC<ResultCardProps> = ({ label, value, unit, min, max })
 
 export const AnalysisModal: React.FC<Props> = ({
     isOpen, onClose, record, sampleDef, parameters, onSave,
-    defaultOperator, defaultShift, onSessionUpdate, userRole, userFullName, userId, userAccessRules
+    defaultOperator, defaultShift, onSessionUpdate, userRole, userFullName, userId, userAccessRules,
+    onNavigate
 }) => {
     const [qualityValues, setQualityValues] = useState<Record<string, number | string | null>>({});
     const [productionValues, setProductionValues] = useState<Record<string, number | string | null>>({});
@@ -642,10 +644,64 @@ export const AnalysisModal: React.FC<Props> = ({
         );
     };
 
+    // Keyboard Navigation Listener
+    useEffect(() => {
+        if (!isOpen || !onNavigate) return;
+
+        const handleKeyDown = (e: KeyboardEvent) => {
+            // Ignore if focus is in an input/textarea/select
+            const target = e.target as HTMLElement;
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) && !e.ctrlKey && !e.altKey) return;
+
+            switch (e.key) {
+                case 'ArrowUp':
+                    e.preventDefault();
+                    onNavigate('up');
+                    break;
+                case 'ArrowDown':
+                    e.preventDefault();
+                    onNavigate('down');
+                    break;
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    onNavigate('left');
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    onNavigate('right');
+                    break;
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [isOpen, onNavigate]);
+
+    // Render Navigation Arrows
+    const NavArrow = ({ direction, icon, onClick, styleClass }: { direction: string, icon: React.ReactNode, onClick: () => void, styleClass: string }) => (
+        <button
+            onClick={(e) => { e.stopPropagation(); onClick(); }}
+            className={`absolute z-50 p-2 rounded-full bg-white/10 dark:bg-black/20 backdrop-blur-sm border border-white/20 dark:border-white/10 text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-slate-800 hover:border-blue-200 dark:hover:border-blue-500/50 shadow-sm hover:shadow-lg transition-all duration-200 opacity-20 hover:opacity-100 ${styleClass}`}
+            title={`Navigate ${direction}`}
+        >
+            {icon}
+        </button>
+    );
+
     return (
         <div className={`fixed inset-0 z-50 flex items-center justify-center p-0 md:p-4 transition-colors duration-500 font-sans ${animate ? 'bg-slate-900/60 backdrop-blur-sm' : 'bg-transparent pointer-events-none'}`}>
 
-            <div className={`bg-white dark:bg-slate-900 w-full max-w-6xl h-full md:h-[85vh] rounded-none md:rounded-[2rem] shadow-2xl flex flex-col md:flex-row overflow-y-auto md:overflow-hidden transform transition-all duration-500 ${animate ? 'scale-100 opacity-100 translate-y-0' : 'scale-95 opacity-0 translate-y-8'}`}>
+            <div className={`relative bg-white dark:bg-slate-900 w-full max-w-6xl h-full md:h-[85vh] rounded-none md:rounded-[2rem] shadow-2xl flex flex-col md:flex-row overflow-y-auto md:overflow-hidden transform transition-all duration-500 ${animate ? 'scale-100 opacity-100 translate-y-0' : 'scale-95 opacity-0 translate-y-8'}`}>
+
+                {/* Navigation Controls */}
+                {onNavigate && (
+                    <>
+                        <NavArrow direction="Up" icon={<span className="text-xl font-bold">↑</span>} onClick={() => onNavigate('up')} styleClass="top-4 left-1/2 -translate-x-1/2" />
+                        <NavArrow direction="Down" icon={<span className="text-xl font-bold">↓</span>} onClick={() => onNavigate('down')} styleClass="bottom-4 left-1/2 -translate-x-1/2" />
+                        <NavArrow direction="Left" icon={<span className="text-xl font-bold">←</span>} onClick={() => onNavigate('left')} styleClass="left-4 top-1/2 -translate-y-1/2" />
+                        <NavArrow direction="Right" icon={<span className="text-xl font-bold">→</span>} onClick={() => onNavigate('right')} styleClass="right-4 top-1/2 -translate-y-1/2" />
+                    </>
+                )}
 
                 {/* Left Sidebar (Meta & Actions) - 320px Fixed (Desktop) / Full Width (Mobile) */}
                 <div className="w-full md:w-[320px] flex-shrink-0 bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-800 flex flex-col z-10 shadow-[4px_0_24px_rgba(0,0,0,0.02)] order-2 md:order-1 transition-colors">
