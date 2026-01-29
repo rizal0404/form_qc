@@ -9,6 +9,7 @@ import { api } from '../../services/api';
 import { calculateValues } from '../../services/formulaEngine';
 import { getShiftNameForTime } from '../../services/timeUtils';
 import { useToast } from '../Toast';
+import { AnalysisAbnormality } from '../../types/abnormality';
 
 // Register Handsontable modules
 registerAllModules();
@@ -50,6 +51,9 @@ export const SpreadsheetView: React.FC<Props> = ({
     const [isEditMode, setIsEditMode] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
 
+    // State for abnormality descriptions keyed by record ID
+    const [abnormalityDescsByRecordId, setAbnormalityDescsByRecordId] = useState<Record<string, string>>({});
+
     // Strict Mode State
     const [isStrictMode, setIsStrictMode] = useState<boolean>(() => {
         const stored = localStorage.getItem('spreadsheet_strict_mode');
@@ -90,6 +94,44 @@ export const SpreadsheetView: React.FC<Props> = ({
             if (validSubUnit) setSelectedSubUnit(validSubUnit.id);
         }
     }, [subUnits, samples]);
+
+    // Fetch abnormality descriptions for all records
+    useEffect(() => {
+        const fetchAbnormalityDescs = async () => {
+            const recordsWithIds = records.filter(r => r.id);
+            if (recordsWithIds.length === 0) {
+                setAbnormalityDescsByRecordId({});
+                return;
+            }
+
+            const descMap: Record<string, string> = {};
+
+            // Fetch abnormalities for each record
+            await Promise.all(
+                recordsWithIds.map(async (record) => {
+                    try {
+                        const abnormalities = await api.abnormality.getAnalysisAbnormalities(record.id);
+                        if (abnormalities.length > 0) {
+                            // Combine all abnormal_desc values, separated by '; '
+                            const descs = abnormalities
+                                .map(a => a.abnormality?.abnormal_desc)
+                                .filter(Boolean)
+                                .join('; ');
+                            if (descs) {
+                                descMap[record.id] = descs;
+                            }
+                        }
+                    } catch (error) {
+                        console.error(`Failed to fetch abnormalities for record ${record.id}:`, error);
+                    }
+                })
+            );
+
+            setAbnormalityDescsByRecordId(descMap);
+        };
+
+        fetchAbnormalityDescs();
+    }, [records]);
 
     // Force exit edit mode if data entry is disabled
     useEffect(() => {
@@ -329,7 +371,11 @@ export const SpreadsheetView: React.FC<Props> = ({
                             row[`${sample.id}_${code}`] = val;
                         });
                     }
-                    if (record.notes) {
+                    // Display abnormality descriptions in Notes column (prioritize over legacy notes)
+                    const abnormalityDesc = abnormalityDescsByRecordId[record.id];
+                    if (abnormalityDesc) {
+                        row[`${sample.id}_NOTES`] = abnormalityDesc;
+                    } else if (record.notes) {
                         row[`${sample.id}_NOTES`] = record.notes;
                     }
                     row[`${sample.id}_RECORD_ID`] = record.id;
@@ -342,7 +388,7 @@ export const SpreadsheetView: React.FC<Props> = ({
 
         return { gridData: rows, colHeaders: headers, colConfig: columns, rowMetadata: slots };
 
-    }, [selectedSubUnit, filterShift, filterDate, samples, parameters, records, shifts, filterProductType, filterSample, defaultToDaily]);
+    }, [selectedSubUnit, filterShift, filterDate, samples, parameters, records, shifts, filterProductType, filterSample, defaultToDaily, abnormalityDescsByRecordId]);
 
     // Handle Changes for Calculation
     const handleAfterChange = (changes: any[], source: string) => {
