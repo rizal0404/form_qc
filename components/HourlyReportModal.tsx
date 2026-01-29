@@ -176,8 +176,8 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                             reportLines.push(`Setpoint : ${setpointLabels}`);
 
                             const setpointValues = item.setpoint_parameters.map(code => {
-                                let val = record.production_values?.[code] ?? record.values[code];
-                                if (typeof val === 'number') {
+                                let val = record.production_values?.[code] ?? record.values?.[code];
+                                if (val !== null && val !== undefined && typeof val === 'number') {
                                     return val.toFixed(2);
                                 }
                                 return '';
@@ -186,9 +186,10 @@ export const HourlyReportModal: React.FC<HourlyReportModalProps> = ({
                         }
 
                         if (item.show_estimasi_indeks) {
-                            const estimasiKey = Object.keys(record.values).find(k => k.toLowerCase().includes('estimasi') || k.toLowerCase().includes('ikey') || k.toLowerCase().includes('ikest'));
-                            if (estimasiKey && record.values[estimasiKey] !== undefined) {
-                                reportLines.push(`Estimasi indeks dry : ${record.values[estimasiKey].toFixed(1)}`);
+                            const estimasiKey = Object.keys(record.values || {}).find(k => k.toLowerCase().includes('estimasi') || k.toLowerCase().includes('ikey') || k.toLowerCase().includes('ikest'));
+                            const estimasiValue = estimasiKey ? record.values?.[estimasiKey] : undefined;
+                            if (estimasiKey && estimasiValue !== null && estimasiValue !== undefined && typeof estimasiValue === 'number') {
+                                reportLines.push(`Estimasi indeks dry : ${estimasiValue.toFixed(1)}`);
                             }
                         }
 

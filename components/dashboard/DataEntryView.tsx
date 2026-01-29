@@ -18,7 +18,15 @@ interface Props {
 }
 
 export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, parameters, records, onSlotClick, getCurrentShiftName, shifts, defaultToDaily }) => {
-    const [filterDate, setFilterDate] = useState<string>(new Date().toISOString().split('T')[0]);
+    // Helper function to get local YYYY-MM-DD string (avoids UTC timezone shift)
+    const getLocalDateStr = (date: Date): string => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+
+    const [filterDate, setFilterDate] = useState<string>(getLocalDateStr(new Date()));
     const [filterShift, setFilterShift] = useState<string>('');
     const [searchQuery, setSearchQuery] = useState('');
     const [subUnitFilters, setSubUnitFilters] = useState<Record<string, string>>({});
@@ -137,14 +145,6 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
     const generateDailySlot = (sample: SampleDefinition): AnalysisRecord[] => {
         // For composite samples, create one slot per day at 00:00
         const dayStart = new Date(filterDate + 'T00:00:00');
-
-        // Helper function to get local YYYY-MM-DD string (avoids UTC timezone shift)
-        const getLocalDateStr = (date: Date): string => {
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
-        };
 
         // Check for existing record for this sample on this day
         const existingRecord = records.find(r => {

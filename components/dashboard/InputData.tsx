@@ -155,7 +155,8 @@ export const InputData: React.FC<InputDataProps> = ({
                         getCurrentShiftName={getCurrentShiftName}
                         onRecordsChange={onRefresh}
                         externalSubUnitId={selectedSubUnitId}
-                        isDataEntryActive={isDataEntryActive}
+                        isDataEntryActive={sampleTypeFilter === 'composite' ? true : isDataEntryActive}
+                        defaultToDaily={sampleTypeFilter === 'composite'}
                     />
                 ) : (
                     <DataEntryView

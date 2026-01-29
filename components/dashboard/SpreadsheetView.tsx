@@ -24,14 +24,25 @@ interface Props {
     onRecordsChange: (updatedRecords: AnalysisRecord[]) => void;
     externalSubUnitId?: string; // New prop
     isDataEntryActive?: boolean;
+    defaultToDaily?: boolean; // NEW: For composite/daily samples
 }
 
 export const SpreadsheetView: React.FC<Props> = ({
     units, subUnits, samples, parameters, records, shifts, getCurrentShiftName, onRecordsChange, externalSubUnitId,
-    isDataEntryActive = true
+    isDataEntryActive = true,
+    defaultToDaily = false
 }) => {
     const hotRef = useRef<any>(null);
-    const [filterDate, setFilterDate] = useState<string>(new Date().toISOString().split('T')[0]);
+
+    // Helper function to get local YYYY-MM-DD string (avoids UTC timezone shift)
+    const getLocalDateStr = (date: Date): string => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+
+    const [filterDate, setFilterDate] = useState<string>(getLocalDateStr(new Date()));
     const [filterShift, setFilterShift] = useState<string>('');
     const [selectedSubUnit, setSelectedSubUnit] = useState<string>('');
     const [filterProductType, setFilterProductType] = useState<string>('All');
@@ -119,10 +130,10 @@ export const SpreadsheetView: React.FC<Props> = ({
 
     // Generate dataset for the grid
     const { gridData, colHeaders, colConfig, rowMetadata } = useMemo(() => {
-        if (!selectedSubUnit || !filterShift) return { gridData: [], colHeaders: [], colConfig: [], rowMetadata: [] };
+        if (!selectedSubUnit) return { gridData: [], colHeaders: [], colConfig: [], rowMetadata: [] };
 
-        const activeShift = shifts.find(s => s.id === filterShift);
-        if (!activeShift || !activeShift.start_time || !activeShift.end_time) return { gridData: [], colHeaders: [], colConfig: [], rowMetadata: [] };
+        // For shift-based (hourly) mode, require shift selection
+        if (!defaultToDaily && !filterShift) return { gridData: [], colHeaders: [], colConfig: [], rowMetadata: [] };
 
         // 1. Get Samples based on SubUnit, Product Type, AND Sample Filter
         let subunitSamples = samples.filter(s => s.sub_unit_id === selectedSubUnit && s.is_active !== false);
@@ -137,51 +148,56 @@ export const SpreadsheetView: React.FC<Props> = ({
 
         if (subunitSamples.length === 0) return { gridData: [], colHeaders: [], colConfig: [], rowMetadata: [] };
 
-        // 2. Generate Time Slots based on first sample's interval and start time
+        // 2. Generate Time Slots
         const slots: Date[] = [];
-        const interval = subunitSamples[0]?.schedule_interval_hours || 1;
 
-        // Parse schedule_start_time (e.g., "02:00") - defaults to "00:00"
-        const startTimeStr = subunitSamples[0]?.schedule_start_time || '00:00';
-        const [schedStartH] = startTimeStr.split(':').map(Number);
-
-        const [startH, startM] = activeShift.start_time.split(':').map(Number);
-        const [endH, endM] = activeShift.end_time.split(':').map(Number);
-
-        const shiftStart = new Date(filterDate);
-        shiftStart.setHours(startH, startM, 0, 0);
-
-        const shiftEnd = new Date(filterDate);
-        if (endH < startH || (endH === startH && endM < startM)) {
-            shiftEnd.setDate(shiftEnd.getDate() + 1);
-        }
-        shiftEnd.setHours(endH, endM, 0, 0);
-
-        // Calculate the first valid slot time based on schedule_start_time and interval
-        let currentSlot = new Date(shiftStart);
-
-        // Find the first slot hour that matches the schedule pattern
-        // Pattern: hour % interval === schedStartH % interval
-        const targetRemainder = schedStartH % interval;
-        let slotHour = currentSlot.getHours();
-
-        // Adjust to find the first hour that matches the pattern
-        while (slotHour % interval !== targetRemainder) {
-            slotHour++;
-        }
-
-        // If adjusted hour is less than shift start, move to the matching hour
-        if (slotHour < startH) {
-            while (slotHour < startH) {
-                slotHour += interval;
+        if (defaultToDaily) {
+            // DAILY MODE: Single slot at 00:00 for the selected date
+            const dayStart = new Date(filterDate + 'T00:00:00');
+            slots.push(dayStart);
+        } else {
+            // HOURLY MODE: Shift-based slots
+            const activeShift = shifts.find(s => s.id === filterShift);
+            if (!activeShift || !activeShift.start_time || !activeShift.end_time) {
+                return { gridData: [], colHeaders: [], colConfig: [], rowMetadata: [] };
             }
-        }
 
-        currentSlot.setHours(slotHour, 0, 0, 0);
+            const interval = subunitSamples[0]?.schedule_interval_hours || 1;
+            const startTimeStr = subunitSamples[0]?.schedule_start_time || '00:00';
+            const [schedStartH] = startTimeStr.split(':').map(Number);
 
-        while (currentSlot.getTime() < shiftEnd.getTime()) {
-            slots.push(new Date(currentSlot));
-            currentSlot.setHours(currentSlot.getHours() + interval);
+            const [startH, startM] = activeShift.start_time.split(':').map(Number);
+            const [endH, endM] = activeShift.end_time.split(':').map(Number);
+
+            const shiftStart = new Date(filterDate);
+            shiftStart.setHours(startH, startM, 0, 0);
+
+            const shiftEnd = new Date(filterDate);
+            if (endH < startH || (endH === startH && endM < startM)) {
+                shiftEnd.setDate(shiftEnd.getDate() + 1);
+            }
+            shiftEnd.setHours(endH, endM, 0, 0);
+
+            let currentSlot = new Date(shiftStart);
+            const targetRemainder = schedStartH % interval;
+            let slotHour = currentSlot.getHours();
+
+            while (slotHour % interval !== targetRemainder) {
+                slotHour++;
+            }
+
+            if (slotHour < startH) {
+                while (slotHour < startH) {
+                    slotHour += interval;
+                }
+            }
+
+            currentSlot.setHours(slotHour, 0, 0, 0);
+
+            while (currentSlot.getTime() < shiftEnd.getTime()) {
+                slots.push(new Date(currentSlot));
+                currentSlot.setHours(currentSlot.getHours() + interval);
+            }
         }
 
         // 3. Build Columns Configuration
@@ -285,10 +301,22 @@ export const SpreadsheetView: React.FC<Props> = ({
 
         rows.forEach(row => {
             subunitSamples.forEach(sample => {
-                const record = records.find(r => {
-                    return r.sample_definition_id === sample.id &&
-                        Math.abs(new Date(r.scheduled_time).getTime() - row.timeObj.getTime()) < 10 * 60 * 1000;
-                });
+                let record: AnalysisRecord | undefined;
+
+                if (defaultToDaily) {
+                    // DAILY MODE: Match by sample and date (using local date)
+                    record = records.find(r => {
+                        if (r.sample_definition_id !== sample.id) return false;
+                        const rDateStr = getLocalDateStr(new Date(r.scheduled_time));
+                        return rDateStr === filterDate;
+                    });
+                } else {
+                    // HOURLY MODE: Match by sample and time window (10 min tolerance)
+                    record = records.find(r => {
+                        return r.sample_definition_id === sample.id &&
+                            Math.abs(new Date(r.scheduled_time).getTime() - row.timeObj.getTime()) < 10 * 60 * 1000;
+                    });
+                }
 
                 if (record) {
                     if (record.values) {
@@ -314,7 +342,7 @@ export const SpreadsheetView: React.FC<Props> = ({
 
         return { gridData: rows, colHeaders: headers, colConfig: columns, rowMetadata: slots };
 
-    }, [selectedSubUnit, filterShift, filterDate, samples, parameters, records, shifts, filterProductType, filterSample]);
+    }, [selectedSubUnit, filterShift, filterDate, samples, parameters, records, shifts, filterProductType, filterSample, defaultToDaily]);
 
     // Handle Changes for Calculation
     const handleAfterChange = (changes: any[], source: string) => {
@@ -527,16 +555,19 @@ export const SpreadsheetView: React.FC<Props> = ({
                             className="bg-transparent text-sm font-semibold text-slate-700 dark:text-slate-200 outline-none"
                         />
                     </div>
-                    <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors">
-                        <Clock size={16} className="text-slate-400 dark:text-slate-500" />
-                        <select
-                            value={filterShift}
-                            onChange={(e) => setFilterShift(e.target.value)}
-                            className="bg-transparent text-sm font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer min-w-[100px]"
-                        >
-                            {shifts.map(s => <option key={s.id} value={s.id} className="dark:bg-slate-800">{s.name} Shift</option>)}
-                        </select>
-                    </div>
+                    {/* Shift Filter - Only show for hourly mode, not daily */}
+                    {!defaultToDaily && (
+                        <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors">
+                            <Clock size={16} className="text-slate-400 dark:text-slate-500" />
+                            <select
+                                value={filterShift}
+                                onChange={(e) => setFilterShift(e.target.value)}
+                                className="bg-transparent text-sm font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer min-w-[100px]"
+                            >
+                                {shifts.map(s => <option key={s.id} value={s.id} className="dark:bg-slate-800">{s.name} Shift</option>)}
+                            </select>
+                        </div>
+                    )}
 
                     {/* Product Type Filter (Conditional) */}
                     {showProductFilter && (
