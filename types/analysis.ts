@@ -1,10 +1,10 @@
 import { DirectionValues } from './organization';
 import { SampleStatus } from './sampling';
 
-export type ParameterTemplateCategory = 'XRF' | 'Manual' | 'Production' | 'Calculated';
+export type ParameterTemplateCategory = 'XRF' | 'XRD' | 'Manual' | 'Production' | 'Calculated' | 'WetAnalysis' | 'Physics' | 'Visual' | 'Other';
 
 // Parameter categories that analysts can be restricted to
-export type ParameterCategory = 'XRF' | 'Manual' | 'Production' | 'Calculated';
+export type ParameterCategory = 'XRF' | 'XRD' | 'Manual' | 'Production' | 'Calculated' | 'WetAnalysis' | 'Physics' | 'Visual' | 'Other';
 
 export type ParameterTemplate = {
     id: string;

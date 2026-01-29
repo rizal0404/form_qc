@@ -23,6 +23,7 @@ interface InputDataProps {
     userRole?: string;
     targetSubUnitId?: string | null; // New prop for external navigation
     plantId?: string; // For report modals
+    sampleTypeFilter?: 'hourly' | 'composite'; // NEW: Filter samples by type
 }
 
 export const InputData: React.FC<InputDataProps> = ({
@@ -39,7 +40,8 @@ export const InputData: React.FC<InputDataProps> = ({
     onRefresh,
     userRole,
     targetSubUnitId,
-    plantId
+    plantId,
+    sampleTypeFilter
 }) => {
     const [dataEntryMode, setDataEntryMode] = useState<'entry' | 'spreadsheet'>('entry');
 
@@ -51,6 +53,21 @@ export const InputData: React.FC<InputDataProps> = ({
     useEffect(() => {
         api.system.getDataEntryStatus().then(setIsDataEntryActive);
     }, []);
+
+    // Filter samples by sample_type if filter is applied
+    const filteredSamples = sampleTypeFilter
+        ? samples.filter(s => {
+            const sampleType = s.sample_type || 'hourly'; // Default to 'hourly' if not specified
+            return sampleType === sampleTypeFilter;
+        })
+        : samples;
+
+    // Determine page title based on filter
+    const pageTitle = sampleTypeFilter === 'hourly'
+        ? 'Input Data Hourly'
+        : sampleTypeFilter === 'composite'
+            ? 'Input Data Daily'
+            : 'Input Data';
 
     // Handle scroll to subunit for Card View
     const handleSubUnitSelect = (subUnitId: string) => {
@@ -93,8 +110,12 @@ export const InputData: React.FC<InputDataProps> = ({
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Input Data</h2>
-                    <p className="text-slate-500 dark:text-slate-400 text-sm">Manage and record quality analysis data.</p>
+                    <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">{pageTitle}</h2>
+                    <p className="text-slate-500 dark:text-slate-400 text-sm">
+                        {sampleTypeFilter === 'hourly' && 'Manage hourly sample analysis data.'}
+                        {sampleTypeFilter === 'composite' && 'Manage daily composite sample analysis data.'}
+                        {!sampleTypeFilter && 'Manage and record quality analysis data.'}
+                    </p>
                 </div>
                 <div className="flex items-center gap-3">
                     <div className="flex bg-white dark:bg-slate-800 rounded-xl p-1 shadow-sm border border-slate-200 dark:border-slate-700 transition-colors">
@@ -127,7 +148,7 @@ export const InputData: React.FC<InputDataProps> = ({
                     <SpreadsheetView
                         units={currentUnits}
                         subUnits={currentSubUnits}
-                        samples={samples}
+                        samples={filteredSamples}
                         parameters={parameters}
                         records={records}
                         shifts={shifts}
@@ -140,12 +161,13 @@ export const InputData: React.FC<InputDataProps> = ({
                     <DataEntryView
                         units={currentUnits}
                         subUnits={subUnits}
-                        samples={samples}
+                        samples={filteredSamples}
                         parameters={parameters}
                         records={records}
                         onSlotClick={onSlotClick}
                         getCurrentShiftName={getCurrentShiftName}
                         shifts={shifts}
+                        defaultToDaily={sampleTypeFilter === 'composite'}
                     />
                 )}
             </div>

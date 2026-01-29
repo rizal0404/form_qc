@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import {
     Plus, Trash2, Edit2, Factory, FlaskConical, X, Layers,
     ChevronRight, ChevronDown, Folder, Target, MoreHorizontal, CornerDownRight,
-    ChevronUp
+    ChevronUp, Sparkles
 } from 'lucide-react';
 import { supabase } from '../../services/supabaseClient';
-import { Plant, ProductionUnit, SubUnit, SampleDefinition, SampleCategoryDefinition, ProductType } from '../../types';
+import { Plant, ProductionUnit, SubUnit, SampleDefinition, SampleCategoryDefinition, ProductType, SAMPLE_TYPES, SampleType } from '../../types';
 
 interface Props {
     plants: Plant[];
@@ -125,7 +125,8 @@ export const StructureAndSamples: React.FC<Props> = ({
             name: newItemName,
             category: sampleCategories[0]?.name || 'RawMaterial',
             schedule_interval_hours: 1,
-            is_active: true
+            is_active: true,
+            sample_type: 'hourly' // Default to hourly
         }).select().single();
 
         if (error) {
@@ -460,6 +461,7 @@ export const StructureAndSamples: React.FC<Props> = ({
                                 <thead className="bg-gray-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-white/10 transition-colors">
                                     <tr>
                                         <th className="p-4 uppercase text-[10px] tracking-widest">Sample Name</th>
+                                        <th className="p-4 uppercase text-[10px] tracking-widest">Type</th>
                                         <th className="p-4 uppercase text-[10px] tracking-widest">Category</th>
                                         <th className="p-4 uppercase text-[10px] tracking-widest">Product Type</th>
                                         <th className="p-4 uppercase text-[10px] tracking-widest">Jam Mulai</th>
@@ -488,14 +490,39 @@ export const StructureAndSamples: React.FC<Props> = ({
                                                         <ChevronDown size={12} />
                                                     </button>
                                                 </div>
-                                                <FlaskConical size={16} className="text-blue-500 dark:text-blue-400" />
+                                                {sample.sample_type === 'composite' ? (
+                                                    <Sparkles size={16} className="text-emerald-500" />
+                                                ) : (
+                                                    <FlaskConical size={16} className="text-blue-500 dark:text-blue-400" />
+                                                )}
                                                 {sample.name}
+                                                {sample.sample_type === 'composite' && (
+                                                    <span className="px-2 py-0.5 text-[10px] bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 rounded-full font-bold">
+                                                        COMPOSITE
+                                                    </span>
+                                                )}
                                                 <button
                                                     onClick={() => openEditModal('sample_definitions', sample.id, sample.name)}
                                                     className="text-slate-300 dark:text-slate-600 hover:text-blue-500 dark:hover:text-blue-400 opacity-0 group-hover:opacity-100 transition-all"
                                                 >
                                                     <Edit2 size={14} />
                                                 </button>
+                                            </td>
+                                            <td className="p-4">
+                                                <select
+                                                    value={sample.sample_type || 'hourly'}
+                                                    onChange={(e) => handleUpdateSample(sample.id, { sample_type: e.target.value as SampleType })}
+                                                    className={`border rounded-lg text-xs p-1.5 bg-white dark:bg-slate-800 outline-none transition-colors appearance-none ${sample.sample_type === 'composite'
+                                                            ? 'border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-400'
+                                                            : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                                                        }`}
+                                                >
+                                                    {SAMPLE_TYPES.map(t => (
+                                                        <option key={t} value={t} className="dark:bg-slate-900">
+                                                            {t === 'composite' ? 'Composite (Daily)' : 'Hourly'}
+                                                        </option>
+                                                    ))}
+                                                </select>
                                             </td>
                                             <td className="p-4">
                                                 <select
@@ -528,15 +555,20 @@ export const StructureAndSamples: React.FC<Props> = ({
                                                     className="w-24 border border-slate-200 dark:border-slate-700 rounded-lg p-1.5 text-center text-xs bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 outline-none transition-colors"
                                                     value={sample.schedule_start_time || '00:00'}
                                                     onChange={(e) => handleUpdateSample(sample.id, { schedule_start_time: e.target.value })}
+                                                    disabled={sample.sample_type === 'composite'}
                                                 />
                                             </td>
                                             <td className="p-4 text-center">
-                                                <input
-                                                    type="number"
-                                                    className="w-16 border border-slate-200 dark:border-slate-700 rounded-lg p-1.5 text-center text-xs bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 outline-none transition-colors"
-                                                    value={sample.schedule_interval_hours || 1}
-                                                    onChange={(e) => handleUpdateSample(sample.id, { schedule_interval_hours: parseInt(e.target.value) })}
-                                                />
+                                                {sample.sample_type === 'composite' ? (
+                                                    <span className="text-xs text-slate-400 dark:text-slate-500">24h</span>
+                                                ) : (
+                                                    <input
+                                                        type="number"
+                                                        className="w-16 border border-slate-200 dark:border-slate-700 rounded-lg p-1.5 text-center text-xs bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 outline-none transition-colors"
+                                                        value={sample.schedule_interval_hours || 1}
+                                                        onChange={(e) => handleUpdateSample(sample.id, { schedule_interval_hours: parseInt(e.target.value) })}
+                                                    />
+                                                )}
                                             </td>
                                             <td className="p-4">
                                                 <button
@@ -554,7 +586,7 @@ export const StructureAndSamples: React.FC<Props> = ({
                                         </tr>
                                     ))}
                                     {samples.filter(s => s.sub_unit_id === selectedSubUnitId).length === 0 && (
-                                        <tr><td colSpan={7} className="p-10 text-center text-slate-400 dark:text-slate-500 italic transition-colors">No samples defined for this sub-unit.</td></tr>
+                                        <tr><td colSpan={8} className="p-10 text-center text-slate-400 dark:text-slate-500 italic transition-colors">No samples defined for this sub-unit.</td></tr>
                                     )}
                                 </tbody>
                             </table>

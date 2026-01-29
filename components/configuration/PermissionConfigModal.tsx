@@ -32,7 +32,9 @@ type TabType = 'features' | 'scope' | 'reports' | 'config' | 'analysis';
 
 const FEATURE_LABELS: Record<keyof FeaturePermissions, string> = {
     dashboard: 'Dashboard',
-    input_data: 'Input Data',
+    input_data: 'Input Data (Legacy)',
+    input_data_hourly: 'Input Data (Hourly)',
+    input_data_daily: 'Input Data (Daily/Composite)',
     analysis: 'Analysis (Overview)',
     report: 'Report',
     sampel_kontrol: 'Sampel Kontrol',
@@ -70,6 +72,7 @@ const ANALYSIS_LABELS: Record<keyof AnalysisPermissions, string> = {
     executive_summary: 'Executive Summary',
     browser_sampel: 'Browser Sampel',
     abnormality: 'Abnormalitas',
+    composite: 'Composite XRD/XRF',
 };
 
 const PERMISSION_LEVELS: { value: PermissionLevel; label: string; color: string }[] = [
@@ -123,6 +126,7 @@ export const PermissionConfigModal: React.FC<Props> = ({
             executive_summary: existing.executive_summary ?? true,
             browser_sampel: existing.browser_sampel ?? true,
             abnormality: existing.abnormality ?? true,
+            composite: existing.composite ?? true,
         };
     });
 

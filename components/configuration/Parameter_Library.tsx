@@ -3,7 +3,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
     Plus, Trash2, Edit2, Library, Save, ChevronRight, ChevronDown,
     Search, Folder, FolderOpen, FlaskConical, Atom, Calculator, FileText,
-    Activity, Layers
+    Activity, Layers, Sparkles
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { ParameterTemplate } from '../../types';
@@ -15,12 +15,13 @@ interface Props {
 }
 
 const MAIN_CATEGORIES = ['QC', 'QA', 'RawMaterial', 'Production', 'Fuel', 'Other'];
-const SUB_CATEGORIES = ['XRF', 'WetAnalysis', 'Physics', 'Calculated', 'Manual', 'Visual', 'Other'];
+const SUB_CATEGORIES = ['XRF', 'XRD', 'WetAnalysis', 'Physics', 'Calculated', 'Manual', 'Visual', 'Other'];
 
 // Icon helper
 const getCategoryIcon = (subCat: string) => {
     switch (subCat) {
         case 'XRF': return <Atom size={14} className="text-purple-500" />;
+        case 'XRD': return <Sparkles size={14} className="text-emerald-500" />;
         case 'WetAnalysis': return <FlaskConical size={14} className="text-cyan-500" />;
         case 'Physics': return <Activity size={14} className="text-orange-500" />;
         case 'Calculated': return <Calculator size={14} className="text-blue-500" />;

@@ -14,9 +14,10 @@ interface Props {
     onSlotClick: (record: AnalysisRecord, sample: SampleDefinition) => void;
     getCurrentShiftName: () => string;
     shifts: Shift[];
+    defaultToDaily?: boolean; // NEW: For composite samples, adjust display mode
 }
 
-export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, parameters, records, onSlotClick, getCurrentShiftName, shifts }) => {
+export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, parameters, records, onSlotClick, getCurrentShiftName, shifts, defaultToDaily }) => {
     const [filterDate, setFilterDate] = useState<string>(new Date().toISOString().split('T')[0]);
     const [filterShift, setFilterShift] = useState<string>('');
     const [searchQuery, setSearchQuery] = useState('');
@@ -132,6 +133,42 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
         return slots.sort((a, b) => new Date(a.scheduled_time).getTime() - new Date(b.scheduled_time).getTime());
     };
 
+    // Generate a single daily slot for composite samples (no shift filtering)
+    const generateDailySlot = (sample: SampleDefinition): AnalysisRecord[] => {
+        // For composite samples, create one slot per day at 00:00
+        const dayStart = new Date(filterDate + 'T00:00:00');
+
+        // Helper function to get local YYYY-MM-DD string (avoids UTC timezone shift)
+        const getLocalDateStr = (date: Date): string => {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        };
+
+        // Check for existing record for this sample on this day
+        const existingRecord = records.find(r => {
+            if (r.sample_definition_id !== sample.id) return false;
+            const rDate = new Date(r.scheduled_time);
+            const rDateStr = getLocalDateStr(rDate);
+            return rDateStr === filterDate;
+        });
+
+        if (existingRecord) {
+            return [existingRecord];
+        }
+
+        // Create phantom slot for the day using local time (not UTC)
+        return [{
+            id: `phantom-daily-${sample.id}-${dayStart.getTime()}`,
+            sample_definition_id: sample.id,
+            scheduled_time: dayStart.toISOString(),
+            status: 'scheduled',
+            shift: 'Composite',
+            values: {}
+        }];
+    };
+
     const filteredData = useMemo(() => {
         const lowerQuery = searchQuery.toLowerCase();
 
@@ -170,18 +207,24 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
                             className="bg-transparent text-sm font-semibold text-slate-700 dark:text-slate-200 outline-none"
                         />
                     </div>
-                    <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors">
-                        <ClockIcon size={16} className="text-slate-400 dark:text-slate-500" />
-                        <select
-                            value={filterShift}
-                            onChange={(e) => setFilterShift(e.target.value)}
-                            className="bg-transparent text-sm font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer min-w-[100px]"
-                        >
-                            {shifts.map(s => <option key={s.id} value={s.id} className="dark:bg-slate-800">{s.name} {t('entry.shift')}</option>)}
-                        </select>
-                    </div>
+                    {/* Only show shift filter for hourly view (not daily) */}
+                    {!defaultToDaily && (
+                        <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors">
+                            <ClockIcon size={16} className="text-slate-400 dark:text-slate-500" />
+                            <select
+                                value={filterShift}
+                                onChange={(e) => setFilterShift(e.target.value)}
+                                className="bg-transparent text-sm font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer min-w-[100px]"
+                            >
+                                {shifts.map(s => <option key={s.id} value={s.id} className="dark:bg-slate-800">{s.name} {t('entry.shift')}</option>)}
+                            </select>
+                        </div>
+                    )}
                     <div className="text-xs text-slate-400 dark:text-slate-500 font-medium px-2 hidden sm:block">
-                        {t('entry.showingSlots')} {activeShiftName} ({filterDate})
+                        {defaultToDaily
+                            ? `Menampilkan data untuk tanggal ${filterDate}`
+                            : `${t('entry.showingSlots')} ${activeShiftName} (${filterDate})`
+                        }
                     </div>
                 </div>
 
@@ -274,8 +317,9 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
                                             )}
 
                                             {displayedSamples.map(sample => {
-                                                // Generate Slots based on filtered Shift/Date
-                                                const slots = generateShiftSlots(sample);
+                                                // For composite samples or daily mode, use daily slot; otherwise use shift-based slots
+                                                const isComposite = sample.sample_type === 'composite' || defaultToDaily;
+                                                const slots = isComposite ? generateDailySlot(sample) : generateShiftSlots(sample);
                                                 const now = new Date();
                                                 const sampleParams = parameters.filter(p => p.sample_definition_id === sample.id);
                                                 const displayParams = sampleParams.filter(p => p.is_displayed_on_card).sort((a, b) => a.order_index - b.order_index);

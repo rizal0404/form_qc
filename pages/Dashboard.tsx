@@ -290,7 +290,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
 
   // Determine Active View & Props
   const viewState = useMemo(() => {
-    if (currentHash === '#input') return { view: 'input' };
+    if (currentHash === '#input-hourly') return { view: 'input', sampleTypeFilter: 'hourly' as const };
+    if (currentHash === '#input-daily') return { view: 'input', sampleTypeFilter: 'composite' as const };
+    if (currentHash === '#input') return { view: 'input', sampleTypeFilter: undefined }; // Legacy: no filter
     if (currentHash === '#sampel-kontrol') return { view: 'sampel-kontrol' };
     if (currentHash.startsWith('#analysis')) {
       let tab: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary' | 'browser-sampel' | 'abnormality' = 'trends';
@@ -327,6 +329,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
         plants={plants}
         units={units}
         subUnits={subUnits}
+        samples={samples}
         selectedPlantId={selectedPlantId}
         onPlantSelect={setSelectedPlantId}
       />
@@ -423,6 +426,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
               userRole={userProfile?.role}
               targetSubUnitId={targetSubUnitId}
               plantId={selectedPlantId}
+              sampleTypeFilter={'sampleTypeFilter' in viewState ? viewState.sampleTypeFilter : undefined}
             />
           ) : viewState.view === 'analysis' && viewState.tab === 'browser-sampel' ? (
             <SampleBrowserView

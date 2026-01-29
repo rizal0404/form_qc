@@ -14,7 +14,9 @@ export type PermissionLevel = 'none' | 'view' | 'edit' | 'full';
 
 export type FeaturePermissions = {
     dashboard?: PermissionLevel;
-    input_data?: PermissionLevel;
+    input_data?: PermissionLevel; // Legacy: fallback for backward compatibility
+    input_data_hourly?: PermissionLevel; // NEW: Hourly sample input (for operators)
+    input_data_daily?: PermissionLevel; // NEW: Composite/Daily sample input (for analysts)
     analysis?: PermissionLevel;
     report?: PermissionLevel;
     sampel_kontrol?: PermissionLevel;
@@ -58,6 +60,7 @@ export type AnalysisPermissions = {
     executive_summary?: boolean;
     browser_sampel?: boolean;
     abnormality?: boolean;
+    composite?: boolean; // NEW: XRD/XRF composite sample analysis
 };
 
 export type GranularPermissions = {

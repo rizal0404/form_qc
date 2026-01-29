@@ -149,7 +149,7 @@ export class PermissionService {
     getAccessibleAnalysisFeatures(): (keyof AnalysisPermissions)[] {
         const allFeatures: (keyof AnalysisPermissions)[] = [
             'trends', 'histogram', 'lab_comparison',
-            'executive_summary', 'browser_sampel', 'abnormality'
+            'executive_summary', 'browser_sampel', 'abnormality', 'composite'
         ];
 
         if (this.isAdmin()) return allFeatures;
@@ -163,28 +163,28 @@ export class PermissionService {
 
         const defaults: Record<string, Record<keyof FeaturePermissions, PermissionLevel>> = {
             admin: {
-                dashboard: 'full', input_data: 'full', analysis: 'full',
-                report: 'full', sampel_kontrol: 'full', offline_input: 'full',
+                dashboard: 'full', input_data: 'full', input_data_hourly: 'full', input_data_daily: 'full',
+                analysis: 'full', report: 'full', sampel_kontrol: 'full', offline_input: 'full',
                 data_qa: 'full', configuration: 'full',
             },
             manager: {
-                dashboard: 'view', input_data: 'view', analysis: 'view',
-                report: 'full', sampel_kontrol: 'view', offline_input: 'view',
+                dashboard: 'view', input_data: 'view', input_data_hourly: 'view', input_data_daily: 'view',
+                analysis: 'view', report: 'full', sampel_kontrol: 'view', offline_input: 'view',
                 data_qa: 'view', configuration: 'view',
             },
             operator: {
-                dashboard: 'view', input_data: 'edit', analysis: 'view',
-                report: 'view', sampel_kontrol: 'edit', offline_input: 'edit',
+                dashboard: 'view', input_data: 'edit', input_data_hourly: 'edit', input_data_daily: 'none',
+                analysis: 'view', report: 'view', sampel_kontrol: 'edit', offline_input: 'edit',
                 data_qa: 'edit', configuration: 'none',
             },
             analyst: {
-                dashboard: 'view', input_data: 'edit', analysis: 'view',
-                report: 'view', sampel_kontrol: 'edit', offline_input: 'edit',
+                dashboard: 'view', input_data: 'edit', input_data_hourly: 'none', input_data_daily: 'edit',
+                analysis: 'view', report: 'view', sampel_kontrol: 'edit', offline_input: 'edit',
                 data_qa: 'none', configuration: 'none',
             },
             guest: {
-                dashboard: 'none', input_data: 'none', analysis: 'none',
-                report: 'view', sampel_kontrol: 'none', offline_input: 'none',
+                dashboard: 'none', input_data: 'none', input_data_hourly: 'none', input_data_daily: 'none',
+                analysis: 'none', report: 'view', sampel_kontrol: 'none', offline_input: 'none',
                 data_qa: 'none', configuration: 'none',
             },
         };

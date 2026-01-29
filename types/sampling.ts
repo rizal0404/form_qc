@@ -22,7 +22,12 @@ export type SampleDefinition = {
     schedule_start_time?: string; // e.g., "02:00" - when sampling should start, loops based on interval
     is_active?: boolean; // New status field
     display_order?: number;
+    sample_type?: SampleType; // NEW: Type of sample - hourly (regular) or composite (24h aggregated)
 };
+
+// Sample type for distinguishing hourly vs composite samples
+export const SAMPLE_TYPES = ['hourly', 'composite'] as const;
+export type SampleType = typeof SAMPLE_TYPES[number];
 
 // Simplified Statuses as requested
 export type SampleStatus = 'scheduled' | 'partial' | 'completed' | 'validated' | 'revision' | 'stopped';

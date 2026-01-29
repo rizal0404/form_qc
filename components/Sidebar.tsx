@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server, ChevronDown, ChevronRight, Droplets, Package, FileSpreadsheet, Keyboard, Factory, Layers, TrendingUp, BarChart2, GitCompare, ClipboardList, Menu, Sun, Moon, Monitor, Search, AlertTriangle } from 'lucide-react';
+import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server, ChevronDown, ChevronRight, Droplets, Package, FileSpreadsheet, Keyboard, Factory, Layers, TrendingUp, BarChart2, GitCompare, ClipboardList, Menu, Sun, Moon, Monitor, Search, AlertTriangle, Sparkles, Clock, Calendar } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
-import { UserProfile, Plant, ProductionUnit, SubUnit } from '../types';
+import { UserProfile, Plant, ProductionUnit, SubUnit, SampleDefinition } from '../types';
 import { useTheme } from './ThemeProvider';
 import { PermissionService } from '../services/permissions';
 
@@ -16,6 +16,7 @@ interface SidebarProps {
   plants?: Plant[];
   units?: ProductionUnit[];
   subUnits?: SubUnit[];
+  samples?: SampleDefinition[]; // NEW: For filtering by sample_type
   selectedPlantId?: string;
   onPlantSelect?: (plantId: string) => void;
 }
@@ -55,13 +56,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
   plants = [],
   units = [],
   subUnits = [],
+  samples = [],
   selectedPlantId,
   onPlantSelect
 }) => {
   const { theme, setTheme } = useTheme();
-  const [isInputDataExpanded, setIsInputDataExpanded] = useState(false);
+  const [isInputDataHourlyExpanded, setIsInputDataHourlyExpanded] = useState(false);
+  const [isInputDataDailyExpanded, setIsInputDataDailyExpanded] = useState(false);
   const [isAnalysisExpanded, setIsAnalysisExpanded] = useState(false);
   const [expandedPlantId, setExpandedPlantId] = useState<string | null>(null);
+  const [expandedPlantIdDaily, setExpandedPlantIdDaily] = useState<string | null>(null);
   const [isCollapsed, setIsCollapsed] = useState(false); // Default expanded on desktop
 
   // Permission service for granular access control
@@ -81,16 +85,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const toggleInputData = () => {
+  const toggleInputDataHourly = () => {
     if (isCollapsed) {
       setIsCollapsed(false);
-      setTimeout(() => setIsInputDataExpanded(true), 150);
+      setTimeout(() => setIsInputDataHourlyExpanded(true), 150);
       return;
     }
-    if (currentHash !== '#input') {
-      onNavigate('#input');
+    if (currentHash !== '#input-hourly') {
+      onNavigate('#input-hourly');
     }
-    setIsInputDataExpanded(!isInputDataExpanded);
+    setIsInputDataHourlyExpanded(!isInputDataHourlyExpanded);
+  };
+
+  const toggleInputDataDaily = () => {
+    if (isCollapsed) {
+      setIsCollapsed(false);
+      setTimeout(() => setIsInputDataDailyExpanded(true), 150);
+      return;
+    }
+    if (currentHash !== '#input-daily') {
+      onNavigate('#input-daily');
+    }
+    setIsInputDataDailyExpanded(!isInputDataDailyExpanded);
   };
 
   const toggleAnalysis = () => {
@@ -105,8 +121,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     setIsAnalysisExpanded(!isAnalysisExpanded);
   };
 
-  const handleSubUnitClick = (subUnitId: string) => {
-    onNavigate('#input', { targetSubUnitId: subUnitId });
+  const handleSubUnitClick = (subUnitId: string, sampleType: 'hourly' | 'composite') => {
+    const hash = sampleType === 'hourly' ? '#input-hourly' : '#input-daily';
+    onNavigate(hash, { targetSubUnitId: subUnitId });
     if (window.innerWidth < 768) {
       onClose?.();
     }
@@ -178,20 +195,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
             />
           )}
 
-          {/* Expandable Input Data Menu - Based on permissions */}
-          {permissions.canView('input_data') && (
+          {/* Input Data Hourly - For operators */}
+          {permissions.canView('input_data_hourly') && (
             <div>
               <SidebarItem
-                icon={Keyboard}
-                label="Input Data"
-                active={currentHash === '#input'}
-                onClick={toggleInputData}
+                icon={Clock}
+                label="Input Data Hourly"
+                active={currentHash === '#input-hourly'}
+                onClick={toggleInputDataHourly}
                 hasSubMenu={true}
-                isExpanded={isInputDataExpanded}
+                isExpanded={isInputDataHourlyExpanded}
                 isCollapsed={isCollapsed}
               />
 
-              <div className={`overflow-hidden transition-all duration-300 ease-in-out ${isInputDataExpanded && !isCollapsed ? 'max-h-[800px] opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+              <div className={`overflow-hidden transition-all duration-300 ease-in-out ${isInputDataHourlyExpanded && !isCollapsed ? 'max-h-[800px] opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
                 <div className="ml-4 pl-4 border-l border-white/10 space-y-2 py-1">
                   {plants.length === 0 && <span className="text-xs text-slate-500 px-2 italic">No plants available</span>}
                   {plants.map(plant => {
@@ -228,7 +245,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                   {unitSubUnits.map(su => (
                                     <button
                                       key={su.id}
-                                      onClick={() => handleSubUnitClick(su.id)}
+                                      onClick={() => handleSubUnitClick(su.id, 'hourly')}
                                       className="w-full text-left px-3 py-1.5 text-xs text-slate-400 hover:text-blue-300 hover:bg-white/5 rounded-lg transition-colors flex items-center gap-2"
                                     >
                                       <div className="w-1 h-1 rounded-full bg-slate-600" />
@@ -247,6 +264,106 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             </div>
           )}
+
+          {/* Input Data Daily - For analysts */}
+          {permissions.canView('input_data_daily') && (() => {
+            // Filter samples to only include composite type
+            const compositeSamples = samples.filter(s => s.sample_type === 'composite' && s.is_active !== false);
+
+            // Get sub-units that have composite samples
+            const subUnitsWithComposite = subUnits.filter(su =>
+              compositeSamples.some(s => s.sub_unit_id === su.id)
+            );
+
+            // Get units that have sub-units with composite samples
+            const unitsWithComposite = units.filter(u =>
+              subUnitsWithComposite.some(su => su.unit_id === u.id)
+            );
+
+            // Get plants that have units with composite samples
+            const plantsWithComposite = plants.filter(p =>
+              unitsWithComposite.some(u => u.plant_id === p.id)
+            );
+
+            if (plantsWithComposite.length === 0) return null;
+
+            return (
+              <div>
+                <SidebarItem
+                  icon={Calendar}
+                  label="Input Data Daily"
+                  active={currentHash === '#input-daily'}
+                  onClick={toggleInputDataDaily}
+                  hasSubMenu={true}
+                  isExpanded={isInputDataDailyExpanded}
+                  isCollapsed={isCollapsed}
+                />
+
+                <div className={`overflow-hidden transition-all duration-300 ease-in-out ${isInputDataDailyExpanded && !isCollapsed ? 'max-h-[800px] opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+                  <div className="ml-4 pl-4 border-l border-white/10 space-y-2 py-1">
+                    {plantsWithComposite.map(plant => {
+                      const plantUnits = unitsWithComposite.filter(u => u.plant_id === plant.id);
+                      if (plantUnits.length === 0) return null;
+                      const isPlantExpanded = expandedPlantIdDaily === plant.id;
+
+                      return (
+                        <div key={plant.id}>
+                          <button
+                            onClick={() => {
+                              setExpandedPlantIdDaily(isPlantExpanded ? null : plant.id);
+                              if (onPlantSelect) onPlantSelect(plant.id);
+                            }}
+                            className={`w-full flex items-center justify-between px-3 py-1.5 text-xs font-bold rounded-lg transition-colors text-left ${plant.id === selectedPlantId ? 'text-emerald-400 bg-emerald-500/10' : 'text-slate-400 hover:text-white hover:bg-white/5'}`}
+                          >
+                            <div className="flex items-center gap-2">
+                              <Factory size={12} className={plant.id === selectedPlantId ? 'text-emerald-400' : ''} />
+                              <span>{plant.name}</span>
+                            </div>
+                            <ChevronDown size={12} className={`transition-transform ${isPlantExpanded ? 'rotate-180' : ''}`} />
+                          </button>
+
+                          {isPlantExpanded && (
+                            <div className="mt-1 ml-3 space-y-2 animate-in fade-in slide-in-from-left-2 duration-200">
+                              {plantUnits.map(unit => {
+                                const unitSubUnits = subUnitsWithComposite.filter(su => su.unit_id === unit.id);
+                                if (unitSubUnits.length === 0) return null;
+
+                                return (
+                                  <div key={unit.id} className="space-y-0.5">
+                                    <div className="px-2 text-[10px] uppercase font-bold text-slate-500 flex items-center gap-1.5 pt-1">
+                                      <Layers size={10} />
+                                      {unit.name}
+                                    </div>
+                                    {unitSubUnits.map(su => {
+                                      // Get composite samples for this sub-unit
+                                      const suCompositeSamples = compositeSamples.filter(s => s.sub_unit_id === su.id);
+
+                                      return (
+                                        <div key={su.id}>
+                                          <button
+                                            onClick={() => handleSubUnitClick(su.id, 'composite')}
+                                            className="w-full text-left px-3 py-1.5 text-xs text-slate-400 hover:text-emerald-300 hover:bg-white/5 rounded-lg transition-colors flex items-center gap-2"
+                                          >
+                                            <div className="w-1 h-1 rounded-full bg-slate-600" />
+                                            {su.name}
+                                            <span className="text-[9px] text-slate-600">({suCompositeSamples.length})</span>
+                                          </button>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Expandable Analysis Menu - Based on permissions */}
           {permissions.canView('analysis') && (
