@@ -25,7 +25,6 @@ export interface NoteAbnormality {
     abnormalDesc?: string;       // Deskripsi dari abnormality_records
     category?: string;           // Kategori yang di-assign (e.g., 'NOTES')
     kategori?: string;           // Kategori dari abnormality_records
-    subKategori?: string;        // Sub-kategori dari abnormality_records
     abnormalityRecordId?: string; // ID of the abnormality_record
 }
 
@@ -131,7 +130,6 @@ export interface AbnormalityRecord {
     id: string;
     sample_category: string;  // 'Rawmeal' | 'Clinker' | 'Cement' | 'All'
     kategori: string;
-    sub_kategori: string;
     abnormal_desc: string;
     is_active: boolean;
     display_order: number;
@@ -152,7 +150,6 @@ export interface AnalysisAbnormality {
 // For cascading dropdown selections
 export interface AbnormalitySelection {
     kategori: string;
-    sub_kategori: string;
     abnormal_desc: string;
     abnormality_id: string;
 }

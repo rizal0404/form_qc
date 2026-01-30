@@ -29,7 +29,6 @@ export const AbnormalityManagementModal: React.FC<Props> = ({ isOpen, onClose })
     const [newRecord, setNewRecord] = useState<Partial<AbnormalityRecord>>({
         sample_category: 'Rawmeal',
         kategori: '',
-        sub_kategori: '',
         abnormal_desc: '',
         is_active: true,
         display_order: 0
@@ -73,7 +72,6 @@ export const AbnormalityManagementModal: React.FC<Props> = ({ isOpen, onClose })
                 const search = searchTerm.toLowerCase();
                 return (
                     r.kategori.toLowerCase().includes(search) ||
-                    r.sub_kategori.toLowerCase().includes(search) ||
                     r.abnormal_desc.toLowerCase().includes(search)
                 );
             }
@@ -81,20 +79,8 @@ export const AbnormalityManagementModal: React.FC<Props> = ({ isOpen, onClose })
         });
     }, [records, filterCategory, filterKategori, searchTerm]);
 
-    // Group by kategori and sub_kategori for display
-    const groupedRecords = useMemo(() => {
-        const groups: Record<string, Record<string, AbnormalityRecord[]>> = {};
-        filteredRecords.forEach(r => {
-            const key = `${r.sample_category}|${r.kategori}`;
-            if (!groups[key]) groups[key] = {};
-            if (!groups[key][r.sub_kategori]) groups[key][r.sub_kategori] = [];
-            groups[key][r.sub_kategori].push(r);
-        });
-        return groups;
-    }, [filteredRecords]);
-
     const handleSaveNew = async () => {
-        if (!newRecord.kategori || !newRecord.sub_kategori || !newRecord.abnormal_desc) {
+        if (!newRecord.kategori || !newRecord.abnormal_desc) {
             setError('Please fill in all required fields');
             return;
         }
@@ -106,7 +92,6 @@ export const AbnormalityManagementModal: React.FC<Props> = ({ isOpen, onClose })
             setNewRecord({
                 sample_category: 'Rawmeal',
                 kategori: '',
-                sub_kategori: '',
                 abnormal_desc: '',
                 is_active: true,
                 display_order: 0
@@ -124,7 +109,7 @@ export const AbnormalityManagementModal: React.FC<Props> = ({ isOpen, onClose })
     };
 
     const handleSaveEdit = async () => {
-        if (!editingId || !editData.kategori || !editData.sub_kategori || !editData.abnormal_desc) {
+        if (!editingId || !editData.kategori || !editData.abnormal_desc) {
             setError('Please fill in all required fields');
             return;
         }
@@ -243,7 +228,7 @@ export const AbnormalityManagementModal: React.FC<Props> = ({ isOpen, onClose })
                             {isAdding && (
                                 <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900/50 rounded-xl space-y-3">
                                     <h3 className="font-bold text-amber-700 dark:text-amber-300">Tambah Abnormalitas Baru</h3>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                         <select
                                             value={newRecord.sample_category}
                                             onChange={(e) => setNewRecord({ ...newRecord, sample_category: e.target.value })}
@@ -256,13 +241,6 @@ export const AbnormalityManagementModal: React.FC<Props> = ({ isOpen, onClose })
                                             value={newRecord.kategori}
                                             onChange={(e) => setNewRecord({ ...newRecord, kategori: e.target.value })}
                                             placeholder="Kategori"
-                                            className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm"
-                                        />
-                                        <input
-                                            type="text"
-                                            value={newRecord.sub_kategori}
-                                            onChange={(e) => setNewRecord({ ...newRecord, sub_kategori: e.target.value })}
-                                            placeholder="Sub-Kategori"
                                             className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm"
                                         />
                                         <input
@@ -291,7 +269,6 @@ export const AbnormalityManagementModal: React.FC<Props> = ({ isOpen, onClose })
                                         <tr>
                                             <th className="px-4 py-3 text-left font-semibold">Kategori Sampel</th>
                                             <th className="px-4 py-3 text-left font-semibold">Kategori</th>
-                                            <th className="px-4 py-3 text-left font-semibold">Sub-Kategori</th>
                                             <th className="px-4 py-3 text-left font-semibold">Deskripsi Abnormalitas</th>
                                             <th className="px-4 py-3 text-center font-semibold w-24">Aksi</th>
                                         </tr>
@@ -314,13 +291,6 @@ export const AbnormalityManagementModal: React.FC<Props> = ({ isOpen, onClose })
                                                             <input
                                                                 value={editData.kategori || ''}
                                                                 onChange={(e) => setEditData({ ...editData, kategori: e.target.value })}
-                                                                className="w-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded px-2 py-1 text-sm"
-                                                            />
-                                                        </td>
-                                                        <td className="px-4 py-2">
-                                                            <input
-                                                                value={editData.sub_kategori || ''}
-                                                                onChange={(e) => setEditData({ ...editData, sub_kategori: e.target.value })}
                                                                 className="w-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded px-2 py-1 text-sm"
                                                             />
                                                         </td>
@@ -355,7 +325,6 @@ export const AbnormalityManagementModal: React.FC<Props> = ({ isOpen, onClose })
                                                             </span>
                                                         </td>
                                                         <td className="px-4 py-3 font-medium text-slate-700 dark:text-slate-200">{record.kategori}</td>
-                                                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{record.sub_kategori}</td>
                                                         <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{record.abnormal_desc}</td>
                                                         <td className="px-4 py-3">
                                                             <div className="flex justify-center gap-1">
@@ -374,7 +343,7 @@ export const AbnormalityManagementModal: React.FC<Props> = ({ isOpen, onClose })
 
                                         {filteredRecords.length === 0 && (
                                             <tr>
-                                                <td colSpan={5} className="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
+                                                <td colSpan={4} className="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
                                                     {searchTerm || filterCategory || filterKategori
                                                         ? 'Tidak ada data yang cocok dengan filter'
                                                         : 'Belum ada data abnormalitas'}

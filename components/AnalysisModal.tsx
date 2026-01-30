@@ -153,18 +153,14 @@ export const AnalysisModal: React.FC<Props> = ({
     // Abnormality selection state
     const [selectedAbnormalities, setSelectedAbnormalities] = useState<AbnormalityRecord[]>([]);
     const [kategoriList, setKategoriList] = useState<string[]>([]);
-    const [subKategoriList, setSubKategoriList] = useState<string[]>([]);
     const [abnormalDescList, setAbnormalDescList] = useState<AbnormalityRecord[]>([]);
     const [selectedKategori, setSelectedKategori] = useState<string>('');
-    const [selectedSubKategori, setSelectedSubKategori] = useState<string>('');
     const [selectedAbnormalDesc, setSelectedAbnormalDesc] = useState<string>('');
 
     // State for inline "Add New" at each level
     const [isAddingKategori, setIsAddingKategori] = useState(false);
-    const [isAddingSubKategori, setIsAddingSubKategori] = useState(false);
     const [isAddingDesc, setIsAddingDesc] = useState(false);
     const [newKategoriInput, setNewKategoriInput] = useState('');
-    const [newSubKategoriInput, setNewSubKategoriInput] = useState('');
     const [newDescInput, setNewDescInput] = useState('');
     const [isSavingNewAbnormality, setIsSavingNewAbnormality] = useState(false);
 
@@ -264,36 +260,21 @@ export const AnalysisModal: React.FC<Props> = ({
             api.abnormality.getKategoriList(sampleCategory).then(setKategoriList).catch(console.error);
             // Reset selections
             setSelectedKategori('');
-            setSelectedSubKategori('');
             setSelectedAbnormalDesc('');
-            setSubKategoriList([]);
             setAbnormalDescList([]);
         }
     }, [isOpen, sampleDef]);
 
-    // Fetch sub-kategori list when kategori changes
+    // Fetch abnormal descriptions when kategori changes
     useEffect(() => {
         if (selectedKategori && sampleDef) {
             const sampleCategory = sampleDef.category || '';
-            api.abnormality.getSubKategoriList(sampleCategory, selectedKategori).then(setSubKategoriList).catch(console.error);
-            setSelectedSubKategori('');
+            api.abnormality.getAbnormalDescList(sampleCategory, selectedKategori).then(setAbnormalDescList).catch(console.error);
             setSelectedAbnormalDesc('');
-            setAbnormalDescList([]);
         } else {
-            setSubKategoriList([]);
+            setAbnormalDescList([]);
         }
     }, [selectedKategori, sampleDef]);
-
-    // Fetch abnormal descriptions when sub-kategori changes
-    useEffect(() => {
-        if (selectedKategori && selectedSubKategori && sampleDef) {
-            const sampleCategory = sampleDef.category || '';
-            api.abnormality.getAbnormalDescList(sampleCategory, selectedKategori, selectedSubKategori).then(setAbnormalDescList).catch(console.error);
-            setSelectedAbnormalDesc('');
-        } else {
-            setAbnormalDescList([]);
-        }
-    }, [selectedSubKategori, selectedKategori, sampleDef]);
 
     useEffect(() => {
         if (isOpen && record && !record.shift && !shift && !defaultShift && shifts.length > 0) {
@@ -560,44 +541,24 @@ export const AnalysisModal: React.FC<Props> = ({
         setIsAddingKategori(false);
         setNewKategoriInput('');
         // Clear downstream selections
-        setSelectedSubKategori('');
-        setSubKategoriList([]);
-        setSelectedAbnormalDesc('');
-        setAbnormalDescList([]);
-    };
-
-    // Handler for saving new Sub-Kategori - only update local state, no DB record yet
-    const handleSaveNewSubKategori = () => {
-        if (!newSubKategoriInput.trim()) return;
-        const newSubKat = newSubKategoriInput.trim();
-        // Add to local sub-kategori list if not exists
-        if (!subKategoriList.includes(newSubKat)) {
-            setSubKategoriList([...subKategoriList, newSubKat]);
-        }
-        // Auto-select the new sub-kategori
-        setSelectedSubKategori(newSubKat);
-        setIsAddingSubKategori(false);
-        setNewSubKategoriInput('');
-        // Clear downstream selections
         setSelectedAbnormalDesc('');
         setAbnormalDescList([]);
     };
 
     // Handler for saving new Deskripsi - THIS is where we create the DB record
     const handleSaveNewDesc = async () => {
-        if (!newDescInput.trim() || !selectedKategori || !selectedSubKategori || !sampleDef) return;
+        if (!newDescInput.trim() || !selectedKategori || !sampleDef) return;
         setIsSavingNewAbnormality(true);
         try {
             const newRecord = await api.abnormality.createAbnormalityRecord({
                 sample_category: sampleDef.category || 'All',
                 kategori: selectedKategori,
-                sub_kategori: selectedSubKategori,
                 abnormal_desc: newDescInput.trim(),
                 is_active: true,
                 display_order: 999
             });
             // Refresh desc list
-            const updatedList = await api.abnormality.getAbnormalDescList(sampleDef.category || '', selectedKategori, selectedSubKategori);
+            const updatedList = await api.abnormality.getAbnormalDescList(sampleDef.category || '', selectedKategori);
             setAbnormalDescList(updatedList);
             // Add to selected abnormalities
             setSelectedAbnormalities([...selectedAbnormalities, newRecord]);
@@ -605,7 +566,6 @@ export const AnalysisModal: React.FC<Props> = ({
             setIsAddingDesc(false);
             setNewDescInput('');
             setSelectedKategori('');
-            setSelectedSubKategori('');
             setSelectedAbnormalDesc('');
         } catch (err) {
             console.error('Failed to create new desc:', err);
@@ -619,10 +579,6 @@ export const AnalysisModal: React.FC<Props> = ({
     const handleCancelAddKategori = () => {
         setIsAddingKategori(false);
         setNewKategoriInput('');
-    };
-    const handleCancelAddSubKategori = () => {
-        setIsAddingSubKategori(false);
-        setNewSubKategoriInput('');
     };
     const handleCancelAddDesc = () => {
         setIsAddingDesc(false);
@@ -849,41 +805,8 @@ export const AnalysisModal: React.FC<Props> = ({
                                     </div>
                                 )}
 
-                                {/* Sub-Kategori Dropdown or Add New */}
-                                {selectedKategori && (
-                                    isAddingSubKategori ? (
-                                        <div className="flex gap-2">
-                                            <input
-                                                type="text"
-                                                value={newSubKategoriInput}
-                                                onChange={(e) => setNewSubKategoriInput(e.target.value)}
-                                                placeholder="Nama Sub-Kategori Baru..."
-                                                className="flex-1 bg-white dark:bg-slate-800 border border-amber-400 dark:border-amber-600 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20"
-                                                autoFocus
-                                            />
-                                            <button type="button" disabled={isSavingNewAbnormality || !newSubKategoriInput.trim()} onClick={handleSaveNewSubKategori} className="px-2 py-1 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-300 text-white rounded-lg text-xs font-bold">✓</button>
-                                            <button type="button" onClick={handleCancelAddSubKategori} className="px-2 py-1 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg text-xs font-bold">✕</button>
-                                        </div>
-                                    ) : (
-                                        <div className="flex gap-2">
-                                            <select
-                                                disabled={isInputLocked}
-                                                value={selectedSubKategori}
-                                                onChange={(e) => setSelectedSubKategori(e.target.value)}
-                                                className="flex-1 bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
-                                            >
-                                                <option value="" className="dark:bg-slate-900">Pilih Sub-Kategori...</option>
-                                                {subKategoriList.map(s => <option key={s} value={s} className="dark:bg-slate-900">{s}</option>)}
-                                            </select>
-                                            {!isInputLocked && (
-                                                <button type="button" onClick={() => setIsAddingSubKategori(true)} className="px-2 py-1 bg-amber-100 dark:bg-amber-900/30 hover:bg-amber-200 text-amber-700 dark:text-amber-300 rounded-lg text-xs font-bold" title="Tambah Sub-Kategori Baru">+</button>
-                                            )}
-                                        </div>
-                                    )
-                                )}
-
                                 {/* Deskripsi Dropdown or Add New */}
-                                {selectedSubKategori && (
+                                {selectedKategori && (
                                     isAddingDesc ? (
                                         <div className="flex gap-2">
                                             <input
@@ -917,7 +840,7 @@ export const AnalysisModal: React.FC<Props> = ({
                             </div>
 
                             {/* Simpan Abnormalitas Button - Prominent red button */}
-                            {selectedSubKategori && selectedAbnormalDesc && !isInputLocked && (
+                            {selectedKategori && selectedAbnormalDesc && !isInputLocked && (
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -926,7 +849,6 @@ export const AnalysisModal: React.FC<Props> = ({
                                             setSelectedAbnormalities([...selectedAbnormalities, abnorm]);
                                         }
                                         setSelectedKategori('');
-                                        setSelectedSubKategori('');
                                         setSelectedAbnormalDesc('');
                                     }}
                                     className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white text-xs font-bold rounded-lg transition-colors shadow-sm"
@@ -942,7 +864,7 @@ export const AnalysisModal: React.FC<Props> = ({
                                     {selectedAbnormalities.map((abnorm) => (
                                         <div key={abnorm.id} className="flex items-center justify-between bg-white dark:bg-slate-800 rounded-lg px-3 py-2 border border-amber-200/50 dark:border-amber-900/30">
                                             <div className="flex-1 min-w-0">
-                                                <div className="text-[10px] text-amber-600 dark:text-amber-400 font-medium truncate">{abnorm.kategori} / {abnorm.sub_kategori}</div>
+                                                <div className="text-[10px] text-amber-600 dark:text-amber-400 font-medium truncate">{abnorm.kategori}</div>
                                                 <div className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">{abnorm.abnormal_desc}</div>
                                             </div>
                                             {!isInputLocked && (
@@ -961,7 +883,7 @@ export const AnalysisModal: React.FC<Props> = ({
                         </div>
 
                         {/* Notes - Only shown if NOT selecting abnormality (for revision/validated records) */}
-                        {(!selectedKategori || !selectedSubKategori) && (status === 'revision' || initialRecordStatus === 'validated') && (
+                        {!selectedKategori && (status === 'revision' || initialRecordStatus === 'validated') && (
                             <div className="space-y-1.5">
                                 <label className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest pl-1 flex justify-between transition-colors">
                                     Notes

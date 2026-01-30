@@ -32,7 +32,7 @@ export const abnormalityService = {
 
     /**
      * Get abnormalities from analysis_abnormalities junction table
-     * Returns structured abnormality data with kategori, sub_kategori, and abnormal_desc
+     * Returns structured abnormality data with kategori and abnormal_desc
      */
     getNotesAbnormalities: async (filter: AbnormalityFilter): Promise<NoteAbnormality[]> => {
         // Query analysis_abnormalities with joins to get full data
@@ -63,7 +63,6 @@ export const abnormalityService = {
                 abnormality:abnormality_records (
                     id,
                     kategori,
-                    sub_kategori,
                     abnormal_desc
                 )
             `)
@@ -93,7 +92,6 @@ export const abnormalityService = {
                 notes: r.notes || r.analysis_record?.notes, // Junction notes or record notes
                 abnormalDesc: r.abnormality?.abnormal_desc || '',
                 kategori: r.abnormality?.kategori || '',
-                subKategori: r.abnormality?.sub_kategori || '',
                 abnormalityRecordId: r.abnormality?.id,
                 category: 'ABNORMALITY'
             }));
@@ -665,34 +663,14 @@ export const abnormalityService = {
     },
 
     /**
-     * Get unique sub-kategori list for a given kategori
+     * Get abnormal descriptions for a given kategori
      */
-    getSubKategoriList: async (sampleCategory: string, kategori: string): Promise<string[]> => {
-        const { data, error } = await supabase
-            .from('abnormality_records')
-            .select('sub_kategori')
-            .or(`sample_category.eq.${sampleCategory},sample_category.eq.All`)
-            .eq('kategori', kategori)
-            .eq('is_active', true)
-            .order('display_order');
-
-        if (error) throw error;
-
-        // Return unique sub_kategori values
-        const uniqueSubKategori = [...new Set((data || []).map(d => d.sub_kategori))];
-        return uniqueSubKategori;
-    },
-
-    /**
-     * Get abnormal descriptions for a given sub-kategori
-     */
-    getAbnormalDescList: async (sampleCategory: string, kategori: string, subKategori: string): Promise<AbnormalityRecord[]> => {
+    getAbnormalDescList: async (sampleCategory: string, kategori: string): Promise<AbnormalityRecord[]> => {
         const { data, error } = await supabase
             .from('abnormality_records')
             .select('*')
             .or(`sample_category.eq.${sampleCategory},sample_category.eq.All`)
             .eq('kategori', kategori)
-            .eq('sub_kategori', subKategori)
             .eq('is_active', true)
             .order('display_order');
 
@@ -809,7 +787,6 @@ export const abnormalityService = {
             .insert({
                 sample_category: record.sample_category,
                 kategori: record.kategori,
-                sub_kategori: record.sub_kategori,
                 abnormal_desc: record.abnormal_desc,
                 is_active: record.is_active ?? true,
                 display_order: record.display_order ?? 0
@@ -830,7 +807,6 @@ export const abnormalityService = {
             .update({
                 sample_category: record.sample_category,
                 kategori: record.kategori,
-                sub_kategori: record.sub_kategori,
                 abnormal_desc: record.abnormal_desc,
                 is_active: record.is_active,
                 display_order: record.display_order,
