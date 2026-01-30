@@ -43,7 +43,17 @@ export const SpreadsheetView: React.FC<Props> = ({
         return `${year}-${month}-${day}`;
     };
 
-    const [filterDate, setFilterDate] = useState<string>(getLocalDateStr(new Date()));
+    // Helper function to get local YYYY-MM string
+    const getLocalMonthStr = (date: Date): string => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        return `${year}-${month}`;
+    };
+
+    const [filterDate, setFilterDate] = useState<string>(() => {
+        const now = new Date();
+        return defaultToDaily ? getLocalMonthStr(now) : getLocalDateStr(now);
+    });
     const [filterShift, setFilterShift] = useState<string>('');
     const [selectedSubUnit, setSelectedSubUnit] = useState<string>('');
     const [filterProductType, setFilterProductType] = useState<string>('All');
@@ -194,9 +204,14 @@ export const SpreadsheetView: React.FC<Props> = ({
         const slots: Date[] = [];
 
         if (defaultToDaily) {
-            // DAILY MODE: Single slot at 00:00 for the selected date
-            const dayStart = new Date(filterDate + 'T00:00:00');
-            slots.push(dayStart);
+            // DAILY MODE: Slots for every day in the selected month
+            // filterDate is expected to be "YYYY-MM"
+            const [year, month] = filterDate.split('-').map(Number);
+            const daysInMonth = new Date(year, month, 0).getDate();
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                slots.push(new Date(year, month - 1, d, 0, 0, 0));
+            }
         } else {
             // HOURLY MODE: Shift-based slots
             const activeShift = shifts.find(s => s.id === filterShift);
@@ -243,10 +258,25 @@ export const SpreadsheetView: React.FC<Props> = ({
         }
 
         // 3. Build Columns Configuration
-        const headers = ['Time'];
-        const columns: any[] = [
-            { data: 'time', readOnly: true, width: 80, className: 'htCenter htMiddle font-bold bg-slate-50 dark:bg-slate-900' }
-        ];
+        // 3. Build Columns Configuration
+        const headers = defaultToDaily ? ['Date', 'Time'] : ['Time'];
+        const columns: any[] = [];
+
+        if (defaultToDaily) {
+            columns.push({
+                data: 'dateFormatted',
+                readOnly: true,
+                width: 100,
+                className: 'htCenter htMiddle font-bold bg-slate-50 dark:bg-slate-900'
+            });
+        }
+
+        columns.push({
+            data: 'time',
+            readOnly: true,
+            width: 80,
+            className: 'htCenter htMiddle font-bold bg-slate-50 dark:bg-slate-900'
+        });
 
         interface GridRow {
             time: string;
@@ -255,6 +285,7 @@ export const SpreadsheetView: React.FC<Props> = ({
         }
 
         const rows: GridRow[] = slots.map(slot => ({
+            dateFormatted: slot.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }),
             time: slot.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }),
             timeObj: slot,
         }));
@@ -346,11 +377,12 @@ export const SpreadsheetView: React.FC<Props> = ({
                 let record: AnalysisRecord | undefined;
 
                 if (defaultToDaily) {
-                    // DAILY MODE: Match by sample and date (using local date)
+                    // DAILY MODE: Match by sample and date (using local date from row)
                     record = records.find(r => {
                         if (r.sample_definition_id !== sample.id) return false;
                         const rDateStr = getLocalDateStr(new Date(r.scheduled_time));
-                        return rDateStr === filterDate;
+                        const rowDateStr = getLocalDateStr(row.timeObj);
+                        return rDateStr === rowDateStr;
                     });
                 } else {
                     // HOURLY MODE: Match by sample and time window (10 min tolerance)
@@ -595,7 +627,7 @@ export const SpreadsheetView: React.FC<Props> = ({
                     <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors">
                         <Calendar size={16} className="text-slate-400 dark:text-slate-500" />
                         <input
-                            type="date"
+                            type={defaultToDaily ? "month" : "date"}
                             value={filterDate}
                             onChange={(e) => setFilterDate(e.target.value)}
                             className="bg-transparent text-sm font-semibold text-slate-700 dark:text-slate-200 outline-none"

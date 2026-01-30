@@ -104,11 +104,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
     }
   }, [plants, selectedPlantId, loading]);
 
+  // Initial Data Fetch
   useEffect(() => {
-    if (selectedPlantId) {
-      fetchRecords();
+    fetchMetadata();
+    const savedOp = localStorage.getItem('cemlab_operator');
+    const savedShift = localStorage.getItem('cemlab_shift');
+    if (savedOp || savedShift) {
+      setActiveSession({ operator: savedOp || '', shift: savedShift || '' });
     }
-  }, [selectedPlantId, samples]);
+  }, []);
 
   const fetchMetadata = async () => {
     setLoading(true);
@@ -138,9 +142,24 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
     if (!selectedPlantId) return;
     const plantUnitIds = units.filter(u => u.plant_id === selectedPlantId).map(u => u.id);
     const plantSubUnitIds = subUnits.filter(su => plantUnitIds.includes(su.unit_id)).map(su => su.id);
-    const plantSampleIds = samples
-      .filter(s => plantSubUnitIds.includes(s.sub_unit_id) && s.is_active !== false)
-      .map(s => s.id);
+
+    // Default: fetch all applicable samples for 7 days
+    let targetSamples = samples.filter(s => plantSubUnitIds.includes(s.sub_unit_id) && s.is_active !== false);
+    let daysToFetch = 7;
+
+    const isDailyInput = viewState.view === 'input' && 'sampleTypeFilter' in viewState && viewState.sampleTypeFilter === 'composite';
+
+    if (isDailyInput) {
+      // Daily/Composite Mode: Fetch 90 days to cover recent months
+      targetSamples = targetSamples.filter(s => s.sample_type === 'composite');
+      daysToFetch = 90;
+    } else if (viewState.view === 'input' && 'sampleTypeFilter' in viewState && viewState.sampleTypeFilter === 'hourly') {
+      // Hourly Mode: Fetch 7 days of hourly data
+      targetSamples = targetSamples.filter(s => !s.sample_type || s.sample_type === 'hourly');
+      daysToFetch = 7;
+    }
+
+    const plantSampleIds = targetSamples.map(s => s.id);
 
     if (plantSampleIds.length === 0) {
       setRecords([]);
@@ -148,7 +167,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
     }
 
     try {
-      const data = await api.records.getRecent(plantSampleIds, 7);
+      // If mixed mode (legacy) or other views, we might miss data if we don't fetch enough.
+      // But for now, focusing on fixing the specific Input Data Daily issue.
+      const data = await api.records.getRecent(plantSampleIds, daysToFetch);
       setRecords(data || []);
     } catch (error) {
       console.error('Error fetching records:', error);
@@ -313,6 +334,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
     }
     return { view: 'dashboard' };
   }, [currentHash]);
+
+  // Effect to fetch records when view changes or plant changes
+  // Moved here to ensure viewState is defined
+  useEffect(() => {
+    if (selectedPlantId) {
+      fetchRecords();
+    }
+  }, [selectedPlantId, samples, viewState]);
 
   // Helper filters
   const currentUnits = units.filter(u => u.plant_id === selectedPlantId);
