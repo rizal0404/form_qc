@@ -39,8 +39,19 @@ export const HistogramReportTab: React.FC = () => {
     const [targets, setTargets] = useState<Record<string, { min: number | null, max: number | null }>>({});
 
     // Chart Config
-    const [chartConfigs, setChartConfigs] = useState<Record<string, { min?: number, max?: number, auto: boolean }>>({});
+    const [chartConfigs, setChartConfigs] = useState<Record<string, { min?: number, max?: number, auto: boolean, color?: string }>>({});
     const [openConfigId, setOpenConfigId] = useState<string | null>(null);
+
+    const colorOptions = [
+        { name: 'Blue', value: '#3b82f6' },
+        { name: 'Sky', value: '#0ea5e9' },
+        { name: 'Indigo', value: '#6366f1' },
+        { name: 'Purple', value: '#a855f7' },
+        { name: 'Emerald', value: '#10b981' },
+        { name: 'Amber', value: '#f59e0b' },
+        { name: 'Rose', value: '#f43f5e' },
+        { name: 'Slate', value: '#64748b' }
+    ];
 
     useEffect(() => {
         fetchMetadata();
@@ -63,7 +74,9 @@ export const HistogramReportTab: React.FC = () => {
         if (u) setUnits(u);
         if (su) setSubUnits(su);
         if (s) setSamples(s);
-        if (pm) setParameters(pm);
+        if (pm) {
+            setParameters(pm);
+        }
         setLoading(false);
     };
 
@@ -236,6 +249,27 @@ export const HistogramReportTab: React.FC = () => {
             });
             setTargets(targetMap); // Key is ParameterID now!
 
+            // Fetch and Merge Chart Configs for selected samples
+            if (selectedSampleIds.length > 0) {
+                const configs = await Promise.all(selectedSampleIds.map(id => api.cementReportConfig.getConfig(id)));
+                const mergedConfigs: Record<string, any> = {};
+                configs.forEach(c => {
+                    if (c?.chart_configs) {
+                        Object.entries(c.chart_configs).forEach(([code, cfg]) => {
+                            // Merge strategy: Last one wins or smart merge? 
+                            // Using Spread: subsequent samples overwrite previous ones.
+                            // This ensures at least we have *some* config.
+                            mergedConfigs[code] = { ...(mergedConfigs[code] || {}), ...cfg };
+                        });
+                    }
+                });
+
+                // Only update if we found configs, to preserve defaults? 
+                // Alternatively, merge with existing state (but state might be stale from previous samples).
+                // Better: Start fresh from defaults + loaded.
+                setChartConfigs(prev => ({ ...prev, ...mergedConfigs }));
+            }
+
         } catch (err) {
             console.error("Error fetching histogram data", err);
         } finally {
@@ -243,11 +277,35 @@ export const HistogramReportTab: React.FC = () => {
         }
     };
 
-    const updateChartConfig = (paramCode: string, newConfig: Partial<{ min: number, max: number, auto: boolean }>) => {
+    const updateChartConfig = async (paramCode: string, newConfig: Partial<{ min: number, max: number, auto: boolean, color: string }>) => {
+        // Optimistic update
         setChartConfigs(prev => ({
             ...prev,
             [paramCode]: { ...prev[paramCode], ...newConfig }
         }));
+
+        // Update DB for ALL selected samples
+        try {
+            await Promise.all(selectedSampleIds.map(async (sampleId) => {
+                const currentConf = await api.cementReportConfig.getConfig(sampleId);
+                const existingCharts = currentConf?.chart_configs || {};
+
+                // Merge new config for this parameter
+                const updatedCharts = {
+                    ...existingCharts,
+                    [paramCode]: { ...(existingCharts[paramCode] || {}), ...newConfig }
+                };
+
+                await api.cementReportConfig.saveConfig(sampleId, {
+                    hidden_param_codes: currentConf?.hidden_param_codes || [],
+                    moisture_sample_ids: currentConf?.moisture_sample_ids || [],
+                    feeder_config: currentConf?.feeder_config,
+                    chart_configs: updatedCharts
+                });
+            }));
+        } catch (err) {
+            console.error("Failed to save chart config", err);
+        }
     };
 
     // Helper to get samples available for selection (current sub-unit only)
@@ -503,10 +561,27 @@ export const HistogramReportTab: React.FC = () => {
                                                                 </div>
                                                                 <div>
                                                                     <span className="text-[10px] text-slate-400 dark:text-slate-500 block mb-1">Max X</span>
-                                                                    <input type="number" value={config.max ?? ''} onChange={(e) => updateChartConfig(paramBase.code, { max: parseFloat(e.target.value) })} className="w-full px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded outline-none text-slate-700 dark:text-slate-200 transition-colors" />
                                                                 </div>
                                                             </div>
                                                         )}
+
+                                                        <div className="pt-2 border-t border-slate-100 dark:border-slate-700">
+                                                            <span className="text-[10px] text-slate-400 dark:text-slate-500 block mb-2">Bar Color</span>
+                                                            <div className="flex flex-wrap gap-2">
+                                                                {colorOptions.map(color => (
+                                                                    <button
+                                                                        key={color.value}
+                                                                        onClick={() => updateChartConfig(paramBase.code, { color: color.value })}
+                                                                        className={`w-6 h-6 rounded-full border-2 transition-all ${config.color === color.value || (!config.color && color.value === '#3b82f6')
+                                                                            ? 'border-slate-400 dark:border-slate-500 scale-110'
+                                                                            : 'border-transparent hover:scale-105'
+                                                                            }`}
+                                                                        style={{ backgroundColor: color.value }}
+                                                                        title={color.name}
+                                                                    />
+                                                                ))}
+                                                            </div>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             )}
@@ -535,6 +610,7 @@ export const HistogramReportTab: React.FC = () => {
                                                         label={isCompareMode ? `${sampleDef?.name}` : ''}
                                                         unit={specificParam.unit}
                                                         xConfig={config}
+                                                        barColor={config.color}
                                                     />
                                                 </div>
                                             );

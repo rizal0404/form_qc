@@ -11,6 +11,7 @@ export interface CementReportConfig {
     hidden_param_codes: string[];
     moisture_sample_ids: string[]; // Deprecated but kept for type compat if needed, prefer feeder_config
     feeder_config?: FeederConfigItem[]; // New flexible config
+    chart_configs?: Record<string, { min?: number; max?: number; auto: boolean; color?: string; }>; // New chart config
 }
 
 export const cementReportConfig = {
@@ -30,14 +31,15 @@ export const cementReportConfig = {
         return data;
     },
 
-    saveConfig: async (sampleId: string, config: { hidden_param_codes: string[], moisture_sample_ids: string[], feeder_config?: FeederConfigItem[] }): Promise<CementReportConfig> => {
+    saveConfig: async (sampleId: string, config: { hidden_param_codes: string[], moisture_sample_ids: string[], feeder_config?: FeederConfigItem[], chart_configs?: Record<string, any> }): Promise<CementReportConfig> => {
         const { data, error } = await supabase
             .from('cement_report_conf')
             .upsert({
                 sample_id: sampleId,
                 hidden_param_codes: config.hidden_param_codes,
                 moisture_sample_ids: config.moisture_sample_ids,
-                feeder_config: config.feeder_config || []
+                feeder_config: config.feeder_config || [],
+                chart_configs: config.chart_configs || {}
                 // updated_by triggers automatically or handle manually if auth needed explicitly
             }, { onConflict: 'sample_id' })
             .select()

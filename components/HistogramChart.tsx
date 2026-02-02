@@ -7,6 +7,7 @@ interface HistogramChartProps {
     label: string;
     unit?: string;
     xConfig?: { min?: number; max?: number; auto?: boolean };
+    barColor?: string;
 }
 
 export const HistogramChart: React.FC<HistogramChartProps> = ({
@@ -14,7 +15,8 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
     targets,
     label,
     unit = '',
-    xConfig = { auto: true, min: undefined, max: undefined }
+    xConfig = { auto: true, min: undefined, max: undefined },
+    barColor
 }) => {
     const [hoveredBin, setHoveredBin] = useState<number | null>(null);
     const svgRef = useRef<SVGSVGElement>(null);
@@ -177,10 +179,11 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
                                 y={y}
                                 width={Math.max(w, 0)}
                                 height={Math.max(h, 0)}
-                                fill="currentColor"
-                                className={`transition-colors cursor-pointer ${hoveredBin === i
+                                fill={barColor && hoveredBin !== i ? barColor : "currentColor"}
+                                style={barColor && hoveredBin === i ? { color: barColor, filter: 'brightness(1.1)' } : undefined}
+                                className={`transition-colors cursor-pointer ${!barColor ? (hoveredBin === i
                                     ? "text-blue-400 dark:text-blue-400"
-                                    : "text-blue-200 dark:text-blue-500/40"}`}
+                                    : "text-blue-200 dark:text-blue-500/40") : ""}`}
                                 onMouseEnter={() => setHoveredBin(i)}
                                 onMouseLeave={() => setHoveredBin(null)}
                             />
