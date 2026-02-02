@@ -268,6 +268,18 @@ export const HistogramReportTab: React.FC = () => {
                 // Alternatively, merge with existing state (but state might be stale from previous samples).
                 // Better: Start fresh from defaults + loaded.
                 setChartConfigs(prev => ({ ...prev, ...mergedConfigs }));
+
+                // Load persisted parameter selection from the FIRST sample
+                // This ensures consistency when switching samples
+                const primaryConfig = configs[0];
+                if (primaryConfig?.parameter_selected) {
+                    setSelectedParamCodes(primaryConfig.parameter_selected);
+                } else {
+                    // Start with ALL active parameters selected if no preference saved
+                    // Or keep empty? If empty, `filteredParameters` shows ALL (logic at line 176).
+                    // So we can set to empty array.
+                    setSelectedParamCodes([]);
+                }
             }
 
         } catch (err) {
@@ -300,11 +312,32 @@ export const HistogramReportTab: React.FC = () => {
                     hidden_param_codes: currentConf?.hidden_param_codes || [],
                     moisture_sample_ids: currentConf?.moisture_sample_ids || [],
                     feeder_config: currentConf?.feeder_config,
-                    chart_configs: updatedCharts
+                    chart_configs: updatedCharts,
+                    parameter_selected: currentConf?.parameter_selected // Preserve this!
                 });
             }));
         } catch (err) {
             console.error("Failed to save chart config", err);
+        }
+    };
+
+    const handleParamSelectionChange = async (newCodes: string[]) => {
+        setSelectedParamCodes(newCodes);
+
+        // Save selection to DB
+        try {
+            await Promise.all(selectedSampleIds.map(async (sampleId) => {
+                const currentConf = await api.cementReportConfig.getConfig(sampleId);
+                await api.cementReportConfig.saveConfig(sampleId, {
+                    hidden_param_codes: currentConf?.hidden_param_codes || [],
+                    moisture_sample_ids: currentConf?.moisture_sample_ids || [],
+                    feeder_config: currentConf?.feeder_config,
+                    chart_configs: currentConf?.chart_configs || {},
+                    parameter_selected: newCodes
+                });
+            }));
+        } catch (err) {
+            console.error("Failed to save param selection", err);
         }
     };
 
@@ -421,7 +454,7 @@ export const HistogramReportTab: React.FC = () => {
                         <MultiSelect
                             options={paramOptions}
                             value={selectedParamCodes}
-                            onChange={setSelectedParamCodes}
+                            onChange={handleParamSelectionChange}
                             className="w-48"
                             placeholder="Filter Parameters..."
                         />
