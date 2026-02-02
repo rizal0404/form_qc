@@ -109,7 +109,15 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
 
         const minX = bins[0].start;
         const maxX = bins[bins.length - 1].end;
-        const step = (maxX - minX) / 50;
+        const range = maxX - minX;
+
+        // Prevent infinite loop if range is 0 (e.g. all values same and fixed min/max equal)
+        if (range <= 0) return '';
+
+        const step = range / 50;
+
+        // Safety check for tiny step to prevent massive loops
+        if (step <= 0.000001) return '';
 
         // Total area of histogram = total_count * bin_width
         // Normal PDF area = 1.
@@ -118,7 +126,12 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
         const scaleFactor = stats.count * binWidth;
 
         let d = '';
+        // Limit iterations to prevent runaway loops (max 100 points)
+        let iterations = 0;
         for (let x = minX; x <= maxX; x += step) {
+            iterations++;
+            if (iterations > 100) break;
+
             const exponent = -0.5 * Math.pow((x - stats.avg) / stats.std, 2);
             const pdf = (1 / (stats.std * Math.sqrt(2 * Math.PI))) * Math.exp(exponent);
             const yVal = pdf * scaleFactor;
