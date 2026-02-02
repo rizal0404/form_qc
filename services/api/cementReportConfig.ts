@@ -21,10 +21,9 @@ export const cementReportConfig = {
             .from('cement_report_conf')
             .select('*')
             .eq('sample_id', sampleId)
-            .single();
+            .maybeSingle();
 
         if (error) {
-            if (error.code === 'PGRST116') return null; // Not found
             console.error('Error fetching config:', error);
             throw error;
         }
