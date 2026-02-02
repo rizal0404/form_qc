@@ -159,14 +159,14 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
             <div className="flex justify-between items-start mb-2">
                 <div>
                     <h4 className="font-bold text-slate-700 dark:text-slate-200 text-sm transition-colors">{label}</h4>
-                    <div className="text-[10px] text-slate-400 dark:text-slate-500 flex gap-2 transition-colors">
+                    <div className="text-[10px] text-slate-950 dark:text-slate-50 font-medium flex gap-2 transition-colors">
                         <span>n: {stats.count}</span>
                         <span>Avg: {stats.avg.toFixed(2)}</span>
                         <span>Std: {stats.std.toFixed(2)}</span>
                     </div>
                 </div>
                 {targets.min !== null && targets.max !== null && (
-                    <div className="text-[10px] font-mono bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded text-slate-500 dark:text-slate-400 transition-colors">
+                    <div className="text-[10px] font-mono bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded text-slate-950 dark:text-slate-50 font-bold transition-colors">
                         Limit: {targets.min} - {targets.max}
                     </div>
                 )}
