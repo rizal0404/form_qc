@@ -156,12 +156,12 @@ export const qafClinkerService = {
 
             if (c3sParamId) {
                 const t = await supabase.from('quality_targets')
-                    .select('min_value, max_value').eq('parameter_id', c3sParamId).eq('target_category', 'clinker_export').single();
+                    .select('min_value, max_value').eq('parameter_id', c3sParamId).eq('target_category', 'clinker_export').maybeSingle();
                 if (t.data) { c3sTargetMin = t.data.min_value; c3sTargetMax = t.data.max_value; }
             }
             if (fcaoParamId) {
                 const t = await supabase.from('quality_targets')
-                    .select('min_value, max_value').eq('parameter_id', fcaoParamId).eq('target_category', 'clinker_export').single();
+                    .select('min_value, max_value').eq('parameter_id', fcaoParamId).eq('target_category', 'clinker_export').maybeSingle();
                 if (t.data) { fcaoTargetMin = t.data.min_value; fcaoTargetMax = t.data.max_value; }
             }
 

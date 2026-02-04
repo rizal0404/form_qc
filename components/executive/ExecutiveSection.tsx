@@ -1,43 +1,48 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { TrendChart } from '../TrendChart';
 import { BoxPlotChart, BoxPlotDataPoint } from '../BoxPlotChart';
+import { HistogramChart } from '../HistogramChart';
 
 import { api } from '../../services/api';
-import { ExecutiveReportConfigItem } from '../../services/api/executiveReport';
+import { abnormalityService } from '../../services/api/abnormality';
+import { ExecutiveReportConfigItem, ReportPeriod } from '../../services/api/executiveReport';
 import { AnalysisParameter, QualityTarget, SampleDefinition } from '../../types';
-import { Edit2, Save } from 'lucide-react';
+import { AbnormalitySummary } from '../../types/abnormality';
+import { Edit2, Save, AlertTriangle } from 'lucide-react';
 
 interface Props {
     plantId: string;
     section: string;
     dateString: string;
-    config: ExecutiveReportConfigItem; // Full config item for this section
+    config: ExecutiveReportConfigItem;
     allParameters: AnalysisParameter[];
     allSamples: SampleDefinition[];
     noteContent: string;
     onSaveNote: (content: string) => void;
     isPrinting: boolean;
-    dayChangeover: string; // "HH:mm"
-    viewMode: 'line' | 'boxplot';
-    // NEW: Notes from analysis_records
+    dayChangeover: string;
+    viewMode: 'line' | 'boxplot' | 'histogram';
     recordNotes?: string[];
-    // NEW: Locally edited note (from localStorage)
     editedNote?: string;
-    // NEW: Handler to save local edits (to localStorage)
     onLocalNoteChange?: (content: string) => void;
+    // NEW: Report period and date range
+    reportPeriod?: ReportPeriod;
+    dateRange?: { from: string; to: string };
 }
 
 export const ExecutiveSection: React.FC<Props> = ({
     plantId, section, dateString, config, allParameters, allSamples, noteContent, onSaveNote, isPrinting, dayChangeover, viewMode,
-    recordNotes = [], editedNote, onLocalNoteChange
+    recordNotes = [], editedNote, onLocalNoteChange, reportPeriod = 'daily', dateRange
 }) => {
     const date = useMemo(() => new Date(dateString), [dateString]);
     const [trendData, setTrendData] = useState<Record<string, any[]>>({});
     const [boxPlotTrendData, setBoxPlotTrendData] = useState<Record<string, BoxPlotDataPoint[]>>({});
-    const [dailyData, setDailyData] = useState<Record<string, number[]>>({}); // For Summary Stats & Daily QAF of the DATE
-    const [monthData, setMonthData] = useState<Record<string, number[]>>({}); // For MTD QAF
+    const [dailyData, setDailyData] = useState<Record<string, number[]>>({});
+    const [monthData, setMonthData] = useState<Record<string, number[]>>({});
+    const [periodData, setPeriodData] = useState<Record<string, number[]>>({}); // For weekly/monthly
     const [targets, setTargets] = useState<QualityTarget[]>([]);
     const [loading, setLoading] = useState(false);
+    const [abnormalitySummary, setAbnormalitySummary] = useState<AbnormalitySummary | null>(null);
 
     const [note, setNote] = useState(noteContent);
     const [localNote, setLocalNote] = useState(editedNote || '');
@@ -64,7 +69,43 @@ export const ExecutiveSection: React.FC<Props> = ({
 
     useEffect(() => {
         fetchData();
-    }, [plantId, section, date, config, viewMode]);
+    }, [plantId, section, date, config, viewMode, reportPeriod, dateRange]);
+
+    // Fetch abnormality summary when period/dateRange changes
+    useEffect(() => {
+        const fetchAbnormalitySummary = async () => {
+            if (!config || !dateRange) return;
+
+            // Get sample IDs from section config
+            const allParamIds = [
+                ...config.chart_parameter_ids,
+                ...config.summary_parameter_ids,
+                ...config.qaf_parameter_ids,
+                ...(config.histogram_parameter_ids || [])
+            ];
+            const sampleIds = new Set<string>();
+            allParamIds.forEach(pid => {
+                const param = allParameters.find(p => p.id === pid);
+                if (param) sampleIds.add(param.sample_definition_id);
+            });
+
+            if (sampleIds.size === 0) return;
+
+            try {
+                const summary = await abnormalityService.getAbnormalitySummaryForReport(
+                    Array.from(sampleIds),
+                    dateRange.from,
+                    dateRange.to,
+                    reportPeriod as 'daily' | 'weekly' | 'monthly'
+                );
+                setAbnormalitySummary(summary);
+            } catch (e) {
+                console.error('Failed to fetch abnormality summary', e);
+            }
+        };
+
+        fetchAbnormalitySummary();
+    }, [config, dateRange, reportPeriod, allParameters]);
 
 
     const fetchData = async () => {
@@ -95,17 +136,32 @@ export const ExecutiveSection: React.FC<Props> = ({
             const month = date.getMonth();
             const day = date.getDate();
 
-            // Trend: Last 30 days ending on 'date'
-            const trendStartDate = new Date(date);
-            trendStartDate.setDate(date.getDate() - 30);
+            // For weekly/monthly reports, use the dateRange prop
+            let trendStartDate: Date;
+            let mtdStartDate: Date;
+            let fetchEnd: Date;
 
-            // Month to Date: 1st of Month to 'date'
-            const mtdStartDate = new Date(year, month, 1);
+            if (dateRange && reportPeriod !== 'daily') {
+                // Weekly/Monthly: Use the dateRange from parent
+                trendStartDate = new Date(dateRange.from);
+                // For trends in weekly/monthly, extend back 30 days before the range start
+                trendStartDate.setDate(trendStartDate.getDate() - 30);
+
+                mtdStartDate = new Date(dateRange.from);
+                fetchEnd = new Date(dateRange.to);
+            } else {
+                // Daily: Use existing logic
+                trendStartDate = new Date(date);
+                trendStartDate.setDate(date.getDate() - 30);
+
+                mtdStartDate = new Date(year, month, 1);
+                fetchEnd = new Date(date);
+            }
+
+            fetchEnd.setHours(23, 59, 59, 999);
 
             // Determine earliest start date for fetching
             const fetchStart = trendStartDate < mtdStartDate ? trendStartDate : mtdStartDate;
-            const fetchEnd = new Date(date);
-            fetchEnd.setHours(23, 59, 59, 999);
 
             // Group parameters by Sample ID to batch requests
             // This is a bit complex because params might belong to different samples
@@ -171,18 +227,31 @@ export const ExecutiveSection: React.FC<Props> = ({
                 const dateStr = date.toISOString().split('T')[0];
                 // api.records.getAggregatedReport returns ID as 'YYYY-MM-DD'
                 // Ideally we want HOURLY data for SD calculation of "Yesterday".
-                // "Summary Quality: Avg & SD" -> usually implies SD of individual samples (Hourly/Raw), NOT SD of Daily averages (which is singular for one day).
+                // \"Summary Quality: Avg & SD\" -> usually implies SD of individual samples (Hourly/Raw), NOT SD of Daily averages (which is singular for one day).
                 // So we need Raw/Hourly data for the specific DATE.
 
-                // Fetch Raw Data for the specific DATE
-                // Fetch Raw Data for the specific DATE
+                // Fetch Raw Data for the specific DATE (or date range for weekly/monthly)
                 const [coH, coM] = (dayChangeover || '00:00').split(':').map(Number);
 
-                const specificDayStart = new Date(date);
-                specificDayStart.setHours(coH, coM, 0, 0);
+                let specificDayStart: Date;
+                let specificDayEnd: Date;
 
-                const specificDayEnd = new Date(specificDayStart);
-                specificDayEnd.setDate(specificDayEnd.getDate() + 1); // 24h window
+                if (dateRange && reportPeriod !== 'daily') {
+                    // Weekly/Monthly: Use full date range
+                    specificDayStart = new Date(dateRange.from);
+                    specificDayStart.setHours(coH, coM, 0, 0);
+
+                    specificDayEnd = new Date(dateRange.to);
+                    specificDayEnd.setDate(specificDayEnd.getDate() + 1);
+                    specificDayEnd.setHours(coH, coM, 0, 0);
+                } else {
+                    // Daily: Single day
+                    specificDayStart = new Date(date);
+                    specificDayStart.setHours(coH, coM, 0, 0);
+
+                    specificDayEnd = new Date(specificDayStart);
+                    specificDayEnd.setDate(specificDayEnd.getDate() + 1);
+                }
 
                 const rawDayData = await api.records.getRawByDateRange(sid, specificDayStart, specificDayEnd);
 
@@ -399,30 +468,32 @@ export const ExecutiveSection: React.FC<Props> = ({
                                                                     </div>
 
                                                                     {/* Daily QAF */}
-                                                                    <div>
-                                                                        <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-                                                                            Fulfillment QAF ({date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })})
-                                                                        </h5>
-                                                                        <div className="space-y-3">
-                                                                            {startParamIds.map(pid => {
-                                                                                const param = allParameters.find(p => p.id === pid);
-                                                                                if (!param) return null;
-                                                                                const target = targets.find(t => t.parameter_id === pid);
-                                                                                const val = calcQAF(dailyData[pid], target);
-                                                                                return (
-                                                                                    <div key={pid}>
-                                                                                        <div className="flex justify-between text-xs font-bold mb-1">
-                                                                                            <span className="text-slate-700">{param.name}</span>
-                                                                                            <span className={val >= 100 ? 'text-emerald-600' : val >= 80 ? 'text-blue-600' : 'text-amber-600'}>{val.toFixed(1)}%</span>
+                                                                    {reportPeriod === 'daily' && (
+                                                                        <div>
+                                                                            <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                                                                                Fulfillment QAF ({date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })})
+                                                                            </h5>
+                                                                            <div className="space-y-3">
+                                                                                {startParamIds.map(pid => {
+                                                                                    const param = allParameters.find(p => p.id === pid);
+                                                                                    if (!param) return null;
+                                                                                    const target = targets.find(t => t.parameter_id === pid);
+                                                                                    const val = calcQAF(dailyData[pid], target);
+                                                                                    return (
+                                                                                        <div key={pid}>
+                                                                                            <div className="flex justify-between text-xs font-bold mb-1">
+                                                                                                <span className="text-slate-700">{param.name}</span>
+                                                                                                <span className={val >= 100 ? 'text-emerald-600' : val >= 80 ? 'text-blue-600' : 'text-amber-600'}>{val.toFixed(1)}%</span>
+                                                                                            </div>
+                                                                                            <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                                                                                                <div className={`h-full rounded-full transition-all duration-500 ${val >= 100 ? 'bg-emerald-500' : val >= 80 ? 'bg-blue-500' : 'bg-amber-500'}`} style={{ width: `${Math.min(val, 100)}%` }} />
+                                                                                            </div>
                                                                                         </div>
-                                                                                        <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                                                                                            <div className={`h-full rounded-full transition-all duration-500 ${val >= 100 ? 'bg-emerald-500' : val >= 80 ? 'bg-blue-500' : 'bg-amber-500'}`} style={{ width: `${Math.min(val, 100)}%` }} />
-                                                                                        </div>
-                                                                                    </div>
-                                                                                );
-                                                                            })}
+                                                                                    );
+                                                                                })}
+                                                                            </div>
                                                                         </div>
-                                                                    </div>
+                                                                    )}
                                                                 </div>
                                                             </div>
                                                         )}
@@ -471,61 +542,78 @@ export const ExecutiveSection: React.FC<Props> = ({
                                                                 </div>
 
                                                                 {/* Daily Summary */}
-                                                                <div>
-                                                                    <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Quality Summary ({date.toLocaleDateString()})</h5>
-                                                                    <table className="w-full text-xs">
-                                                                        <thead>
-                                                                            <tr className="border-b border-slate-200">
-                                                                                <th className="text-left py-2 text-slate-500 font-medium">Param</th>
-                                                                                <th className="text-right py-2 text-slate-500 font-medium">Avg</th>
-                                                                                <th className="text-right py-2 text-slate-500 font-medium">SD</th>
-                                                                                <th className="text-right py-2 text-slate-500 font-medium">Target</th>
-                                                                            </tr>
-                                                                        </thead>
-                                                                        <tbody className='divide-y divide-slate-50'>
-                                                                            {summaryParamIds.map(pid => {
-                                                                                const param = allParameters.find(p => p.id === pid);
-                                                                                if (!param) return null;
-                                                                                const stats = calcStats(dailyData[pid]);
-                                                                                const target = targets.find(t => t.parameter_id === pid);
-                                                                                const targetStr = target ? `${target.min_value ?? ''} - ${target.max_value ?? ''}` : '-';
+                                                                {reportPeriod === 'daily' && (
+                                                                    <div>
+                                                                        <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Quality Summary ({date.toLocaleDateString()})</h5>
+                                                                        <table className="w-full text-xs">
+                                                                            <thead>
+                                                                                <tr className="border-b border-slate-200">
+                                                                                    <th className="text-left py-2 text-slate-500 font-medium">Param</th>
+                                                                                    <th className="text-right py-2 text-slate-500 font-medium">Avg</th>
+                                                                                    <th className="text-right py-2 text-slate-500 font-medium">SD</th>
+                                                                                    <th className="text-right py-2 text-slate-500 font-medium">Target</th>
+                                                                                </tr>
+                                                                            </thead>
+                                                                            <tbody className='divide-y divide-slate-50'>
+                                                                                {summaryParamIds.map(pid => {
+                                                                                    const param = allParameters.find(p => p.id === pid);
+                                                                                    if (!param) return null;
+                                                                                    const stats = calcStats(dailyData[pid]);
+                                                                                    const target = targets.find(t => t.parameter_id === pid);
+                                                                                    const targetStr = target ? `${target.min_value ?? ''} - ${target.max_value ?? ''}` : '-';
 
-                                                                                // Check validity
-                                                                                const avgVal = parseFloat(stats.avg);
-                                                                                const isInvalid = !isNaN(avgVal) && target && (
-                                                                                    (target.min_value !== undefined && avgVal < target.min_value) ||
-                                                                                    (target.max_value !== undefined && avgVal > target.max_value)
-                                                                                );
+                                                                                    // Check validity
+                                                                                    const avgVal = parseFloat(stats.avg);
+                                                                                    const isInvalid = !isNaN(avgVal) && target && (
+                                                                                        (target.min_value !== undefined && avgVal < target.min_value) ||
+                                                                                        (target.max_value !== undefined && avgVal > target.max_value)
+                                                                                    );
 
-                                                                                return (
-                                                                                    <tr key={pid}>
-                                                                                        <td className="py-2 font-bold text-slate-700">{param.name}</td>
-                                                                                        <td className={`py-2 text-right font-mono ${isInvalid ? 'text-red-600 font-bold' : 'text-slate-600'}`}>{stats.avg}</td>
-                                                                                        <td className="py-2 text-right font-mono text-slate-600">{stats.std}</td>
-                                                                                        <td className="py-2 text-right text-slate-400">{targetStr}</td>
-                                                                                    </tr>
-                                                                                );
-                                                                            })}
-                                                                        </tbody>
-                                                                    </table>
-                                                                </div>
+                                                                                    return (
+                                                                                        <tr key={pid}>
+                                                                                            <td className="py-2 font-bold text-slate-700">{param.name}</td>
+                                                                                            <td className={`py-2 text-right font-mono ${isInvalid ? 'text-red-600 font-bold' : 'text-slate-600'}`}>{stats.avg}</td>
+                                                                                            <td className="py-2 text-right font-mono text-slate-600">{stats.std}</td>
+                                                                                            <td className="py-2 text-right text-slate-400">{targetStr}</td>
+                                                                                        </tr>
+                                                                                    );
+                                                                                })}
+                                                                            </tbody>
+                                                                        </table>
+                                                                    </div>
+                                                                )}
                                                             </div>
                                                         )}
                                                     </div>
                                                 </div>
 
-                                                {/* Trends */}
+                                                {/* Trends / Charts */}
                                                 {trendParamIds.length > 0 && (
                                                     <div>
-                                                        <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Daily Trends (30 Days)</h5>
+                                                        <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                                                            {reportPeriod === 'daily' ? 'Daily Trends (30 Days)' :
+                                                                reportPeriod === 'weekly' ? 'Weekly Trends' : 'Monthly Trends'}
+                                                        </h5>
                                                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12">
                                                             {trendParamIds.map(pid => {
                                                                 const param = allParameters.find(p => p.id === pid);
                                                                 if (!param) return null;
                                                                 const target = targets.find(t => t.parameter_id === pid);
+                                                                const histogramData = dailyData[pid] || monthData[pid] || [];
                                                                 return (
                                                                     <div key={pid}>
-                                                                        {viewMode === 'boxplot' ? (
+                                                                        {viewMode === 'histogram' ? (
+                                                                            <HistogramChart
+                                                                                data={histogramData}
+                                                                                label={param.name}
+                                                                                unit={param.unit || ''}
+                                                                                targets={{
+                                                                                    min: target?.min_value ?? undefined,
+                                                                                    max: target?.max_value ?? undefined,
+                                                                                    target: target?.target_value ?? undefined
+                                                                                }}
+                                                                            />
+                                                                        ) : viewMode === 'boxplot' ? (
                                                                             <BoxPlotChart
                                                                                 title={param.name}
                                                                                 unit={param.unit || ''}
@@ -556,6 +644,68 @@ export const ExecutiveSection: React.FC<Props> = ({
                                 </div>
                             );
                         })()}
+
+                        {/* Abnormality Summary - Pareto Chart */}
+                        {abnormalitySummary && abnormalitySummary.totalCount > 0 && (
+                            <div className="pdf-export-abnormality mt-4 bg-red-50/50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/30 rounded-xl p-4">
+                                <div className="flex items-center gap-2 mb-3">
+                                    <AlertTriangle size={16} className="text-red-500" />
+                                    <h4 className="text-xs font-bold text-red-700 dark:text-red-400 uppercase tracking-wider">
+                                        Abnormality Summary ({reportPeriod})
+                                    </h4>
+                                    <span className="ml-auto text-xs text-red-600 dark:text-red-400 font-bold">
+                                        Total: {abnormalitySummary.totalCount}
+                                    </span>
+                                </div>
+
+                                {/* Pareto Bar Chart */}
+                                <div className="space-y-2">
+                                    {abnormalitySummary.byKategori.slice(0, 5).map((item, idx) => {
+                                        const maxCount = abnormalitySummary.byKategori[0]?.count || 1;
+                                        const barWidth = (item.count / maxCount) * 100;
+                                        const colors = ['bg-red-500', 'bg-orange-500', 'bg-amber-500', 'bg-yellow-500', 'bg-lime-500'];
+                                        return (
+                                            <div key={item.kategori} className="flex items-center gap-3">
+                                                <div className="w-24 text-xs font-medium text-slate-600 dark:text-slate-400 truncate" title={item.kategori}>
+                                                    {item.kategori}
+                                                </div>
+                                                <div className="flex-1 h-4 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                                    <div
+                                                        className={`h-full ${colors[idx % colors.length]} rounded-full transition-all duration-500`}
+                                                        style={{ width: `${barWidth}%` }}
+                                                    />
+                                                </div>
+                                                <div className="w-14 text-xs font-bold text-slate-700 dark:text-slate-300 text-right">
+                                                    {item.count} ({item.percentage}%)
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+
+                                {/* Top Abnormalities List */}
+                                {abnormalitySummary.topAbnormalities.length > 0 && (
+                                    <div className="mt-3 pt-3 border-t border-red-100 dark:border-red-900/30">
+                                        <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Top Issues</div>
+                                        <div className="space-y-1">
+                                            {abnormalitySummary.topAbnormalities.slice(0, 3).map((item, idx) => (
+                                                <div key={idx} className="flex items-center gap-2 text-xs">
+                                                    <span className="w-5 h-5 flex items-center justify-center bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-full font-bold text-[10px]">
+                                                        {item.count}
+                                                    </span>
+                                                    <span className="text-slate-600 dark:text-slate-400 truncate" title={item.abnormal_desc}>
+                                                        {item.abnormal_desc}
+                                                    </span>
+                                                    <span className="ml-auto text-[10px] text-slate-400 dark:text-slate-500">
+                                                        {item.kategori}
+                                                    </span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
 
                         {/* Notes Section */}
                         <div className="pdf-export-notes mt-2 bg-yellow-50/50 border border-yellow-100 rounded-xl p-4">

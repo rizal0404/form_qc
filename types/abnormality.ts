@@ -153,3 +153,18 @@ export interface AbnormalitySelection {
     abnormal_desc: string;
     abnormality_id: string;
 }
+
+// Executive Report Abnormality Summary
+export interface AbnormalitySummary {
+    period: 'daily' | 'weekly' | 'monthly';
+    dateFrom: string;
+    dateTo: string;
+    totalCount: number;
+    byKategori: { kategori: string; count: number; percentage: number }[];
+    bySample: { sampleName: string; count: number }[];
+    topAbnormalities: {
+        abnormal_desc: string;
+        kategori: string;
+        count: number;
+    }[];
+}

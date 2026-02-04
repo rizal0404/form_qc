@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { X, Save, Layers, Activity, BarChart3, Calculator, CheckSquare } from 'lucide-react';
+import { X, Save, Layers, Activity, BarChart3, Calculator, Settings2, Layout } from 'lucide-react';
 import { AnalysisParameter, SampleDefinition } from '../../types';
 import { MultiSelect, Option } from '../ui/MultiSelect';
-import { ExecutiveReportConfigItem, executiveReport } from '../../services/api/executiveReport';
+import { ExecutiveReportConfigItem, executiveReport, LayoutConfig, DEFAULT_LAYOUT_CONFIG } from '../../services/api/executiveReport';
 
 interface Props {
     isOpen: boolean;
@@ -49,7 +49,9 @@ export const ExecutiveReportConfigModal: React.FC<Props> = ({
                     section: sec,
                     chart_parameter_ids: [],
                     summary_parameter_ids: [],
-                    qaf_parameter_ids: []
+                    qaf_parameter_ids: [],
+                    histogram_parameter_ids: [],
+                    layout_config: DEFAULT_LAYOUT_CONFIG
                 };
             });
 
@@ -72,7 +74,9 @@ export const ExecutiveReportConfigModal: React.FC<Props> = ({
                         section: cfg.section as any,
                         chart_parameter_ids: cfg.chart_parameter_ids,
                         summary_parameter_ids: cfg.summary_parameter_ids,
-                        qaf_parameter_ids: cfg.qaf_parameter_ids
+                        qaf_parameter_ids: cfg.qaf_parameter_ids,
+                        histogram_parameter_ids: cfg.histogram_parameter_ids,
+                        layout_config: cfg.layout_config
                     });
                 })
             );
@@ -95,6 +99,24 @@ export const ExecutiveReportConfigModal: React.FC<Props> = ({
             }
         }));
     };
+
+    const updateLayoutConfig = (field: keyof LayoutConfig, value: any) => {
+        setConfigs(prev => {
+            const currentLayout = prev[activeSection]?.layout_config || DEFAULT_LAYOUT_CONFIG;
+            return {
+                ...prev,
+                [activeSection]: {
+                    ...prev[activeSection],
+                    layout_config: {
+                        ...currentLayout,
+                        [field]: value
+                    }
+                }
+            };
+        });
+    };
+
+    const currentLayoutConfig = configs[activeSection]?.layout_config || DEFAULT_LAYOUT_CONFIG;
 
     // Filter parameters relevant to the current active section
     const sectionParameters = React.useMemo(() => {
@@ -244,6 +266,87 @@ export const ExecutiveReportConfigModal: React.FC<Props> = ({
                                         onChange={(v) => updateConfig('qaf_parameter_ids', v)}
                                         placeholder="Select QAF Parameters..."
                                     />
+                                </section>
+
+                                {/* 4. Histogram Charts */}
+                                <section>
+                                    <div className="flex items-center gap-2 mb-3">
+                                        <div className="p-2 bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 rounded-lg transition-colors">
+                                            <BarChart3 size={18} className="rotate-90" />
+                                        </div>
+                                        <h4 className="font-bold text-slate-700 dark:text-slate-200 transition-colors">Histogram Charts</h4>
+                                    </div>
+                                    <p className="text-xs text-slate-500 dark:text-slate-500 mb-2 transition-colors">Select parameters to display as histogram distribution charts.</p>
+                                    <MultiSelect
+                                        options={paramOptions}
+                                        value={configs[activeSection]?.histogram_parameter_ids || []}
+                                        onChange={(v) => updateConfig('histogram_parameter_ids', v)}
+                                        placeholder="Select Parameters for Histogram..."
+                                    />
+                                </section>
+
+                                {/* 5. Layout Configuration */}
+                                <section className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 border border-slate-100 dark:border-slate-700">
+                                    <div className="flex items-center gap-2 mb-4">
+                                        <div className="p-2 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg transition-colors">
+                                            <Layout size={18} />
+                                        </div>
+                                        <h4 className="font-bold text-slate-700 dark:text-slate-200 transition-colors">Layout Options</h4>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-4">
+                                        {/* Columns */}
+                                        <div>
+                                            <label className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 block">Chart Columns</label>
+                                            <select
+                                                value={currentLayoutConfig.columns}
+                                                onChange={(e) => updateLayoutConfig('columns', parseInt(e.target.value) as 1 | 2 | 3)}
+                                                className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-blue-500/20 outline-none transition-colors text-slate-700 dark:text-slate-200"
+                                            >
+                                                <option value={1}>1 Column</option>
+                                                <option value={2}>2 Columns</option>
+                                                <option value={3}>3 Columns</option>
+                                            </select>
+                                        </div>
+
+                                        {/* Chart Size */}
+                                        <div>
+                                            <label className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 block">Chart Size</label>
+                                            <select
+                                                value={currentLayoutConfig.chart_size}
+                                                onChange={(e) => updateLayoutConfig('chart_size', e.target.value as 'small' | 'medium' | 'large')}
+                                                className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-blue-500/20 outline-none transition-colors text-slate-700 dark:text-slate-200"
+                                            >
+                                                <option value="small">Small</option>
+                                                <option value="medium">Medium</option>
+                                                <option value="large">Large</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    {/* Section Visibility */}
+                                    <div className="mt-4">
+                                        <label className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2 block">Show Sections</label>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            {[
+                                                { key: 'show_qaf', label: 'QAF Fulfillment' },
+                                                { key: 'show_summary', label: 'Quality Summary' },
+                                                { key: 'show_trend', label: 'Trend Charts' },
+                                                { key: 'show_histogram', label: 'Histogram Charts' },
+                                                { key: 'show_abnormality', label: 'Abnormality Notes' }
+                                            ].map(({ key, label }) => (
+                                                <label key={key} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400 cursor-pointer hover:text-slate-800 dark:hover:text-slate-200 transition-colors">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={(currentLayoutConfig as any)[key]}
+                                                        onChange={(e) => updateLayoutConfig(key as keyof LayoutConfig, e.target.checked)}
+                                                        className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 dark:bg-slate-700"
+                                                    />
+                                                    {label}
+                                                </label>
+                                            ))}
+                                        </div>
+                                    </div>
                                 </section>
                             </>
                         )}

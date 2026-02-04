@@ -11,7 +11,8 @@ import {
     ParetoDataPoint,
     AbnormalityFilter,
     AbnormalityRecord,
-    AnalysisAbnormality
+    AnalysisAbnormality,
+    AbnormalitySummary
 } from '../../types/abnormality';
 import { qafClinkerService } from './qafClinker';
 
@@ -830,5 +831,158 @@ export const abnormalityService = {
             .eq('id', id);
 
         if (error) throw error;
+    },
+
+    /**
+     * Get aggregated abnormality summary for executive report
+     * Supports daily, weekly, and monthly periods
+     */
+    getAbnormalitySummaryForReport: async (
+        sampleIds: string[],
+        dateFrom: string,
+        dateTo: string,
+        period: 'daily' | 'weekly' | 'monthly' = 'daily'
+    ): Promise<AbnormalitySummary> => {
+        if (sampleIds.length === 0) {
+            return {
+                period,
+                dateFrom,
+                dateTo,
+                totalCount: 0,
+                byKategori: [],
+                bySample: [],
+                topAbnormalities: []
+            };
+        }
+
+        // Get analysis_records for the sample IDs in date range
+        const { data: records, error: recordsError } = await supabase
+            .from('analysis_records')
+            .select(`
+                id,
+                sample_definition_id,
+                sample_definition:sample_definitions(name)
+            `)
+            .in('sample_definition_id', sampleIds)
+            .gte('scheduled_time', dateFrom)
+            .lte('scheduled_time', dateTo + 'T23:59:59');
+
+        if (recordsError) throw recordsError;
+        if (!records || records.length === 0) {
+            return {
+                period,
+                dateFrom,
+                dateTo,
+                totalCount: 0,
+                byKategori: [],
+                bySample: [],
+                topAbnormalities: []
+            };
+        }
+
+        const recordIds = records.map(r => r.id);
+
+        // Get all abnormalities for these records - batch to avoid URL length limits
+        const BATCH_SIZE = 100;
+        const allAbnormalities: any[] = [];
+
+        for (let i = 0; i < recordIds.length; i += BATCH_SIZE) {
+            const batchIds = recordIds.slice(i, i + BATCH_SIZE);
+            const { data: batchAbnormalities, error: abnError } = await supabase
+                .from('analysis_abnormalities')
+                .select(`
+                    analysis_record_id,
+                    abnormality_records(kategori, abnormal_desc)
+                `)
+                .in('analysis_record_id', batchIds);
+
+            if (abnError) {
+                console.error('Error fetching abnormalities batch:', abnError);
+                continue; // Skip failed batch but continue with others
+            }
+
+            if (batchAbnormalities) {
+                allAbnormalities.push(...batchAbnormalities);
+            }
+        }
+
+        const abnormalities = allAbnormalities;
+
+        if (abnormalities.length === 0) {
+            return {
+                period,
+                dateFrom,
+                dateTo,
+                totalCount: 0,
+                byKategori: [],
+                bySample: [],
+                topAbnormalities: []
+            };
+        }
+
+        // Build lookup for sample names
+        const sampleNameMap: Record<string, string> = {};
+        records.forEach((r: any) => {
+            sampleNameMap[r.id] = r.sample_definition?.name || 'Unknown';
+        });
+
+        // Aggregate by kategori
+        const kategoriCounts: Record<string, number> = {};
+        // Aggregate by sample
+        const sampleCounts: Record<string, number> = {};
+        // Aggregate by abnormal_desc
+        const descCounts: Record<string, { kategori: string; count: number }> = {};
+
+        abnormalities.forEach((a: any) => {
+            const kategori = a.abnormality_records?.kategori || 'Unknown';
+            const desc = a.abnormality_records?.abnormal_desc || 'Unknown';
+            const sampleName = sampleNameMap[a.analysis_record_id] || 'Unknown';
+
+            // Count by kategori
+            kategoriCounts[kategori] = (kategoriCounts[kategori] || 0) + 1;
+
+            // Count by sample
+            sampleCounts[sampleName] = (sampleCounts[sampleName] || 0) + 1;
+
+            // Count by description
+            if (!descCounts[desc]) {
+                descCounts[desc] = { kategori, count: 0 };
+            }
+            descCounts[desc].count++;
+        });
+
+        const totalCount = abnormalities.length;
+
+        // Convert to arrays and sort
+        const byKategori = Object.entries(kategoriCounts)
+            .map(([kategori, count]) => ({
+                kategori,
+                count,
+                percentage: Math.round((count / totalCount) * 100)
+            }))
+            .sort((a, b) => b.count - a.count);
+
+        const bySample = Object.entries(sampleCounts)
+            .map(([sampleName, count]) => ({ sampleName, count }))
+            .sort((a, b) => b.count - a.count);
+
+        const topAbnormalities = Object.entries(descCounts)
+            .map(([abnormal_desc, data]) => ({
+                abnormal_desc,
+                kategori: data.kategori,
+                count: data.count
+            }))
+            .sort((a, b) => b.count - a.count)
+            .slice(0, 10); // Top 10
+
+        return {
+            period,
+            dateFrom,
+            dateTo,
+            totalCount,
+            byKategori,
+            bySample,
+            topAbnormalities
+        };
     }
 };

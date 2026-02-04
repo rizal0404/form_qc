@@ -1,5 +1,32 @@
 import { supabase } from '../supabaseClient';
 
+// Report period type
+export type ReportPeriod = 'daily' | 'weekly' | 'monthly';
+
+// Layout configuration for executive report
+export interface LayoutConfig {
+    columns: 1 | 2 | 3;
+    chart_size: 'small' | 'medium' | 'large';
+    show_qaf: boolean;
+    show_summary: boolean;
+    show_trend: boolean;
+    show_histogram: boolean;
+    show_abnormality: boolean;
+    section_order: string[];
+}
+
+// Default layout configuration
+export const DEFAULT_LAYOUT_CONFIG: LayoutConfig = {
+    columns: 2,
+    chart_size: 'medium',
+    show_qaf: true,
+    show_summary: true,
+    show_trend: true,
+    show_histogram: false,
+    show_abnormality: true,
+    section_order: ['qaf', 'summary', 'trend', 'histogram', 'notes']
+};
+
 export interface ExecutiveReportConfigItem {
     id: string;
     plant_id: string;
@@ -7,6 +34,10 @@ export interface ExecutiveReportConfigItem {
     chart_parameter_ids: string[];
     summary_parameter_ids: string[];
     qaf_parameter_ids: string[];
+    // NEW: Histogram parameters
+    histogram_parameter_ids?: string[];
+    // NEW: Layout configuration
+    layout_config?: LayoutConfig;
 }
 
 export interface ExecutiveReportNote {

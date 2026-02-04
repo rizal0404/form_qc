@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Calendar, FileDown, Settings, Factory, RefreshCw, Printer, LineChart as LineChartIcon, BarChart3 } from 'lucide-react';
+import { Calendar, FileDown, Settings, Factory, RefreshCw, Printer, LineChart as LineChartIcon, BarChart3, ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { api } from '../../services/api';
-import { executiveReport, ExecutiveReportConfigItem, ExecutiveReportNote } from '../../services/api/executiveReport';
+import { executiveReport, ExecutiveReportConfigItem, ExecutiveReportNote, ReportPeriod } from '../../services/api/executiveReport';
 import { UserProfile, Plant, AnalysisParameter, SampleDefinition, TimeSettings } from '../../types';
 import { ExecutiveSection } from '../executive/ExecutiveSection';
 import { ExecutiveReportConfigModal } from '../configuration/ExecutiveReportConfigModal';
@@ -44,7 +44,72 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
     // UI
     const [configModalOpen, setConfigModalOpen] = useState(false);
     const [exporting, setExporting] = useState(false);
-    const [viewMode, setViewMode] = useState<'line' | 'boxplot'>('line');
+    const [viewMode, setViewMode] = useState<'line' | 'boxplot' | 'histogram'>('line');
+
+    // Report Period
+    const [reportPeriod, setReportPeriod] = useState<ReportPeriod>('daily');
+
+    // Calculate date range based on period and selected date
+    const dateRange = useMemo(() => {
+        const baseDate = new Date(selectedDate);
+
+        if (reportPeriod === 'daily') {
+            return { from: selectedDate, to: selectedDate };
+        } else if (reportPeriod === 'weekly') {
+            // Week starts on Monday
+            const dayOfWeek = baseDate.getDay();
+            const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+            const weekStart = new Date(baseDate);
+            weekStart.setDate(baseDate.getDate() + mondayOffset);
+            const weekEnd = new Date(weekStart);
+            weekEnd.setDate(weekStart.getDate() + 6);
+            return {
+                from: weekStart.toISOString().split('T')[0],
+                to: weekEnd.toISOString().split('T')[0]
+            };
+        } else {
+            // Monthly: First and last day of month
+            const monthStart = new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
+            const monthEnd = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 0);
+            return {
+                from: monthStart.toISOString().split('T')[0],
+                to: monthEnd.toISOString().split('T')[0]
+            };
+        }
+    }, [selectedDate, reportPeriod]);
+
+    // Helper to navigate weeks/months
+    const navigatePeriod = (direction: 'prev' | 'next') => {
+        const baseDate = new Date(selectedDate);
+        if (reportPeriod === 'weekly') {
+            baseDate.setDate(baseDate.getDate() + (direction === 'next' ? 7 : -7));
+        } else if (reportPeriod === 'monthly') {
+            baseDate.setMonth(baseDate.getMonth() + (direction === 'next' ? 1 : -1));
+        } else {
+            baseDate.setDate(baseDate.getDate() + (direction === 'next' ? 1 : -1));
+        }
+        setSelectedDate(baseDate.toISOString().split('T')[0]);
+    };
+
+    // Format period label for display
+    const periodLabel = useMemo(() => {
+        if (reportPeriod === 'daily') {
+            return new Date(selectedDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+        } else if (reportPeriod === 'weekly') {
+            const from = new Date(dateRange.from);
+            const to = new Date(dateRange.to);
+            return `${from.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} - ${to.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+        } else {
+            return new Date(selectedDate).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+        }
+    }, [selectedDate, reportPeriod, dateRange]);
+
+    // Report title based on period
+    const reportTitle = useMemo(() => {
+        if (reportPeriod === 'daily') return 'Daily Executive Report';
+        if (reportPeriod === 'weekly') return 'Weekly Executive Report';
+        return 'Monthly Executive Report';
+    }, [reportPeriod]);
 
     // Check sessionStorage for persistence
     const [hasLoaded, setHasLoaded] = useState(() => {
@@ -348,7 +413,7 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
                             <Printer size={20} className="text-indigo-600 dark:text-indigo-400" />
                         </div>
                         <div>
-                            <h3 className="font-bold text-slate-800 dark:text-slate-100">Daily Executive Summary</h3>
+                            <h3 className="font-bold text-slate-800 dark:text-slate-100">{reportTitle}</h3>
                             <p className="text-xs text-slate-500 dark:text-slate-400">Overview of quality trends, statistics, and QAF.</p>
                         </div>
                     </div>
@@ -368,17 +433,47 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
                             </select>
                         </div>
 
-                        {/* Date Picker */}
-                        <div className="relative group">
-                            <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
-                                <Calendar size={14} className="text-slate-400" />
+                        {/* Period Selector */}
+                        <div className="flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5">
+                            {(['daily', 'weekly', 'monthly'] as ReportPeriod[]).map((period) => (
+                                <button
+                                    key={period}
+                                    onClick={() => setReportPeriod(period)}
+                                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all capitalize ${reportPeriod === period
+                                            ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
+                                        }`}
+                                >
+                                    {period}
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Date Picker with Navigation */}
+                        <div className="flex items-center gap-1">
+                            <button
+                                onClick={() => navigatePeriod('prev')}
+                                className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
+                            >
+                                <ChevronLeft size={14} />
+                            </button>
+                            <div className="relative group">
+                                <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
+                                    <Calendar size={14} className="text-slate-400" />
+                                </div>
+                                <input
+                                    type="date"
+                                    value={selectedDate}
+                                    onChange={(e) => setSelectedDate(e.target.value)}
+                                    className="pl-8 pr-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-indigo-500/20 outline-none transition-colors"
+                                />
                             </div>
-                            <input
-                                type="date"
-                                value={selectedDate}
-                                onChange={(e) => setSelectedDate(e.target.value)}
-                                className="pl-8 pr-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-indigo-500/20 outline-none transition-colors"
-                            />
+                            <button
+                                onClick={() => navigatePeriod('next')}
+                                className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
+                            >
+                                <ChevronRight size={14} />
+                            </button>
                         </div>
 
                         {/* Actions */}
@@ -417,13 +512,13 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
 
             {/* View Toggle */}
             <div className="flex justify-end px-4 mt-2">
-                <div className="flex bg-slate-200/50 p-1 rounded-lg">
+                <div className="flex bg-slate-200/50 dark:bg-slate-800/50 p-1 rounded-lg">
                     <button
                         onClick={() => setViewMode('line')}
                         className={`px-3 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-2 ${viewMode === 'line' ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'}`}
                     >
                         <LineChartIcon size={14} />
-                        Trend Line
+                        Trend
                     </button>
                     <button
                         onClick={() => setViewMode('boxplot')}
@@ -431,6 +526,13 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
                     >
                         <BarChart3 size={14} />
                         Boxplot
+                    </button>
+                    <button
+                        onClick={() => setViewMode('histogram')}
+                        className={`px-3 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-2 ${viewMode === 'histogram' ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'}`}
+                    >
+                        <BarChart3 size={14} className="rotate-90" />
+                        Histogram
                     </button>
                 </div>
             </div>
@@ -445,11 +547,11 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
                     {/* PDF Header */}
                     <div className="pdf-export-item flex justify-between items-end mb-8 border-b-2 border-slate-800 dark:border-slate-200 pb-4">
                         <div>
-                            <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tighter transition-colors">Daily Executive Report</h1>
+                            <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tighter transition-colors">{reportTitle}</h1>
                             <p className="text-slate-500 dark:text-slate-400 font-medium transition-colors">{selectedPlantName}</p>
                         </div>
                         <div className="text-right">
-                            <div className="text-3xl font-bold text-slate-800 dark:text-slate-100 transition-colors uppercase">{new Date(selectedDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}</div>
+                            <div className="text-3xl font-bold text-slate-800 dark:text-slate-100 transition-colors uppercase">{periodLabel}</div>
                             <div className="text-xs text-slate-400 dark:text-slate-500 transition-colors">Generated on {generatedAt}</div>
                         </div>
                     </div>
@@ -514,10 +616,10 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
 
                                 return (
                                     <ExecutiveSection
-                                        key={`${section}-${selectedPlantId}-${selectedDate}`}
+                                        key={`${section}-${selectedPlantId}-${selectedDate}-${reportPeriod}`}
                                         section={section}
                                         plantId={selectedPlantId}
-                                        dateString={selectedDate} // Pass string instead of object
+                                        dateString={selectedDate}
                                         config={sectionConfig}
                                         allParameters={allParameters}
                                         allSamples={allSamples}
@@ -529,6 +631,8 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
                                         recordNotes={recordNotesForSection}
                                         editedNote={editedNotes[section]}
                                         onLocalNoteChange={handleLocalNoteChange}
+                                        reportPeriod={reportPeriod}
+                                        dateRange={dateRange}
                                     />
                                 );
                             })}

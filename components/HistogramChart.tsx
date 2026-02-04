@@ -214,14 +214,14 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
                     />
 
                     {/* Target Lines */}
-                    {targets.min !== null && (
+                    {bins.length > 0 && targets.min !== null && !isNaN(getX(targets.min)) && (
                         <line
                             x1={getX(targets.min)} y1={padding.top}
                             x2={getX(targets.min)} y2={height - padding.bottom}
                             stroke="#ef4444" strokeWidth="1.5" strokeDasharray="4 4"
                         />
                     )}
-                    {targets.max !== null && (
+                    {bins.length > 0 && targets.max !== null && !isNaN(getX(targets.max)) && (
                         <line
                             x1={getX(targets.max)} y1={padding.top}
                             x2={getX(targets.max)} y2={height - padding.bottom}
