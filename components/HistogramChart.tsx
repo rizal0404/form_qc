@@ -26,14 +26,32 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
 
     // Statistics
     const stats = useMemo(() => {
-        if (validData.length === 0) return { min: 0, max: 0, avg: 0, std: 0, count: 0 };
+        if (validData.length === 0) return { min: 0, max: 0, avg: 0, std: 0, skew: 0, count: 0 };
+        const n = validData.length;
         const min = Math.min(...validData);
         const max = Math.max(...validData);
         const sum = validData.reduce((a, b) => a + b, 0);
-        const avg = sum / validData.length;
-        const variance = validData.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / validData.length;
+        const avg = sum / n;
+
+        // Sample Variance (n-1)
+        const variance = n > 1
+            ? validData.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / (n - 1)
+            : 0;
         const std = Math.sqrt(variance);
-        return { min, max, avg, std, count: validData.length };
+
+        // Sample Skewness
+        // Using G1 = [n / ((n-1)(n-2))] * Σ((x-avg)/std)^3
+        let skew = 0;
+        if (n > 2 && std > 0) {
+            const m3 = validData.reduce((a, b) => a + Math.pow(b - avg, 3), 0) / n;
+            const m2 = validData.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / n;
+            // Fisher-Pearson coefficient of skewness
+            const g1 = m3 / Math.pow(m2, 1.5);
+            // Adjusted for sample size
+            skew = (Math.sqrt(n * (n - 1)) / (n - 2)) * g1;
+        }
+
+        return { min, max, avg, std, skew, count: n };
     }, [validData]);
 
     // Calculate Bins
@@ -103,46 +121,47 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
         return padding.top + chartHeight - (count / yMax) * chartHeight;
     };
 
-    // Generate Normal Distribution Curve Points
-    const normalCurvePoints = useMemo(() => {
-        if (bins.length === 0 || stats.std === 0) return '';
+    // Kernel Density Estimation (KDE) with Gaussian Kernel
+    const kdePoints = useMemo(() => {
+        if (validData.length === 0 || stats.std === 0 || bins.length === 0) return '';
+
+        const n = validData.length;
+        // Silverman's Rule of Thumb for bandwidth selection
+        const bandwidth = 0.9 * Math.min(stats.std, (stats.max - stats.min) / 1.34) * Math.pow(n, -0.2);
+        const h = Math.max(bandwidth, 0.001); // Avoid zero bandwidth
 
         const minX = bins[0].start;
         const maxX = bins[bins.length - 1].end;
         const range = maxX - minX;
+        const step = range / 100;
 
-        // Prevent infinite loop if range is 0 (e.g. all values same and fixed min/max equal)
-        if (range <= 0) return '';
+        // Gaussian Kernel: K(u) = (1/sqrt(2pi)) * exp(-0.5 * u^2)
+        const density = (x: number) => {
+            let sum = 0;
+            for (let i = 0; i < n; i++) {
+                const u = (x - validData[i]) / h;
+                sum += Math.exp(-0.5 * u * u);
+            }
+            return sum / (n * h * Math.sqrt(2 * Math.PI));
+        };
 
-        const step = range / 50;
-
-        // Safety check for tiny step to prevent massive loops
-        if (step <= 0.000001) return '';
-
-        // Total area of histogram = total_count * bin_width
-        // Normal PDF area = 1.
-        // To scale PDF to match histogram: y = pdf(x) * total_count * bin_width
+        // Scale factor to match histogram bars height
+        // Histogram bar height = (count / totalCount) / binWidth (for density)
+        // But our getY uses raw count.
+        // So we scale density to counts: y = density(x) * totalCount * binWidth
         const binWidth = bins[0].end - bins[0].start;
-        const scaleFactor = stats.count * binWidth;
+        const scaleFactor = n * binWidth;
 
         let d = '';
-        // Limit iterations to prevent runaway loops (max 100 points)
-        let iterations = 0;
         for (let x = minX; x <= maxX; x += step) {
-            iterations++;
-            if (iterations > 100) break;
-
-            const exponent = -0.5 * Math.pow((x - stats.avg) / stats.std, 2);
-            const pdf = (1 / (stats.std * Math.sqrt(2 * Math.PI))) * Math.exp(exponent);
-            const yVal = pdf * scaleFactor;
-
+            const yVal = density(x) * scaleFactor;
             const px = getX(x);
             const py = getY(yVal);
-
-            d += `${x === minX ? 'M' : 'L'} ${px} ${py} `;
+            d += `${d === '' ? 'M' : 'L'} ${px} ${py} `;
         }
         return d;
-    }, [bins, stats]);
+    }, [validData, bins, stats]);
+
 
     if (validData.length === 0) {
         return (
@@ -176,7 +195,7 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
                 <svg
                     ref={svgRef}
                     viewBox={`0 0 ${width} ${height}`}
-                    className="w-full h-auto overflow-visible"
+                    className="w-full h-auto overflow-hidden"
                 >
                     {/* Bars */}
                     {bins.map((bin, i) => {
@@ -203,9 +222,9 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
                         );
                     })}
 
-                    {/* Normal Curve */}
+                    {/* KDE Curve */}
                     <path
-                        d={normalCurvePoints}
+                        d={kdePoints}
                         fill="none"
                         stroke="currentColor"
                         className="text-amber-500 dark:text-amber-400 transition-colors"
@@ -213,21 +232,35 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
                         opacity="0.8"
                     />
 
-                    {/* Target Lines */}
-                    {bins.length > 0 && targets.min !== null && !isNaN(getX(targets.min)) && (
-                        <line
-                            x1={getX(targets.min)} y1={padding.top}
-                            x2={getX(targets.min)} y2={height - padding.bottom}
-                            stroke="#ef4444" strokeWidth="1.5" strokeDasharray="4 4"
-                        />
-                    )}
-                    {bins.length > 0 && targets.max !== null && !isNaN(getX(targets.max)) && (
-                        <line
-                            x1={getX(targets.max)} y1={padding.top}
-                            x2={getX(targets.max)} y2={height - padding.bottom}
-                            stroke="#ef4444" strokeWidth="1.5" strokeDasharray="4 4"
-                        />
-                    )}
+                    {/* Limit Lines - Explicitly ONLY Min and Max, and strictly within bounds */}
+                    {bins.length > 0 && targets.min !== null && targets.min !== undefined && (
+                        (() => {
+                            const x = getX(targets.min);
+                            return x >= 0 && x <= width;
+                        })()
+                    ) && (
+                            <line
+                                x1={getX(targets.min)} y1={padding.top}
+                                x2={getX(targets.min)} y2={height - padding.bottom}
+                                stroke="#ef4444" strokeWidth="1.5" strokeDasharray="4 4"
+                            >
+                                <title>Min: {targets.min}</title>
+                            </line>
+                        )}
+                    {bins.length > 0 && targets.max !== null && targets.max !== undefined && (
+                        (() => {
+                            const x = getX(targets.max);
+                            return x >= 0 && x <= width;
+                        })()
+                    ) && (
+                            <line
+                                x1={getX(targets.max)} y1={padding.top}
+                                x2={getX(targets.max)} y2={height - padding.bottom}
+                                stroke="#ef4444" strokeWidth="1.5" strokeDasharray="4 4"
+                            >
+                                <title>Max: {targets.max}</title>
+                            </line>
+                        )}
 
                     {/* Axes */}
                     <line x1={padding.left} y1={height - padding.bottom} x2={width - padding.right} y2={height - padding.bottom} stroke="currentColor" className="text-slate-200 dark:text-slate-800" />

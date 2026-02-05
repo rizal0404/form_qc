@@ -594,6 +594,7 @@ export const HistogramReportTab: React.FC = () => {
                                                                 </div>
                                                                 <div>
                                                                     <span className="text-[10px] text-slate-400 dark:text-slate-500 block mb-1">Max X</span>
+                                                                    <input type="number" value={config.max ?? ''} onChange={(e) => updateChartConfig(paramBase.code, { max: parseFloat(e.target.value) })} className="w-full px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded outline-none text-slate-700 dark:text-slate-200 transition-colors" />
                                                                 </div>
                                                             </div>
                                                         )}

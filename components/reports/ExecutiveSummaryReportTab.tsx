@@ -46,8 +46,16 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
     const [exporting, setExporting] = useState(false);
     const [viewMode, setViewMode] = useState<'line' | 'boxplot' | 'histogram'>('line');
 
-    // Report Period
+    // Period
     const [reportPeriod, setReportPeriod] = useState<ReportPeriod>('daily');
+
+    // Helper to format date to YYYY-MM-DD in local time
+    const formatLocalDate = (date: Date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
 
     // Calculate date range based on period and selected date
     const dateRange = useMemo(() => {
@@ -64,16 +72,16 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
             const weekEnd = new Date(weekStart);
             weekEnd.setDate(weekStart.getDate() + 6);
             return {
-                from: weekStart.toISOString().split('T')[0],
-                to: weekEnd.toISOString().split('T')[0]
+                from: formatLocalDate(weekStart),
+                to: formatLocalDate(weekEnd)
             };
         } else {
             // Monthly: First and last day of month
             const monthStart = new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
             const monthEnd = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 0);
             return {
-                from: monthStart.toISOString().split('T')[0],
-                to: monthEnd.toISOString().split('T')[0]
+                from: formatLocalDate(monthStart),
+                to: formatLocalDate(monthEnd)
             };
         }
     }, [selectedDate, reportPeriod]);
@@ -440,8 +448,8 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
                                     key={period}
                                     onClick={() => setReportPeriod(period)}
                                     className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all capitalize ${reportPeriod === period
-                                            ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
+                                        ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
                                         }`}
                                 >
                                     {period}

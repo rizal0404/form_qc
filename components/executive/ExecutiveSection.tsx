@@ -34,13 +34,25 @@ export const ExecutiveSection: React.FC<Props> = ({
     plantId, section, dateString, config, allParameters, allSamples, noteContent, onSaveNote, isPrinting, dayChangeover, viewMode,
     recordNotes = [], editedNote, onLocalNoteChange, reportPeriod = 'daily', dateRange
 }) => {
-    const date = useMemo(() => new Date(dateString), [dateString]);
+    // Helper to format date to YYYY-MM-DD in local time
+    const formatLocalDate = (date: Date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+
+    const date = useMemo(() => {
+        const [y, m, d] = dateString.split('-').map(Number);
+        return new Date(y, m - 1, d); // Create in local time
+    }, [dateString]);
     const [trendData, setTrendData] = useState<Record<string, any[]>>({});
     const [boxPlotTrendData, setBoxPlotTrendData] = useState<Record<string, BoxPlotDataPoint[]>>({});
     const [dailyData, setDailyData] = useState<Record<string, number[]>>({});
     const [monthData, setMonthData] = useState<Record<string, number[]>>({});
     const [periodData, setPeriodData] = useState<Record<string, number[]>>({}); // For weekly/monthly
     const [targets, setTargets] = useState<QualityTarget[]>([]);
+    const [chartConfigs, setChartConfigs] = useState<Record<string, { min?: number, max?: number, auto: boolean, color?: string }>>({});
     const [loading, setLoading] = useState(false);
     const [abnormalitySummary, setAbnormalitySummary] = useState<AbnormalitySummary | null>(null);
 
@@ -143,19 +155,22 @@ export const ExecutiveSection: React.FC<Props> = ({
 
             if (dateRange && reportPeriod !== 'daily') {
                 // Weekly/Monthly: Use the dateRange from parent
-                trendStartDate = new Date(dateRange.from);
-                // For trends in weekly/monthly, extend back 30 days before the range start
-                trendStartDate.setDate(trendStartDate.getDate() - 30);
-
-                mtdStartDate = new Date(dateRange.from);
-                fetchEnd = new Date(dateRange.to);
+                const [fy, fm, fd] = dateRange.from.split('-').map(Number);
+                const [ty, tm, td] = dateRange.to.split('-').map(Number);
+                trendStartDate = new Date(fy, fm - 1, fd);
+                mtdStartDate = new Date(fy, fm - 1, fd);
+                fetchEnd = new Date(ty, tm - 1, td);
             } else {
-                // Daily: Use existing logic
+                // Daily: Start from beginning of the day (respecting changeover)
+                const [coH, coM] = (dayChangeover || '00:00').split(':').map(Number);
                 trendStartDate = new Date(date);
-                trendStartDate.setDate(date.getDate() - 30);
+                trendStartDate.setHours(coH, coM, 0, 0);
 
-                mtdStartDate = new Date(year, month, 1);
+                const [y, m, d] = dateString.split('-').map(Number);
+                mtdStartDate = new Date(y, m - 1, 1);
                 fetchEnd = new Date(date);
+                fetchEnd.setDate(fetchEnd.getDate() + 1);
+                fetchEnd.setHours(coH, coM, 0, 0);
             }
 
             fetchEnd.setHours(23, 59, 59, 999);
@@ -180,101 +195,83 @@ export const ExecutiveSection: React.FC<Props> = ({
             const newDailyData: any[] = []; // merged daily data for Summary
             const newMonthData: any[] = []; // merged month data for QAF
 
-            // Fetch aggregated daily data for each sample
+            // Fetch Aggregated data for Trend Charts & Summary Stats (Raw)
             await Promise.all(sampleIds.map(async (sid) => {
-                // Fetch Daily Aggregates
+                const [coH, coM] = (dayChangeover || '00:00').split(':').map(Number);
                 const [changeoverHour] = (dayChangeover || '00:00').split(':');
-                const data = await api.records.getAggregatedReport(sid, fetchStart, fetchEnd, 'daily', changeoverHour);
+
+                // 1. Fetch Aggregated Data for Trend Chart
+                const trendInterval = reportPeriod === 'daily' ? 'hourly' : 'daily';
+                const trendRecords = await api.records.getAggregatedReport(sid, trendStartDate, fetchEnd, trendInterval, changeoverHour);
 
                 // Map to trend data
                 config.chart_parameter_ids.forEach(pid => {
                     const p = allParameters.find(ap => ap.id === pid);
                     if (p && p.sample_definition_id === sid) {
                         if (!newTrendData[pid]) newTrendData[pid] = [];
-                        // Filter for 30 days window
-                        const series = data
-                            .filter(d => new Date(d.id) >= trendStartDate)
-                            .map(d => ({
-                                label: new Date(d.id).toLocaleDateString('id-ID', { day: 'numeric', month: 'numeric' }),
-                                value: d.values?.[p.code] ?? d.production_values?.[p.code],
-                                timestamp: new Date(d.id).getTime()
-                            })).filter(d => typeof d.value === 'number');
+                        const series = trendRecords
+                            .map(d => {
+                                const t = new Date(d.id);
+                                let label = '';
+                                if (reportPeriod === 'daily') {
+                                    label = t.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                                } else {
+                                    label = t.toLocaleDateString('id-ID', { day: 'numeric', month: 'numeric' });
+                                }
+
+                                return {
+                                    label,
+                                    value: d.values?.[p.code] ?? d.production_values?.[p.code],
+                                    timestamp: t.getTime()
+                                };
+                            }).filter(d => typeof d.value === 'number');
                         newTrendData[pid] = series;
                     }
                 });
 
-                // Process for QAF (MTD)
-                // Filter data from 1st of month
-                const mtd = data.filter(d => new Date(d.id) >= mtdStartDate);
-                mtd.forEach(d => {
-                    // Merge into global Month Data array (simplified: we just store values per param)
-                    // Actually better to store stats directly
-                });
+                // 2. Fetch ALL Raw Samples for MTD Statistics
+                // This ensures Avg and SD for both "Selected Period" and "MTD" are mathematically correct
+                const rawMtdData = await api.records.getRawByDateRange(sid, mtdStartDate, fetchEnd);
 
-                // Process for QAF & Summary (MTD)
-                const mtdParamIds = new Set([...config.qaf_parameter_ids, ...config.summary_parameter_ids]);
-                mtdParamIds.forEach(pid => {
-                    const p = allParameters.find(ap => ap.id === pid);
-                    if (p && p.sample_definition_id === sid) {
-                        // Collect values for this param from MTD data
-                        const values = mtd.map(d => d.values?.[p.code] ?? d.production_values?.[p.code]).filter((v): v is number => typeof v === 'number');
-                        newMonthData[pid] = values;
-                    }
-                });
-
-                // Process for Summary (Selected Date Only)
-                // Aggregated data for the specific date
-                const dateStr = date.toISOString().split('T')[0];
-                // api.records.getAggregatedReport returns ID as 'YYYY-MM-DD'
-                // Ideally we want HOURLY data for SD calculation of "Yesterday".
-                // \"Summary Quality: Avg & SD\" -> usually implies SD of individual samples (Hourly/Raw), NOT SD of Daily averages (which is singular for one day).
-                // So we need Raw/Hourly data for the specific DATE.
-
-                // Fetch Raw Data for the specific DATE (or date range for weekly/monthly)
-                const [coH, coM] = (dayChangeover || '00:00').split(':').map(Number);
-
-                let specificDayStart: Date;
-                let specificDayEnd: Date;
+                // Identify start/end for the specific "Selected Period" (Daily/Weekly/Monthly)
+                let specificPeriodStart: Date;
+                let specificPeriodEnd: Date;
 
                 if (dateRange && reportPeriod !== 'daily') {
-                    // Weekly/Monthly: Use full date range
-                    specificDayStart = new Date(dateRange.from);
-                    specificDayStart.setHours(coH, coM, 0, 0);
+                    const [fy, fm, fd] = dateRange.from.split('-').map(Number);
+                    const [ty, tm, td] = dateRange.to.split('-').map(Number);
+                    specificPeriodStart = new Date(fy, fm - 1, fd);
+                    specificPeriodStart.setHours(coH, coM, 0, 0);
 
-                    specificDayEnd = new Date(dateRange.to);
-                    specificDayEnd.setDate(specificDayEnd.getDate() + 1);
-                    specificDayEnd.setHours(coH, coM, 0, 0);
+                    specificPeriodEnd = new Date(ty, tm - 1, td);
+                    specificPeriodEnd.setDate(specificPeriodEnd.getDate() + 1);
+                    specificPeriodEnd.setHours(coH, coM, 0, 0);
                 } else {
-                    // Daily: Single day
-                    specificDayStart = new Date(date);
-                    specificDayStart.setHours(coH, coM, 0, 0);
+                    specificPeriodStart = new Date(date);
+                    specificPeriodStart.setHours(coH, coM, 0, 0);
 
-                    specificDayEnd = new Date(specificDayStart);
-                    specificDayEnd.setDate(specificDayEnd.getDate() + 1);
+                    specificPeriodEnd = new Date(specificPeriodStart);
+                    specificPeriodEnd.setDate(specificPeriodEnd.getDate() + 1);
                 }
 
-                const rawDayData = await api.records.getRawByDateRange(sid, specificDayStart, specificDayEnd);
-
-                // Quality Summary & Daily QAF
-                config.summary_parameter_ids.forEach(pid => {
-                    const p = allParameters.find(ap => ap.id === pid);
-                    if (p && p.sample_definition_id === sid) {
-                        const values = rawDayData.map(d => d.values?.[p.code] ?? d.production_values?.[p.code]).filter((v): v is number => typeof v === 'number');
-                        newDailyData[pid] = values;
-                    }
+                // Split raw data into "MTD" and "Selected Period"
+                const mtdSamples = rawMtdData; // rawMtdData is already filtered by fetchEnd
+                const periodSamples = rawMtdData.filter(r => {
+                    const t = new Date(r.scheduled_time);
+                    return t >= specificPeriodStart && t < specificPeriodEnd;
                 });
 
-                // Also ensure qaf parameters are in dailyData if not already there via summary_parameter_ids
-                config.qaf_parameter_ids.forEach(pid => {
+                // Populate Stats Data
+                const allStatsParamIds = new Set([...config.qaf_parameter_ids, ...config.summary_parameter_ids]);
+                allStatsParamIds.forEach(pid => {
                     const p = allParameters.find(ap => ap.id === pid);
                     if (p && p.sample_definition_id === sid) {
-                        if (!newDailyData[pid]) {
-                            const values = rawDayData.map(d => d.values?.[p.code] ?? d.production_values?.[p.code]).filter((v): v is number => typeof v === 'number');
-                            newDailyData[pid] = values;
-                        }
+                        // MTD Data
+                        newMonthData[pid] = mtdSamples.map(d => d.values?.[p.code] ?? d.production_values?.[p.code]).filter((v): v is number => typeof v === 'number');
+                        // Period Data (Today/This Week/This Month)
+                        newDailyData[pid] = periodSamples.map(d => d.values?.[p.code] ?? d.production_values?.[p.code]).filter((v): v is number => typeof v === 'number');
                     }
                 });
-
             }));
 
             // If Boxplot mode, fetch raw history for charts
@@ -305,7 +302,7 @@ export const ExecutiveSection: React.FC<Props> = ({
                             const adj = new Date(t);
                             adj.setHours(adj.getHours() - coH);
                             adj.setMinutes(adj.getMinutes() - coM);
-                            const dayStr = adj.toISOString().split('T')[0];
+                            const dayStr = formatLocalDate(adj);
 
                             if (!valuesByDay[dayStr]) valuesByDay[dayStr] = [];
                             valuesByDay[dayStr].push({ val, time: t.getTime() });
@@ -330,16 +327,15 @@ export const ExecutiveSection: React.FC<Props> = ({
                             // Let's use simple index for robustness.
 
                             points.push({
-                                label: new Date(day).toLocaleDateString('id-ID', { day: 'numeric', month: 'numeric' }),
+                                label: reportPeriod === 'daily'
+                                    ? new Date(day).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+                                    : new Date(day).toLocaleDateString('id-ID', { day: 'numeric', month: 'numeric' }),
                                 min, q1, median, q3, max, avg,
                                 timestamp: new Date(day).getTime()
                             });
                         });
 
-                        // Filter to range (since raw fetch might include extra hours due to simple date range)
-                        // Actually fetchStart/End align with dates, but raw query uses local time?
-                        // The raw query uses ISO string.
-                        // Just filter 'points' to match trendStartDate -> date
+                        // Filter to range
                         const finalPoints = points.filter(pt => pt.timestamp >= trendStartDate.getTime());
                         newBoxPlotTrendData[pid] = finalPoints;
                     });
@@ -351,6 +347,41 @@ export const ExecutiveSection: React.FC<Props> = ({
             setDailyData(newDailyData);
 
             setMonthData(newMonthData);
+
+            setMonthData(newMonthData);
+
+            // 4. Fetch Chart Configs (for colors and axis)
+            const configs = await Promise.all(sampleIds.map(id => api.cementReportConfig.getConfig(id)));
+
+            // Map Configs by Parameter ID (more robust than Code, to handle multiple samples correctly)
+            const configByParamId: Record<string, { min?: number, max?: number, auto: boolean, color?: string }> = {};
+
+            configs.forEach(c => {
+                if (c && c.chart_configs) {
+                    // Find samples that use this config
+                    // Ideally config is 1:1 with sampleId.
+                    // The 'configs' array aligns with 'sampleIds' array.
+                    // But we used map, so we don't have the ID handy in the loop unless we use index or find.
+                }
+            });
+
+            // Re-do iteration to have sampleID context
+            sampleIds.forEach((sid, idx) => {
+                const c = configs[idx];
+                if (c?.chart_configs) {
+                    // Find all parameters for this sample
+                    const sampleParams = allParameters.filter(p => p.sample_definition_id === sid);
+
+                    sampleParams.forEach(p => {
+                        const cfg = c.chart_configs[p.code];
+                        if (cfg) {
+                            configByParamId[p.id] = cfg;
+                        }
+                    });
+                }
+            });
+
+            setChartConfigs(configByParamId);
 
         } catch (e) {
             console.error("Error fetching section data", e);
@@ -364,9 +395,15 @@ export const ExecutiveSection: React.FC<Props> = ({
         if (!values || values.length === 0) return { avg: '-', std: '-' };
         const sum = values.reduce((a, b) => a + b, 0);
         const avg = sum / values.length;
-        const squareDiffs = values.map(value => Math.pow(value - avg, 2));
-        const avgSquareDiff = squareDiffs.reduce((a, b) => a + b, 0) / values.length;
-        const std = Math.sqrt(avgSquareDiff);
+
+        // Standard Deviation (Sample SD formula: 1/(n-1) * sum((x - avg)^2))
+        let std = 0;
+        if (values.length > 1) {
+            const squareDiffs = values.map(value => Math.pow(value - avg, 2));
+            const sumSquareDiff = squareDiffs.reduce((a, b) => a + b, 0);
+            std = Math.sqrt(sumSquareDiff / (values.length - 1));
+        }
+
         return { avg: avg.toFixed(2), std: std.toFixed(2) };
     };
 
@@ -467,11 +504,14 @@ export const ExecutiveSection: React.FC<Props> = ({
                                                                         </div>
                                                                     </div>
 
-                                                                    {/* Daily QAF */}
-                                                                    {reportPeriod === 'daily' && (
+                                                                    {/* Daily/Weekly/Monthly QAF */}
+                                                                    {reportPeriod !== 'monthly' && (
                                                                         <div>
                                                                             <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-                                                                                Fulfillment QAF ({date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })})
+                                                                                Fulfillment QAF ({
+                                                                                    reportPeriod === 'daily' ? date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long' }) :
+                                                                                        reportPeriod === 'weekly' ? 'This Week' : 'This Month'
+                                                                                })
                                                                             </h5>
                                                                             <div className="space-y-3">
                                                                                 {startParamIds.map(pid => {
@@ -541,10 +581,15 @@ export const ExecutiveSection: React.FC<Props> = ({
                                                                     </table>
                                                                 </div>
 
-                                                                {/* Daily Summary */}
-                                                                {reportPeriod === 'daily' && (
+                                                                {/* Daily/Weekly/Monthly Summary */}
+                                                                {reportPeriod !== 'monthly' && (
                                                                     <div>
-                                                                        <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Quality Summary ({date.toLocaleDateString()})</h5>
+                                                                        <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                                                                            Quality Summary ({
+                                                                                reportPeriod === 'daily' ? date.toLocaleDateString() :
+                                                                                    reportPeriod === 'weekly' ? 'This Week' : 'This Month'
+                                                                            })
+                                                                        </h5>
                                                                         <table className="w-full text-xs">
                                                                             <thead>
                                                                                 <tr className="border-b border-slate-200">
@@ -591,7 +636,7 @@ export const ExecutiveSection: React.FC<Props> = ({
                                                 {trendParamIds.length > 0 && (
                                                     <div>
                                                         <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-                                                            {reportPeriod === 'daily' ? 'Daily Trends (30 Days)' :
+                                                            {reportPeriod === 'daily' ? 'Trends / Statistics' :
                                                                 reportPeriod === 'weekly' ? 'Weekly Trends' : 'Monthly Trends'}
                                                         </h5>
                                                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12">
@@ -608,10 +653,15 @@ export const ExecutiveSection: React.FC<Props> = ({
                                                                                 label={param.name}
                                                                                 unit={param.unit || ''}
                                                                                 targets={{
-                                                                                    min: target?.min_value ?? undefined,
-                                                                                    max: target?.max_value ?? undefined,
-                                                                                    target: target?.target_value ?? undefined
+                                                                                    min: target?.min_value ?? null,
+                                                                                    max: target?.max_value ?? null
                                                                                 }}
+                                                                                barColor={chartConfigs[param.id]?.color}
+                                                                                xConfig={chartConfigs[param.id] ? {
+                                                                                    min: chartConfigs[param.id].min,
+                                                                                    max: chartConfigs[param.id].max,
+                                                                                    auto: chartConfigs[param.id].auto
+                                                                                } : undefined}
                                                                             />
                                                                         ) : viewMode === 'boxplot' ? (
                                                                             <BoxPlotChart
@@ -621,6 +671,7 @@ export const ExecutiveSection: React.FC<Props> = ({
                                                                                 minValid={target?.min_value ?? undefined}
                                                                                 maxValid={target?.max_value ?? undefined}
                                                                                 color="#3b82f6"
+                                                                                xMode={reportPeriod === 'daily' ? 'auto' : 'detail'}
                                                                             />
                                                                         ) : (
                                                                             <TrendChart
@@ -630,6 +681,7 @@ export const ExecutiveSection: React.FC<Props> = ({
                                                                                 minValid={target?.min_value ?? undefined}
                                                                                 maxValid={target?.max_value ?? undefined}
                                                                                 color="#3b82f6"
+                                                                                xMode={reportPeriod === 'daily' ? 'auto' : 'detail'}
                                                                             />
                                                                         )}
                                                                     </div>
