@@ -94,7 +94,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ label, value, unit, min, max })
         const minOk = min === undefined || numValue >= min;
         const maxOk = max === undefined || numValue <= max;
 
-        if (minOk && maxOk) return 'text-slate-800 dark:text-slate-100'; // Standard color for normal
+        if (minOk && maxOk) return 'text-slate-800 dark:text-slate-100';
 
         let isSevere = false;
         if (!minOk && min !== undefined) {
@@ -111,16 +111,18 @@ const ResultCard: React.FC<ResultCardProps> = ({ label, value, unit, min, max })
 
     const colorClass = getColor();
     const borderClass = (colorClass === 'text-slate-800 dark:text-slate-100')
-        ? 'border-slate-100 dark:border-slate-800'
+        ? 'border-slate-100 dark:border-slate-800 bg-white/50 dark:bg-slate-800/30'
         : colorClass.includes('red')
             ? 'border-red-100 dark:border-red-900/30 bg-red-50/30 dark:bg-red-900/10'
             : 'border-amber-100 dark:border-amber-900/30 bg-amber-50/30 dark:bg-amber-900/10';
 
     return (
-        <div className={`bg-white dark:bg-slate-800 border ${borderClass} rounded-xl p-3 flex flex-col items-center justify-center text-center shadow-sm w-full min-w-[80px] transition-colors`}>
-            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase mb-1">{label}</span>
-            <span className={`text-xl font-bold font-mono tracking-tight ${colorClass}`}>{displayVal}</span>
-            {unit && <span className="text-[9px] text-slate-300 dark:text-slate-600 font-medium">{unit}</span>}
+        <div className={`border ${borderClass} rounded-xl px-3 py-2.5 flex flex-col items-center justify-center text-center shadow-sm w-full transition-all hover:shadow-md hover:scale-[1.02]`}>
+            <span className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase mb-0.5 tracking-wider">{label}</span>
+            <div className="flex items-baseline gap-1">
+                <span className={`text-lg font-bold font-mono tracking-tight ${colorClass}`}>{displayVal}</span>
+                {unit && <span className="text-[8px] text-slate-300 dark:text-slate-600 font-bold uppercase">{unit}</span>}
+            </div>
         </div>
     );
 };
@@ -660,29 +662,31 @@ export const AnalysisModal: React.FC<Props> = ({
                 )}
 
                 {/* Left Sidebar (Meta & Actions) - 320px Fixed (Desktop) / Full Width (Mobile) */}
-                <div className="w-full md:w-[320px] flex-shrink-0 bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-800 flex flex-col z-10 shadow-[4px_0_24px_rgba(0,0,0,0.02)] order-2 md:order-1 transition-colors">
+                <div className="w-full md:w-[380px] flex-shrink-0 bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-800 flex flex-col z-10 shadow-[4px_0_24px_rgba(0,0,0,0.02)] order-2 md:order-1 transition-colors">
 
                     {/* Header - Desktop Only */}
-                    <div className="hidden md:block p-8 pb-6">
-                        <h2 className="text-2xl font-black text-slate-800 dark:text-slate-100 leading-none tracking-tight mb-2 transition-colors">{sampleDef.name}</h2>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold text-xs uppercase tracking-wider transition-colors">{sampleDef.category}</span>
+                    <div className="hidden md:block p-6 pb-4">
+                        <h2 className="text-xl font-black text-slate-800 dark:text-slate-100 leading-none tracking-tight mb-2 transition-colors">{sampleDef.name}</h2>
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold text-[10px] uppercase tracking-wider transition-colors">{sampleDef.category}</span>
                     </div>
 
-                    <div className="px-8 space-y-6 md:overflow-y-auto flex-1 pb-6 scrollbar-hide pt-8 md:pt-0">
+                    <div className="px-6 space-y-4 md:overflow-y-auto flex-1 pb-6 scrollbar-hide pt-6 md:pt-0">
                         {/* Time Card */}
                         <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-800/50 flex items-center gap-4 transition-colors">
                             <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm flex items-center justify-center transition-colors"><Clock size={20} /></div>
                             <div>
                                 <div className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-0.5 transition-colors">Scheduled Time</div>
-                                <div className="text-slate-800 dark:text-slate-100 font-bold text-sm tracking-tight transition-colors">{new Date(record.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })}</div>
-                                <div className="text-xs text-slate-400 dark:text-slate-500 font-medium transition-colors">{new Date(record.scheduled_time).toLocaleDateString()}</div>
+                                <div className="flex items-baseline gap-2">
+                                    <div className="text-slate-800 dark:text-slate-100 font-bold text-base tracking-tight transition-colors">{new Date(record.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })}</div>
+                                    <div className="text-[11px] text-slate-400 dark:text-slate-500 font-semibold transition-colors">{new Date(record.scheduled_time).toLocaleDateString()}</div>
+                                </div>
                             </div>
                         </div>
 
                         {/* Validation Mode Toggle */}
                         <div className={`p-3 rounded-xl border-2 flex items-center justify-between cursor-pointer transition-all ${isStrictMode ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-900/50' : 'bg-slate-50 dark:bg-slate-800/50 border-slate-100 dark:border-slate-800'}`} onClick={() => setIsStrictMode(!isStrictMode)}>
                             <div className="flex flex-col">
-                                <span className={`text-[10px] font-bold uppercase tracking-wider ${isStrictMode ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}`}>Validation Mode</span>
+                                <span className={`text-[9px] font-black uppercase tracking-wider ${isStrictMode ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}`}>Validation Mode</span>
                                 <span className={`text-xs font-bold ${isStrictMode ? 'text-blue-700 dark:text-blue-300' : 'text-slate-600 dark:text-slate-400'}`}>{isStrictMode ? 'Strict Constraint' : 'Warning Only'}</span>
                             </div>
                             <div className={`relative w-10 h-6 rounded-full transition-colors ${isStrictMode ? 'bg-blue-500 dark:bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'}`}>
@@ -963,16 +967,12 @@ export const AnalysisModal: React.FC<Props> = ({
                                 <Activity size={14} /> Calculated Results
                             </div>
 
-                            <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-3 max-h-40 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700">
                                 {calcQualityParams.map(param => (
-                                    <div key={param.id} className="w-28 flex-shrink-0">
-                                        <ResultCard label={param.name} value={qualityValues[param.code]} unit={param.unit} min={param.min_valid} max={param.max_valid} />
-                                    </div>
+                                    <ResultCard key={param.id} label={param.name} value={qualityValues[param.code]} unit={param.unit} min={param.min_valid} max={param.max_valid} />
                                 ))}
                                 {calcProdParams.map(param => (
-                                    <div key={param.id} className="w-28 flex-shrink-0">
-                                        <ResultCard label={param.name} value={productionValues[param.code]} unit={param.unit} />
-                                    </div>
+                                    <ResultCard key={param.id} label={param.name} value={productionValues[param.code]} unit={param.unit} />
                                 ))}
                             </div>
                         </div>
