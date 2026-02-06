@@ -30,6 +30,7 @@ const isClinkerSample = (
 };
 
 type AggregationMode = 'none' | 'hourly' | 'daily' | 'monthly';
+type AggregationType = 'average' | 'std_dev';
 type DateRangeOption = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
 type ReportTab = 'tabular' | 'moisture' | 'qafClinker' | 'histogram' | 'cementQuality' | 'qisi';
 
@@ -75,6 +76,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
     const [customEndDate, setCustomEndDate] = useState<string>('');
     const [selectedShift, setSelectedShift] = useState<string>('all');
     const [aggregation, setAggregation] = useState<AggregationMode>('none');
+    const [aggregationType, setAggregationType] = useState<AggregationType>('average');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
     const [exportingDaily, setExportingDaily] = useState(false);
 
@@ -527,6 +529,22 @@ export const ReportView: React.FC<ReportViewProps> = ({
                                     )}
                                     <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Briefcase size={14} className="text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors" /></div><select value={selectedShift} onChange={(e) => setSelectedShift(e.target.value as any)} disabled={aggregation !== 'none'} className="pl-8 pr-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer min-w-[100px] disabled:opacity-50 disabled:bg-slate-50 dark:disabled:bg-slate-900 transition-colors"><option value="all" className="dark:bg-slate-800">All Shifts</option>{shifts.map(s => <option key={s.id} value={s.name} className="dark:bg-slate-800">{s.name}</option>)}</select></div>
                                     <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Filter size={14} className="text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors" /></div><select value={aggregation} onChange={(e) => setAggregation(e.target.value as any)} className="pl-8 pr-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer min-w-[100px] transition-colors"><option value="none" className="dark:bg-slate-800">Raw</option><option value="hourly" className="dark:bg-slate-800">Hourly</option><option value="daily" className="dark:bg-slate-800">Daily</option><option value="monthly" className="dark:bg-slate-800">Monthly</option></select></div>
+
+                                    {aggregation !== 'none' && (
+                                        <div className="relative group animate-in fade-in slide-in-from-left-2 transition-colors">
+                                            <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
+                                                <Calculator size={14} className="text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors" />
+                                            </div>
+                                            <select
+                                                value={aggregationType}
+                                                onChange={(e) => setAggregationType(e.target.value as AggregationType)}
+                                                className="pl-8 pr-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer min-w-[100px] transition-colors"
+                                            >
+                                                <option value="average" className="dark:bg-slate-800">Average</option>
+                                                <option value="std_dev" className="dark:bg-slate-800">Standard Dev</option>
+                                            </select>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div className="flex gap-2">
@@ -572,7 +590,22 @@ export const ReportView: React.FC<ReportViewProps> = ({
                                                     {row._timeLabel}
                                                 </td>
                                                 {activeParameters.map(p => {
-                                                    const val = row.values[p.code] ?? row.production_values?.[p.code];
+                                                    let val;
+                                                    if (aggregation !== 'none' && aggregationType === 'std_dev') {
+                                                        val = row.std_values?.[p.code] ?? row.values?.[p.code] ?? row.production_values?.[p.code];
+                                                        // std_values might be in 'values' if logic wasn't updated to separate, but based on API, it is separate.
+                                                        // But wait, getAggregatedReport returns { values: avg, std_values: std }.
+                                                        // Fallback to row.values (avg) might be confusing if std is expected but missing.
+                                                        // Let's strictly check:
+                                                        if (aggregationType === 'std_dev' && row.std_values) {
+                                                            val = row.std_values[p.code];
+                                                        } else {
+                                                            val = row.values[p.code] ?? row.production_values?.[p.code];
+                                                        }
+                                                    } else {
+                                                        val = row.values[p.code] ?? row.production_values?.[p.code];
+                                                    }
+
                                                     return (
                                                         <td key={p.id} className="px-2 py-1 text-xs font-mono text-slate-600 dark:text-slate-400 text-right group-hover:text-slate-900 dark:group-hover:text-slate-100 border-r border-slate-100 dark:border-slate-800">
                                                             {typeof val === 'number' ? val.toFixed(2) : <span className="text-slate-300 dark:text-slate-700">-</span>}

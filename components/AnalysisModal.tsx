@@ -64,7 +64,7 @@ const ChemicalInput = React.forwardRef<HTMLInputElement, ChemicalInputProps>(
                         onPaste={onPaste}
                         onFocus={(e) => e.target.select()}
                         placeholder={placeholder || "..."}
-                        className={`w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold rounded-xl px-4 py-3 text-sm
+                        className={`w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold rounded-lg px-3 py-2 text-sm
             focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all duration-200
             placeholder:text-slate-300 dark:placeholder:text-slate-600 disabled:bg-slate-50 dark:disabled:bg-slate-900/50 disabled:text-slate-400 dark:disabled:text-slate-600
             ${isInvalid ? 'border-red-300 dark:border-red-900/50 text-red-600 dark:text-red-400 bg-red-50/50 dark:bg-red-900/10 focus:ring-red-200' : 'text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'}
@@ -794,13 +794,13 @@ export const AnalysisModal: React.FC<Props> = ({
                                             disabled={isInputLocked}
                                             value={selectedKategori}
                                             onChange={(e) => setSelectedKategori(e.target.value)}
-                                            className="flex-1 bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                                            className="min-w-0 flex-1 bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
                                         >
                                             <option value="" className="dark:bg-slate-900">Pilih Kategori...</option>
                                             {kategoriList.map(k => <option key={k} value={k} className="dark:bg-slate-900">{k}</option>)}
                                         </select>
                                         {!isInputLocked && (
-                                            <button type="button" onClick={() => setIsAddingKategori(true)} className="px-2 py-1 bg-amber-100 dark:bg-amber-900/30 hover:bg-amber-200 text-amber-700 dark:text-amber-300 rounded-lg text-xs font-bold" title="Tambah Kategori Baru">+</button>
+                                            <button type="button" onClick={() => setIsAddingKategori(true)} className="flex-shrink-0 px-2 py-1 bg-amber-100 dark:bg-amber-900/30 hover:bg-amber-200 text-amber-700 dark:text-amber-300 rounded-lg text-xs font-bold" title="Tambah Kategori Baru">+</button>
                                         )}
                                     </div>
                                 )}
@@ -826,13 +826,13 @@ export const AnalysisModal: React.FC<Props> = ({
                                                 disabled={isInputLocked}
                                                 value={selectedAbnormalDesc}
                                                 onChange={(e) => setSelectedAbnormalDesc(e.target.value)}
-                                                className="flex-1 bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                                                className="min-w-0 flex-1 bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
                                             >
                                                 <option value="" className="dark:bg-slate-900">Pilih Deskripsi...</option>
                                                 {abnormalDescList.map(a => <option key={a.id} value={a.id} className="dark:bg-slate-900">{a.abnormal_desc}</option>)}
                                             </select>
                                             {!isInputLocked && (
-                                                <button type="button" onClick={() => setIsAddingDesc(true)} className="px-2 py-1 bg-amber-100 dark:bg-amber-900/30 hover:bg-amber-200 text-amber-700 dark:text-amber-300 rounded-lg text-xs font-bold" title="Tambah Deskripsi Baru">+</button>
+                                                <button type="button" onClick={() => setIsAddingDesc(true)} className="flex-shrink-0 px-2 py-1 bg-amber-100 dark:bg-amber-900/30 hover:bg-amber-200 text-amber-700 dark:text-amber-300 rounded-lg text-xs font-bold" title="Tambah Deskripsi Baru">+</button>
                                             )}
                                         </div>
                                     )
@@ -922,7 +922,7 @@ export const AnalysisModal: React.FC<Props> = ({
                             <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-3 uppercase tracking-widest transition-colors">
                                 <FlaskConical size={18} className="text-blue-500 dark:text-blue-400" /> Quality Analysis
                             </h3>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                                 {manualQualityParams.map((param, index) => (
                                     <ChemicalInput key={param.id} ref={(el: HTMLInputElement | null) => { inputRefs.current[index] = el }} label={`${param.name} (${param.unit})`} value={qualityValues[param.code] ?? ''} onChange={(v: string) => handleInputChange(param.code, v, 'quality')} onKeyDown={(e) => handleInputKeyDown(e, index, inputRefs)} onPaste={(e) => handleInputPaste(e, index, manualQualityParams, setQualityValues)} placeholder="..." min={param.min_valid} max={param.max_valid} disabled={isInputLocked || status === 'stopped' || !canAnalystEditParam(param)} />
                                 ))}
@@ -935,7 +935,7 @@ export const AnalysisModal: React.FC<Props> = ({
                                 <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-3 uppercase tracking-widest transition-colors">
                                     <BarChart3 size={18} className="text-emerald-500 dark:text-emerald-400" /> Production Data
                                 </h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                                     {manualProdParams.map((param, index) => (
                                         <ChemicalInput
                                             key={param.id}

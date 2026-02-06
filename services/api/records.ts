@@ -65,6 +65,7 @@ export const recordService = {
             scheduled_time: row.time_bucket,
             status: 'aggregated',
             values: row.avg_values,
+            std_values: row.std_values,
             notes: `Aggregated (${row.record_count} records)`
         })) as any[];
     },
