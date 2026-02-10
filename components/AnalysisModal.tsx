@@ -248,10 +248,15 @@ export const AnalysisModal: React.FC<Props> = ({
             setNotes(record.notes || '');
             setDirectionValues(record.direction_values || {});
 
-            // Fetch existing abnormalities for this record
-            api.abnormality.getAnalysisAbnormalities(record.id).then(abnorms => {
-                setSelectedAbnormalities(abnorms.map(a => a.abnormality!).filter(Boolean));
-            }).catch(console.error);
+            // Fetch existing abnormalities for this record (skip for phantom/new records)
+            const isPhantomRecord = record.id.startsWith('phantom-');
+            if (!isPhantomRecord) {
+                api.abnormality.getAnalysisAbnormalities(record.id).then(abnorms => {
+                    setSelectedAbnormalities(abnorms.map(a => a.abnormality!).filter(Boolean));
+                }).catch(console.error);
+            } else {
+                setSelectedAbnormalities([]);
+            }
         }
     }, [isOpen, record, defaultOperator, defaultShift, isOperatorRole, userFullName]);
 
@@ -517,9 +522,11 @@ export const AnalysisModal: React.FC<Props> = ({
                 collected_time: new Date().toISOString()
             });
 
-            // Save selected abnormalities
-            const abnormalityIds = selectedAbnormalities.map(a => a.id);
-            api.abnormality.saveAnalysisAbnormalities(record.id, abnormalityIds).catch(console.error);
+            // Save selected abnormalities (skip for phantom/new records - will be saved after record is created)
+            if (!record.id.startsWith('phantom-')) {
+                const abnormalityIds = selectedAbnormalities.map(a => a.id);
+                api.abnormality.saveAnalysisAbnormalities(record.id, abnormalityIds).catch(console.error);
+            }
 
             onClose();
         }, 300);

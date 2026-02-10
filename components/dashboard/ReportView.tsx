@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
     FileDown, RefreshCw, Filter, Calendar,
-    ChevronRight, Factory, Calculator, Table as TableIcon, Briefcase, ArrowUpDown,
-    FileSpreadsheet
+    ChevronRight, Factory, Calculator, Table as TableIcon, Briefcase, ArrowUpDown
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, Shift, UserProfile, QualityTarget, TimeSettings } from '../../types';
@@ -78,7 +77,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
     const [aggregation, setAggregation] = useState<AggregationMode>('none');
     const [aggregationType, setAggregationType] = useState<AggregationType>('average');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-    const [exportingDaily, setExportingDaily] = useState(false);
+
 
     // Data
     const [processedData, setProcessedData] = useState<any[]>([]);
@@ -415,27 +414,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
         document.body.removeChild(link);
     };
 
-    const canExportDaily = userProfile?.role === 'admin';
-    const handleExportDailyReport = async () => {
-        if (!canExportDaily || exportingDaily) return;
-        setExportingDaily(true);
-        try {
-            const result = await api.system.exportDailyReport({
-                includeToday: dateRange === 'today',
-                plantIds: selectedPlantId ? [selectedPlantId] : undefined
-            });
-            if (result?.success) {
-                alert(`✅ ${result.message}`);
-            } else {
-                alert(`⚠️ ${result?.message || 'Export gagal'}`);
-            }
-        } catch (error: any) {
-            console.error('Export error:', error);
-            alert(`❌ Gagal export: ${error.message || 'Unknown error'}`);
-        } finally {
-            setExportingDaily(false);
-        }
-    };
+
 
     const statRows = useMemo(() => {
         const rows: Array<{ label: string; key: string; color: string; isClinkerExport?: boolean }> = [
@@ -528,39 +507,49 @@ export const ReportView: React.FC<ReportViewProps> = ({
                                         </div>
                                     )}
                                     <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Briefcase size={14} className="text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors" /></div><select value={selectedShift} onChange={(e) => setSelectedShift(e.target.value as any)} disabled={aggregation !== 'none'} className="pl-8 pr-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer min-w-[100px] disabled:opacity-50 disabled:bg-slate-50 dark:disabled:bg-slate-900 transition-colors"><option value="all" className="dark:bg-slate-800">All Shifts</option>{shifts.map(s => <option key={s.id} value={s.name} className="dark:bg-slate-800">{s.name}</option>)}</select></div>
-                                    <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Filter size={14} className="text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors" /></div><select value={aggregation} onChange={(e) => setAggregation(e.target.value as any)} className="pl-8 pr-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer min-w-[100px] transition-colors"><option value="none" className="dark:bg-slate-800">Raw</option><option value="hourly" className="dark:bg-slate-800">Hourly</option><option value="daily" className="dark:bg-slate-800">Daily</option><option value="monthly" className="dark:bg-slate-800">Monthly</option></select></div>
 
-                                    {aggregation !== 'none' && (
-                                        <div className="relative group animate-in fade-in slide-in-from-left-2 transition-colors">
+                                    {/* Aggregation Mode & Type - Grouped Together */}
+                                    <div className="flex items-center gap-1 bg-indigo-50 dark:bg-indigo-900/20 px-1.5 py-0.5 rounded-lg border border-indigo-100 dark:border-indigo-900/30">
+                                        <div className="relative group">
                                             <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
-                                                <Calculator size={14} className="text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors" />
+                                                <Filter size={14} className="text-indigo-400 dark:text-indigo-500 group-focus-within:text-indigo-600 transition-colors" />
                                             </div>
                                             <select
-                                                value={aggregationType}
-                                                onChange={(e) => setAggregationType(e.target.value as AggregationType)}
-                                                className="pl-8 pr-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer min-w-[100px] transition-colors"
+                                                value={aggregation}
+                                                onChange={(e) => setAggregation(e.target.value as any)}
+                                                className="pl-8 pr-2 py-1 bg-transparent text-xs font-bold text-indigo-700 dark:text-indigo-400 outline-none appearance-none cursor-pointer min-w-[80px]"
                                             >
-                                                <option value="average" className="dark:bg-slate-800">Average</option>
-                                                <option value="std_dev" className="dark:bg-slate-800">Standard Dev</option>
+                                                <option value="none" className="dark:bg-slate-800 text-slate-700">Raw</option>
+                                                <option value="hourly" className="dark:bg-slate-800 text-slate-700">Hourly</option>
+                                                <option value="daily" className="dark:bg-slate-800 text-slate-700">Daily</option>
+                                                <option value="monthly" className="dark:bg-slate-800 text-slate-700">Monthly</option>
                                             </select>
                                         </div>
-                                    )}
+
+                                        {aggregation !== 'none' && (
+                                            <>
+                                                <span className="text-indigo-300 dark:text-indigo-700 text-xs">|</span>
+                                                <div className="relative group animate-in fade-in slide-in-from-left-2">
+                                                    <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
+                                                        <Calculator size={14} className="text-indigo-400 dark:text-indigo-500 group-focus-within:text-indigo-600 transition-colors" />
+                                                    </div>
+                                                    <select
+                                                        value={aggregationType}
+                                                        onChange={(e) => setAggregationType(e.target.value as AggregationType)}
+                                                        className="pl-8 pr-2 py-1 bg-transparent text-xs font-bold text-indigo-700 dark:text-indigo-400 outline-none appearance-none cursor-pointer min-w-[100px]"
+                                                    >
+                                                        <option value="average" className="dark:bg-slate-800 text-slate-700">Average</option>
+                                                        <option value="std_dev" className="dark:bg-slate-800 text-slate-700">Std Dev</option>
+                                                    </select>
+                                                </div>
+                                            </>
+                                        )}
+                                    </div>
                                 </div>
 
                                 <div className="flex gap-2">
                                     <button onClick={fetchData} disabled={loading} className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-100 dark:hover:border-blue-900/40 transition-all shadow-sm" title="Refresh"><RefreshCw size={16} className={`${loading ? 'animate-spin' : ''}`} /></button>
                                     <button onClick={handleExport} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white text-xs font-medium hover:bg-slate-800 dark:hover:bg-white hover:shadow-lg hover:shadow-slate-900/20 dark:hover:shadow-slate-100/10 transition-all shadow-sm"><FileDown size={14} /><span>Export CSV</span></button>
-                                    {canExportDaily && (
-                                        <button
-                                            onClick={handleExportDailyReport}
-                                            disabled={exportingDaily}
-                                            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-700 text-white text-xs font-medium hover:bg-emerald-700 dark:hover:bg-emerald-600 hover:shadow-lg hover:shadow-emerald-600/20 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                                            title="Export laporan harian ke Google Sheets"
-                                        >
-                                            <FileSpreadsheet size={14} className={exportingDaily ? 'animate-pulse' : ''} />
-                                            <span>{exportingDaily ? 'Exporting...' : 'Export Harian'}</span>
-                                        </button>
-                                    )}
                                 </div>
                             </div>
                         </div>

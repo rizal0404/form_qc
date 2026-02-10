@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   FileDown, RefreshCw, Filter, Calendar,
   ChevronRight, Factory, Calculator, Table as TableIcon, Briefcase, ArrowUpDown,
-  Activity, Layers, FileSpreadsheet, Droplets, Package, LogOut, User
+  Activity, Layers, Droplets, Package, LogOut, User
 } from 'lucide-react';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
@@ -45,6 +45,7 @@ const isClinkerSample = (
 };
 
 type AggregationMode = 'none' | 'hourly' | 'daily' | 'monthly';
+type AggregationType = 'average' | 'std_dev';
 type DateRangeOption = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
 type ReportTab = 'tabular' | 'moisture' | 'qafClinker' | 'histogram' | 'cementQuality' | 'qisi' | 'labComparison' | 'executive';
 
@@ -77,9 +78,9 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
   const [customEndDate, setCustomEndDate] = useState<string>('');
   const [selectedShift, setSelectedShift] = useState<string>('all');
   const [aggregation, setAggregation] = useState<AggregationMode>('none');
+  const [aggregationType, setAggregationType] = useState<AggregationType>('average');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [exportingDaily, setExportingDaily] = useState(false);
   const [currentHash, setCurrentHash] = useState(window.location.hash);
 
   // Session State
@@ -384,7 +385,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
       const timeB = new Date(b.scheduled_time || b.id).getTime();
       return sortOrder === 'desc' ? timeA - timeB : timeB - timeA;
     });
-  }, [processedData, selectedShift, aggregation, sortOrder, shifts]);
+  }, [processedData, selectedShift, aggregation, aggregationType, sortOrder, shifts]);
 
   const statistics = useMemo(() => {
     const stats: Record<string, { min: number, max: number, avg: number, std: number }> = {};
@@ -640,31 +641,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
     }
   };
 
-  // Check if user can export daily report (admin only)
-  const canExportDaily = userProfile?.role === 'admin';
 
-  const handleExportDailyReport = async () => {
-    if (!canExportDaily || exportingDaily) return;
-
-    setExportingDaily(true);
-    try {
-      const result = await api.system.exportDailyReport({
-        includeToday: dateRange === 'today',
-        plantIds: selectedPlantId ? [selectedPlantId] : undefined
-      });
-
-      if (result?.success) {
-        alert(`✅ ${result.message}`);
-      } else {
-        alert(`⚠️ ${result?.message || 'Export gagal'}`);
-      }
-    } catch (error: any) {
-      console.error('Export error:', error);
-      alert(`❌ Gagal export: ${error.message || 'Unknown error'}`);
-    } finally {
-      setExportingDaily(false);
-    }
-  };
 
   // Build stat rows - conditionally include Clinker Export row
   const statRows = useMemo(() => {
@@ -868,23 +845,49 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
                       </div>
                     )}
                     <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Briefcase size={14} className="text-slate-400 group-focus-within:text-blue-500" /></div><select value={selectedShift} onChange={(e) => setSelectedShift(e.target.value as any)} disabled={aggregation !== 'none'} className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px] disabled:opacity-50 disabled:bg-slate-50"><option value="all">All Shifts</option>{shifts.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}</select></div>
-                    <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Filter size={14} className="text-slate-400 group-focus-within:text-blue-500" /></div><select value={aggregation} onChange={(e) => setAggregation(e.target.value as any)} className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px]"><option value="none">Raw</option><option value="hourly">Hourly</option><option value="daily">Daily</option><option value="monthly">Monthly</option></select></div>
+
+                    {/* Aggregation Mode & Type - Grouped Together */}
+                    <div className="flex items-center gap-1 bg-indigo-50 px-1.5 py-0.5 rounded-lg border border-indigo-100">
+                      <div className="relative group">
+                        <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
+                          <Filter size={14} className="text-indigo-400 group-focus-within:text-indigo-600" />
+                        </div>
+                        <select
+                          value={aggregation}
+                          onChange={(e) => setAggregation(e.target.value as any)}
+                          className="pl-8 pr-2 py-1 bg-transparent text-xs font-bold text-indigo-700 outline-none appearance-none cursor-pointer min-w-[80px]"
+                        >
+                          <option value="none">Raw</option>
+                          <option value="hourly">Hourly</option>
+                          <option value="daily">Daily</option>
+                          <option value="monthly">Monthly</option>
+                        </select>
+                      </div>
+
+                      {aggregation !== 'none' && (
+                        <>
+                          <span className="text-indigo-300 text-xs">|</span>
+                          <div className="relative group animate-in fade-in slide-in-from-left-2">
+                            <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
+                              <Calculator size={14} className="text-indigo-400 group-focus-within:text-indigo-600" />
+                            </div>
+                            <select
+                              value={aggregationType}
+                              onChange={(e) => setAggregationType(e.target.value as AggregationType)}
+                              className="pl-8 pr-2 py-1 bg-transparent text-xs font-bold text-indigo-700 outline-none appearance-none cursor-pointer min-w-[100px]"
+                            >
+                              <option value="average">Average</option>
+                              <option value="std_dev">Std Dev</option>
+                            </select>
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex gap-2">
                     <button onClick={fetchData} disabled={loading} className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 hover:border-blue-100 transition-all shadow-sm" title="Refresh"><RefreshCw size={16} className={`${loading ? 'animate-spin' : ''}`} /></button>
                     <button onClick={handleExport} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 hover:shadow-lg hover:shadow-slate-900/20 transition-all shadow-sm"><FileDown size={14} /><span>Export XLSX</span></button>
-                    {canExportDaily && (
-                      <button
-                        onClick={handleExportDailyReport}
-                        disabled={exportingDaily}
-                        className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 hover:shadow-lg hover:shadow-emerald-600/20 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                        title="Export laporan harian ke Google Sheets"
-                      >
-                        <FileSpreadsheet size={14} className={exportingDaily ? 'animate-pulse' : ''} />
-                        <span>{exportingDaily ? 'Exporting...' : 'Export Harian'}</span>
-                      </button>
-                    )}
                   </div>
                 </div>
               </div>
@@ -896,7 +899,35 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
                   <table className="w-full text-left border-collapse">
                     <thead className="bg-slate-50 sticky top-0 z-10 shadow-sm"><tr><th onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')} className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 border-b border-slate-100 cursor-pointer hover:bg-slate-100 transition-colors group flex items-center gap-1">Time <ArrowUpDown size={12} className={`transition-opacity ${sortOrder === 'desc' ? 'opacity-100 text-blue-500' : 'opacity-40 group-hover:opacity-70'}`} /></th>{activeParameters.map(p => (<th key={p.id} className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 text-right border-b border-slate-100">{p.name} <span className="text-[9px] text-slate-400">({p.unit})</span></th>))}<th className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 border-b border-slate-100">Notes</th></tr></thead>
                     <tbody className="divide-y divide-slate-100">
-                      {finalData.length > 0 ? finalData.map((row, idx) => (<tr key={idx} className="hover:bg-blue-50/30 transition-colors group"><td className="px-2 py-1 text-xs font-medium text-slate-700 whitespace-nowrap border-r border-slate-100">{row._timeLabel}</td>{activeParameters.map(p => { const val = row.values?.[p.code] ?? row.production_values?.[p.code]; return (<td key={p.id} className="px-2 py-1 text-xs font-mono text-slate-600 text-right group-hover:text-slate-900 border-r border-slate-100">{typeof val === 'number' ? val.toFixed(2) : <span className="text-slate-300">-</span>}</td>); })}<td className="px-2 py-1 text-xs text-slate-500 max-w-xs truncate">{row.notes}</td></tr>)) : (<tr><td colSpan={activeParameters.length + 3} className="p-12 text-center"><div className="flex flex-col items-center gap-2 text-slate-400"><TableIcon size={48} className="opacity-20" /><p>No records found for this period.</p></div></td></tr>)}
+                      {finalData.length > 0 ? finalData.map((row, idx) => (
+                        <tr key={idx} className="hover:bg-blue-50/30 transition-colors group">
+                          <td className="px-2 py-1 text-xs font-medium text-slate-700 whitespace-nowrap border-r border-slate-100">{row._timeLabel}</td>
+                          {activeParameters.map(p => {
+                            // Use std_values when aggregationType is std_dev and aggregation is not 'none'
+                            let val;
+                            if (aggregation !== 'none' && aggregationType === 'std_dev' && row.std_values) {
+                              val = row.std_values[p.code];
+                            } else {
+                              val = row.values?.[p.code] ?? row.production_values?.[p.code];
+                            }
+                            return (
+                              <td key={p.id} className="px-2 py-1 text-xs font-mono text-slate-600 text-right group-hover:text-slate-900 border-r border-slate-100">
+                                {typeof val === 'number' ? val.toFixed(2) : <span className="text-slate-300">-</span>}
+                              </td>
+                            );
+                          })}
+                          <td className="px-2 py-1 text-xs text-slate-500 max-w-xs truncate">{row.notes}</td>
+                        </tr>
+                      )) : (
+                        <tr>
+                          <td colSpan={activeParameters.length + 3} className="p-12 text-center">
+                            <div className="flex flex-col items-center gap-2 text-slate-400">
+                              <TableIcon size={48} className="opacity-20" />
+                              <p>No records found for this period.</p>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                     {finalData.length > 0 && (
                       <tfoot className="bg-slate-900 border-t-2 border-slate-700 z-10 relative">
