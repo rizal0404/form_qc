@@ -5,6 +5,49 @@
 
 ---
 
+## 🚀 6. Cara Menjalankan Aplikasi (Guide)
+
+Ikuti langkah-langkah berikut untuk menjalankan aplikasi di lingkungan lokal:
+
+### A. Prasyarat
+- Pastikan Anda sudah menginstal **Node.js** (versi 18 ke atas direkomendasikan).
+- Akun **Supabase** untuk database.
+
+### B. Langkah Instalasi
+
+1. **Clone Repository** (Jika belum):
+   ```bash
+   git clone [URL_REPOSITORY]
+   cd form_qc
+   ```
+
+2. **Instal Dependencies**:
+   Jalankan perintah berikut di terminal:
+   ```bash
+   npm install
+   ```
+
+3. **Konfigurasi Environment**:
+   - Duplikat file `.env.example` dan ubah namanya menjadi `.env`.
+   - Isi variabel berikut dengan kredensial dari dashboard Supabase Anda (Settings > API):
+   ```env
+   VITE_SUPABASE_URL=https://your-project-id.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-anon-key
+   GEMINI_API_KEY=your-google-api-key
+   ```
+
+4. **Setup Database**:
+   Salin dan jalankan script SQL yang ada di bagian **5. Setup Database (SQL)** di atas ke dalam **SQL Editor** di dashboard Supabase Anda.
+
+5. **Jalankan Aplikasi**:
+   Gunakan perintah berikut untuk memulai server development:
+   ```bash
+   npm run dev
+   ```
+   Aplikasi biasanya akan berjalan di `http://localhost:5173`.
+
+---
+
 ## 📚 1. Alur Kerja Aplikasi (Workflow)
 
 Aplikasi ini dirancang dengan alur kerja hierarkis:
