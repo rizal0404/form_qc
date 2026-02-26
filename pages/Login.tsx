@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { api } from '../services/api';
+import { api } from '../services/apiProvider';
 import { Lock, Mail, Loader2, AlertCircle, CheckCircle } from 'lucide-react';
 import { t } from '../utils/i18n';
 
@@ -31,11 +31,11 @@ export const Login: React.FC = () => {
 
     try {
       if (mode === 'signin') {
-        const { error } = await api.auth.signIn(email, password);
-        if (error) throw error;
+        const result = await api.auth.signIn(email, password);
+        if (result.error) throw new Error(typeof result.error === 'string' ? result.error : (result.error as any).message || 'Login failed');
       } else {
-        const { error } = await api.auth.signUp(email, password);
-        if (error) throw error;
+        const result = await api.auth.signUp(email, password);
+        if (result.error) throw new Error(typeof result.error === 'string' ? result.error : (result.error as any).message || 'Registration failed');
         setMessage(t('login.success.register'));
       }
     } catch (err: any) {
@@ -46,11 +46,15 @@ export const Login: React.FC = () => {
   };
 
   const handleGoogleSignIn = async () => {
+    if (!api.auth.signInWithGoogle) {
+      setError('Google sign-in tidak tersedia di mode VPS/REST');
+      return;
+    }
     setIsGoogleLoading(true);
     setError('');
-    const { error } = await api.auth.signInWithGoogle();
-    if (error) {
-      setError(error.message);
+    const result = await api.auth.signInWithGoogle();
+    if (result.error) {
+      setError(typeof result.error === 'string' ? result.error : (result.error as any).message || 'Google Sign-In failed');
       setIsGoogleLoading(false);
     }
     // On success, Supabase handles the redirect, so we don't need to setIsLoading(false)

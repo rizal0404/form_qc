@@ -80,6 +80,7 @@ export interface AuthProvider {
   getUser(): Promise<{ data: { user: { id: string; email: string } | null } }>;
   getUserProfile(userId: string, forceRefresh?: boolean): Promise<UserProfile>;
   clearProfileCache(): void;
+  signInWithGoogle?(): Promise<AuthResult>;
 }
 
 // ============================================================================
