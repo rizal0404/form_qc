@@ -1,0 +1,353 @@
+/**
+ * MIDLAYER API PROVIDER INTERFACE
+ * 
+ * Abstraction layer that allows switching between different backends
+ * (Supabase, REST API, etc.) without changing UI components.
+ * 
+ * Usage:
+ *   import { api } from '../services/apiProvider';
+ *   const plants = await api.plants.getAll();
+ */
+
+import type {
+  Plant, ProductionUnit, SubUnit, SiloDestination, DustDestination,
+  Shift, Operator, SampleCategoryDefinition, ProductType,
+  SampleDefinition, AnalysisParameter, ParameterTemplate,
+  AnalysisRecord, ValidationStatus,
+  UserProfile, UserRole, AccessRules, UserLoginRecord,
+  AppSetting, TimeSettings, GoogleSettings, ArchivingLog, ExportLog,
+  QualityTarget, TargetCategory,
+  HourlyReportTemplate, HourlyReportItem,
+} from '../../types';
+
+import type {
+  MoistureBlockMaterial, MoistureBlockConfig, MoistureBlockData,
+} from '../../types/moisture';
+
+import type {
+  ControlSampleType, ControlSampleParameter, ControlSampleTrueValue,
+  ControlSampleRecord, ControlSampleConfig, ControlSampleStatistics,
+  ControlSampleRecordInput, ControlSampleDateRange,
+} from '../../types/controlSample';
+
+// ============================================================================
+// GENERIC TYPES
+// ============================================================================
+
+/** Standard API response wrapper */
+export type ApiResponse<T> = {
+  data: T;
+  error?: string;
+};
+
+/** Auth session returned by the provider */
+export type AuthSession = {
+  user: { id: string; email: string };
+  access_token: string;
+};
+
+/** Auth result from sign-in */
+export type AuthResult = {
+  session: AuthSession | null;
+  error?: string;
+};
+
+/** Callback for auth state changes */
+export type AuthCallback = (event: string, session: AuthSession | null) => void;
+
+/** Unsubscribe function */
+export type Unsubscribe = { unsubscribe: () => void } | (() => void);
+
+/** Query filter options */
+export type QueryOptions = {
+  orderBy?: string;
+  ascending?: boolean;
+  limit?: number;
+  offset?: number;
+  filters?: Record<string, any>;
+};
+
+// ============================================================================
+// AUTH PROVIDER
+// ============================================================================
+
+export interface AuthProvider {
+  signIn(email: string, password: string): Promise<AuthResult>;
+  signUp(email: string, password: string, options?: { data?: any }): Promise<AuthResult>;
+  signOut(): Promise<void>;
+  getSession(): Promise<{ data: { session: AuthSession | null } }>;
+  onAuthStateChange(callback: AuthCallback): { data: { subscription: Unsubscribe } };
+  getUser(): Promise<{ data: { user: { id: string; email: string } | null } }>;
+  getUserProfile(userId: string, forceRefresh?: boolean): Promise<UserProfile>;
+  clearProfileCache(): void;
+}
+
+// ============================================================================
+// DOMAIN-SPECIFIC PROVIDER INTERFACES
+// ============================================================================
+
+export interface PlantProvider {
+  getAll(): Promise<Plant[]>;
+  create(name: string): Promise<Plant>;
+  update(id: string, updates: Partial<Plant>): Promise<void>;
+  delete(id: string): Promise<void>;
+}
+
+export interface UnitProvider {
+  getAll(): Promise<ProductionUnit[]>;
+  getByPlant(plantId: string): Promise<ProductionUnit[]>;
+  create(plantId: string, name: string): Promise<ProductionUnit>;
+  update(id: string, updates: Partial<ProductionUnit>): Promise<void>;
+  delete(id: string): Promise<void>;
+}
+
+export interface SubUnitProvider {
+  getAll(): Promise<SubUnit[]>;
+  getByUnit(unitId: string): Promise<SubUnit[]>;
+  create(unitId: string, name: string): Promise<SubUnit>;
+  update(id: string, updates: Partial<SubUnit>): Promise<void>;
+  delete(id: string): Promise<void>;
+}
+
+export interface OrgProvider {
+  getShifts(): Promise<Shift[]>;
+  createShift(shift: Partial<Shift>): Promise<any>;
+  updateShift(id: string, updates: Partial<Shift>): Promise<void>;
+  deleteShift(id: string): Promise<void>;
+  getOperators(): Promise<Operator[]>;
+  getActiveOperators(): Promise<Operator[]>;
+  createOperator(op: Partial<Operator>): Promise<any>;
+  updateOperator(id: string, updates: Partial<Operator>): Promise<void>;
+  deleteOperator(id: string): Promise<void>;
+  getSampleCategories(): Promise<SampleCategoryDefinition[]>;
+  createSampleCategory(name: string): Promise<any>;
+  updateSampleCategory(id: string, name: string): Promise<void>;
+  deleteSampleCategory(id: string): Promise<void>;
+  getProductTypes(): Promise<ProductType[]>;
+  createProductType(name: string): Promise<any>;
+  updateProductType(id: string, name: string): Promise<void>;
+  deleteProductType(id: string): Promise<void>;
+}
+
+export interface SampleProvider {
+  getAll(): Promise<SampleDefinition[]>;
+  getBySubUnit(subUnitId: string): Promise<SampleDefinition[]>;
+  getByUnit(unitId: string): Promise<SampleDefinition[]>;
+  getByIds(ids: string[]): Promise<SampleDefinition[]>;
+  create(sample: Partial<SampleDefinition>): Promise<SampleDefinition>;
+  update(id: string, updates: Partial<SampleDefinition>): Promise<void>;
+  delete(id: string): Promise<void>;
+}
+
+export interface ParameterProvider {
+  getAll(): Promise<AnalysisParameter[]>;
+  getBySampleId(sampleId: string): Promise<AnalysisParameter[]>;
+  create(param: Partial<AnalysisParameter>): Promise<AnalysisParameter>;
+  createBulk(params: Partial<AnalysisParameter>[]): Promise<AnalysisParameter[]>;
+  update(id: string, updates: Partial<AnalysisParameter>): Promise<void>;
+  upsertBulk(params: Partial<AnalysisParameter>[]): Promise<void>;
+  delete(id: string): Promise<void>;
+  deleteBulk(ids: string[]): Promise<void>;
+}
+
+export interface TemplateProvider {
+  getAll(): Promise<ParameterTemplate[]>;
+  create(template: Partial<ParameterTemplate>): Promise<void>;
+  update(id: string, updates: Partial<ParameterTemplate>): Promise<void>;
+  delete(id: string): Promise<void>;
+  deleteBatch(ids: string[]): Promise<void>;
+}
+
+export interface RecordProvider {
+  getRecent(sampleIds: string[], days?: number): Promise<AnalysisRecord[]>;
+  getRawByDateRange(sampleDefinitionId: string, startDate: Date, endDate: Date): Promise<AnalysisRecord[]>;
+  getAggregatedReport(sampleId: string, startDate: Date, endDate: Date, interval: 'hourly' | 'daily' | 'monthly', changeoverTime: string): Promise<any[]>;
+  save(record: AnalysisRecord): Promise<AnalysisRecord>;
+}
+
+export interface UserProvider {
+  getAll(): Promise<UserProfile[]>;
+  updateRole(userId: string, newRole: UserRole): Promise<void>;
+  updateAccess(userId: string, rules: AccessRules): Promise<void>;
+  getLoginHistory(userId: string, limit?: number): Promise<UserLoginRecord[]>;
+  delete(userId: string): Promise<void>;
+}
+
+export interface ValidationProvider {
+  getPending(operatorId: string): Promise<AnalysisRecord[]>;
+  submitForValidation(recordId: string, analystId: string): Promise<void>;
+  validate(recordId: string, approved: boolean, validatorId: string, notes?: string): Promise<void>;
+  getPendingCount(operatorId: string): Promise<number>;
+}
+
+export interface SystemProvider {
+  getRetentionDays(): Promise<number>;
+  updateRetentionDays(days: number): Promise<void>;
+  getTimeSettings(): Promise<TimeSettings>;
+  updateTimeSettings(settings: TimeSettings): Promise<void>;
+  getBackupSyncLogs(): Promise<ArchivingLog[]>;
+  getExportLogs(): Promise<ExportLog[]>;
+  getLastBackupSync(): Promise<string | null>;
+  runManualBackupSync(): Promise<any>;
+  getArchivingLogs(): Promise<ArchivingLog[]>;
+  runManualArchiver(): Promise<any>;
+  getRecordsToDeleteCount(beforeDate: Date, sampleId?: string): Promise<{ count: number; oldestDate: string | null }>;
+  deleteOldRecords(beforeDate: Date, sampleId?: string): Promise<any>;
+  getGoogleSettings(): Promise<GoogleSettings>;
+  updateGoogleFolderId(folderId: string): Promise<void>;
+  saveGoogleToken(refreshToken: string, session: any): Promise<void>;
+  disconnectGoogleAccount(): Promise<void>;
+  exportDailyReport(options?: any): Promise<any>;
+  getDataEntryStatus(): Promise<boolean>;
+  updateDataEntryStatus(isActive: boolean): Promise<void>;
+}
+
+export interface HourlyReportProvider {
+  getTemplates(plantId: string): Promise<HourlyReportTemplate[]>;
+  createTemplate(template: Partial<HourlyReportTemplate>): Promise<HourlyReportTemplate>;
+  updateTemplate(id: string, updates: Partial<HourlyReportTemplate>): Promise<void>;
+  deleteTemplate(id: string): Promise<void>;
+  getItems(templateId: string): Promise<HourlyReportItem[]>;
+  saveTemplateItems(templateId: string, items: Omit<HourlyReportItem, 'id' | 'created_at'>[]): Promise<void>;
+  getRecipients(): Promise<any[]>;
+  addRecipient(phone_e164: string, description?: string, plant_ids?: string[]): Promise<any>;
+  updateRecipient(id: number, updates: any): Promise<void>;
+  deleteRecipient(id: number): Promise<void>;
+  sendToWhatsApp(params: { templateId: string; targetHour: string; targetDate: string; reportText: string }): Promise<any>;
+}
+
+export interface SiloProvider {
+  getSiloDestinations(type?: 'cement' | 'rawmeal'): Promise<SiloDestination[]>;
+  getAllSiloDestinations(): Promise<SiloDestination[]>;
+  createSilo(silo: Partial<SiloDestination>): Promise<SiloDestination>;
+  updateSilo(id: string, updates: Partial<SiloDestination>): Promise<void>;
+  deleteSilo(id: string): Promise<void>;
+  getDustDestinations(): Promise<DustDestination[]>;
+  getAllDustDestinations(): Promise<DustDestination[]>;
+  createDust(dust: Partial<DustDestination>): Promise<DustDestination>;
+  updateDust(id: string, updates: Partial<DustDestination>): Promise<void>;
+  deleteDust(id: string): Promise<void>;
+}
+
+export interface QualityTargetsProvider {
+  getAll(): Promise<QualityTarget[]>;
+  getByParameterIds(parameterIds: string[], category?: TargetCategory): Promise<QualityTarget[]>;
+  getByParameterIdsAndCategory(parameterIds: string[], category: TargetCategory): Promise<QualityTarget[]>;
+  upsert(target: Partial<QualityTarget>): Promise<QualityTarget>;
+  delete(id: string): Promise<void>;
+  deleteByParameterId(parameterId: string, category?: TargetCategory): Promise<void>;
+}
+
+export interface ExecutiveReportProvider {
+  getConfig(plantId: string): Promise<any[]>;
+  saveConfig(config: any): Promise<any>;
+  getNotes(plantId: string, startDate: string, endDate: string): Promise<any[]>;
+  saveNote(note: any): Promise<any>;
+  getRecordNotes(sampleIds: string[], date: Date, dayChangeover: string): Promise<Record<string, string[]>>;
+}
+
+export interface MoistureProvider {
+  getBlockConfigs(): Promise<MoistureBlockConfig[]>;
+  getMoistureData(blockConfigs: MoistureBlockConfig[], year: number, month: number): Promise<MoistureBlockData[]>;
+  getBlockMaterials(): Promise<MoistureBlockMaterial[]>;
+  saveBlockMaterial(material: any): Promise<MoistureBlockMaterial>;
+  deleteBlockMaterial(id: string): Promise<void>;
+  updateBlockMaterial(id: string, updates: any): Promise<MoistureBlockMaterial>;
+  updateBlockMaterialOrders(updates: { id: string; display_order: number }[]): Promise<void>;
+}
+
+export interface ControlSampleProvider {
+  types: {
+    getAll(): Promise<ControlSampleType[]>;
+    getByPlant(plantId: string): Promise<ControlSampleType[]>;
+    getById(id: string): Promise<ControlSampleType | null>;
+    create(type: any): Promise<ControlSampleType>;
+    update(id: string, updates: any): Promise<ControlSampleType>;
+    delete(id: string): Promise<void>;
+  };
+  parameters: {
+    getByType(typeId: string): Promise<ControlSampleParameter[]>;
+    create(param: any): Promise<ControlSampleParameter>;
+    update(id: string, updates: any): Promise<ControlSampleParameter>;
+    delete(id: string): Promise<void>;
+    bulkCreate(params: any[]): Promise<ControlSampleParameter[]>;
+  };
+  trueValues: {
+    getByType(typeId: string): Promise<ControlSampleTrueValue[]>;
+    getActive(typeId: string, date?: string): Promise<ControlSampleTrueValue | null>;
+    create(trueValue: any): Promise<ControlSampleTrueValue>;
+    update(id: string, updates: any): Promise<ControlSampleTrueValue>;
+    delete(id: string): Promise<void>;
+  };
+  records: {
+    getByType(typeId: string): Promise<ControlSampleRecord[]>;
+    getByDateRange(typeId: string, dateRange: ControlSampleDateRange): Promise<ControlSampleRecord[]>;
+    getById(id: string): Promise<ControlSampleRecord | null>;
+    getByDate(typeId: string, date: string): Promise<ControlSampleRecord | null>;
+    upsert(record: ControlSampleRecordInput): Promise<ControlSampleRecord>;
+    create(record: ControlSampleRecordInput): Promise<ControlSampleRecord>;
+    update(id: string, updates: any): Promise<ControlSampleRecord>;
+    delete(id: string): Promise<void>;
+  };
+  config: {
+    getByType(typeId: string): Promise<ControlSampleConfig[]>;
+    getByParameter(typeId: string, parameterCode: string): Promise<ControlSampleConfig | null>;
+    save(config: any): Promise<ControlSampleConfig>;
+    bulkSave(configs: any[]): Promise<ControlSampleConfig[]>;
+    delete(id: string): Promise<void>;
+  };
+  stats: {
+    calculateStatistics(records: ControlSampleRecord[], parameterCode: string, trueValue?: number): ControlSampleStatistics | null;
+    calculateAllStatistics(records: ControlSampleRecord[], parameters: ControlSampleParameter[], trueValues?: Record<string, number>): ControlSampleStatistics[];
+  };
+  loiConversion: {
+    ignitedToDryBasis(valueIgnited: number, loi: number): number;
+    dryBasisToIgnited(valueDryBasis: number, loi: number): number;
+    convertAllToDryBasis(values: Record<string, number>, loi: number, excludeKeys?: string[]): Record<string, number>;
+  };
+}
+
+export interface AbnormalityProvider {
+  getByDateRange(startDate: string, endDate: string, plantId?: string): Promise<any[]>;
+  getById(id: string): Promise<any>;
+  create(data: any): Promise<any>;
+  update(id: string, data: any): Promise<any>;
+  delete(id: string): Promise<void>;
+  getCategories(): Promise<any[]>;
+}
+
+/** Functions provider — replaces supabase.functions.invoke() */
+export interface FunctionsProvider {
+  invoke(name: string, options?: { body?: any }): Promise<{ data: any; error: any }>;
+}
+
+// ============================================================================
+// MAIN API PROVIDER INTERFACE
+// ============================================================================
+
+/**
+ * The main API provider interface.
+ * Every backend implementation (Supabase, REST, etc.) must implement this.
+ */
+export interface ApiProvider {
+  auth: AuthProvider;
+  plants: PlantProvider;
+  units: UnitProvider;
+  subUnits: SubUnitProvider;
+  org: OrgProvider;
+  samples: SampleProvider;
+  parameters: ParameterProvider;
+  templates: TemplateProvider;
+  records: RecordProvider;
+  users: UserProvider;
+  validations: ValidationProvider;
+  system: SystemProvider;
+  reports: HourlyReportProvider;
+  silo: SiloProvider;
+  qualityTargets: QualityTargetsProvider;
+  executiveReport: ExecutiveReportProvider;
+  moisture: MoistureProvider;
+  controlSample: ControlSampleProvider;
+  abnormality: AbnormalityProvider;
+  functions: FunctionsProvider;
+}
