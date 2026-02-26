@@ -11,7 +11,7 @@ import { OfflineData } from './pages/OfflineData';
 import { Legal } from './pages/Legal';
 import { MobileDashboard } from './pages/mobile/MobileDashboard';
 import { MobileLogin } from './pages/mobile/MobileLogin';
-import { api } from './services/api';
+import { api } from './services/apiProvider';
 import { UserProfile } from './types';
 import { supabase } from './services/supabaseClient';
 import { ToastProvider } from './components/Toast';
@@ -268,8 +268,9 @@ const App = () => {
 
   // 3. Realtime Profile Updates
   // This ensures that if an Admin updates the role in Supabase, the user sees it immediately
+  // NOTE: Only works when Supabase client is available (not in REST-only VPS mode)
   useEffect(() => {
-    if (!session?.user) return;
+    if (!session?.user || !supabase) return;
 
     const channel = supabase
       .channel('profile_updates')
