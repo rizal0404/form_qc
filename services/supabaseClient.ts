@@ -1,17 +1,26 @@
 
-import { createClient } from '@supabase/supabase-js';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../constants';
 
-// Initialize the Supabase client
-// This client will be used for Auth and DB interactions
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: {
-        storageKey: 'cemlab-auth', // Prevent conflicts with other Supabase projects on same domain
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
+// Initialize the Supabase client ONLY when credentials are available.
+// In REST-only deployments (VPS with VITE_API_PROVIDER=rest), SUPABASE_URL
+// will be empty and we skip initialization to avoid the "supabaseUrl is required" error.
+function initSupabase(): SupabaseClient | null {
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+        console.warn('[supabaseClient] SUPABASE_URL not set — Supabase client disabled (using REST API)');
+        return null;
     }
-});
+    return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: {
+            storageKey: 'cemlab-auth',
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true,
+        }
+    });
+}
+
+export const supabase = initSupabase() as SupabaseClient;
 
 /**
  * SQL SCHEMA REFERENCE (For User to Run in Supabase SQL Editor):

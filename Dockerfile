@@ -5,6 +5,9 @@
 FROM node:22-alpine AS builder
 WORKDIR /app
 
+# Prevent Out of Memory error during Vite build
+ENV NODE_OPTIONS="--max_old_space_size=1536"
+
 # Build args for Vite env
 ARG VITE_API_PROVIDER=rest
 ARG VITE_API_BASE_URL=/api
