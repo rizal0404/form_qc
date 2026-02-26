@@ -109,7 +109,10 @@ async function request<T = any>(path: string, options: RequestOptions = {}): Pro
     const { method = 'GET', body, params, headers = {}, skipAuth = false } = options;
 
     // Build URL with query params
-    const url = new URL(`${getBaseUrl()}${path}`);
+    const base = getBaseUrl();
+    // Handle both absolute URLs (http://...) and relative paths (/api)
+    const fullUrl = base.startsWith('http') ? `${base}${path}` : `${window.location.origin}${base}${path}`;
+    const url = new URL(fullUrl);
     if (params) {
         Object.entries(params).forEach(([key, value]) => {
             if (value !== undefined && value !== null) {

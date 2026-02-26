@@ -3,7 +3,7 @@ import {
   Plant, ProductionUnit, SampleDefinition, AnalysisParameter, ParameterTemplate,
   Shift, Operator, SubUnit, SampleCategoryDefinition, ProductType, GoogleSettings, ExportLog, TimeSettings
 } from '../types';
-import { api } from '../services/api';
+import { api } from '../services/apiProvider';
 import { Sidebar } from '../components/Sidebar';
 import { ConfigHeader } from '../components/configuration/redesign/ConfigHeader';
 import { ConfigStats } from '../components/configuration/redesign/ConfigStats';

@@ -1,7 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { UserCog, Shield, AlertTriangle, User, Plus, X, Loader2, Factory, CheckSquare, Square, FlaskConical, Clock, History, Key, Search, Trash2 } from 'lucide-react';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { UserProfile, UserRole, Plant, ParameterCategory, UserLoginRecord, ProductionUnit, SubUnit, GranularPermissions } from '../../types';
 import { PermissionConfigModal } from './PermissionConfigModal';
 
@@ -50,6 +50,15 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage, curren
         fetchUsersAndPlants();
         api.auth.getSession().then(({ data }) => {
             if (data.session?.user) setCurrentUserId(data.session.user.id);
+        }).catch(() => {
+            // In REST mode, try from localStorage
+            try {
+                const sessionStr = localStorage.getItem('cemlab_auth_session');
+                if (sessionStr) {
+                    const session = JSON.parse(sessionStr);
+                    if (session?.user?.id) setCurrentUserId(session.user.id);
+                }
+            } catch { /* ignore */ }
         });
     }, []);
 
@@ -103,22 +112,23 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage, curren
 
         setIsCreating(true);
         try {
-            const { data, error } = await api.auth.signUp(newUser.email, newUser.password, {
+            const result = await api.auth.signUp(newUser.email, newUser.password, {
                 data: { full_name: newUser.full_name }
             });
 
-            if (error) throw error;
+            if (result.error) throw new Error(typeof result.error === 'string' ? result.error : (result.error as any).message || 'Sign up failed');
 
-            if (data.user) {
+            const userId = result.session?.user?.id;
+            if (userId) {
                 if (newUser.role !== 'guest') {
-                    await api.users.updateRole(data.user.id, newUser.role);
+                    await api.users.updateRole(userId, newUser.role);
                 }
                 // Initialize with empty plants access if not admin
                 if (newUser.role !== 'admin') {
-                    await api.users.updateAccess(data.user.id, { plants: [] });
+                    await api.users.updateAccess(userId, { plants: [] });
                 }
 
-                showMessage('success', 'User created successfully! (Verification email sent)');
+                showMessage('success', 'User created successfully!');
                 setNewUser({ email: '', password: '', full_name: '', role: 'operator' });
                 setIsAddUserOpen(false);
                 fetchUsersAndPlants();
