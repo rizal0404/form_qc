@@ -1,7 +1,7 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import { ClipboardCheck, Check, X, AlertTriangle, Clock, User, Factory, Filter, Bell } from 'lucide-react';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { AnalysisRecord, UserProfile, Plant, SampleDefinition, Shift } from '../../types';
 
 interface Props {

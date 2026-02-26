@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Archive, Save, Clock, RefreshCw, Play, Sheet, Link as LinkIcon, CheckCircle, XCircle, AlertTriangle, FileUp, Trash2, Search, CloudOff } from 'lucide-react';
 import { supabase } from '../../services/supabaseClient';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 
 import { ArchivingLog, GoogleSettings, ExportLog, TimeSettings, SampleDefinition } from '../../types';
 import { IANA_TIMEZONES } from '../../services/timeUtils';
@@ -93,6 +93,10 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
   };
 
   const handleConnectGoogle = () => {
+    if (!supabase) {
+      showMessage('error', 'Google OAuth tidak tersedia dalam mode REST/VPS. Fitur ini hanya tersedia di mode Supabase.');
+      return;
+    }
     sessionStorage.setItem('cemlab_pending_sheets_oauth', 'true');
     supabase.auth.signInWithOAuth({
       provider: 'google',

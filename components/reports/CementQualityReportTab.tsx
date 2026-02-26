@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Calendar, RefreshCw, FileDown, Factory, AlertCircle, TestTube, Settings } from 'lucide-react';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { SampleDefinition, AnalysisParameter, UserProfile } from '../../types';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';

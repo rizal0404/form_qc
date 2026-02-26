@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Copy, RefreshCw, ClipboardList, Check, Calendar } from 'lucide-react';
-import { api } from '../services/api';
+import { api } from '../services/apiProvider';
 import { HourlyReportTemplate, HourlyReportItem, Shift, SampleDefinition } from '../types';
 
 interface ShiftReportModalProps {

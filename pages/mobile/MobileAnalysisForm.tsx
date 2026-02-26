@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator } from '../../types';
 import { calculateValues } from '../../services/formulaEngine';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { ChevronLeft, Save, Activity, Check, AlertCircle } from 'lucide-react';
 import './mobile.css';
 

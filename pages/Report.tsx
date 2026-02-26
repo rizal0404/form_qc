@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
-import { api } from '../services/api';
+import { api } from '../services/apiProvider';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, TimeSettings, Shift, UserProfile, QualityTarget } from '../types';
 import { Sidebar } from '../components/Sidebar';
 import { getAggregationKey } from '../services/timeUtils';
@@ -752,8 +752,11 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
                 <button
                   onClick={async () => {
                     try {
-                      const { error } = await (await import('../services/supabaseClient')).supabase.auth.signOut();
-                      if (error) console.warn("Logout warning:", error.message);
+                      const { supabase } = await import('../services/supabaseClient');
+                      if (supabase) {
+                        const { error } = await supabase.auth.signOut();
+                        if (error) console.warn("Logout warning:", error.message);
+                      }
                     } catch (err) {
                       console.error("Logout failed:", err);
                     } finally {

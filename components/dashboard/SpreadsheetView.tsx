@@ -5,7 +5,7 @@ import { registerAllModules } from 'handsontable/registry';
 import 'handsontable/dist/handsontable.full.css';
 import { Save, Lock, Unlock, Calendar, Clock, Search, Filter, AlertCircle, ShieldCheck } from 'lucide-react';
 import { AnalysisRecord, SampleDefinition, AnalysisParameter, ProductionUnit, SubUnit, Shift } from '../../types';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { calculateValues } from '../../services/formulaEngine';
 import { getShiftNameForTime } from '../../services/timeUtils';
 import { useToast } from '../Toast';

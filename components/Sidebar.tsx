@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { LayoutGrid, Table as TableIcon, Settings, LogOut, Activity, Database, Server, ChevronDown, ChevronRight, Droplets, Package, FileSpreadsheet, Keyboard, Factory, Layers, TrendingUp, BarChart2, GitCompare, ClipboardList, Menu, Sun, Moon, Monitor, Search, AlertTriangle, Sparkles, Clock, Calendar } from 'lucide-react';
-import { supabase } from '../services/supabaseClient';
 import { UserProfile, Plant, ProductionUnit, SubUnit, SampleDefinition } from '../types';
 import { useTheme } from './ThemeProvider';
 import { PermissionService } from '../services/permissions';

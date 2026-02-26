@@ -3,7 +3,7 @@ import { MobileLayout } from './MobileLayout';
 import { MobileDataEntry } from './MobileDataEntry';
 import { MobileReportView } from './MobileReportView';
 import { UserProfile } from '../../types';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { ChevronRight, LogOut, User, Activity, Bell } from 'lucide-react';
 
 interface MobileDashboardProps {

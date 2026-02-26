@@ -17,7 +17,7 @@ import {
     AnalysisPermissions,
     PermissionLevel
 } from '../../types';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 
 interface Props {
     user: UserProfile;

@@ -5,7 +5,7 @@ import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisR
 import { TrendChart } from '../TrendChart';
 import { BoxPlotChart, BoxPlotDataPoint } from '../BoxPlotChart';
 import { Layers, FlaskConical, Calendar, Settings, X, ChevronDown, ChevronUp, Check, LineChart, BarChart3, Loader2 } from 'lucide-react';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { useToast } from '../Toast';
 
 interface Props {

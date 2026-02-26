@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Copy, RefreshCw, ClipboardList, Check, Send, MessageCircle } from 'lucide-react';
-import { api } from '../services/api';
+import { api } from '../services/apiProvider';
 import { HourlyReportTemplate, HourlyReportItem, SampleDefinition } from '../types';
 import { useToast } from './Toast';
 

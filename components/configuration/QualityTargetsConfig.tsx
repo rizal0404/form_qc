@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Target, Save, ChevronRight, Factory, RefreshCw, Package } from 'lucide-react';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, QualityTarget, TargetCategory } from '../../types';
 
 interface Props {

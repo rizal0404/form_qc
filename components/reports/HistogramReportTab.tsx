@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { RefreshCw, Calendar, ChevronRight, Settings, BarChart2, SplitSquareHorizontal, Filter, Plus, X } from 'lucide-react';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter } from '../../types';
 import { HistogramChart } from '../HistogramChart';
 import { MultiSelect } from '../ui/MultiSelect';

@@ -5,7 +5,7 @@ import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, An
 import { AnalysisModal } from '../components/AnalysisModal';
 import { HourlyReportModal } from '../components/HourlyReportModal';
 import { ShiftReportModal } from '../components/ShiftReportModal';
-import { api } from '../services/api';
+import { api } from '../services/apiProvider';
 import { Sidebar } from '../components/Sidebar';
 import { useToast } from '../components/Toast';
 import { getOrderedSamples, getNavigateSample, getNavigateTimeSlot } from '../services/navigationUtils';
@@ -419,8 +419,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
                 <button
                   onClick={async () => {
                     try {
-                      const { error } = await (await import('../services/supabaseClient')).supabase.auth.signOut();
-                      if (error) console.warn("Logout warning:", error.message);
+                      const { supabase } = await import('../services/supabaseClient');
+                      if (supabase) {
+                        const { error } = await supabase.auth.signOut();
+                        if (error) console.warn("Logout warning:", error.message);
+                      }
                     } catch (err) {
                       console.error("Logout failed:", err);
                     } finally {

@@ -4,7 +4,7 @@ import {
     ChevronRight, ChevronDown, Folder, Target, MoreHorizontal, CornerDownRight,
     ChevronUp, Sparkles
 } from 'lucide-react';
-import { supabase } from '../../services/supabaseClient';
+import { http } from '../../services/providers/rest/httpClient';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, SampleCategoryDefinition, ProductType, SAMPLE_TYPES, SampleType } from '../../types';
 
 interface Props {
@@ -72,24 +72,33 @@ export const StructureAndSamples: React.FC<Props> = ({
         const itemOrder = item.display_order || itemIndex + 1;
         const targetOrder = targetItem.display_order || targetIndex + 1;
 
-        // Update database
-        const { error: error1 } = await supabase.from(table).update({ display_order: targetOrder }).eq('id', item.id);
-        const { error: error2 } = await supabase.from(table).update({ display_order: itemOrder }).eq('id', targetItem.id);
-
-        if (error1 || error2) {
-            showMessage('error', 'Failed to reorder items');
-            console.error(error1, error2);
-        } else {
+        // Update database via REST API
+        const tableEndpoint: Record<string, string> = {
+            plants: '/plants',
+            units: '/units',
+            sub_units: '/sub-units',
+            sample_definitions: '/samples'
+        };
+        const endpoint = tableEndpoint[table] || `/${table}`;
+        try {
+            await http.put(`${endpoint}/${item.id}`, { display_order: targetOrder });
+            await http.put(`${endpoint}/${targetItem.id}`, { display_order: itemOrder });
             onRefresh();
+        } catch (err: any) {
+            showMessage('error', 'Failed to reorder items');
+            console.error(err);
         }
     };
 
     const handleAddPlant = async () => {
         if (!newItemName) return;
-        const { error } = await supabase.from('plants').insert({ name: newItemName });
-        if (error) { showMessage('error', error.message); return; }
-        setNewItemName('');
-        onRefresh();
+        try {
+            await http.post('/plants', { name: newItemName });
+            setNewItemName('');
+            onRefresh();
+        } catch (err: any) {
+            showMessage('error', err.message);
+        }
     };
 
     const requestAddUnit = (plantId: string) => {
@@ -99,9 +108,12 @@ export const StructureAndSamples: React.FC<Props> = ({
 
     const confirmAddUnit = async () => {
         if (!newUnitName || !addUnitData.plantId) return;
-        const { error } = await supabase.from('units').insert({ plant_id: addUnitData.plantId, name: newUnitName });
-        if (error) showMessage('error', error.message);
-        else onRefresh();
+        try {
+            await http.post('/units', { plant_id: addUnitData.plantId, name: newUnitName });
+            onRefresh();
+        } catch (err: any) {
+            showMessage('error', err.message);
+        }
         setAddUnitData({ plantId: '', isOpen: false });
     };
 
@@ -112,42 +124,44 @@ export const StructureAndSamples: React.FC<Props> = ({
 
     const confirmAddSubUnit = async () => {
         if (!newSubUnitName || !addSubUnitData.unitId) return;
-        const { error } = await supabase.from('sub_units').insert({ unit_id: addSubUnitData.unitId, name: newSubUnitName });
-        if (error) showMessage('error', error.message);
-        else onRefresh();
+        try {
+            await http.post('/sub-units', { unit_id: addSubUnitData.unitId, name: newSubUnitName });
+            onRefresh();
+        } catch (err: any) {
+            showMessage('error', err.message);
+        }
         setAddSubUnitData({ unitId: '', isOpen: false });
     };
 
     const handleAddSample = async () => {
         if (!selectedSubUnitId || !newItemName) return;
-        const { data: newSample, error } = await supabase.from('sample_definitions').insert({
-            sub_unit_id: selectedSubUnitId,
-            name: newItemName,
-            category: sampleCategories[0]?.name || 'RawMaterial',
-            schedule_interval_hours: 1,
-            is_active: true,
-            sample_type: 'hourly' // Default to hourly
-        }).select().single();
+        try {
+            const newSample = await http.post<SampleDefinition>('/samples', {
+                sub_unit_id: selectedSubUnitId,
+                name: newItemName,
+                category: sampleCategories[0]?.name || 'RawMaterial',
+                schedule_interval_hours: 1,
+                is_active: true,
+                sample_type: 'hourly'
+            });
 
-        if (error) {
-            showMessage('error', error.message);
-            return;
+            if (newSample) {
+                setSamples(prev => [...prev, newSample].sort((a, b) => a.name.localeCompare(b.name)));
+            }
+            setNewItemName('');
+        } catch (err: any) {
+            showMessage('error', err.message);
         }
-
-        if (newSample) {
-            setSamples(prev => [...prev, newSample].sort((a, b) => a.name.localeCompare(b.name)));
-        }
-        setNewItemName('');
     };
 
     const handleUpdateSample = async (id: string, updates: Partial<SampleDefinition>) => {
         // Optimistic UI update
         setSamples(prev => prev.map(s => s.id === id ? { ...s, ...updates } : s));
 
-        const { error } = await supabase.from('sample_definitions').update(updates).eq('id', id);
-        if (error) {
-            showMessage('error', `Update failed: ${error.message}`);
-            // Revert on error
+        try {
+            await http.put(`/samples/${id}`, updates);
+        } catch (err: any) {
+            showMessage('error', `Update failed: ${err.message}`);
             onRefresh();
         }
     };
@@ -165,17 +179,23 @@ export const StructureAndSamples: React.FC<Props> = ({
             setSamples(prev => prev.map(s => s.id === id ? { ...s, name: currentName } : s));
         }
 
-        const { error } = await supabase.from(type).update({ name: currentName }).eq('id', id);
+        const tableEndpoint: Record<string, string> = {
+            plants: '/plants',
+            units: '/units',
+            sub_units: '/sub-units',
+            sample_definitions: '/samples'
+        };
+        const endpoint = tableEndpoint[type] || `/${type}`;
 
-        if (error) {
-            showMessage('error', error.message);
-            onRefresh(); // Revert on error
-        } else {
+        try {
+            await http.put(`${endpoint}/${id}`, { name: currentName });
             showMessage('success', 'Item updated successfully');
-            // For structure, we still need to refresh
             if (type !== 'sample_definitions') {
                 onRefresh();
             }
+        } catch (err: any) {
+            showMessage('error', err.message);
+            onRefresh();
         }
         setEditModal({ isOpen: false, type: 'plants', id: '', currentName: '' });
     };
@@ -189,17 +209,23 @@ export const StructureAndSamples: React.FC<Props> = ({
             setSamples(prev => prev.filter(s => s.id !== id));
         }
 
-        const { error } = await supabase.from(table).delete().eq('id', id);
+        const tableEndpoint: Record<string, string> = {
+            plants: '/plants',
+            units: '/units',
+            sub_units: '/sub-units',
+            sample_definitions: '/samples'
+        };
+        const endpoint = tableEndpoint[table] || `/${table}`;
 
-        if (error) {
-            showMessage('error', error.message);
-            onRefresh(); // Revert on error
-        } else {
+        try {
+            await http.delete(`${endpoint}/${id}`);
             showMessage('success', 'Item deleted');
-            // For structure, we still need to refresh
             if (table !== 'sample_definitions') {
                 onRefresh();
             }
+        } catch (err: any) {
+            showMessage('error', err.message);
+            onRefresh();
         }
         setDeleteData(null);
     };
@@ -513,8 +539,8 @@ export const StructureAndSamples: React.FC<Props> = ({
                                                     value={sample.sample_type || 'hourly'}
                                                     onChange={(e) => handleUpdateSample(sample.id, { sample_type: e.target.value as SampleType })}
                                                     className={`border rounded-lg text-xs p-1.5 bg-white dark:bg-slate-800 outline-none transition-colors appearance-none ${sample.sample_type === 'composite'
-                                                            ? 'border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-400'
-                                                            : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                                                        ? 'border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-400'
+                                                        : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                                                         }`}
                                                 >
                                                     {SAMPLE_TYPES.map(t => (

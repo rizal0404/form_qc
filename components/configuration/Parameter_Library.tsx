@@ -5,7 +5,7 @@ import {
     Search, Folder, FolderOpen, FlaskConical, Atom, Calculator, FileText,
     Activity, Layers, Sparkles
 } from 'lucide-react';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { ParameterTemplate } from '../../types';
 
 interface Props {

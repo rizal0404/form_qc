@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { Clock, Users, Plus, Trash2, Tag, Box, Edit2, X, Lock } from 'lucide-react';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { Shift, Operator, SampleCategoryDefinition, ProductType } from '../../types';
 
 interface Props {

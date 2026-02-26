@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Plus, Edit2, Trash2, Save, Search, Filter, ChevronDown, AlertTriangle, Check } from 'lucide-react';
 import { AbnormalityRecord } from '../../types/abnormality';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 
 interface Props {
     isOpen: boolean;

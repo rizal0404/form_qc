@@ -16,7 +16,7 @@ import {
     BarController
 } from 'chart.js';
 import { Chart } from 'react-chartjs-2';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { ClinkerSampleConfig, QAFClinkerBlockData } from '../../types/qafClinker';
 import { Factory, Calendar, CheckCircle, AlertTriangle, TrendingUp, Trophy, Activity, Target, Settings, Download, MoreVertical, Search, Zap, Droplets, Truck, History, Copy, Check } from 'lucide-react';
 import html2canvas from 'html2canvas';

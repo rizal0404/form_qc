@@ -4,7 +4,7 @@ import { X, Save, Activity, CheckCircle2, Clock, FlaskConical, AlertCircle, BarC
 import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator, UserRole, AccessRules, ParameterCategory, DirectionValues, SiloDestination, DustDestination } from '../types';
 import { AbnormalityRecord, AnalysisAbnormality } from '../types/abnormality';
 import { calculateValues } from '../services/formulaEngine';
-import { api } from '../services/api';
+import { api } from '../services/apiProvider';
 import { getShiftForTime, getShiftNameForTime } from '../services/timeUtils';
 
 interface Props {

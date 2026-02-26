@@ -3,7 +3,7 @@ import {
     FileDown, RefreshCw, Filter, Calendar,
     ChevronRight, Factory, Calculator, Table as TableIcon, Briefcase, ArrowUpDown
 } from 'lucide-react';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, Shift, UserProfile, QualityTarget, TimeSettings } from '../../types';
 import { MoistureReportTab } from '../reports/MoistureReportTab';
 import { QAFClinkerReportTab } from '../reports/QAFClinkerReportTab';

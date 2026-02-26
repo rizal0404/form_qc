@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Save, MessageCircle, Power, Phone, Users, X, AlertTriangle, Factory } from 'lucide-react';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { HourlyReportRecipient } from '../../services/api/hourlyReport';
 import { Plant } from '../../types';
 

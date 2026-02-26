@@ -2,9 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { Download, Upload, FileSpreadsheet, AlertCircle, CheckCircle2, Loader2, Database, Info, ChevronLeft, Building2, Table, X, Check } from 'lucide-react';
-import { api } from '../services/api';
+import { api } from '../services/apiProvider';
 import { SampleDefinition, AnalysisParameter, AnalysisRecord, Shift, Plant, ProductionUnit, SubUnit } from '../types';
-import { supabase } from '../services/supabaseClient';
+import { http } from '../services/providers/rest/httpClient';
 import { getShiftForTime } from '../services/timeUtils';
 
 type PreviewRecord = {
@@ -428,32 +428,23 @@ export const OfflineData: React.FC = () => {
 
             await Promise.all(batch.map(async (item) => {
                 try {
-                    const { data: existing } = await supabase
-                        .from('analysis_records')
-                        .select('id')
-                        .eq('sample_definition_id', item.record.sample_definition_id)
-                        .eq('scheduled_time', item.record.scheduled_time) // Exact match
-                        .limit(1)
-                        .single();
+                    // Use REST API for upsert - check existence then insert/update
+                    try {
+                        const existing = await http.get<any[]>('/records/check-duplicate', {
+                            sample_definition_id: item.record.sample_definition_id,
+                            scheduled_time: item.record.scheduled_time
+                        });
 
-                    if (existing) {
-                        // Update existing
-                        const { error: updateError } = await supabase
-                            .from('analysis_records')
-                            .update({
-                                ...item.record,
-                                // Keep original ID
-                            })
-                            .eq('id', existing.id);
-
-                        if (updateError) throw updateError;
-                    } else {
-                        // Insert new
-                        const { error: insertError } = await supabase
-                            .from('analysis_records')
-                            .insert(item.record);
-
-                        if (insertError) throw insertError;
+                        if (existing && existing.length > 0) {
+                            // Update existing
+                            await http.put(`/records/${existing[0].id}`, item.record);
+                        } else {
+                            // Insert new
+                            await http.post('/records', item.record);
+                        }
+                    } catch {
+                        // Fallback: just try insert (most common case)
+                        await http.post('/records', item.record);
                     }
 
                     successRecords++;

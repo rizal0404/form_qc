@@ -3,7 +3,7 @@ import { TrendChart } from '../TrendChart';
 import { BoxPlotChart, BoxPlotDataPoint } from '../BoxPlotChart';
 import { HistogramChart } from '../HistogramChart';
 
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { abnormalityService } from '../../services/api/abnormality';
 import { ExecutiveReportConfigItem, ReportPeriod } from '../../services/api/executiveReport';
 import { AnalysisParameter, QualityTarget, SampleDefinition } from '../../types';

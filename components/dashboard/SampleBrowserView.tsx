@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Search, Edit2, Trash2, X, Save, ChevronLeft, ChevronRight, Loader2, RefreshCw, Calendar, Clock, Database, Filter } from 'lucide-react';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { SampleSearchFilters, SearchResult, ComparisonOperator, ParameterCondition } from '../../services/api/sampleBrowser';
 import { AnalysisRecord, Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, Shift, UserProfile } from '../../types';
 import { useToast } from '../Toast';

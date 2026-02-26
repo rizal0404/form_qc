@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { supabase } from '../services/supabaseClient';
 import {
   Plant, ProductionUnit, SampleDefinition, AnalysisParameter, ParameterTemplate,
   Shift, Operator, SubUnit, SampleCategoryDefinition, ProductType, GoogleSettings, ExportLog, TimeSettings
@@ -103,15 +102,14 @@ export const Configuration: React.FC<{
       const des = await api.system.getDataEntryStatus();
       setDataEntryStatus(des);
 
-      // Check if user is admin
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data: profile } = await supabase
-          .from('user_profiles')
-          .select('role')
-          .eq('id', user.id)
-          .single();
-        setIsAdmin(profile?.role === 'admin');
+      // Check if user is admin from userProfile prop (works in both Supabase and REST mode)
+      if (userProfile?.id) {
+        try {
+          const profile = await api.auth.getUserProfile(userProfile.id);
+          setIsAdmin(profile?.role === 'admin');
+        } catch {
+          setIsAdmin(false);
+        }
       }
     } catch (error) {
       console.error("Failed to fetch configuration data:", error);

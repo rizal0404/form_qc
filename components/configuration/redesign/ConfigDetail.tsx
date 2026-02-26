@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Save, History, Settings2, Info, SlidersHorizontal, Sliders, ToggleLeft, ToggleRight, CheckSquare, Square, Plus, Trash2, Edit2, ChevronUp, ChevronDown, FlaskConical } from 'lucide-react';
 import { SubUnit, ProductionUnit, SampleDefinition, SampleCategoryDefinition, ProductType } from '../../../types';
-import { supabase } from '../../../services/supabaseClient';
+import { http } from '../../../services/providers/rest/httpClient';
 
 interface ConfigDetailProps {
     selectedItem: SubUnit | ProductionUnit | null;
@@ -31,15 +31,13 @@ export const ConfigDetail: React.FC<ConfigDetailProps> = ({
         if (!selectedItem || type !== 'subUnit' || !newItemName) return;
 
         try {
-            const { data: newSample, error } = await supabase.from('sample_definitions').insert({
+            const newSample = await http.post<SampleDefinition>('/samples', {
                 sub_unit_id: selectedItem.id,
                 name: newItemName,
                 category: sampleCategories[0]?.name || 'RawMaterial',
                 schedule_interval_hours: 1,
                 is_active: true
-            }).select().single();
-
-            if (error) throw error;
+            });
 
             if (newSample) {
                 setSamples(prev => [...prev, newSample]);
@@ -56,8 +54,7 @@ export const ConfigDetail: React.FC<ConfigDetailProps> = ({
         setSamples(prev => prev.map(s => s.id === id ? { ...s, ...updates } : s));
 
         try {
-            const { error } = await supabase.from('sample_definitions').update(updates).eq('id', id);
-            if (error) throw error;
+            await http.put(`/samples/${id}`, updates);
         } catch (error: any) {
             showMessage('error', `Update failed: ${error.message}`);
             onRefresh(); // Revert
@@ -74,18 +71,12 @@ export const ConfigDetail: React.FC<ConfigDetailProps> = ({
         const item = filteredSamples[currentIndex];
         const targetItem = filteredSamples[targetIndex];
 
-        // Optimistic swap
-        const newSamples = [...samples];
-        // This is complex with global list vs filtered list, simplest is to just swap display_orders and refresh
-
         const itemOrder = item.display_order || currentIndex + 1;
         const targetOrder = targetItem.display_order || targetIndex + 1;
 
         try {
-            const { error: error1 } = await supabase.from('sample_definitions').update({ display_order: targetOrder }).eq('id', item.id);
-            const { error: error2 } = await supabase.from('sample_definitions').update({ display_order: itemOrder }).eq('id', targetItem.id);
-
-            if (error1 || error2) throw error1 || error2;
+            await http.put(`/samples/${item.id}`, { display_order: targetOrder });
+            await http.put(`/samples/${targetItem.id}`, { display_order: itemOrder });
             onRefresh();
         } catch (error: any) {
             showMessage('error', 'Failed to reorder');
@@ -95,11 +86,9 @@ export const ConfigDetail: React.FC<ConfigDetailProps> = ({
     const confirmEdit = async () => {
         if (!editModal.currentName) return;
         try {
-            // Optimistic
             setSamples(prev => prev.map(s => s.id === editModal.id ? { ...s, name: editModal.currentName } : s));
 
-            const { error } = await supabase.from('sample_definitions').update({ name: editModal.currentName }).eq('id', editModal.id);
-            if (error) throw error;
+            await http.put(`/samples/${editModal.id}`, { name: editModal.currentName });
 
             showMessage('success', 'Sample renamed');
             setEditModal({ isOpen: false, id: '', currentName: '' });
@@ -112,11 +101,9 @@ export const ConfigDetail: React.FC<ConfigDetailProps> = ({
     const confirmDelete = async () => {
         if (!deleteData) return;
         try {
-            // Optimistic
             setSamples(prev => prev.filter(s => s.id !== deleteData.id));
 
-            const { error } = await supabase.from('sample_definitions').delete().eq('id', deleteData.id);
-            if (error) throw error;
+            await http.delete(`/samples/${deleteData.id}`);
 
             showMessage('success', 'Sample deleted');
             setDeleteData(null);

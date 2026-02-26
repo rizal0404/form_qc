@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Droplets, Plus, Trash2, ArrowRight, Save, LayoutGrid, Edit2, ChevronUp, ChevronDown, X } from 'lucide-react';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { SampleDefinition, MoistureBlockMaterial } from '../../types';
 
 interface Props {

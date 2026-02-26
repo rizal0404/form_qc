@@ -7,7 +7,7 @@ import { AbnormalitySpiderChart as SpiderChart } from '../AbnormalitySpiderChart
 import { SpiderConfigModal } from '../configuration/SpiderConfigModal';
 import { AbnormalityManagementModal } from '../configuration/AbnormalityManagementModal';
 
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import {
     NoteAbnormality,
     StartStopData,

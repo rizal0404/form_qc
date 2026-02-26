@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Calendar, RefreshCw, Droplets, AlertCircle, Download } from 'lucide-react';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { MoistureBlockConfig, MoistureBlockData } from '../../types/moisture';
 import { MoistureBlock } from './MoistureBlock';
 import ExcelJS from 'exceljs';

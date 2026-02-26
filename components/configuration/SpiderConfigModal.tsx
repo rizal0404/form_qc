@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Save, Plus, Trash2, ChevronDown, Info } from 'lucide-react';
 import { SpiderChartConfig } from '../../types/abnormality';
 import { AnalysisParameter } from '../../types';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 
 interface Props {
     isOpen: boolean;

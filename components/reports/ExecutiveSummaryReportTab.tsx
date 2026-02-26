@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Calendar, FileDown, Settings, Factory, RefreshCw, Printer, LineChart as LineChartIcon, BarChart3, ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { executiveReport, ExecutiveReportConfigItem, ExecutiveReportNote, ReportPeriod } from '../../services/api/executiveReport';
 import { UserProfile, Plant, AnalysisParameter, SampleDefinition, TimeSettings } from '../../types';
 import { ExecutiveSection } from '../executive/ExecutiveSection';

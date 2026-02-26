@@ -1,8 +1,7 @@
 import React, { useState, useRef } from 'react';
 import ExcelJS from 'exceljs';
 import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Loader2, ArrowLeft, Database, Trash2 } from 'lucide-react';
-import { supabase } from '../services/supabaseClient';
-import { SUPABASE_URL } from '../constants';
+import { tokenManager } from '../services/providers/rest/httpClient';
 import { UserProfile } from '../types';
 
 interface DataQAProps {
@@ -177,21 +176,23 @@ export const DataQA: React.FC<DataQAProps> = ({ userProfile }) => {
         const errors: string[] = [];
 
         try {
-            const session = await supabase.auth.getSession();
-            const accessToken = session.data.session?.access_token;
+            // Use REST API endpoint for import-labhar
+            const token = tokenManager.getToken();
 
-            if (!accessToken) {
-                throw new Error('Not authenticated');
+            if (!token) {
+                throw new Error('Not authenticated. Please login again.');
             }
+
+            const API_BASE = '/api';
 
             for (let i = 0; i < validRows.length; i += chunkSize) {
                 const chunk = validRows.slice(i, i + chunkSize);
 
-                const res = await fetch(`${SUPABASE_URL}/functions/v1/import-labhar`, {
+                const res = await fetch(`${API_BASE}/import-labhar`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${accessToken}`,
+                        'Authorization': `Bearer ${token}`,
                     },
                     body: JSON.stringify({ rows: chunk }),
                 });

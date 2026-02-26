@@ -5,7 +5,7 @@ import { HourlyReportModal } from '../HourlyReportModal';
 import { ShiftReportModal } from '../ShiftReportModal';
 import { Settings, RefreshCw, FileText, Clock, Calendar } from 'lucide-react';
 import { t } from '../../utils/i18n';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, Shift } from '../../types';
 
 interface InputDataProps {

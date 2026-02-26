@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Calendar, RefreshCw, Package, AlertCircle, Download } from 'lucide-react';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { ClinkerSampleConfig, QAFClinkerBlockData, QAF_CLINKER_COLUMNS } from '../../types/qafClinker';
 import { QAFClinkerBlock } from './QAFClinkerBlock';
 import ExcelJS from 'exceljs';

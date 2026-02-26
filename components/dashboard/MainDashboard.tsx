@@ -172,6 +172,18 @@ export const MainDashboard: React.FC = () => {
 
     useEffect(() => {
         const checkConnection = async () => {
+            if (!supabase) {
+                // In REST mode, check API health instead
+                try {
+                    const res = await fetch('/api/health');
+                    setSupabaseStatus(res.ok);
+                    setNeonStatus(res.ok);
+                } catch {
+                    setSupabaseStatus(false);
+                    setNeonStatus(false);
+                }
+                return;
+            }
             const { error } = await supabase.from('plants').select('id').limit(1);
             setSupabaseStatus(!error);
             setNeonStatus(!error);
@@ -183,6 +195,7 @@ export const MainDashboard: React.FC = () => {
 
     // Fetch storage stats
     useEffect(() => {
+        if (!supabase) return; // Skip in REST mode - no edge functions
         const fetchStorageStats = async () => {
             try {
                 const { data, error } = await supabase.functions.invoke('get-db-stats');
@@ -239,13 +252,26 @@ export const MainDashboard: React.FC = () => {
                 const startOfDay = new Date();
                 startOfDay.setHours(0, 0, 0, 0);
 
-                const { count, error: samplesError } = await supabase
-                    .from('analysis_records')
-                    .select('*', { count: 'exact', head: true })
-                    .gte('scheduled_time', startOfDay.toISOString());
+                if (supabase) {
+                    const { count, error: samplesError } = await supabase
+                        .from('analysis_records')
+                        .select('*', { count: 'exact', head: true })
+                        .gte('scheduled_time', startOfDay.toISOString());
 
-                if (!samplesError && count !== null) {
-                    setSamplesToday(count);
+                    if (!samplesError && count !== null) {
+                        setSamplesToday(count);
+                    }
+                } else {
+                    // In REST mode, try API endpoint
+                    try {
+                        const res = await fetch('/api/records/today-count');
+                        if (res.ok) {
+                            const data = await res.json();
+                            setSamplesToday(data.count ?? 0);
+                        }
+                    } catch {
+                        setSamplesToday(0);
+                    }
                 }
 
             } catch (err) {

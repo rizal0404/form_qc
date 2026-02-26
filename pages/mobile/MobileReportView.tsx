@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { api } from '../../services/api';
+import { api } from '../../services/apiProvider';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, Shift, UserProfile, TimeSettings } from '../../types';
 import { Calendar, Clock, ChevronRight, ChevronDown, RefreshCw, FileDown, Filter, Table } from 'lucide-react';
 import './mobile.css';

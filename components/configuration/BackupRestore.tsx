@@ -71,6 +71,17 @@ export const BackupRestore: React.FC<Props> = ({ showMessage, isAdmin }) => {
     useEffect(() => {
         // Get current user email for re-auth
         const getUser = async () => {
+            if (!supabase) {
+                // In REST mode, get email from localStorage session
+                try {
+                    const sessionStr = localStorage.getItem('cemlab_auth_session');
+                    if (sessionStr) {
+                        const session = JSON.parse(sessionStr);
+                        setUserEmail(session?.user?.email || null);
+                    }
+                } catch { /* ignore */ }
+                return;
+            }
             const { data: { user } } = await supabase.auth.getUser();
             if (user?.email) {
                 setUserEmail(user.email);
@@ -96,6 +107,14 @@ export const BackupRestore: React.FC<Props> = ({ showMessage, isAdmin }) => {
         setAuthError(null);
 
         try {
+            if (!supabase) {
+                // In REST mode, verify via REST API
+                const { http } = await import('../../services/providers/rest/httpClient');
+                await http.post('/auth/verify-password', { email: userEmail, password });
+                setIsAuthenticated(true);
+                setPassword('');
+                return;
+            }
             // Use signInWithPassword to verify credentials
             const { error } = await supabase.auth.signInWithPassword({
                 email: userEmail,
@@ -117,6 +136,7 @@ export const BackupRestore: React.FC<Props> = ({ showMessage, isAdmin }) => {
     };
 
     const fetchData = async () => {
+        if (!supabase) return; // Backup data not available in REST mode
         try {
             // Fetch last backup timestamps
             const { data: configSetting } = await supabase
@@ -155,6 +175,7 @@ export const BackupRestore: React.FC<Props> = ({ showMessage, isAdmin }) => {
 
     // ============ BACKUP TO CLOUD ============
     const handleBackupConfig = async () => {
+        if (!supabase) { showMessage('error', 'Cloud backup tidak tersedia di mode REST/VPS'); return; }
         setLoading(true);
         try {
             const { data, error } = await supabase.functions.invoke('backup-config');
@@ -169,6 +190,7 @@ export const BackupRestore: React.FC<Props> = ({ showMessage, isAdmin }) => {
     };
 
     const handleBackupData = async () => {
+        if (!supabase) { showMessage('error', 'Cloud backup tidak tersedia di mode REST/VPS'); return; }
         setLoading(true);
         try {
             const { data, error } = await supabase.functions.invoke('backup-data');
@@ -184,6 +206,7 @@ export const BackupRestore: React.FC<Props> = ({ showMessage, isAdmin }) => {
 
     // ============ DOWNLOAD TO LOCAL ============
     const handleDownload = async () => {
+        if (!supabase) { showMessage('error', 'Cloud download tidak tersedia di mode REST/VPS'); return; }
         setDownloading(true);
         try {
             const { data, error } = await supabase.functions.invoke('export-backup', {
@@ -236,6 +259,7 @@ export const BackupRestore: React.FC<Props> = ({ showMessage, isAdmin }) => {
     };
 
     const handlePreview = async () => {
+        if (!supabase) { showMessage('error', 'Preview tidak tersedia di mode REST/VPS'); return; }
         setLoading(true);
         try {
             if (restoreSource === 'cloud') {
@@ -266,6 +290,7 @@ export const BackupRestore: React.FC<Props> = ({ showMessage, isAdmin }) => {
 
         setRestoring(true);
         try {
+            if (!supabase) { showMessage('error', 'Restore tidak tersedia di mode REST/VPS'); setRestoring(false); return; }
             if (restoreSource === 'cloud') {
                 const functionName = restoreType === 'config' ? 'restore-config' : 'restore-data';
                 const { data, error } = await supabase.functions.invoke(functionName, {
