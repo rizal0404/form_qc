@@ -151,8 +151,8 @@ ssh cemlab@IP_VPS_ANDA
 
 # Clone repository
 cd /home/cemlab
-git clone https://github.com/USERNAME/REPO_NAME.git cemlab
-cd cemlab
+git clone https://github.com/USERNAME/REPO_NAME.git
+cd formqc_lokal
 
 # Verifikasi file penting
 ls -la docker-compose.yml Dockerfile server/Dockerfile deploy/nginx.conf
@@ -161,7 +161,7 @@ ls -la docker-compose.yml Dockerfile server/Dockerfile deploy/nginx.conf
 > [!NOTE]
 > Jika repo private, gunakan HTTPS + Personal Access Token:
 > ```bash
-> git clone https://<TOKEN>@github.com/USERNAME/REPO_NAME.git cemlab
+> git clone https://<TOKEN>@github.com/USERNAME/REPO_NAME.git
 > ```
 
 ### Opsi B: Upload Manual via SCP
@@ -170,17 +170,15 @@ ls -la docker-compose.yml Dockerfile server/Dockerfile deploy/nginx.conf
 # Dari KOMPUTER LOKAL (bukan di VPS)
 # Compress dulu untuk upload lebih cepat
 tar --exclude='node_modules' --exclude='.git' --exclude='dist' \
-    -czf cemlab.tar.gz -C /path/to form_qc_lokal
+    -czf formqc.tar.gz -C /path/to form_qc_lokal
 
 # Upload ke VPS
-scp cemlab.tar.gz cemlab@IP_VPS_ANDA:/home/cemlab/
+scp formqc.tar.gz cemlab@IP_VPS_ANDA:/home/cemlab/
 
 # Login ke VPS dan extract
 ssh cemlab@IP_VPS_ANDA
 cd /home/cemlab
-tar -xzf cemlab.tar.gz
-mv form_qc_lokal cemlab
-rm cemlab.tar.gz
+tar -xzf formqc.tar.gz
 ```
 
 ---
@@ -190,10 +188,10 @@ rm cemlab.tar.gz
 ### 3.1 — Buat File `.env`
 
 ```bash
-cd /home/cemlab/cemlab
+cd /home/cemlab/formqc_lokal
 
-# Copy template
-cp .env.production .env
+# Copy template (.env.production tidak di-commit ke Git)
+cp .env.example .env
 
 # Edit file .env
 nano .env
