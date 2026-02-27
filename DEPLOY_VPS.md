@@ -42,13 +42,17 @@ usermod -aG docker cemlab
 # Switch ke user cemlab
 su - cemlab
 
-# Masuk ke folder project
+# Pastikan Anda berada dalam folder formqc_supabase (folder kosong)
 cd ~/formqc_supabase
 
-# Clone repository (jika belum)
-git clone https://github.com/rizal0404/formqc_lokal.git .
+# Clone repository. JANGAN LUPA TANDA TITIK (.) DI AKHIR PERINTAH!
+# Titik (.) artinya clone ke folder saat ini, bukan membuat subfolder 'form_qc'
+git clone https://github.com/rizal0404/form_qc.git .
 
-# Atau jika sudah ada, pull update terbaru
+# Atau jika sudah clone tapi salah folder, pindahkan isinya:
+# mv ~/formqc_supabase/form_qc/* ~/formqc_supabase/ && rm -rf ~/formqc_supabase/form_qc
+
+# Jika sudah ada, pull update terbaru
 git pull origin main
 ```
 
