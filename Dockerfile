@@ -8,6 +8,9 @@ FROM node:20-alpine AS build
 
 WORKDIR /app
 
+# Prevent Out of Memory error during Vite build on 1GB VPS
+ENV NODE_OPTIONS="--max-old-space-size=512"
+
 # Copy package files first (leverages Docker cache)
 COPY package.json package-lock.json ./
 
