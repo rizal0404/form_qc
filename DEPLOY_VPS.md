@@ -46,11 +46,7 @@ su - cemlab
 cd ~/formqc_supabase
 
 # Clone repository. JANGAN LUPA TANDA TITIK (.) DI AKHIR PERINTAH!
-# Titik (.) artinya clone ke folder saat ini, bukan membuat subfolder 'form_qc'
 git clone https://github.com/rizal0404/form_qc.git .
-
-# Atau jika sudah clone tapi salah folder, pindahkan isinya:
-# mv ~/formqc_supabase/form_qc/* ~/formqc_supabase/ && rm -rf ~/formqc_supabase/form_qc
 
 # Jika sudah ada, pull update terbaru
 git pull origin main
@@ -58,60 +54,53 @@ git pull origin main
 
 ---
 
-## 3. Konfigurasi Environment
+## 3. Strategi Deployment (Pre-built Lokal)
 
-File `.env.production` sudah ada di repo. Pastikan isinya benar:
+Karena VPS ini memiliki RAM terbatas (1GB) dan aplikasi memiliki ribuan modul, melakukan `npm run build` di dalam VPS akan menyebabkan error **Out of Memory (OOM)**.
 
-```bash
-cat .env.production
-```
-
-Harus berisi:
-```env
-VITE_SUPABASE_URL=https://hbdpqdqtmgvcefrlrgki.supabase.co
-VITE_SUPABASE_ANON_KEY=sb_publishable_tE5AP3T8HptQNFFQDWIPQg_goWWixtC
-GEMINI_API_KEY=
-```
-
-> **Penting**: Variabel `VITE_*` di-inject saat **build time** oleh Vite, bukan runtime. Jadi `.env.production` harus ada **sebelum** build Docker.
+Oleh karena itu, kita menggunakan strategi **Pre-built Lokal**:
+1. Lakukan build aplikasi di PC Lokal/Laptop Anda (yang memiliki RAM besar).
+2. Push hasil build (folder `dist/`) ke GitHub.
+3. VPS hanya melakukan pull dari GitHub dan menjalankan image Nginx ringan.
 
 ---
 
-## 4. Build & Run
+## 4. Langkah Update & Deploy (PENGGUNAAN RUTIN)
+
+Setiap kali Anda selesai melakukan perubahan kode di PC Lokal, ikuti 2 tahap ini:
+
+### TAHAP A: Di PC Lokal (Laptop Anda)
+Buka terminal/PowerShell di folder proyek:
+
+```bash
+# 1. Pastikan config di .env.production sudah benar
+# 2. Build aplikasi untuk production
+npm run build
+# Pastikan tidak ada error dan muncul tulisan "built in ...s"
+
+# 3. Commit dan push folder dist/ ke GitHub
+git add .
+git commit -m "build: update frontend untuk deploy"
+git push origin main
+```
+
+### TAHAP B: Di VPS
+Login ke VPS via SSH, lalu jalankan:
 
 ```bash
 cd ~/formqc_supabase
 
-# Build dan jalankan (pertama kali, agak lama ~2-3 menit)
+# 1. Ambil update terbaru dari GitHub (termasuk folder dist/)
+git pull origin main
+
+# 2. Rebuild Nginx container dengan file statis terbaru
 docker compose up -d --build
 
-# Cek status
+# 3. Verifikasi aplikasi berjalan
 docker compose ps
-
-# Cek logs
-docker compose logs -f web
 ```
 
 Aplikasi akan berjalan di **http://IP_VPS:80**
-
----
-
-## 5. Update Aplikasi
-
-Ketika ada perubahan di GitHub:
-
-```bash
-cd ~/formqc_supabase
-
-# Pull perubahan terbaru
-git pull origin main
-
-# Rebuild dan restart
-docker compose up -d --build
-
-# Verifikasi
-docker compose ps
-```
 
 ---
 
