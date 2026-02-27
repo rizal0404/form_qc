@@ -73,14 +73,17 @@ Setiap kali Anda selesai melakukan perubahan kode di PC Lokal, ikuti 2 tahap ini
 Buka terminal/PowerShell di folder proyek:
 
 ```bash
-# 1. Pastikan config di .env.production sudah benar
+# 1. Pastikan config di .env.production sudah benar (SANGAT PENTING!)
+# Pastikan VITE_API_PROVIDER=supabase jika Anda ingin menggunakan database Supabase
+# Variabel VITE_* hanya dibaca saat proses build!
+
 # 2. Build aplikasi untuk production
 npm run build
 # Pastikan tidak ada error dan muncul tulisan "built in ...s"
 
 # 3. Commit dan push folder dist/ ke GitHub
-git add .
-git commit -m "build: update frontend untuk deploy"
+git add dist/ .env.production
+git commit -m "build: update frontend dan env untuk deploy"
 git push origin main
 ```
 
