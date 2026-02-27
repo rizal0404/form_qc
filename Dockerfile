@@ -9,7 +9,7 @@ FROM node:20-alpine AS build
 WORKDIR /app
 
 # Prevent Out of Memory error during Vite build on 1GB VPS
-ENV NODE_OPTIONS="--max-old-space-size=512"
+ENV NODE_OPTIONS="--max-old-space-size=768 --max-semi-space-size=64"
 
 # Copy package files first (leverages Docker cache)
 COPY package.json package-lock.json ./
@@ -21,7 +21,8 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 
 # Build for production (Vite inlines VITE_* env vars at build time)
-RUN npm run build
+# Use single-threaded build to reduce memory usage
+RUN node --max-old-space-size=768 ./node_modules/.bin/vite build
 
 # --- Stage 2: Production (Nginx) ---
 FROM nginx:stable-alpine AS production
