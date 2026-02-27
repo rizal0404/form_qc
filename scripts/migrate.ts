@@ -329,8 +329,20 @@ async function importTable(pool: Pool, table: TableConfig) {
         return;
     }
 
-    // Get columns from first row
-    const columns = Object.keys(rows[0]);
+    // Fetch schema columns and their types to prevent 42703 and handle arrays
+    const colTypeRes = await pool.query(
+        `SELECT column_name, data_type FROM information_schema.columns 
+         WHERE table_schema = 'public' AND table_name = $1`,
+        [table.name]
+    );
+    const colTypes: Record<string, string> = {};
+    for (const r of colTypeRes.rows) {
+        colTypes[r.column_name] = r.data_type;
+    }
+
+    // Get columns from first row, filtering out those that do not exist in the target schema
+    const rawColumns = Object.keys(rows[0]);
+    const columns = rawColumns.filter(c => colTypes[c] !== undefined);
     const pk = table.primaryKey || 'id';
 
     let imported = 0;
@@ -339,8 +351,15 @@ async function importTable(pool: Pool, table: TableConfig) {
     for (const row of rows) {
         const values = columns.map(col => {
             const val = row[col];
-            // Convert objects/arrays to JSON strings for jsonb columns
+            const dataType = colTypes[col];
+
+            // Convert objects/arrays based on PostgreSQL column type
             if (val !== null && typeof val === 'object') {
+                if (Array.isArray(val) && dataType === 'ARRAY') {
+                    // node-postgres handles JS arrays out of the box for Postgres array columns
+                    return val;
+                }
+                // For jsonb, json, or other objects, stringify
                 return JSON.stringify(val);
             }
             return val;
@@ -359,30 +378,10 @@ async function importTable(pool: Pool, table: TableConfig) {
         } catch (err: any) {
             if (err.code === '23503') {
                 // Foreign key error — skip record
+                console.error(`    ⚠️  ${table.name} FK error on PK ${row[pk]}: ${err.message}`);
                 skipped++;
             } else if (err.code === '23505') {
                 skipped++; // Duplicate
-            } else if (err.code === '42703') {
-                // Column doesn't exist — remove it and retry
-                const badCol = err.message.match(/column "(\w+)"/)?.[1];
-                if (badCol) {
-                    const filteredCols = columns.filter(c => c !== badCol);
-                    const filteredVals = filteredCols.map(c => {
-                        const val = row[c];
-                        return val !== null && typeof val === 'object' ? JSON.stringify(val) : val;
-                    });
-                    const ph = filteredCols.map((_, i) => `$${i + 1}`).join(', ');
-                    const cn = filteredCols.map(c => `"${c}"`).join(', ');
-                    try {
-                        await pool.query(
-                            `INSERT INTO "${table.name}" (${cn}) VALUES (${ph}) ON CONFLICT (${pk}) DO NOTHING`,
-                            filteredVals
-                        );
-                        imported++;
-                    } catch { skipped++; }
-                } else {
-                    skipped++;
-                }
             } else {
                 console.error(`    ❌ ${table.name} row error: ${err.message}`);
                 skipped++;

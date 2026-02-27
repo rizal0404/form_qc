@@ -1,0 +1,62 @@
+[
+  {
+    "id": "5687ee28-1842-42d5-9d95-453d4f9b4572",
+    "executed_at": "2026-01-02T18:26:32.850447+00:00",
+    "status": "success",
+    "records_exported": 16,
+    "spreadsheet_name": "Jan-2026_TONASA23",
+    "message": "Exported 16 samples for 2026-01-02",
+    "duration_ms": 88885,
+    "target_date": "2026-01-02"
+  },
+  {
+    "id": "6dfc90cc-fea9-442d-9a09-a2d8074b5a80",
+    "executed_at": "2026-01-04T17:22:02.694669+00:00",
+    "status": "success",
+    "records_exported": 0,
+    "spreadsheet_name": "",
+    "message": "Exported 0 samples for 2026-01-03",
+    "duration_ms": 1673,
+    "target_date": "2026-01-03"
+  },
+  {
+    "id": "fe0b0183-833b-49c1-9c35-fc88aefc5550",
+    "executed_at": "2026-01-04T17:22:08.098069+00:00",
+    "status": "success",
+    "records_exported": 0,
+    "spreadsheet_name": "Jan-2026_TONASA4, Jan-2026_TONASA23, Jan-2026_TONASA5",
+    "message": "Exported 0 samples for 2026-01-04",
+    "duration_ms": 7080,
+    "target_date": "2026-01-04"
+  },
+  {
+    "id": "01d2e307-180b-48d5-bcb8-29084fa6d0e9",
+    "executed_at": "2026-01-05T00:40:36.90929+00:00",
+    "status": "success",
+    "records_exported": 30,
+    "spreadsheet_name": "Jan-2026_TONASA4",
+    "message": "Exported 30 samples for 2026-01-05",
+    "duration_ms": 90778,
+    "target_date": "2026-01-05"
+  },
+  {
+    "id": "213e1fe8-e961-4095-b53b-4e48dff361bd",
+    "executed_at": "2026-01-06T17:22:40.046085+00:00",
+    "status": "success",
+    "records_exported": 0,
+    "spreadsheet_name": "Jan-2026_TONASA4, Jan-2026_TONASA23, Jan-2026_TONASA5",
+    "message": "Exported 0 samples for 2026-01-06",
+    "duration_ms": 38144,
+    "target_date": "2026-01-06"
+  },
+  {
+    "id": "12ddb496-595b-4e3d-8bbc-2b4133a6c0c8",
+    "executed_at": "2026-01-07T17:22:24.728622+00:00",
+    "status": "success",
+    "records_exported": 0,
+    "spreadsheet_name": "Jan-2026_TONASA4, Jan-2026_TONASA23, Jan-2026_TONASA5",
+    "message": "Exported 0 samples for 2026-01-07",
+    "duration_ms": 23608,
+    "target_date": "2026-01-07"
+  }
+]

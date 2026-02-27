@@ -1,0 +1,14 @@
+[
+  {
+    "id": "bd219d3b-b348-4df0-b48b-4556f35bc6ec",
+    "name": "Agus",
+    "employee_code": "OP-1",
+    "is_active": true
+  },
+  {
+    "id": "141ba2a0-1c4d-4ecf-bc0a-81e9a89d1bfd",
+    "name": "Apris",
+    "employee_code": "OP-2",
+    "is_active": true
+  }
+]

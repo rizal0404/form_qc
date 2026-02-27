@@ -1,0 +1,981 @@
+[
+  {
+    "id": "f913a4fb-3a83-4ced-8b7a-da0f7952df1d",
+    "role": "analyst",
+    "full_name": "A. Mena Mulya Rajab",
+    "access_rules": {
+      "plants": [
+        "25719db1-2bed-4e02-8c00-b2f81ad57814",
+        "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+        "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "25719db1-2bed-4e02-8c00-b2f81ad57814",
+            "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+            "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": false,
+          "tabular": true,
+          "moisture": false,
+          "clinker_qaf": false,
+          "cement_quality": false,
+          "lab_comparison": false,
+          "executive_summary": false
+        },
+        "analysis": {
+          "trends": true,
+          "composite": true,
+          "histogram": false,
+          "abnormality": false,
+          "browser_sampel": true,
+          "lab_comparison": false,
+          "executive_summary": false
+        },
+        "features": {
+          "report": "view",
+          "data_qa": "none",
+          "analysis": "none",
+          "dashboard": "view",
+          "input_data": "view",
+          "configuration": "none",
+          "offline_input": "none",
+          "sampel_kontrol": "none",
+          "input_data_daily": "full",
+          "input_data_hourly": "none"
+        }
+      }
+    },
+    "updated_at": "2026-01-30T07:02:01.918455+00:00",
+    "created_at": "2026-01-29T03:43:20.354562+00:00",
+    "last_sign_in_at": null
+  },
+  {
+    "id": "66b3f27b-27d2-4c0d-ae87-a57b72c62ece",
+    "role": "manager",
+    "full_name": "Agus Firmanto",
+    "access_rules": {
+      "plants": [
+        "*"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "*"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": true,
+          "tabular": true,
+          "moisture": true,
+          "clinker_qaf": true,
+          "cement_quality": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "analysis": {
+          "trends": true,
+          "composite": true,
+          "histogram": true,
+          "abnormality": true,
+          "browser_sampel": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "features": {
+          "report": "view",
+          "data_qa": "none",
+          "analysis": "view",
+          "dashboard": "none",
+          "input_data": "none",
+          "configuration": "none",
+          "offline_input": "none",
+          "sampel_kontrol": "view"
+        }
+      }
+    },
+    "updated_at": "2026-02-19T00:20:40.837787+00:00",
+    "created_at": "2026-01-20T00:24:00.756938+00:00",
+    "last_sign_in_at": null
+  },
+  {
+    "id": "4cebc4d1-40a2-4ff6-96d3-ae2a62bf576a",
+    "role": "operator",
+    "full_name": "andika putra",
+    "access_rules": {
+      "plants": [
+        "25719db1-2bed-4e02-8c00-b2f81ad57814",
+        "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+        "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "25719db1-2bed-4e02-8c00-b2f81ad57814",
+            "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+            "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": true,
+          "tabular": true,
+          "moisture": true,
+          "clinker_qaf": true,
+          "cement_quality": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "analysis": {
+          "trends": true,
+          "histogram": true,
+          "abnormality": true,
+          "browser_sampel": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "features": {
+          "report": "view",
+          "data_qa": "none",
+          "analysis": "view",
+          "dashboard": "none",
+          "input_data": "view",
+          "configuration": "view",
+          "offline_input": "view",
+          "sampel_kontrol": "full"
+        }
+      }
+    },
+    "updated_at": "2026-01-26T06:24:13.380574+00:00",
+    "created_at": "2026-01-19T06:34:29.421921+00:00",
+    "last_sign_in_at": null
+  },
+  {
+    "id": "8d6cd48d-0588-4037-8ca8-d6f14701e986",
+    "role": "guest",
+    "full_name": "Aplikasi Premium",
+    "access_rules": null,
+    "updated_at": "2026-01-22T06:22:03.269601+00:00",
+    "created_at": "2026-01-22T06:22:03.269601+00:00",
+    "last_sign_in_at": null
+  },
+  {
+    "id": "91542264-37e5-464b-9f75-020b5808953b",
+    "role": "admin",
+    "full_name": "apriscam",
+    "access_rules": null,
+    "updated_at": "2026-01-06T08:32:34.936095+00:00",
+    "created_at": "2026-01-02T01:00:25.544092+00:00",
+    "last_sign_in_at": "2026-01-05T00:05:13.905246+00:00"
+  },
+  {
+    "id": "c93cd819-5d7d-4135-a4f0-d4b81e1fc19d",
+    "role": "operator",
+    "full_name": "dedi.farid",
+    "access_rules": {
+      "plants": [
+        "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": true,
+          "tabular": true,
+          "moisture": true,
+          "clinker_qaf": true,
+          "cement_quality": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "analysis": {
+          "trends": true,
+          "histogram": true,
+          "abnormality": true,
+          "browser_sampel": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "features": {
+          "report": "view",
+          "data_qa": "none",
+          "analysis": "view",
+          "dashboard": "none",
+          "input_data": "view",
+          "configuration": "edit",
+          "offline_input": "edit",
+          "sampel_kontrol": "edit"
+        }
+      }
+    },
+    "updated_at": "2026-01-26T06:23:18.294087+00:00",
+    "created_at": "2026-01-06T01:39:33.589025+00:00",
+    "last_sign_in_at": "2026-01-06T01:39:33.630437+00:00"
+  },
+  {
+    "id": "f5500add-dd44-49bb-bfb7-f56487b7fb14",
+    "role": "operator",
+    "full_name": "ferdi anugrah",
+    "access_rules": {
+      "plants": [
+        "25719db1-2bed-4e02-8c00-b2f81ad57814",
+        "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "25719db1-2bed-4e02-8c00-b2f81ad57814",
+            "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": true,
+          "tabular": true,
+          "moisture": true,
+          "clinker_qaf": true,
+          "cement_quality": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "analysis": {
+          "trends": true,
+          "histogram": true,
+          "abnormality": true,
+          "browser_sampel": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "features": {
+          "report": "view",
+          "data_qa": "none",
+          "analysis": "view",
+          "dashboard": "none",
+          "input_data": "none",
+          "configuration": "none",
+          "offline_input": "none",
+          "sampel_kontrol": "view"
+        }
+      }
+    },
+    "updated_at": "2026-01-26T06:24:46.795033+00:00",
+    "created_at": "2026-01-19T02:37:38.067717+00:00",
+    "last_sign_in_at": null
+  },
+  {
+    "id": "53994ca1-740b-4f99-b5cf-4d9a09db82de",
+    "role": "operator",
+    "full_name": "harjuna",
+    "access_rules": {
+      "plants": [
+        "25719db1-2bed-4e02-8c00-b2f81ad57814"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "25719db1-2bed-4e02-8c00-b2f81ad57814"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": true,
+          "tabular": true,
+          "moisture": true,
+          "clinker_qaf": true,
+          "cement_quality": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "analysis": {
+          "trends": true,
+          "histogram": true,
+          "abnormality": true,
+          "browser_sampel": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "features": {
+          "report": "view",
+          "data_qa": "none",
+          "analysis": "view",
+          "dashboard": "none",
+          "input_data": "full",
+          "configuration": "none",
+          "offline_input": "edit",
+          "sampel_kontrol": "edit"
+        }
+      }
+    },
+    "updated_at": "2026-01-26T06:25:51.990375+00:00",
+    "created_at": "2026-01-13T07:06:26.478516+00:00",
+    "last_sign_in_at": null
+  },
+  {
+    "id": "3c586a67-0906-4b08-96d3-46d915836b6a",
+    "role": "admin",
+    "full_name": "Heri",
+    "access_rules": null,
+    "updated_at": "2026-01-06T08:32:34.936095+00:00",
+    "created_at": "2026-01-05T00:07:20.956171+00:00",
+    "last_sign_in_at": "2026-01-06T01:40:02.799413+00:00"
+  },
+  {
+    "id": "4d1ff623-9f18-4228-b909-0ff2718a1d45",
+    "role": "operator",
+    "full_name": "Ismail Ibrahim",
+    "access_rules": {
+      "plants": [
+        "25719db1-2bed-4e02-8c00-b2f81ad57814"
+      ]
+    },
+    "updated_at": "2026-01-06T08:32:34.936095+00:00",
+    "created_at": "2025-12-11T09:27:59.402286+00:00",
+    "last_sign_in_at": "2025-12-30T00:57:34.852968+00:00"
+  },
+  {
+    "id": "6e2d97d2-78a3-4f35-93d3-fc2fcd39eeed",
+    "role": "guest",
+    "full_name": "Muammar Aulady",
+    "access_rules": {
+      "plants": [
+        "25719db1-2bed-4e02-8c00-b2f81ad57814",
+        "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "25719db1-2bed-4e02-8c00-b2f81ad57814",
+            "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": false,
+          "tabular": true,
+          "moisture": true,
+          "clinker_qaf": true,
+          "cement_quality": false,
+          "lab_comparison": false,
+          "executive_summary": false
+        },
+        "analysis": {
+          "trends": true,
+          "composite": false,
+          "histogram": false,
+          "abnormality": false,
+          "browser_sampel": false,
+          "lab_comparison": false,
+          "executive_summary": false
+        },
+        "features": {
+          "report": "view",
+          "data_qa": "none",
+          "analysis": "view",
+          "dashboard": "none",
+          "input_data": "none",
+          "configuration": "none",
+          "offline_input": "none",
+          "sampel_kontrol": "none",
+          "input_data_daily": "none",
+          "input_data_hourly": "none"
+        }
+      }
+    },
+    "updated_at": "2026-02-23T00:02:31.167048+00:00",
+    "created_at": "2026-02-23T00:00:10.893293+00:00",
+    "last_sign_in_at": null
+  },
+  {
+    "id": "060d0348-9333-495a-9e30-f791f56614ec",
+    "role": "operator",
+    "full_name": "OPERATOR 45",
+    "access_rules": {
+      "plants": [
+        "25719db1-2bed-4e02-8c00-b2f81ad57814",
+        "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "25719db1-2bed-4e02-8c00-b2f81ad57814",
+            "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": true,
+          "tabular": true,
+          "moisture": true,
+          "clinker_qaf": true,
+          "cement_quality": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "analysis": {
+          "trends": true,
+          "histogram": true,
+          "abnormality": true,
+          "browser_sampel": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "features": {
+          "report": "view",
+          "data_qa": "none",
+          "analysis": "view",
+          "dashboard": "view",
+          "input_data": "full",
+          "configuration": "none",
+          "offline_input": "edit",
+          "sampel_kontrol": "edit"
+        }
+      }
+    },
+    "updated_at": "2026-01-26T06:26:43.450962+00:00",
+    "created_at": "2025-12-31T16:41:23.450911+00:00",
+    "last_sign_in_at": "2025-12-31T16:51:18.914298+00:00"
+  },
+  {
+    "id": "47c01fcb-2dd0-4410-99e6-465a05c196a6",
+    "role": "operator",
+    "full_name": "OPERATOR T4",
+    "access_rules": {
+      "plants": [
+        "25719db1-2bed-4e02-8c00-b2f81ad57814"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "25719db1-2bed-4e02-8c00-b2f81ad57814"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": true,
+          "tabular": true,
+          "moisture": true,
+          "clinker_qaf": true,
+          "cement_quality": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "analysis": {
+          "trends": true,
+          "histogram": true,
+          "abnormality": true,
+          "browser_sampel": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "features": {
+          "report": "edit",
+          "data_qa": "none",
+          "analysis": "edit",
+          "dashboard": "view",
+          "input_data": "full",
+          "configuration": "none",
+          "offline_input": "full",
+          "sampel_kontrol": "edit"
+        }
+      }
+    },
+    "updated_at": "2026-01-26T06:28:04.838042+00:00",
+    "created_at": "2025-12-30T01:30:44.450354+00:00",
+    "last_sign_in_at": "2026-01-06T07:32:06.05967+00:00"
+  },
+  {
+    "id": "21764e3f-1ea1-4227-bd6e-44ee4a24269c",
+    "role": "operator",
+    "full_name": "OPERATOR T5",
+    "access_rules": {
+      "plants": [
+        "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": true,
+          "tabular": true,
+          "moisture": true,
+          "clinker_qaf": true,
+          "cement_quality": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "analysis": {
+          "trends": true,
+          "histogram": true,
+          "abnormality": true,
+          "browser_sampel": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "features": {
+          "report": "view",
+          "data_qa": "none",
+          "analysis": "edit",
+          "dashboard": "view",
+          "input_data": "full",
+          "configuration": "none",
+          "offline_input": "full",
+          "sampel_kontrol": "edit"
+        }
+      }
+    },
+    "updated_at": "2026-01-28T01:44:08.711897+00:00",
+    "created_at": "2025-12-30T01:31:55.189012+00:00",
+    "last_sign_in_at": "2026-01-06T06:50:36.183943+00:00"
+  },
+  {
+    "id": "48a24d35-e3b3-4948-a922-16656b9c9b79",
+    "role": "analyst",
+    "full_name": "operator-test",
+    "access_rules": {
+      "plants": [
+        "25719db1-2bed-4e02-8c00-b2f81ad57814"
+      ],
+      "allowed_categories": [
+        "Manual"
+      ]
+    },
+    "updated_at": "2026-01-06T08:32:34.936095+00:00",
+    "created_at": "2025-12-11T09:27:59.402286+00:00",
+    "last_sign_in_at": "2025-12-30T13:21:33.258885+00:00"
+  },
+  {
+    "id": "be7c3199-6eb8-4ea7-9223-fb41ee489f7a",
+    "role": "operator",
+    "full_name": "OPERATOR23",
+    "access_rules": {
+      "plants": [
+        "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": false,
+          "tabular": true,
+          "moisture": true,
+          "clinker_qaf": false,
+          "cement_quality": true,
+          "lab_comparison": true,
+          "executive_summary": false
+        },
+        "analysis": {
+          "trends": true,
+          "histogram": true,
+          "abnormality": true,
+          "browser_sampel": true,
+          "lab_comparison": true,
+          "executive_summary": false
+        },
+        "features": {
+          "report": "view",
+          "data_qa": "none",
+          "analysis": "edit",
+          "dashboard": "none",
+          "input_data": "full",
+          "configuration": "none",
+          "offline_input": "edit",
+          "sampel_kontrol": "edit"
+        }
+      }
+    },
+    "updated_at": "2026-01-28T14:20:00.259639+00:00",
+    "created_at": "2025-12-30T08:01:12.676471+00:00",
+    "last_sign_in_at": "2026-01-06T07:07:51.723878+00:00"
+  },
+  {
+    "id": "31939621-8963-4aae-a2fc-28112a4691e8",
+    "role": "guest",
+    "full_name": "Quality Assurance",
+    "access_rules": {
+      "plants": [
+        "25719db1-2bed-4e02-8c00-b2f81ad57814",
+        "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+        "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "25719db1-2bed-4e02-8c00-b2f81ad57814",
+            "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+            "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": true,
+          "tabular": true,
+          "moisture": false,
+          "clinker_qaf": true,
+          "cement_quality": true,
+          "lab_comparison": false,
+          "executive_summary": false
+        },
+        "analysis": {
+          "trends": false,
+          "histogram": false,
+          "abnormality": false,
+          "browser_sampel": false,
+          "lab_comparison": true,
+          "executive_summary": false
+        },
+        "features": {
+          "report": "view",
+          "analysis": "view",
+          "dashboard": "none",
+          "sampel_kontrol": "none"
+        }
+      }
+    },
+    "updated_at": "2026-01-23T07:20:43.023672+00:00",
+    "created_at": "2026-01-23T02:50:31.524779+00:00",
+    "last_sign_in_at": null
+  },
+  {
+    "id": "f9cd5360-bbc5-4231-8907-ba42d145bbc9",
+    "role": "manager",
+    "full_name": "Resti Setianingrum",
+    "access_rules": {
+      "plants": [
+        "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64",
+        "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+        "25719db1-2bed-4e02-8c00-b2f81ad57814"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64",
+            "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+            "25719db1-2bed-4e02-8c00-b2f81ad57814"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": true,
+          "tabular": true,
+          "moisture": false,
+          "clinker_qaf": false,
+          "cement_quality": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "analysis": {
+          "trends": true,
+          "histogram": true,
+          "abnormality": true,
+          "browser_sampel": false,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "features": {
+          "report": "view",
+          "data_qa": "none",
+          "analysis": "view",
+          "dashboard": "none",
+          "input_data": "none",
+          "configuration": "none",
+          "offline_input": "none",
+          "sampel_kontrol": "view"
+        }
+      }
+    },
+    "updated_at": "2026-01-26T06:17:50.09305+00:00",
+    "created_at": "2026-01-26T06:03:37.540887+00:00",
+    "last_sign_in_at": null
+  },
+  {
+    "id": "c3db2967-283a-4f2d-8a89-2b573fa63597",
+    "role": "admin",
+    "full_name": "rizal",
+    "access_rules": {
+      "plants": [
+        "25719db1-2bed-4e02-8c00-b2f81ad57814",
+        "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9"
+      ]
+    },
+    "updated_at": "2026-01-06T08:32:34.936095+00:00",
+    "created_at": "2025-12-11T09:27:59.402286+00:00",
+    "last_sign_in_at": "2026-01-06T01:35:42.053313+00:00"
+  },
+  {
+    "id": "333fa8e2-25f6-45b3-bef2-d756c4149448",
+    "role": "admin",
+    "full_name": "RIZAL",
+    "access_rules": null,
+    "updated_at": "2026-01-06T08:32:34.936095+00:00",
+    "created_at": "2025-12-11T09:27:59.402286+00:00",
+    "last_sign_in_at": "2026-01-05T22:03:18.238138+00:00"
+  },
+  {
+    "id": "5ec22f7e-4700-4766-8ea0-8784e80e46f3",
+    "role": "operator",
+    "full_name": "rusli",
+    "access_rules": {
+      "plants": [
+        "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": true,
+          "tabular": true,
+          "moisture": true,
+          "clinker_qaf": true,
+          "cement_quality": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "analysis": {
+          "trends": true,
+          "histogram": true,
+          "abnormality": true,
+          "browser_sampel": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "features": {
+          "report": "edit",
+          "data_qa": "none",
+          "analysis": "edit",
+          "input_data": "full",
+          "configuration": "none",
+          "offline_input": "full",
+          "sampel_kontrol": "edit"
+        }
+      }
+    },
+    "updated_at": "2026-01-26T06:41:14.189514+00:00",
+    "created_at": "2026-01-12T09:19:39.560705+00:00",
+    "last_sign_in_at": null
+  },
+  {
+    "id": "9cdb0423-4146-4b1e-894f-b7e274bbc75b",
+    "role": "operator",
+    "full_name": "Sudirman",
+    "access_rules": {
+      "plants": [
+        "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9"
+      ]
+    },
+    "updated_at": "2026-01-06T08:32:34.936095+00:00",
+    "created_at": "2025-12-11T09:27:59.402286+00:00",
+    "last_sign_in_at": "2025-12-30T01:05:16.168114+00:00"
+  },
+  {
+    "id": "6a14ef18-c145-49e2-b188-dae47bb0ed51",
+    "role": "guest",
+    "full_name": "Sufri A.S.",
+    "access_rules": {
+      "plants": [
+        "*"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "*"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": false,
+          "tabular": true,
+          "moisture": true,
+          "clinker_qaf": false,
+          "cement_quality": true,
+          "lab_comparison": true,
+          "executive_summary": false
+        },
+        "analysis": {
+          "trends": true,
+          "composite": false,
+          "histogram": true,
+          "abnormality": true,
+          "browser_sampel": false,
+          "lab_comparison": true,
+          "executive_summary": false
+        },
+        "features": {
+          "report": "view",
+          "data_qa": "none",
+          "analysis": "view",
+          "dashboard": "none",
+          "input_data": "none",
+          "configuration": "none",
+          "offline_input": "none",
+          "sampel_kontrol": "none",
+          "input_data_daily": "none",
+          "input_data_hourly": "none"
+        }
+      }
+    },
+    "updated_at": "2026-02-05T06:23:47.028583+00:00",
+    "created_at": "2026-02-05T06:21:52.594913+00:00",
+    "last_sign_in_at": null
+  },
+  {
+    "id": "9fb9a5a8-0911-482e-84f0-bd279d7c6c6e",
+    "role": "admin",
+    "full_name": "Superadmin",
+    "access_rules": null,
+    "updated_at": "2026-01-08T03:35:03.262914+00:00",
+    "created_at": "2026-01-08T03:33:23.073785+00:00",
+    "last_sign_in_at": null
+  },
+  {
+    "id": "b6d7bf14-29ba-483e-a858-a7db76ed7926",
+    "role": "manager",
+    "full_name": "Suryadi Pasambangi",
+    "access_rules": {
+      "plants": [
+        "*"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "*"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": true,
+          "tabular": true,
+          "moisture": true,
+          "clinker_qaf": true,
+          "cement_quality": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "analysis": {
+          "trends": true,
+          "histogram": true,
+          "abnormality": true,
+          "browser_sampel": true,
+          "lab_comparison": true,
+          "executive_summary": true
+        },
+        "features": {
+          "report": "view",
+          "data_qa": "none",
+          "analysis": "view",
+          "dashboard": "view",
+          "input_data": "none",
+          "configuration": "none",
+          "offline_input": "none",
+          "sampel_kontrol": "view"
+        }
+      }
+    },
+    "updated_at": "2026-01-26T06:20:38.779275+00:00",
+    "created_at": "2026-01-20T00:32:29.751233+00:00",
+    "last_sign_in_at": null
+  },
+  {
+    "id": "094ef8c5-1e4a-49d6-93a2-0b855bd145e1",
+    "role": "analyst",
+    "full_name": "tamu",
+    "access_rules": {
+      "plants": [
+        "*"
+      ],
+      "permissions": {
+        "scope": {
+          "units": [],
+          "plants": [
+            "*"
+          ],
+          "sub_units": []
+        },
+        "reports": {
+          "qisi": false,
+          "tabular": true,
+          "moisture": false,
+          "clinker_qaf": false,
+          "cement_quality": false,
+          "lab_comparison": false,
+          "executive_summary": false
+        },
+        "analysis": {
+          "trends": true,
+          "composite": true,
+          "histogram": true,
+          "abnormality": true,
+          "browser_sampel": true,
+          "lab_comparison": false,
+          "executive_summary": false
+        },
+        "features": {
+          "report": "view",
+          "data_qa": "none",
+          "analysis": "view",
+          "dashboard": "none",
+          "input_data": "none",
+          "configuration": "none",
+          "offline_input": "none",
+          "sampel_kontrol": "none",
+          "input_data_daily": "full",
+          "input_data_hourly": "none"
+        }
+      }
+    },
+    "updated_at": "2026-01-29T02:26:45.611954+00:00",
+    "created_at": "2025-12-11T09:33:08.37306+00:00",
+    "last_sign_in_at": "2026-01-03T04:10:09.539913+00:00"
+  },
+  {
+    "id": "f4fe3232-8e34-443f-98bb-f9dac70b5af2",
+    "role": "guest",
+    "full_name": "Tamu QC",
+    "access_rules": {
+      "plants": [
+        "25719db1-2bed-4e02-8c00-b2f81ad57814",
+        "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+        "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64"
+      ]
+    },
+    "updated_at": "2026-01-06T08:32:34.936095+00:00",
+    "created_at": "2026-01-01T23:30:11.001066+00:00",
+    "last_sign_in_at": "2026-01-06T07:41:32.047201+00:00"
+  }
+]

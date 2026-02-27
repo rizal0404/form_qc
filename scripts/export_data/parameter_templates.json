@@ -1,0 +1,822 @@
+[
+  {
+    "id": "bafe30eb-88dd-4bc4-bc2b-994fec831c4c",
+    "name": "Al2O3",
+    "code": "Al2O3",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": null,
+    "category": "XRF",
+    "main_category": null
+  },
+  {
+    "id": "678ff57e-15a2-4ebc-9a2f-ab2205bbfee5",
+    "name": "Alite-M1",
+    "code": "Alite-M1",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRD",
+    "main_category": "QC"
+  },
+  {
+    "id": "19ca2cb1-8d62-4d70-b7fd-461a380c0998",
+    "name": "Alite-M3",
+    "code": "Alite-M3",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRD",
+    "main_category": "QC"
+  },
+  {
+    "id": "f797d9d0-16ea-49f2-8335-24930e71c231",
+    "name": "AM",
+    "code": "AM",
+    "unit": "",
+    "is_calculated": true,
+    "formula": "Al2O3/Fe2O3",
+    "category": "Calculated",
+    "main_category": null
+  },
+  {
+    "id": "dcc569ee-a876-48c4-8498-3bc801dce4fa",
+    "name": "Aphthitalite",
+    "code": "Aphthitalite",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRD",
+    "main_category": "QC"
+  },
+  {
+    "id": "1f8147f6-6933-4986-a001-b0ee579ac8c2",
+    "name": "Arcanite",
+    "code": "Arcanite",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRD",
+    "main_category": "QC"
+  },
+  {
+    "id": "a763df39-99f5-43fc-807c-de86e2688cc0",
+    "name": "ASH",
+    "code": "ASH",
+    "unit": "%",
+    "is_calculated": true,
+    "formula": "",
+    "category": "Calculated",
+    "main_category": "QC"
+  },
+  {
+    "id": "34ca1b76-7086-4d61-bb56-fbd13116d2f7",
+    "name": "Blaine",
+    "code": "Blaine",
+    "unit": "kg/cm2",
+    "is_calculated": false,
+    "formula": null,
+    "category": null,
+    "main_category": null
+  },
+  {
+    "id": "3d579c01-97b0-4923-be95-e6b5272d70fc",
+    "name": "BTL",
+    "code": "BTL",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Manual",
+    "main_category": null
+  },
+  {
+    "id": "6cad2e4d-94af-4c04-a3f5-3f90b8321dfc",
+    "name": "C2S",
+    "code": "C2S",
+    "unit": "%",
+    "is_calculated": true,
+    "formula": "(2.867*SiO2)-(0.7544*C3S)",
+    "category": "Calculated",
+    "main_category": null
+  },
+  {
+    "id": "73e9f863-951a-45b0-b923-24ce85b38829",
+    "name": "C2S-Alpha",
+    "code": "C2S-Alpha",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRD",
+    "main_category": "QC"
+  },
+  {
+    "id": "3a3f5e23-bf39-4efd-b240-ffc3741697cc",
+    "name": "C2S-Beta",
+    "code": "C2S-Beta",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRD",
+    "main_category": "QC"
+  },
+  {
+    "id": "22d651df-7c98-4bd1-9c3b-c3e1612bdeb2",
+    "name": "C2S-Gamma",
+    "code": "C2S-Gamma",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRD",
+    "main_category": "QC"
+  },
+  {
+    "id": "792bb953-43ff-4080-a494-59c4f19370fd",
+    "name": "C3A",
+    "code": "C3A",
+    "unit": "%",
+    "is_calculated": true,
+    "formula": "(2.650*Al2O3)-(1.692*Fe2O3)",
+    "category": "Calculated",
+    "main_category": null
+  },
+  {
+    "id": "29f31f64-e4ca-4113-a21b-4756701cb49e",
+    "name": "C3A-Cubic",
+    "code": "C3A-Cubic",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRD",
+    "main_category": "QC"
+  },
+  {
+    "id": "1d5e15b9-fda1-4c7c-9b1b-f362b0fbfc20",
+    "name": "C3A-Ortho",
+    "code": "C3A-Ortho",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRD",
+    "main_category": "QC"
+  },
+  {
+    "id": "812bcb56-3a01-4c62-bec7-0d6f4e95b4ce",
+    "name": "C3S",
+    "code": "C3S",
+    "unit": "%",
+    "is_calculated": true,
+    "formula": "(4.071*(CaO-FCaO))-(7.600*SiO2)-(6.718*Al2O3)-(1.430*Fe2O3)-(2.852*SO3)",
+    "category": "Calculated",
+    "main_category": null
+  },
+  {
+    "id": "77b31592-b1bc-481f-ba50-54ec6985a0d1",
+    "name": "C4AF",
+    "code": "C4AF",
+    "unit": "%",
+    "is_calculated": true,
+    "formula": "3.043*Fe2O3",
+    "category": "Calculated",
+    "main_category": null
+  },
+  {
+    "id": "9e1ced6b-149a-46c9-9b17-f238c347083c",
+    "name": "C4AF-Ferrite",
+    "code": "C4AF-Ferrite",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRD",
+    "main_category": "QC"
+  },
+  {
+    "id": "ec312b55-14eb-4e34-b861-6153151ee320",
+    "name": "Calciolangbeinite",
+    "code": "Calciolangbeinite",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRD",
+    "main_category": "QC"
+  },
+  {
+    "id": "a834c22a-3a28-45d7-ae96-8709df73c672",
+    "name": "CaO",
+    "code": "CaO",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": null,
+    "category": "XRF",
+    "main_category": null
+  },
+  {
+    "id": "89fe2a28-f398-49bc-9bf3-3e7e8e2da8e6",
+    "name": "CKD",
+    "code": "CKD",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Manual",
+    "main_category": "QC"
+  },
+  {
+    "id": "b1f44484-7aea-452c-861d-51111bd87844",
+    "name": "Cl",
+    "code": "Cl",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRF",
+    "main_category": "QC"
+  },
+  {
+    "id": "6c611a73-abd5-47e9-9ed4-29327de918b3",
+    "name": "DerCalc",
+    "code": "DerCalc",
+    "unit": "%",
+    "is_calculated": true,
+    "formula": "100*(1-LOICY*(100-LOIKF)/(LOIKF*(100-LOICY))))",
+    "category": "Calculated",
+    "main_category": "QC"
+  },
+  {
+    "id": "e0b55621-81ff-4d1e-83bf-5df70f074c80",
+    "name": "DryAbi",
+    "code": "DryAbi",
+    "unit": "",
+    "is_calculated": true,
+    "formula": "H2Oin-H2Oout",
+    "category": "Calculated",
+    "main_category": "QC"
+  },
+  {
+    "id": "4587305a-ac59-4cda-b5d9-42800973c839",
+    "name": "FacFeeder LS",
+    "code": "FacLS",
+    "unit": "",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Other",
+    "main_category": "QC"
+  },
+  {
+    "id": "540d9674-e017-4d29-ad88-b99f68c0ed5d",
+    "name": "FaCFeederClay",
+    "code": "FacClay",
+    "unit": "",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Other",
+    "main_category": "QC"
+  },
+  {
+    "id": "f0fad780-60ea-4f69-b2ab-872e21bbfa48",
+    "name": "FCaO",
+    "code": "FCaO",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRD",
+    "main_category": "QC"
+  },
+  {
+    "id": "66e90963-6abe-4f37-bccf-7fe5439697e7",
+    "name": "FCaO",
+    "code": "FCaO",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": null,
+    "category": "XRF",
+    "main_category": null
+  },
+  {
+    "id": "66a2ecb5-056a-4e32-af31-3d73aefab342",
+    "name": "Fe2O3",
+    "code": "Fe2O3",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": null,
+    "category": "XRF",
+    "main_category": null
+  },
+  {
+    "id": "42d6fadc-ab69-4c34-9a3b-915645005c86",
+    "name": "H2O",
+    "code": "H2O",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": null,
+    "category": null,
+    "main_category": null
+  },
+  {
+    "id": "757cb7a5-fd59-4a99-a71f-aa7e3e3104a6",
+    "name": "H2Oin",
+    "code": "H2Oin",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Manual",
+    "main_category": "QC"
+  },
+  {
+    "id": "a8390e95-c746-4979-9e88-a7625d12c51f",
+    "name": "H2Oout",
+    "code": "H2Oout",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Manual",
+    "main_category": "QC"
+  },
+  {
+    "id": "42a80b5a-abe5-49d8-a115-8ff8847f8dfd",
+    "name": "IK_opc",
+    "code": "IKopc",
+    "unit": "%",
+    "is_calculated": true,
+    "formula": "100-(2.27273*LOI+BTL+0.8006*SO3)",
+    "category": "Calculated",
+    "main_category": "QC"
+  },
+  {
+    "id": "eb01e350-4384-4843-bed4-65a4cf80e72c",
+    "name": "IKest",
+    "code": "IKest",
+    "unit": "%",
+    "is_calculated": true,
+    "formula": "100-(2.27273*LOI+BTL+2.15*SO3)",
+    "category": "Calculated",
+    "main_category": "QC"
+  },
+  {
+    "id": "824b3f4e-c718-46e2-b94b-134b1c01bdce",
+    "name": "K2O",
+    "code": "K2O",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRF",
+    "main_category": "QC"
+  },
+  {
+    "id": "ad65184e-f870-41b9-b171-ea08e184ac1c",
+    "name": "KT3D",
+    "code": "KT3D",
+    "unit": "",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Physics",
+    "main_category": "QA"
+  },
+  {
+    "id": "1c09d544-cd3c-43bc-9eda-4ad924a8cf01",
+    "name": "KT7D",
+    "code": "KT7D",
+    "unit": "",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Physics",
+    "main_category": "QA"
+  },
+  {
+    "id": "94982183-16ee-4f8a-b5d0-391d800d05d0",
+    "name": "LevelSilo",
+    "code": "LevelSilo",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Other",
+    "main_category": "QC"
+  },
+  {
+    "id": "34d30b8d-4b5f-4f21-a20e-48654d70498b",
+    "name": "LOI",
+    "code": "LOI",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Manual",
+    "main_category": null
+  },
+  {
+    "id": "ac3475b6-b8ab-43fd-85e3-de52a9299d2b",
+    "name": "LOI_CY",
+    "code": "LOICY",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Manual",
+    "main_category": "QC"
+  },
+  {
+    "id": "2d986f31-6d79-4885-b308-dd505868d4c8",
+    "name": "LOI_KF",
+    "code": "LOIKF",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": null,
+    "category": "Manual",
+    "main_category": null
+  },
+  {
+    "id": "332cb447-eea6-4daf-8164-b5e99ea9d4e5",
+    "name": "LP",
+    "code": "LP",
+    "unit": "%",
+    "is_calculated": true,
+    "formula": "(2.95*Al2O3)+(2.2*Fe2O3)+MgO+Na2O+K2O",
+    "category": "Calculated",
+    "main_category": null
+  },
+  {
+    "id": "9c6e34aa-9077-43ce-ba30-22cababb4873",
+    "name": "LSF",
+    "code": "LSF",
+    "unit": "",
+    "is_calculated": true,
+    "formula": "(100*CaO)/(2.8*SiO2+1.18*Al2O3+0.65*Fe2O3)",
+    "category": "Calculated",
+    "main_category": null
+  },
+  {
+    "id": "98b8e3c6-9300-483d-8250-70ced5bd4648",
+    "name": "LSF_tgt",
+    "code": "LSF_tgt",
+    "unit": "",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Manual",
+    "main_category": "QC"
+  },
+  {
+    "id": "25830c3d-1305-4ec0-900d-196a7cbecd85",
+    "name": "LW",
+    "code": "LW",
+    "unit": "Kg/L",
+    "is_calculated": false,
+    "formula": null,
+    "category": null,
+    "main_category": null
+  },
+  {
+    "id": "66091d30-ba15-48e3-bcb2-f7cee2689ab6",
+    "name": "MgO",
+    "code": "MgO",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": null,
+    "category": "XRF",
+    "main_category": null
+  },
+  {
+    "id": "98893ab3-b2c0-4d28-a083-307e21b48489",
+    "name": "Na Eq",
+    "code": "NAEQ",
+    "unit": "%",
+    "is_calculated": true,
+    "formula": "Na2O + 0.658 * K2O",
+    "category": "Calculated",
+    "main_category": null
+  },
+  {
+    "id": "4e22f488-b050-45fc-9bf4-1797239d6c76",
+    "name": "Na2O",
+    "code": "Na2O",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": null,
+    "category": "XRF",
+    "main_category": null
+  },
+  {
+    "id": "b4e534ee-0a59-4534-836d-a05010669453",
+    "name": "NaEq",
+    "code": "NaEq",
+    "unit": "%",
+    "is_calculated": true,
+    "formula": "Na2O+(0.658*K2O)",
+    "category": "Calculated",
+    "main_category": null
+  },
+  {
+    "id": "745bc7da-db23-4fd0-89ed-f8eddd85e0cb",
+    "name": "Periclase",
+    "code": "Periclase",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRD",
+    "main_category": "QC"
+  },
+  {
+    "id": "9ba6c17e-1a2b-4393-a868-5eb252837394",
+    "name": "PersAFR",
+    "code": "PersAFR",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Manual",
+    "main_category": "QC"
+  },
+  {
+    "id": "dddda72b-2106-412f-91aa-f86584f13186",
+    "name": "persCL",
+    "code": "persCL",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Other",
+    "main_category": "QC"
+  },
+  {
+    "id": "381af018-871d-4a13-bdc7-e040397fabb6",
+    "name": "persCS",
+    "code": "persCS",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Other",
+    "main_category": null
+  },
+  {
+    "id": "63ce8d61-2230-4f87-b5b8-9f9a0467f27e",
+    "name": "persCY",
+    "code": "persCY",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": null,
+    "category": "Other",
+    "main_category": null
+  },
+  {
+    "id": "8964c2fb-a80b-43e7-8c9b-cad92547ceda",
+    "name": "PersDust",
+    "code": "PersDust",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Other",
+    "main_category": "QC"
+  },
+  {
+    "id": "cc7021e5-6e1b-4834-9313-b64a162fb098",
+    "name": "persFA",
+    "code": "persFA",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Manual",
+    "main_category": "QC"
+  },
+  {
+    "id": "9388cba0-6523-4f30-82e5-4bde4ab3b928",
+    "name": "persGY",
+    "code": "persGY",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Other",
+    "main_category": "QC"
+  },
+  {
+    "id": "2cf31371-1944-402e-89cc-28dcb46fa111",
+    "name": "persLS",
+    "code": "persLS",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": null,
+    "category": "Other",
+    "main_category": null
+  },
+  {
+    "id": "f529b33e-5780-42b0-93c6-d6a4abf7cd3d",
+    "name": "persLSTR",
+    "code": "PersLSTR",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Other",
+    "main_category": "QC"
+  },
+  {
+    "id": "99d7fb13-7631-43de-83d7-0b205e727173",
+    "name": "persSS",
+    "code": "persSS",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Other",
+    "main_category": null
+  },
+  {
+    "id": "a0121679-bc7b-4659-a58e-9a5f10900ee6",
+    "name": "persTR",
+    "code": "persTR",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Other",
+    "main_category": "QC"
+  },
+  {
+    "id": "7a0e2fd1-790e-4a99-8817-f1f6ca7d682c",
+    "name": "Portlandite",
+    "code": "Portlandite",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRD",
+    "main_category": "QC"
+  },
+  {
+    "id": "d8b29a53-1250-49cc-a3e8-ba5536647763",
+    "name": "R2O3",
+    "code": "R2O3",
+    "unit": "",
+    "is_calculated": true,
+    "formula": "Al2O3+Fe2O3",
+    "category": "Calculated",
+    "main_category": "QC"
+  },
+  {
+    "id": "69bac1c2-56f4-4c76-89fc-fad149287d7a",
+    "name": "Res200",
+    "code": "Res200",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": null,
+    "category": null,
+    "main_category": null
+  },
+  {
+    "id": "e94b3a0c-a96e-46ea-85c2-8454c3de3eed",
+    "name": "Res45",
+    "code": "Res45",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": null,
+    "category": null,
+    "main_category": null
+  },
+  {
+    "id": "dcf88886-48aa-47b0-a69f-2c316bf0946b",
+    "name": "Res90",
+    "code": "Res90",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": null,
+    "category": null,
+    "main_category": null
+  },
+  {
+    "id": "962668c9-ac6e-4fee-bf70-17ffb9574706",
+    "name": "SAR",
+    "code": "SAR",
+    "unit": "",
+    "is_calculated": true,
+    "formula": "(SO3/80)/(K2O/94)+0.5*(Na2O/62)",
+    "category": "Calculated",
+    "main_category": "QC"
+  },
+  {
+    "id": "abc88de9-b82e-4533-8630-76f5405bc527",
+    "name": "SiO2",
+    "code": "SiO2",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": null,
+    "category": "XRF",
+    "main_category": null
+  },
+  {
+    "id": "09a9276f-cc22-41b3-babf-361098d1e371",
+    "name": "SM",
+    "code": "SM",
+    "unit": "",
+    "is_calculated": true,
+    "formula": "SiO2/(Al2O3+Fe2O3)",
+    "category": "Calculated",
+    "main_category": null
+  },
+  {
+    "id": "3de4851d-1f03-408c-a8c4-69af50662504",
+    "name": "SO3",
+    "code": "SO3",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": null,
+    "category": "XRF",
+    "main_category": null
+  },
+  {
+    "id": "0d90b289-4be8-4807-bb8a-0f3500aa36bf",
+    "name": "Spurrite",
+    "code": "Spurrite",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRD",
+    "main_category": "QC"
+  },
+  {
+    "id": "74d69932-acac-4bf4-b9e2-d465869f9374",
+    "name": "SUM_PROD",
+    "code": "SUM_PROD",
+    "unit": "",
+    "is_calculated": true,
+    "formula": "",
+    "category": "Calculated",
+    "main_category": "QC"
+  },
+  {
+    "id": "f8e9764b-4dde-43e1-a97c-967f33b4cb21",
+    "name": "SUM_XRF",
+    "code": "SUM",
+    "unit": "",
+    "is_calculated": true,
+    "formula": "SiO2+Al2O3+Fe2O3+CaO+MgO+K2O+Na2O+SO3+LOI",
+    "category": "Calculated",
+    "main_category": "QC"
+  },
+  {
+    "id": "3fad42ac-6ec0-426d-8dec-e1eb8a76d096",
+    "name": "Temp.",
+    "code": "Temp",
+    "unit": "°C",
+    "is_calculated": false,
+    "formula": null,
+    "category": null,
+    "main_category": null
+  },
+  {
+    "id": "0e579485-1e34-4c5c-a638-90b65619f332",
+    "name": "TestBTL",
+    "code": "TestBTL",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "Manual",
+    "main_category": "QC"
+  },
+  {
+    "id": "705e6c41-9840-4cbf-91e1-2115822b3287",
+    "name": "Thenardite",
+    "code": "Thenardite",
+    "unit": "%",
+    "is_calculated": false,
+    "formula": "",
+    "category": "XRD",
+    "main_category": "QC"
+  },
+  {
+    "id": "e5dcf04a-7228-496f-8b3c-2b4fa71e1b1f",
+    "name": "tonCS",
+    "code": "tonCS",
+    "unit": "T",
+    "is_calculated": true,
+    "formula": "(persCS * tonProd)/100",
+    "category": "Calculated",
+    "main_category": null
+  },
+  {
+    "id": "f27eecf8-2874-4033-976d-2dcdf39016c4",
+    "name": "tonCY",
+    "code": "tonCY",
+    "unit": "T",
+    "is_calculated": true,
+    "formula": "(persCY * tonProd)/100",
+    "category": "Calculated",
+    "main_category": null
+  },
+  {
+    "id": "dff4d4b0-96aa-4ca7-8e30-0391f10af5d0",
+    "name": "tonLS",
+    "code": "tonLS",
+    "unit": "T",
+    "is_calculated": true,
+    "formula": "(persLS * tonProd)/100",
+    "category": "Calculated",
+    "main_category": null
+  },
+  {
+    "id": "ea465cd9-59ab-481f-90a3-ff384364fd48",
+    "name": "tonProd",
+    "code": "tonProd",
+    "unit": "Ton",
+    "is_calculated": false,
+    "formula": null,
+    "category": "Other",
+    "main_category": null
+  },
+  {
+    "id": "5f726025-40f3-4285-9c32-9218213f2aad",
+    "name": "tonSS",
+    "code": "tonSS",
+    "unit": "T",
+    "is_calculated": true,
+    "formula": "(persSS * tonProd)/100",
+    "category": "Calculated",
+    "main_category": null
+  }
+]

@@ -1,0 +1,146 @@
+[
+  {
+    "id": "1b5457eb-d83c-460a-be42-e8bdb6285ad7",
+    "unit_id": "150c3b89-b952-49de-822f-26a31c21d4ba",
+    "name": "CM 2",
+    "display_order": 1
+  },
+  {
+    "id": "e21f37c9-63b2-4c5e-a4e0-c081d80800a8",
+    "unit_id": "150c3b89-b952-49de-822f-26a31c21d4ba",
+    "name": "CM 3",
+    "display_order": 2
+  },
+  {
+    "id": "98babec1-4dcd-41a6-b4aa-d1358658c3bf",
+    "unit_id": "2815f05b-f6ec-4c22-bcc9-28432d52d448",
+    "name": "CM 419",
+    "display_order": 1
+  },
+  {
+    "id": "0ccc776e-0d11-443b-aca7-44763f173373",
+    "unit_id": "2815f05b-f6ec-4c22-bcc9-28432d52d448",
+    "name": "CM 420",
+    "display_order": 2
+  },
+  {
+    "id": "be92cfdd-c2d4-4e45-841b-4b1e45abab70",
+    "unit_id": "d92fec64-d9cd-437d-8b7e-6c50718b516f",
+    "name": "CM 552",
+    "display_order": 1
+  },
+  {
+    "id": "abdae9df-54b7-4764-9e28-06f3270f3ad4",
+    "unit_id": "d92fec64-d9cd-437d-8b7e-6c50718b516f",
+    "name": "CM 553",
+    "display_order": 2
+  },
+  {
+    "id": "01d61ca6-3d99-449f-98ce-110c97130903",
+    "unit_id": "943940c8-3117-428f-81a5-09aadfecad8b",
+    "name": "COAL MILL 4",
+    "display_order": 1
+  },
+  {
+    "id": "edf0caac-086a-42cf-a5bb-5f82542ce241",
+    "unit_id": "f16ca0ca-1004-4a29-9963-cbb36776fbd7",
+    "name": "COAL MILL 5",
+    "display_order": 1
+  },
+  {
+    "id": "13d2f20f-d9f0-4f67-ae9e-be4722ee35aa",
+    "unit_id": "32a14f2d-2cdf-40dd-b78d-150ea7ec0322",
+    "name": "FEEDER CM 2",
+    "display_order": 1
+  },
+  {
+    "id": "c9e4cfba-9094-42b7-b337-abd8607bb032",
+    "unit_id": "32a14f2d-2cdf-40dd-b78d-150ea7ec0322",
+    "name": "FEEDER CM 3",
+    "display_order": 2
+  },
+  {
+    "id": "cf392ee0-4611-4a6f-b680-fece240aa5df",
+    "unit_id": "3a87201f-d72e-4902-8f9f-280ad07d8e68",
+    "name": "Feeder CM 419",
+    "display_order": 1
+  },
+  {
+    "id": "afa85ebd-da01-4a44-b102-da71b235cdea",
+    "unit_id": "3a87201f-d72e-4902-8f9f-280ad07d8e68",
+    "name": "Feeder CM 420",
+    "display_order": 2
+  },
+  {
+    "id": "1165e380-1278-4daf-8d6c-aeaba8bff57a",
+    "unit_id": "387bbeb8-2c7b-447c-89a9-617091f92ebf",
+    "name": "Feeder CM 552",
+    "display_order": 1
+  },
+  {
+    "id": "5cca67c5-c742-4547-a104-9c5c0eec871d",
+    "unit_id": "387bbeb8-2c7b-447c-89a9-617091f92ebf",
+    "name": "Feeder CM 553",
+    "display_order": 2
+  },
+  {
+    "id": "b1bc8d25-10eb-4a8c-97f1-5e85c76260ca",
+    "unit_id": "3a87201f-d72e-4902-8f9f-280ad07d8e68",
+    "name": "Feeder RM 411",
+    "display_order": 3
+  },
+  {
+    "id": "6cf73aba-a10f-4002-a980-67a552bddea2",
+    "unit_id": "3a87201f-d72e-4902-8f9f-280ad07d8e68",
+    "name": "Feeder RM 412",
+    "display_order": 4
+  },
+  {
+    "id": "e685310f-2248-42c3-88c9-6223b94a6f1f",
+    "unit_id": "387bbeb8-2c7b-447c-89a9-617091f92ebf",
+    "name": "Feeder RM 5",
+    "display_order": 3
+  },
+  {
+    "id": "46cfa0fe-cc1b-4342-84db-d18ffbeeeef9",
+    "unit_id": "5b5823d0-13eb-4b38-8993-b0269f516605",
+    "name": "KF",
+    "display_order": 1
+  },
+  {
+    "id": "8a4cf8a2-8870-41aa-aa09-eac266033507",
+    "unit_id": "d6244a43-0f9c-4f06-9756-d54e491b3233",
+    "name": "KF",
+    "display_order": 1
+  },
+  {
+    "id": "4183e6a2-f734-4a16-b883-a39dd78197ca",
+    "unit_id": "f7473f93-c70a-4470-9432-131df0d1117e",
+    "name": "KILN 4",
+    "display_order": 1
+  },
+  {
+    "id": "69aec433-feff-4553-879e-f3936571af83",
+    "unit_id": "454f84d8-dfe6-46fd-b923-fc6102fd2759",
+    "name": "KILN 5",
+    "display_order": 1
+  },
+  {
+    "id": "c7eb8c70-4038-4070-aa1a-44a3fbc67e44",
+    "unit_id": "d39f718f-f019-4c3f-9f67-26091c3fabb3",
+    "name": "RM 4",
+    "display_order": 1
+  },
+  {
+    "id": "9609640d-1f5a-4b97-89c1-4b62aa9452b3",
+    "unit_id": "fa212f69-1bf8-40b9-a426-41b315c00c14",
+    "name": "RM 5",
+    "display_order": 1
+  },
+  {
+    "id": "a10d7fc1-023c-44f8-bb50-50b77d638d52",
+    "unit_id": "32a14f2d-2cdf-40dd-b78d-150ea7ec0322",
+    "name": "TRASS DRYER",
+    "display_order": 0
+  }
+]

@@ -1,0 +1,2927 @@
+[
+  {
+    "id": "5958a93c-b4a5-4f9b-8530-24e59229157c",
+    "executed_at": "2026-01-03T16:30:05.948764+00:00",
+    "status": "success",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "No records to archive",
+    "duration_ms": 692
+  },
+  {
+    "id": "8928c20a-1223-42c0-a58d-78edd94753e4",
+    "executed_at": "2026-01-04T16:30:02.034084+00:00",
+    "status": "success",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "No records to archive",
+    "duration_ms": 877
+  },
+  {
+    "id": "041c329a-e74d-4f8c-9acc-508b980541cb",
+    "executed_at": "2026-01-05T16:30:07.829788+00:00",
+    "status": "success",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "No records to archive",
+    "duration_ms": 629
+  },
+  {
+    "id": "1769eb03-ad33-43e5-b697-3e9365ef1e0f",
+    "executed_at": "2026-01-06T09:26:41.458331+00:00",
+    "status": "error",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "Sample Definitions Fetch Error: column sample_definitions.created_at does not exist",
+    "duration_ms": 1296
+  },
+  {
+    "id": "362fce9d-443d-46db-ae27-242a4012de53",
+    "executed_at": "2026-01-06T11:10:47.378967+00:00",
+    "status": "error",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "Sample Definitions Fetch Error: column sample_definitions.created_at does not exist",
+    "duration_ms": 704
+  },
+  {
+    "id": "96b1555e-7cb6-4a6b-b7f1-79a0fae1c889",
+    "executed_at": "2026-01-06T11:15:54.531108+00:00",
+    "status": "error",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "The transaction \"replicator_tx\" has been aborted",
+    "duration_ms": 2464
+  },
+  {
+    "id": "dcea5ed2-c0d9-4edc-9734-3479330bfdaa",
+    "executed_at": "2026-01-06T11:19:00.156293+00:00",
+    "status": "success",
+    "records_moved": 1073,
+    "records_deleted": 0,
+    "message": "Successfully synced 1073 records to backup storage.",
+    "duration_ms": 3702
+  },
+  {
+    "id": "ca8d2f17-6770-45bb-9ab2-0636fc54c202",
+    "executed_at": "2026-01-06T11:48:45.335129+00:00",
+    "status": "success",
+    "records_moved": 28,
+    "records_deleted": 0,
+    "message": "Successfully synced 28 records to backup storage.",
+    "duration_ms": 1987
+  },
+  {
+    "id": "4ce03841-4613-4211-80ba-0174451ff9b2",
+    "executed_at": "2026-01-07T03:38:16.013733+00:00",
+    "status": "success",
+    "records_moved": 341,
+    "records_deleted": 0,
+    "message": "Successfully synced 341 records to backup storage.",
+    "duration_ms": 8430
+  },
+  {
+    "id": "b6288d6c-f789-476b-bfd6-7e2cf16cb270",
+    "executed_at": "2026-01-07T15:07:21.640606+00:00",
+    "status": "success",
+    "records_moved": 303,
+    "records_deleted": 0,
+    "message": "Successfully synced 303 records to backup storage.",
+    "duration_ms": 2413
+  },
+  {
+    "id": "94329f29-b1de-4135-ae4b-0f6baf70065f",
+    "executed_at": "2026-01-08T12:11:55.320887+00:00",
+    "status": "success",
+    "records_moved": 371,
+    "records_deleted": 0,
+    "message": "Successfully synced 371 records to backup storage.",
+    "duration_ms": 1781
+  },
+  {
+    "id": "6c7887d0-1569-4453-a973-54ef5c35d86a",
+    "executed_at": "2026-01-08T19:00:16.103925+00:00",
+    "status": "success",
+    "records_moved": 153,
+    "records_deleted": 0,
+    "message": "Successfully synced 153 records to backup storage.",
+    "duration_ms": 11511
+  },
+  {
+    "id": "9f670c60-7cdc-466c-a6bd-92836f894de3",
+    "executed_at": "2026-01-09T19:00:44.888634+00:00",
+    "status": "success",
+    "records_moved": 647,
+    "records_deleted": 0,
+    "message": "Successfully synced 647 records to backup storage.",
+    "duration_ms": 43456
+  },
+  {
+    "id": "06f7a546-4045-47c5-9972-1fc9247c98e6",
+    "executed_at": "2026-01-10T19:01:07.301801+00:00",
+    "status": "success",
+    "records_moved": 861,
+    "records_deleted": 0,
+    "message": "Successfully synced 861 records to backup storage.",
+    "duration_ms": 65491
+  },
+  {
+    "id": "136732eb-9e65-4182-99de-a5cf36103d09",
+    "executed_at": "2026-01-11T04:24:29.753665+00:00",
+    "status": "success",
+    "records_moved": 111,
+    "records_deleted": 0,
+    "message": "Successfully synced 111 records to backup storage.",
+    "duration_ms": 1248
+  },
+  {
+    "id": "d34d3d6b-1bf8-4528-abdd-9246625aedeb",
+    "executed_at": "2026-01-11T19:00:18.940274+00:00",
+    "status": "success",
+    "records_moved": 213,
+    "records_deleted": 0,
+    "message": "Successfully synced 213 records to backup storage.",
+    "duration_ms": 16412
+  },
+  {
+    "id": "8c1e9fb9-7163-403e-860d-765f06af1237",
+    "executed_at": "2026-01-12T19:00:29.515099+00:00",
+    "status": "success",
+    "records_moved": 403,
+    "records_deleted": 0,
+    "message": "Successfully synced 403 records to backup storage.",
+    "duration_ms": 27771
+  },
+  {
+    "id": "2bf92a66-e4b7-4a62-8196-971f8890eb1b",
+    "executed_at": "2026-01-13T19:00:32.32358+00:00",
+    "status": "success",
+    "records_moved": 430,
+    "records_deleted": 0,
+    "message": "Successfully synced 430 records to backup storage.",
+    "duration_ms": 30804
+  },
+  {
+    "id": "4bf0f8d8-e415-4b2d-83e4-6cea5c2bd817",
+    "executed_at": "2026-01-14T19:00:35.969629+00:00",
+    "status": "success",
+    "records_moved": 323,
+    "records_deleted": 0,
+    "message": "Successfully synced 323 records to backup storage.",
+    "duration_ms": 33421
+  },
+  {
+    "id": "c6ee497e-8df3-4b28-a2e6-314d6b86effe",
+    "executed_at": "2026-01-15T19:00:26.805178+00:00",
+    "status": "success",
+    "records_moved": 347,
+    "records_deleted": 0,
+    "message": "Successfully synced 347 records to backup storage.",
+    "duration_ms": 24968
+  },
+  {
+    "id": "a555598f-a63e-4296-9775-d641b314253e",
+    "executed_at": "2026-01-16T03:52:58.186077+00:00",
+    "status": "error",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "relation \"plants_backup\" does not exist",
+    "duration_ms": 573
+  },
+  {
+    "id": "495637df-97d3-4735-b10c-da9e52ec93ae",
+    "executed_at": "2026-01-16T03:53:43.479037+00:00",
+    "status": "success",
+    "records_moved": 500,
+    "records_deleted": 0,
+    "message": "Data backup completed: 500 records synced",
+    "duration_ms": 1564
+  },
+  {
+    "id": "35ecb2bb-da00-465e-9c21-177908e2e98d",
+    "executed_at": "2026-01-16T03:54:02.919553+00:00",
+    "status": "error",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "relation \"plants_backup\" does not exist",
+    "duration_ms": 226
+  },
+  {
+    "id": "2b6033d2-1d22-4882-9998-a55f58c327c9",
+    "executed_at": "2026-01-16T03:54:40.034433+00:00",
+    "status": "error",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "relation \"plants_backup\" does not exist",
+    "duration_ms": 276
+  },
+  {
+    "id": "8e2120a9-8b28-4716-bb11-7855d76873c3",
+    "executed_at": "2026-01-16T03:58:56.432869+00:00",
+    "status": "success",
+    "records_moved": 706,
+    "records_deleted": 0,
+    "message": "Configuration backup completed: 706 records",
+    "duration_ms": 3458
+  },
+  {
+    "id": "46606973-552d-4ae3-9ead-03b3d407f1e5",
+    "executed_at": "2026-01-16T05:18:13.441102+00:00",
+    "status": "success",
+    "records_moved": 707,
+    "records_deleted": 0,
+    "message": "Configuration backup completed: 707 records",
+    "duration_ms": 4684
+  },
+  {
+    "id": "f5e20ff5-137f-43fc-995f-82835a7d82e5",
+    "executed_at": "2026-01-16T05:18:31.506623+00:00",
+    "status": "success",
+    "records_moved": 8,
+    "records_deleted": 0,
+    "message": "Data backup completed: 8 records synced",
+    "duration_ms": 637
+  },
+  {
+    "id": "a731bf96-59dc-4199-a914-19e684574859",
+    "executed_at": "2026-01-16T19:00:26.737655+00:00",
+    "status": "success",
+    "records_moved": 352,
+    "records_deleted": 0,
+    "message": "Successfully synced 352 records to backup storage.",
+    "duration_ms": 25501
+  },
+  {
+    "id": "472d0653-bcef-4902-9da5-0986dd5b352b",
+    "executed_at": "2026-01-17T19:00:27.347571+00:00",
+    "status": "success",
+    "records_moved": 378,
+    "records_deleted": 0,
+    "message": "Successfully synced 378 records to backup storage.",
+    "duration_ms": 26386
+  },
+  {
+    "id": "c3913bee-3487-4a5c-b822-c40ac3817d7f",
+    "executed_at": "2026-01-18T19:00:25.039095+00:00",
+    "status": "success",
+    "records_moved": 372,
+    "records_deleted": 0,
+    "message": "Successfully synced 372 records to backup storage.",
+    "duration_ms": 23897
+  },
+  {
+    "id": "0223642c-b61b-4848-b3db-82e5050546cb",
+    "executed_at": "2026-01-19T19:00:27.27981+00:00",
+    "status": "success",
+    "records_moved": 374,
+    "records_deleted": 0,
+    "message": "Successfully synced 374 records to backup storage.",
+    "duration_ms": 25968
+  },
+  {
+    "id": "72d54bee-440a-48af-9b48-7c6845db685b",
+    "executed_at": "2026-01-20T19:00:26.503999+00:00",
+    "status": "success",
+    "records_moved": 370,
+    "records_deleted": 0,
+    "message": "Successfully synced 370 records to backup storage.",
+    "duration_ms": 25438
+  },
+  {
+    "id": "52f503db-47a2-4122-9a1f-df54c36970c7",
+    "executed_at": "2026-01-21T19:00:24.3058+00:00",
+    "status": "success",
+    "records_moved": 318,
+    "records_deleted": 0,
+    "message": "Successfully synced 318 records to backup storage.",
+    "duration_ms": 23066
+  },
+  {
+    "id": "837b9bc0-c7c2-4ee5-a6a8-b8c9dc226344",
+    "executed_at": "2026-01-22T19:00:16.578139+00:00",
+    "status": "success",
+    "records_moved": 195,
+    "records_deleted": 0,
+    "message": "Successfully synced 195 records to backup storage.",
+    "duration_ms": 14942
+  },
+  {
+    "id": "4085a323-95de-444a-be1b-bbb4ea93434e",
+    "executed_at": "2026-01-23T19:00:20.10819+00:00",
+    "status": "success",
+    "records_moved": 251,
+    "records_deleted": 0,
+    "message": "Successfully synced 251 records to backup storage.",
+    "duration_ms": 18853
+  },
+  {
+    "id": "ae6d2cf7-ed50-455d-943f-b24cd6164f06",
+    "executed_at": "2026-01-24T19:00:20.142913+00:00",
+    "status": "success",
+    "records_moved": 275,
+    "records_deleted": 0,
+    "message": "Successfully synced 275 records to backup storage.",
+    "duration_ms": 19139
+  },
+  {
+    "id": "d6aac89e-130b-425d-a163-a156f5b511f6",
+    "executed_at": "2026-01-25T19:00:30.36532+00:00",
+    "status": "success",
+    "records_moved": 407,
+    "records_deleted": 0,
+    "message": "Successfully synced 407 records to backup storage.",
+    "duration_ms": 29244
+  },
+  {
+    "id": "a4be7040-fdad-4bde-96f8-d52d27e8be6a",
+    "executed_at": "2026-01-26T19:00:30.103724+00:00",
+    "status": "success",
+    "records_moved": 408,
+    "records_deleted": 0,
+    "message": "Successfully synced 408 records to backup storage.",
+    "duration_ms": 28896
+  },
+  {
+    "id": "3c24a4fc-7663-41a7-8a56-e245cd7dfa97",
+    "executed_at": "2026-01-27T19:00:29.604217+00:00",
+    "status": "success",
+    "records_moved": 409,
+    "records_deleted": 0,
+    "message": "Successfully synced 409 records to backup storage.",
+    "duration_ms": 28168
+  },
+  {
+    "id": "50caec14-16b7-492f-ab7b-719a2c6005ba",
+    "executed_at": "2026-01-28T19:00:30.22212+00:00",
+    "status": "success",
+    "records_moved": 410,
+    "records_deleted": 0,
+    "message": "Successfully synced 410 records to backup storage.",
+    "duration_ms": 29147
+  },
+  {
+    "id": "78cd27b2-2d35-416a-93e6-d357a29a6707",
+    "executed_at": "2026-01-29T19:00:28.850756+00:00",
+    "status": "success",
+    "records_moved": 397,
+    "records_deleted": 0,
+    "message": "Successfully synced 397 records to backup storage.",
+    "duration_ms": 27864
+  },
+  {
+    "id": "193de0ac-03a2-4f89-b5eb-2777e69079ab",
+    "executed_at": "2026-01-30T19:00:36.068856+00:00",
+    "status": "success",
+    "records_moved": 505,
+    "records_deleted": 0,
+    "message": "Successfully synced 505 records to backup storage.",
+    "duration_ms": 34882
+  },
+  {
+    "id": "2a029beb-3eb3-4fb1-b133-de69c6aa8fac",
+    "executed_at": "2026-01-31T19:00:25.966026+00:00",
+    "status": "success",
+    "records_moved": 348,
+    "records_deleted": 0,
+    "message": "Successfully synced 348 records to backup storage.",
+    "duration_ms": 24500
+  },
+  {
+    "id": "307a5fc9-820f-4b14-965a-1ace8ad01464",
+    "executed_at": "2026-02-01T19:00:30.475421+00:00",
+    "status": "success",
+    "records_moved": 410,
+    "records_deleted": 0,
+    "message": "Successfully synced 410 records to backup storage.",
+    "duration_ms": 29168
+  },
+  {
+    "id": "f5dcef09-3d47-4dbf-a8e6-ed88e90bd66b",
+    "executed_at": "2026-02-02T19:00:32.762944+00:00",
+    "status": "success",
+    "records_moved": 442,
+    "records_deleted": 0,
+    "message": "Successfully synced 442 records to backup storage.",
+    "duration_ms": 30829
+  },
+  {
+    "id": "420086a2-9480-4161-b960-1cae073a4001",
+    "executed_at": "2026-02-03T19:00:32.237409+00:00",
+    "status": "success",
+    "records_moved": 413,
+    "records_deleted": 0,
+    "message": "Successfully synced 413 records to backup storage.",
+    "duration_ms": 29980
+  },
+  {
+    "id": "137711f4-a5fa-4f3a-ad76-4cabfaab183a",
+    "executed_at": "2026-02-04T19:00:22.967007+00:00",
+    "status": "success",
+    "records_moved": 291,
+    "records_deleted": 0,
+    "message": "Successfully synced 291 records to backup storage.",
+    "duration_ms": 21857
+  },
+  {
+    "id": "bdd3ff0f-33cd-44b8-873b-0bc21f207b36",
+    "executed_at": "2026-02-05T19:00:23.181464+00:00",
+    "status": "success",
+    "records_moved": 291,
+    "records_deleted": 0,
+    "message": "Successfully synced 291 records to backup storage.",
+    "duration_ms": 22040
+  },
+  {
+    "id": "40ff4da5-a6d9-49e3-a80a-5b4a70358ae8",
+    "executed_at": "2026-02-06T19:00:27.490038+00:00",
+    "status": "success",
+    "records_moved": 370,
+    "records_deleted": 0,
+    "message": "Successfully synced 370 records to backup storage.",
+    "duration_ms": 25690
+  },
+  {
+    "id": "c8b8aaa3-9ec0-4131-bfc1-e9a181074240",
+    "executed_at": "2026-02-07T19:00:21.610847+00:00",
+    "status": "success",
+    "records_moved": 272,
+    "records_deleted": 0,
+    "message": "Successfully synced 272 records to backup storage.",
+    "duration_ms": 20026
+  },
+  {
+    "id": "9569eb18-d6e4-4a2c-ac17-51f8b25eeabb",
+    "executed_at": "2026-02-08T19:00:25.885071+00:00",
+    "status": "success",
+    "records_moved": 340,
+    "records_deleted": 0,
+    "message": "Successfully synced 340 records to backup storage.",
+    "duration_ms": 24706
+  },
+  {
+    "id": "b8520f45-ad19-44ff-b119-59e439fba281",
+    "executed_at": "2026-02-09T19:00:34.120439+00:00",
+    "status": "success",
+    "records_moved": 391,
+    "records_deleted": 0,
+    "message": "Successfully synced 391 records to backup storage.",
+    "duration_ms": 32483
+  },
+  {
+    "id": "8af098a9-beb1-47e1-9d21-9aff16934377",
+    "executed_at": "2026-02-10T19:00:30.246865+00:00",
+    "status": "success",
+    "records_moved": 390,
+    "records_deleted": 0,
+    "message": "Successfully synced 390 records to backup storage.",
+    "duration_ms": 28020
+  },
+  {
+    "id": "a36b52fa-72cc-4699-bc76-b91103d64437",
+    "executed_at": "2026-02-11T00:25:29.883582+00:00",
+    "status": "success",
+    "records_moved": 84,
+    "records_deleted": 0,
+    "message": "Successfully synced 84 records to backup storage.",
+    "duration_ms": 1112
+  },
+  {
+    "id": "420ee8b1-6f8f-42f5-a527-d0cd97b75a18",
+    "executed_at": "2026-02-11T19:00:39.147103+00:00",
+    "status": "success",
+    "records_moved": 325,
+    "records_deleted": 0,
+    "message": "Successfully synced 325 records to backup storage.",
+    "duration_ms": 35313
+  },
+  {
+    "id": "d0d1407b-02da-4a18-9d74-f40a8839e475",
+    "executed_at": "2026-02-12T19:00:41.831917+00:00",
+    "status": "success",
+    "records_moved": 451,
+    "records_deleted": 0,
+    "message": "Successfully synced 451 records to backup storage.",
+    "duration_ms": 38895
+  },
+  {
+    "id": "09bec4f4-2f9e-4b63-be8b-6e96b08e49eb",
+    "executed_at": "2026-02-13T19:00:36.150422+00:00",
+    "status": "success",
+    "records_moved": 383,
+    "records_deleted": 0,
+    "message": "Successfully synced 383 records to backup storage.",
+    "duration_ms": 34097
+  },
+  {
+    "id": "13227e86-af54-407a-8426-7fef6352b29a",
+    "executed_at": "2026-02-14T19:00:24.952684+00:00",
+    "status": "success",
+    "records_moved": 300,
+    "records_deleted": 0,
+    "message": "Successfully synced 300 records to backup storage.",
+    "duration_ms": 23311
+  },
+  {
+    "id": "ed7d0021-0c81-4183-9665-11d937620095",
+    "executed_at": "2026-02-15T19:00:39.459689+00:00",
+    "status": "success",
+    "records_moved": 500,
+    "records_deleted": 0,
+    "message": "Successfully synced 500 records to backup storage.",
+    "duration_ms": 34889
+  },
+  {
+    "id": "7057f9dc-63e1-45db-b647-d576d283c90c",
+    "executed_at": "2026-02-16T19:00:25.502636+00:00",
+    "status": "success",
+    "records_moved": 198,
+    "records_deleted": 0,
+    "message": "Successfully synced 198 records to backup storage.",
+    "duration_ms": 22656
+  },
+  {
+    "id": "cfdf6359-8a01-4fb6-a0cb-5e0ae8822b38",
+    "executed_at": "2026-02-17T19:00:21.990561+00:00",
+    "status": "success",
+    "records_moved": 243,
+    "records_deleted": 0,
+    "message": "Successfully synced 243 records to backup storage.",
+    "duration_ms": 20229
+  },
+  {
+    "id": "85fc78b2-df34-4e29-93ce-706fd0708f07",
+    "executed_at": "2026-02-18T04:30:02.035941+00:00",
+    "status": "success",
+    "records_moved": 500,
+    "records_deleted": 0,
+    "message": "Synced 500 records/entities.",
+    "duration_ms": 12305
+  },
+  {
+    "id": "a8a43a2c-a794-4d5f-a423-5fba1ef40ddf",
+    "executed_at": "2026-02-18T04:33:52.88885+00:00",
+    "status": "success",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "Synced 0 records/entities.",
+    "duration_ms": 3278
+  },
+  {
+    "id": "2eb499e3-dbc9-4644-99ae-92a7e804e85d",
+    "executed_at": "2026-02-18T04:35:07.10886+00:00",
+    "status": "success",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "Synced 0 records/entities.",
+    "duration_ms": 2701
+  },
+  {
+    "id": "abf5bf85-8149-4843-a794-aaa324ade8c1",
+    "executed_at": "2026-02-18T04:57:20.476063+00:00",
+    "status": "success",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "Synced 0 records/entities.",
+    "duration_ms": 2980
+  },
+  {
+    "id": "244d07ef-b2e2-4c3b-90fc-e1dcfc9e97dd",
+    "executed_at": "2026-02-18T05:00:06.288428+00:00",
+    "status": "success",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "Synced 0 records/entities.",
+    "duration_ms": 2019
+  },
+  {
+    "id": "ebae6914-32be-4f0f-9c1b-4beb699accc9",
+    "executed_at": "2026-02-18T05:03:11.805815+00:00",
+    "status": "success",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "Synced 0 records/entities.",
+    "duration_ms": 3250
+  },
+  {
+    "id": "57e36ad7-7f4c-44b6-b0a0-3033b9e3a264",
+    "executed_at": "2026-02-18T05:14:42.9961+00:00",
+    "status": "success",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "Shift Keys: 24jam, sore, pagi, malam, 77pagi",
+    "duration_ms": 1555
+  },
+  {
+    "id": "bd19486f-47fc-481d-8fc2-0c4860c1a3e1",
+    "executed_at": "2026-02-18T05:14:43.400776+00:00",
+    "status": "error",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "CRITICAL ERROR: Neon Measurements Fetch Error: Could not find a relationship between 'neon_measurements' and 'analysis_records' in the schema cache",
+    "duration_ms": 2006
+  },
+  {
+    "id": "e2f60700-a8dd-4eb4-8f94-5a1ffd4da3c3",
+    "executed_at": "2026-02-18T05:15:59.911254+00:00",
+    "status": "success",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "Synced 0 records/entities.",
+    "duration_ms": 2428
+  },
+  {
+    "id": "ded961be-f829-40d6-a797-ac382d0826de",
+    "executed_at": "2026-02-18T05:16:37.605878+00:00",
+    "status": "success",
+    "records_moved": 1000,
+    "records_deleted": 0,
+    "message": "Synced 1000 records/entities.",
+    "duration_ms": 5307
+  },
+  {
+    "id": "7e9b3211-7ef7-48c3-bd04-72ab0d2f7624",
+    "executed_at": "2026-02-18T05:17:57.451497+00:00",
+    "status": "error",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "⚠️ Mapping Issue: Analysis Record null not found",
+    "duration_ms": 3442
+  },
+  {
+    "id": "e96cf994-3c20-422c-9214-7cc34f5710b4",
+    "executed_at": "2026-02-18T05:17:57.599004+00:00",
+    "status": "error",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "⚠️ Mapping Issue: Analysis Record null not found",
+    "duration_ms": 3613
+  },
+  {
+    "id": "c7276a85-4d45-4e9c-abb3-cc8370478f3a",
+    "executed_at": "2026-02-18T05:17:57.74852+00:00",
+    "status": "error",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "⚠️ Mapping Issue: Analysis Record null not found",
+    "duration_ms": 3763
+  },
+  {
+    "id": "addd832e-83b6-4e28-b978-1bf35a10a015",
+    "executed_at": "2026-02-18T05:17:57.902036+00:00",
+    "status": "error",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "⚠️ Mapping Issue: Analysis Record null not found",
+    "duration_ms": 3915
+  },
+  {
+    "id": "4e088aca-78a9-4b8d-97bb-3d5342dd1c98",
+    "executed_at": "2026-02-18T05:17:58.063241+00:00",
+    "status": "error",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "⚠️ Mapping Issue: Analysis Record null not found",
+    "duration_ms": 4071
+  },
+  {
+    "id": "6e43bd49-131c-4e7b-a7ad-d9783372e48e",
+    "executed_at": "2026-02-18T05:18:00.214467+00:00",
+    "status": "success",
+    "records_moved": 1000,
+    "records_deleted": 0,
+    "message": "Synced 1000 records/entities.",
+    "duration_ms": 6235
+  },
+  {
+    "id": "2d9fdee4-a177-4dca-b9f3-c94391b0565d",
+    "executed_at": "2026-02-18T05:19:20.386661+00:00",
+    "status": "success",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "Synced 0 records/entities.",
+    "duration_ms": 1832
+  },
+  {
+    "id": "dd3d3733-2d7d-440c-a6a5-00f25418f7c1",
+    "executed_at": "2026-02-18T05:19:41.081437+00:00",
+    "status": "success",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "Synced 0 records/entities.",
+    "duration_ms": 1899
+  },
+  {
+    "id": "f8cc67cf-682d-47d4-b83a-1b20f86c31d3",
+    "executed_at": "2026-02-18T05:21:18.271431+00:00",
+    "status": "success",
+    "records_moved": 1000,
+    "records_deleted": 0,
+    "message": "Synced 1000 records/entities. Cursor: 2026-01-06T23:44:36.503895+00:00",
+    "duration_ms": 5273
+  },
+  {
+    "id": "aa7f642f-4dbe-4e50-8d14-0cf324f55cbb",
+    "executed_at": "2026-02-18T05:21:51.112271+00:00",
+    "status": "success",
+    "records_moved": 1000,
+    "records_deleted": 0,
+    "message": "Synced 1000 records/entities. Cursor: 2026-01-14T21:59:13.634963+00:00",
+    "duration_ms": 4867
+  },
+  {
+    "id": "166563e7-2f7c-4d70-8f4d-d4c184ea09f7",
+    "executed_at": "2026-02-18T05:22:03.862386+00:00",
+    "status": "success",
+    "records_moved": 1000,
+    "records_deleted": 0,
+    "message": "Synced 1000 records/entities. Cursor: 2026-01-22T09:46:30.842846+00:00",
+    "duration_ms": 5120
+  },
+  {
+    "id": "f1bdad8a-e820-44fc-8198-48e86efc229b",
+    "executed_at": "2026-02-18T05:22:13.996499+00:00",
+    "status": "success",
+    "records_moved": 1000,
+    "records_deleted": 0,
+    "message": "Synced 1000 records/entities. Cursor: 2026-01-29T06:01:05.59455+00:00",
+    "duration_ms": 4034
+  },
+  {
+    "id": "bb4e6ef2-797a-420e-a6b3-4b0e77d9218a",
+    "executed_at": "2026-02-18T05:22:39.917437+00:00",
+    "status": "success",
+    "records_moved": 1000,
+    "records_deleted": 0,
+    "message": "Synced 1000 records/entities. Cursor: 2026-02-03T19:57:17.601567+00:00",
+    "duration_ms": 5417
+  },
+  {
+    "id": "cfdabd19-ac7c-416f-a9fc-143dc6fe5b0d",
+    "executed_at": "2026-02-18T06:07:07.068389+00:00",
+    "status": "success",
+    "records_moved": 2560,
+    "records_deleted": 0,
+    "message": "V3 Synced 2560 measurements from 200 records in 4671ms",
+    "duration_ms": 4671
+  },
+  {
+    "id": "d7cfc61e-251a-497e-a4a4-6d133255488f",
+    "executed_at": "2026-02-18T06:10:08.422777+00:00",
+    "status": "success",
+    "records_moved": 2774,
+    "records_deleted": 0,
+    "message": "V3 Synced 2774 measurements from 200 records in 3663ms",
+    "duration_ms": 3663
+  },
+  {
+    "id": "aed61ab2-853b-4300-b7b4-c9bd1b223af1",
+    "executed_at": "2026-02-18T06:10:31.557804+00:00",
+    "status": "success",
+    "records_moved": 3123,
+    "records_deleted": 0,
+    "message": "V3 Synced 3123 measurements from 200 records in 3364ms",
+    "duration_ms": 3365
+  },
+  {
+    "id": "7913e2ef-9232-4140-9e72-d6cb4cfce0de",
+    "executed_at": "2026-02-18T06:10:39.355488+00:00",
+    "status": "success",
+    "records_moved": 3061,
+    "records_deleted": 0,
+    "message": "V3 Synced 3061 measurements from 200 records in 3270ms",
+    "duration_ms": 3270
+  },
+  {
+    "id": "e1baf381-d03e-43d0-b6ab-b5f675c6207f",
+    "executed_at": "2026-02-18T06:10:45.750826+00:00",
+    "status": "success",
+    "records_moved": 2942,
+    "records_deleted": 0,
+    "message": "V3 Synced 2942 measurements from 200 records in 2885ms",
+    "duration_ms": 2885
+  },
+  {
+    "id": "23f1137a-a214-4538-9795-d67e01d88952",
+    "executed_at": "2026-02-18T06:12:53.589153+00:00",
+    "status": "success",
+    "records_moved": 2715,
+    "records_deleted": 0,
+    "message": "V3 Synced 2715 measurements from 200 records in 4239ms",
+    "duration_ms": 4239
+  },
+  {
+    "id": "a26cc458-82d3-4572-b396-0e517e469839",
+    "executed_at": "2026-02-18T06:13:12.342452+00:00",
+    "status": "success",
+    "records_moved": 2714,
+    "records_deleted": 0,
+    "message": "V3 Synced 2714 measurements from 200 records in 2870ms",
+    "duration_ms": 2870
+  },
+  {
+    "id": "a074651f-89a5-4879-9ee0-9b44b5102616",
+    "executed_at": "2026-02-18T06:13:19.771172+00:00",
+    "status": "success",
+    "records_moved": 2740,
+    "records_deleted": 0,
+    "message": "V3 Synced 2740 measurements from 200 records in 3292ms",
+    "duration_ms": 3293
+  },
+  {
+    "id": "788dd096-245f-477b-95d4-4953222a2b47",
+    "executed_at": "2026-02-18T06:13:26.591598+00:00",
+    "status": "success",
+    "records_moved": 2596,
+    "records_deleted": 0,
+    "message": "V3 Synced 2596 measurements from 200 records in 3388ms",
+    "duration_ms": 3389
+  },
+  {
+    "id": "fb9d26f7-4526-491d-8b86-5bc3f49a4877",
+    "executed_at": "2026-02-18T06:13:32.354083+00:00",
+    "status": "success",
+    "records_moved": 2508,
+    "records_deleted": 0,
+    "message": "V3 Synced 2508 measurements from 200 records in 3085ms",
+    "duration_ms": 3085
+  },
+  {
+    "id": "a80777a8-017a-4a50-8072-bd378646dc80",
+    "executed_at": "2026-02-18T06:13:38.977378+00:00",
+    "status": "success",
+    "records_moved": 2356,
+    "records_deleted": 0,
+    "message": "V3 Synced 2356 measurements from 200 records in 2986ms",
+    "duration_ms": 2986
+  },
+  {
+    "id": "767e7d82-ab9c-428f-8dc3-a42591b0b591",
+    "executed_at": "2026-02-18T06:14:05.193937+00:00",
+    "status": "success",
+    "records_moved": 2492,
+    "records_deleted": 0,
+    "message": "V3 Synced 2492 measurements from 200 records in 3595ms",
+    "duration_ms": 3596
+  },
+  {
+    "id": "1872c23d-896e-4b51-9ab9-af7917155a3b",
+    "executed_at": "2026-02-18T06:14:17.599417+00:00",
+    "status": "success",
+    "records_moved": 2432,
+    "records_deleted": 0,
+    "message": "V3 Synced 2432 measurements from 200 records in 3369ms",
+    "duration_ms": 3369
+  },
+  {
+    "id": "31e3f4ae-1702-4743-9a87-f4620fb58f34",
+    "executed_at": "2026-02-18T06:14:27.385424+00:00",
+    "status": "success",
+    "records_moved": 2347,
+    "records_deleted": 0,
+    "message": "V3 Synced 2347 measurements from 200 records in 3006ms",
+    "duration_ms": 3006
+  },
+  {
+    "id": "324bbfa7-9afe-439a-b904-969268a38afb",
+    "executed_at": "2026-02-18T06:14:34.359443+00:00",
+    "status": "success",
+    "records_moved": 2483,
+    "records_deleted": 0,
+    "message": "V3 Synced 2483 measurements from 200 records in 3287ms",
+    "duration_ms": 3287
+  },
+  {
+    "id": "1dc201b4-ee55-4f8f-b9f0-cc893f6f155a",
+    "executed_at": "2026-02-18T06:23:48.639435+00:00",
+    "status": "success",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "Synced 0 from 0 records in 3038ms. Cursor: unchanged",
+    "duration_ms": 3038
+  },
+  {
+    "id": "e343536f-2b96-4df7-96db-b7f888a63397",
+    "executed_at": "2026-02-18T06:25:23.866831+00:00",
+    "status": "success",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "Synced 0 from 0 records in 1516ms. Cursor: unchanged",
+    "duration_ms": 1516
+  },
+  {
+    "id": "d4f24cc3-41b9-418c-9483-dfd3ecd5af53",
+    "executed_at": "2026-02-18T06:31:11.630095+00:00",
+    "status": "success",
+    "records_moved": 6541,
+    "records_deleted": 0,
+    "message": "Synced 6541 from 500 records in 4492ms. Cursor: 2026-02-15T13:42:21.394738+00:00",
+    "duration_ms": 4492
+  },
+  {
+    "id": "d308b85d-2bac-4546-b252-fd96c02f3d24",
+    "executed_at": "2026-02-18T06:31:45.59402+00:00",
+    "status": "success",
+    "records_moved": 6318,
+    "records_deleted": 0,
+    "message": "Synced 6318 from 500 records in 6876ms. Cursor: 2026-02-15T13:42:59.75268+00:00",
+    "duration_ms": 6876
+  },
+  {
+    "id": "b742faf0-bb48-489f-a9b2-7bb89d9b98a9",
+    "executed_at": "2026-02-18T06:32:09.56314+00:00",
+    "status": "success",
+    "records_moved": 6088,
+    "records_deleted": 0,
+    "message": "Synced 6088 from 500 records in 4206ms. Cursor: 2026-02-15T13:46:45.534443+00:00",
+    "duration_ms": 4207
+  },
+  {
+    "id": "164a1bf1-0b26-4391-84c0-16a4948a713e",
+    "executed_at": "2026-02-18T06:32:46.953874+00:00",
+    "status": "success",
+    "records_moved": 5668,
+    "records_deleted": 0,
+    "message": "Synced 5668 from 500 records in 3825ms. Cursor: 2026-02-17T21:41:06.587556+00:00",
+    "duration_ms": 3825
+  },
+  {
+    "id": "76b8291b-579f-4bf4-8661-8d8f2197f625",
+    "executed_at": "2026-02-18T06:32:52.480553+00:00",
+    "status": "success",
+    "records_moved": 1122,
+    "records_deleted": 0,
+    "message": "Synced 1122 from 101 records in 3078ms. Cursor: 2026-02-18T06:12:21.327636+00:00",
+    "duration_ms": 3079
+  },
+  {
+    "id": "eabec16d-24b4-42b5-9ff9-8e26953c4c68",
+    "executed_at": "2026-02-18T07:00:20.094926+00:00",
+    "status": "success",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "Synced 0 from 0 records in 4554ms. Cursor: unchanged",
+    "duration_ms": 4555
+  },
+  {
+    "id": "e64d52af-919f-4aa9-9bfd-6e9027c746db",
+    "executed_at": "2026-02-18T08:00:07.636932+00:00",
+    "status": "success",
+    "records_moved": 98,
+    "records_deleted": 0,
+    "message": "Synced 98 from 6 records in 5047ms. Cursor: 2026-02-18T07:59:58.123572+00:00",
+    "duration_ms": 5047
+  },
+  {
+    "id": "474ab754-600f-4e60-aea3-e4fdae5a8f9b",
+    "executed_at": "2026-02-18T08:36:26.124983+00:00",
+    "status": "success",
+    "records_moved": 58,
+    "records_deleted": 0,
+    "message": "Synced 58 from 4 records in 5810ms. Cursor: 2026-02-18T08:35:28.1149+00:00",
+    "duration_ms": 5810
+  },
+  {
+    "id": "d5527c40-68cf-4c25-a571-bc100164cddb",
+    "executed_at": "2026-02-18T09:30:08.304739+00:00",
+    "status": "success",
+    "records_moved": 24,
+    "records_deleted": 0,
+    "message": "Synced 24 from 2 records in 7067ms. Cursor: 2026-02-18T08:39:15.313343+00:00",
+    "duration_ms": 7067
+  },
+  {
+    "id": "174c10f0-443c-4a2b-86ac-d60afc93fea7",
+    "executed_at": "2026-02-18T10:30:09.313022+00:00",
+    "status": "success",
+    "records_moved": 76,
+    "records_deleted": 0,
+    "message": "Synced 76 from 9 records in 7899ms. Cursor: 2026-02-18T10:03:20.866692+00:00",
+    "duration_ms": 7899
+  },
+  {
+    "id": "dedfbf56-c992-42be-b7db-6ed0cb53ac94",
+    "executed_at": "2026-02-18T11:30:05.330252+00:00",
+    "status": "success",
+    "records_moved": 0,
+    "records_deleted": 0,
+    "message": "Synced 0 from 0 records in 4201ms. Cursor: unchanged",
+    "duration_ms": 4201
+  },
+  {
+    "id": "858df699-520b-4030-bb70-23bbc9819da6",
+    "executed_at": "2026-02-18T12:30:08.615712+00:00",
+    "status": "success",
+    "records_moved": 212,
+    "records_deleted": 0,
+    "message": "Synced 212 from 16 records in 7324ms. Cursor: 2026-02-18T12:23:08.251307+00:00",
+    "duration_ms": 7324
+  },
+  {
+    "id": "ffaaf253-66fc-4712-88ed-5d70a56b6f91",
+    "executed_at": "2026-02-18T13:30:08.149523+00:00",
+    "status": "success",
+    "records_moved": 43,
+    "records_deleted": 0,
+    "message": "Synced 43 from 5 records in 6182ms. Cursor: 2026-02-18T13:29:45.037395+00:00",
+    "duration_ms": 6183
+  },
+  {
+    "id": "3088f494-f887-4553-bd0e-5424662f84b5",
+    "executed_at": "2026-02-18T14:30:10.799413+00:00",
+    "status": "success",
+    "records_moved": 163,
+    "records_deleted": 0,
+    "message": "Synced 163 from 19 records in 8201ms. Cursor: 2026-02-18T14:13:16.707438+00:00",
+    "duration_ms": 8201
+  },
+  {
+    "id": "94c0f0b9-84f2-4da1-83aa-369457cab75e",
+    "executed_at": "2026-02-18T15:30:08.302272+00:00",
+    "status": "success",
+    "records_moved": 38,
+    "records_deleted": 0,
+    "message": "Synced 38 from 4 records in 7120ms. Cursor: 2026-02-18T15:00:57.946335+00:00",
+    "duration_ms": 7120
+  },
+  {
+    "id": "9b3dc859-67bb-4220-98b2-4fea1dec36e4",
+    "executed_at": "2026-02-18T16:30:08.074373+00:00",
+    "status": "success",
+    "records_moved": 200,
+    "records_deleted": 0,
+    "message": "Synced 200 from 13 records in 6634ms. Cursor: 2026-02-18T16:16:28.291153+00:00",
+    "duration_ms": 6634
+  },
+  {
+    "id": "2c3e4ffe-3a6d-40fb-844f-974be33e8c54",
+    "executed_at": "2026-02-18T17:30:13.504834+00:00",
+    "status": "success",
+    "records_moved": 76,
+    "records_deleted": 0,
+    "message": "Synced 76 from 6 records in 11923ms. Cursor: 2026-02-18T16:54:47.47714+00:00",
+    "duration_ms": 11924
+  },
+  {
+    "id": "da1a66c0-23b1-4349-b919-1f4ae0b8ab9d",
+    "executed_at": "2026-02-18T18:30:11.847756+00:00",
+    "status": "success",
+    "records_moved": 186,
+    "records_deleted": 0,
+    "message": "Synced 186 from 15 records in 10515ms. Cursor: 2026-02-18T17:59:30.729939+00:00",
+    "duration_ms": 10515
+  },
+  {
+    "id": "8874d2f5-ed95-42d7-a1b3-101c7a27d06b",
+    "executed_at": "2026-02-18T19:00:25.024703+00:00",
+    "status": "success",
+    "records_moved": 221,
+    "records_deleted": 0,
+    "message": "Successfully synced 221 records to backup storage.",
+    "duration_ms": 23945
+  },
+  {
+    "id": "7f9d2f70-6da6-454d-ad5b-4c94ea559875",
+    "executed_at": "2026-02-18T19:30:07.442472+00:00",
+    "status": "success",
+    "records_moved": 39,
+    "records_deleted": 0,
+    "message": "Synced 39 from 3 records in 6038ms. Cursor: 2026-02-18T18:52:38.89809+00:00",
+    "duration_ms": 6038
+  },
+  {
+    "id": "bb8b5582-b31f-41ce-99cb-361dc3d4cb68",
+    "executed_at": "2026-02-18T20:30:09.654249+00:00",
+    "status": "success",
+    "records_moved": 288,
+    "records_deleted": 0,
+    "message": "Synced 288 from 32 records in 7330ms. Cursor: 2026-02-18T20:16:22.092812+00:00",
+    "duration_ms": 7331
+  },
+  {
+    "id": "7323158b-804e-4b23-8d04-2c968948bacf",
+    "executed_at": "2026-02-18T21:30:09.095848+00:00",
+    "status": "success",
+    "records_moved": 40,
+    "records_deleted": 0,
+    "message": "Synced 40 from 4 records in 7484ms. Cursor: 2026-02-18T21:09:16.040517+00:00",
+    "duration_ms": 7484
+  },
+  {
+    "id": "ea0fdcfb-7d1b-405a-92f0-0737cd81d991",
+    "executed_at": "2026-02-18T22:30:08.563774+00:00",
+    "status": "success",
+    "records_moved": 374,
+    "records_deleted": 0,
+    "message": "Synced 374 from 43 records in 6243ms. Cursor: 2026-02-18T22:29:50.589964+00:00",
+    "duration_ms": 6243
+  },
+  {
+    "id": "19581f3b-95f8-4232-8e37-fde27a2ea4e8",
+    "executed_at": "2026-02-18T23:30:08.188958+00:00",
+    "status": "success",
+    "records_moved": 174,
+    "records_deleted": 0,
+    "message": "Synced 174 from 18 records in 7089ms. Cursor: 2026-02-18T23:00:20.142774+00:00",
+    "duration_ms": 7089
+  },
+  {
+    "id": "4037369d-693d-485d-887a-1297889269a2",
+    "executed_at": "2026-02-19T00:30:09.783279+00:00",
+    "status": "success",
+    "records_moved": 1222,
+    "records_deleted": 0,
+    "message": "Synced 1222 from 72 records in 6959ms. Cursor: 2026-02-19T00:28:33.861806+00:00",
+    "duration_ms": 6959
+  },
+  {
+    "id": "cb574671-de22-4b83-a32c-c8f5ac7c93a0",
+    "executed_at": "2026-02-19T01:30:08.404256+00:00",
+    "status": "success",
+    "records_moved": 69,
+    "records_deleted": 0,
+    "message": "Synced 69 from 4 records in 7022ms. Cursor: 2026-02-19T01:15:19.483923+00:00",
+    "duration_ms": 7022
+  },
+  {
+    "id": "20592ef5-bb48-430a-aa03-6c9e64de15ba",
+    "executed_at": "2026-02-19T02:30:08.095053+00:00",
+    "status": "success",
+    "records_moved": 232,
+    "records_deleted": 0,
+    "message": "Synced 232 from 21 records in 6361ms. Cursor: 2026-02-19T02:20:37.737029+00:00",
+    "duration_ms": 6361
+  },
+  {
+    "id": "fc14ceef-dd60-44fa-9019-68d288c1d3ec",
+    "executed_at": "2026-02-19T03:30:05.515233+00:00",
+    "status": "success",
+    "records_moved": 101,
+    "records_deleted": 0,
+    "message": "Synced 101 from 19 records in 4319ms. Cursor: 2026-02-19T02:59:14.050155+00:00",
+    "duration_ms": 4319
+  },
+  {
+    "id": "d8940eb3-084f-45b5-a178-03f59170dff3",
+    "executed_at": "2026-02-19T04:30:10.489192+00:00",
+    "status": "success",
+    "records_moved": 238,
+    "records_deleted": 0,
+    "message": "Synced 238 from 19 records in 8162ms. Cursor: 2026-02-19T04:18:46.13115+00:00",
+    "duration_ms": 8162
+  },
+  {
+    "id": "3f15c213-37cf-4031-b4cf-824fd3efdfa3",
+    "executed_at": "2026-02-19T05:30:08.480433+00:00",
+    "status": "success",
+    "records_moved": 53,
+    "records_deleted": 0,
+    "message": "Synced 53 from 4 records in 6599ms. Cursor: 2026-02-19T05:18:10.069011+00:00",
+    "duration_ms": 6599
+  },
+  {
+    "id": "94d7fa8e-ca1c-4b5e-90c0-e6788bff37e3",
+    "executed_at": "2026-02-19T06:30:08.154059+00:00",
+    "status": "success",
+    "records_moved": 157,
+    "records_deleted": 0,
+    "message": "Synced 157 from 23 records in 5861ms. Cursor: 2026-02-19T06:26:58.306777+00:00",
+    "duration_ms": 5861
+  },
+  {
+    "id": "2fb6f65e-2515-43e0-8683-22801c507452",
+    "executed_at": "2026-02-19T07:30:17.228492+00:00",
+    "status": "success",
+    "records_moved": 37,
+    "records_deleted": 0,
+    "message": "Synced 37 from 2 records in 14482ms. Cursor: 2026-02-19T07:06:13.707513+00:00",
+    "duration_ms": 14486
+  },
+  {
+    "id": "0eced200-4875-4729-a2a3-a961f5a0646b",
+    "executed_at": "2026-02-19T08:30:10.222865+00:00",
+    "status": "success",
+    "records_moved": 218,
+    "records_deleted": 0,
+    "message": "Synced 218 from 14 records in 7897ms. Cursor: 2026-02-19T08:28:19.561344+00:00",
+    "duration_ms": 7897
+  },
+  {
+    "id": "bb205fa0-02a2-4455-b319-677352a3de74",
+    "executed_at": "2026-02-19T09:30:07.910226+00:00",
+    "status": "success",
+    "records_moved": 115,
+    "records_deleted": 0,
+    "message": "Synced 115 from 8 records in 6648ms. Cursor: 2026-02-19T09:06:56.00308+00:00",
+    "duration_ms": 6649
+  },
+  {
+    "id": "9d68fabb-c93b-4793-b4c7-daddbba76e10",
+    "executed_at": "2026-02-19T10:30:19.256981+00:00",
+    "status": "success",
+    "records_moved": 142,
+    "records_deleted": 0,
+    "message": "Synced 142 from 11 records in 16886ms. Cursor: 2026-02-19T10:02:12.662821+00:00",
+    "duration_ms": 16887
+  },
+  {
+    "id": "4ed0c4e9-bd41-4ee4-9896-cd85806b970f",
+    "executed_at": "2026-02-19T11:30:08.988672+00:00",
+    "status": "success",
+    "records_moved": 36,
+    "records_deleted": 0,
+    "message": "Synced 36 from 3 records in 7713ms. Cursor: 2026-02-19T11:05:27.180092+00:00",
+    "duration_ms": 7713
+  },
+  {
+    "id": "17b45311-9a55-44a1-9564-7151a743d6d9",
+    "executed_at": "2026-02-19T12:30:16.788625+00:00",
+    "status": "success",
+    "records_moved": 255,
+    "records_deleted": 0,
+    "message": "Synced 255 from 21 records in 14316ms. Cursor: 2026-02-19T12:14:27.692487+00:00",
+    "duration_ms": 14317
+  },
+  {
+    "id": "98666a63-06b8-40d0-98b6-3ed86ca6cdb9",
+    "executed_at": "2026-02-19T13:30:09.299761+00:00",
+    "status": "success",
+    "records_moved": 45,
+    "records_deleted": 0,
+    "message": "Synced 45 from 4 records in 7325ms. Cursor: 2026-02-19T13:05:46.559052+00:00",
+    "duration_ms": 7325
+  },
+  {
+    "id": "018391e0-49fb-4272-8d91-306b12158b42",
+    "executed_at": "2026-02-19T14:30:13.341131+00:00",
+    "status": "success",
+    "records_moved": 248,
+    "records_deleted": 0,
+    "message": "Synced 248 from 36 records in 11174ms. Cursor: 2026-02-19T14:10:16.077179+00:00",
+    "duration_ms": 11175
+  },
+  {
+    "id": "2ad849d6-ac4f-4e88-897b-de58bef7de15",
+    "executed_at": "2026-02-19T15:30:17.351113+00:00",
+    "status": "success",
+    "records_moved": 42,
+    "records_deleted": 0,
+    "message": "Synced 42 from 4 records in 14609ms. Cursor: 2026-02-19T14:57:52.686022+00:00",
+    "duration_ms": 14610
+  },
+  {
+    "id": "1f186cee-dc2c-4659-a48f-41a24116da44",
+    "executed_at": "2026-02-19T16:30:07.111853+00:00",
+    "status": "success",
+    "records_moved": 215,
+    "records_deleted": 0,
+    "message": "Synced 215 from 15 records in 5665ms. Cursor: 2026-02-19T16:13:51.561265+00:00",
+    "duration_ms": 5665
+  },
+  {
+    "id": "0357e1f6-8fee-4dbd-a268-9fb42b600fbc",
+    "executed_at": "2026-02-19T17:30:08.104789+00:00",
+    "status": "success",
+    "records_moved": 56,
+    "records_deleted": 0,
+    "message": "Synced 56 from 6 records in 6511ms. Cursor: 2026-02-19T17:29:59.459511+00:00",
+    "duration_ms": 6511
+  },
+  {
+    "id": "54025c6d-47fb-4456-8a58-7cec735e333d",
+    "executed_at": "2026-02-19T18:30:09.150635+00:00",
+    "status": "success",
+    "records_moved": 191,
+    "records_deleted": 0,
+    "message": "Synced 191 from 14 records in 7010ms. Cursor: 2026-02-19T17:58:44.734956+00:00",
+    "duration_ms": 7011
+  },
+  {
+    "id": "5282e3f4-afbf-4134-a7f5-4a9725451af9",
+    "executed_at": "2026-02-19T19:00:28.7809+00:00",
+    "status": "success",
+    "records_moved": 381,
+    "records_deleted": 0,
+    "message": "Successfully synced 381 records to backup storage.",
+    "duration_ms": 27658
+  },
+  {
+    "id": "08a39250-fc51-44c7-8b7f-6eb9f696a15a",
+    "executed_at": "2026-02-19T19:30:08.433699+00:00",
+    "status": "success",
+    "records_moved": 23,
+    "records_deleted": 0,
+    "message": "Synced 23 from 2 records in 6523ms. Cursor: 2026-02-19T18:57:50.009552+00:00",
+    "duration_ms": 6523
+  },
+  {
+    "id": "f15f8b1d-e60d-48f7-940f-b50d34c62287",
+    "executed_at": "2026-02-19T20:30:09.324551+00:00",
+    "status": "success",
+    "records_moved": 269,
+    "records_deleted": 0,
+    "message": "Synced 269 from 25 records in 7309ms. Cursor: 2026-02-19T20:17:12.189751+00:00",
+    "duration_ms": 7309
+  },
+  {
+    "id": "1b03ef05-adfd-4708-ba2e-4ccfc80d8185",
+    "executed_at": "2026-02-19T21:30:08.116704+00:00",
+    "status": "success",
+    "records_moved": 37,
+    "records_deleted": 0,
+    "message": "Synced 37 from 3 records in 6625ms. Cursor: 2026-02-19T20:58:08.445238+00:00",
+    "duration_ms": 6625
+  },
+  {
+    "id": "c9f13be1-9f0e-4c79-bed4-ee70ff99a6b8",
+    "executed_at": "2026-02-19T22:30:07.098018+00:00",
+    "status": "success",
+    "records_moved": 179,
+    "records_deleted": 0,
+    "message": "Synced 179 from 17 records in 5774ms. Cursor: 2026-02-19T22:02:28.479026+00:00",
+    "duration_ms": 5774
+  },
+  {
+    "id": "2dbccdfc-478b-4bbd-ae1c-4e5f41c73919",
+    "executed_at": "2026-02-19T23:30:08.264117+00:00",
+    "status": "success",
+    "records_moved": 26,
+    "records_deleted": 0,
+    "message": "Synced 26 from 4 records in 6703ms. Cursor: 2026-02-19T22:53:20.052383+00:00",
+    "duration_ms": 6703
+  },
+  {
+    "id": "b415353e-e612-40c8-84b1-123c0b33ca94",
+    "executed_at": "2026-02-20T00:30:08.28213+00:00",
+    "status": "success",
+    "records_moved": 182,
+    "records_deleted": 0,
+    "message": "Synced 182 from 11 records in 6404ms. Cursor: 2026-02-20T00:17:59.824679+00:00",
+    "duration_ms": 6404
+  },
+  {
+    "id": "00475daa-ec58-41ae-b89e-c466c4e7e642",
+    "executed_at": "2026-02-20T01:30:07.005677+00:00",
+    "status": "success",
+    "records_moved": 85,
+    "records_deleted": 0,
+    "message": "Synced 85 from 7 records in 4997ms. Cursor: 2026-02-20T01:04:14.145545+00:00",
+    "duration_ms": 4998
+  },
+  {
+    "id": "5ae918dd-2748-471c-a189-a47c4f247e63",
+    "executed_at": "2026-02-20T02:30:08.234896+00:00",
+    "status": "success",
+    "records_moved": 110,
+    "records_deleted": 0,
+    "message": "Synced 110 from 9 records in 6470ms. Cursor: 2026-02-20T02:13:58.906995+00:00",
+    "duration_ms": 6471
+  },
+  {
+    "id": "4db26374-be96-44f2-a2ba-9830a7e27b74",
+    "executed_at": "2026-02-20T03:30:07.269636+00:00",
+    "status": "success",
+    "records_moved": 20,
+    "records_deleted": 0,
+    "message": "Synced 20 from 1 records in 5297ms. Cursor: 2026-02-20T02:58:14.202977+00:00",
+    "duration_ms": 5297
+  },
+  {
+    "id": "bd9c1382-2831-42ee-8c92-3ce0ba5b31c1",
+    "executed_at": "2026-02-20T04:30:10.202048+00:00",
+    "status": "success",
+    "records_moved": 131,
+    "records_deleted": 0,
+    "message": "Synced 131 from 11 records in 7134ms. Cursor: 2026-02-20T04:03:32.836291+00:00",
+    "duration_ms": 7134
+  },
+  {
+    "id": "6d4dbbed-69f8-4363-9ae3-943d73be59dc",
+    "executed_at": "2026-02-20T05:30:10.058963+00:00",
+    "status": "success",
+    "records_moved": 1309,
+    "records_deleted": 0,
+    "message": "Synced 1309 from 77 records in 8806ms. Cursor: 2026-02-20T05:01:11.488629+00:00",
+    "duration_ms": 8806
+  },
+  {
+    "id": "37a9aafa-98e8-469a-b779-c492aaf2bd07",
+    "executed_at": "2026-02-20T06:30:20.587134+00:00",
+    "status": "success",
+    "records_moved": 224,
+    "records_deleted": 0,
+    "message": "Synced 224 from 25 records in 17416ms. Cursor: 2026-02-20T06:07:06.013582+00:00",
+    "duration_ms": 17417
+  },
+  {
+    "id": "3b58f57c-ca3a-42f5-bb35-0453c5a05ef1",
+    "executed_at": "2026-02-20T07:30:09.202422+00:00",
+    "status": "success",
+    "records_moved": 38,
+    "records_deleted": 0,
+    "message": "Synced 38 from 4 records in 6869ms. Cursor: 2026-02-20T07:03:29.059322+00:00",
+    "duration_ms": 6870
+  },
+  {
+    "id": "fc923431-be45-44e3-b349-1de2c0adaf44",
+    "executed_at": "2026-02-20T08:30:10.730345+00:00",
+    "status": "success",
+    "records_moved": 116,
+    "records_deleted": 0,
+    "message": "Synced 116 from 7 records in 9445ms. Cursor: 2026-02-20T08:07:10.537761+00:00",
+    "duration_ms": 9445
+  },
+  {
+    "id": "e4cc5b9d-4b05-48e0-8ac6-3865f9ba0324",
+    "executed_at": "2026-02-20T09:30:09.795865+00:00",
+    "status": "success",
+    "records_moved": 74,
+    "records_deleted": 0,
+    "message": "Synced 74 from 5 records in 7374ms. Cursor: 2026-02-20T08:57:55.738387+00:00",
+    "duration_ms": 7374
+  },
+  {
+    "id": "a4bc9437-ca27-4f27-9d00-44c6c8a3cfe1",
+    "executed_at": "2026-02-20T10:30:09.594675+00:00",
+    "status": "success",
+    "records_moved": 180,
+    "records_deleted": 0,
+    "message": "Synced 180 from 19 records in 7244ms. Cursor: 2026-02-20T10:17:03.899003+00:00",
+    "duration_ms": 7244
+  },
+  {
+    "id": "1d5ec1bb-cf25-4b1b-b3f3-341921280a1f",
+    "executed_at": "2026-02-20T11:30:07.981725+00:00",
+    "status": "success",
+    "records_moved": 40,
+    "records_deleted": 0,
+    "message": "Synced 40 from 3 records in 6645ms. Cursor: 2026-02-20T11:01:28.931074+00:00",
+    "duration_ms": 6645
+  },
+  {
+    "id": "28ef271a-04f4-41e6-98d4-f70ed179d48a",
+    "executed_at": "2026-02-20T12:30:07.974188+00:00",
+    "status": "success",
+    "records_moved": 168,
+    "records_deleted": 0,
+    "message": "Synced 168 from 13 records in 6463ms. Cursor: 2026-02-20T12:08:18.847763+00:00",
+    "duration_ms": 6463
+  },
+  {
+    "id": "371146d3-c79c-4312-9319-68e3403f0c06",
+    "executed_at": "2026-02-20T13:30:08.428606+00:00",
+    "status": "success",
+    "records_moved": 189,
+    "records_deleted": 0,
+    "message": "Synced 189 from 16 records in 7213ms. Cursor: 2026-02-20T13:23:27.379662+00:00",
+    "duration_ms": 7213
+  },
+  {
+    "id": "8d5e581b-8ae4-4601-bf36-bae718f4dce6",
+    "executed_at": "2026-02-20T14:30:09.207107+00:00",
+    "status": "success",
+    "records_moved": 144,
+    "records_deleted": 0,
+    "message": "Synced 144 from 11 records in 6882ms. Cursor: 2026-02-20T14:11:32.009918+00:00",
+    "duration_ms": 6883
+  },
+  {
+    "id": "095b55bc-40f6-4de2-be7f-7d44108004be",
+    "executed_at": "2026-02-20T15:30:09.673741+00:00",
+    "status": "success",
+    "records_moved": 49,
+    "records_deleted": 0,
+    "message": "Synced 49 from 17 records in 8011ms. Cursor: 2026-02-20T15:18:56.650689+00:00",
+    "duration_ms": 8011
+  },
+  {
+    "id": "e1aee974-1189-4816-a58e-d49e26e5a5cf",
+    "executed_at": "2026-02-20T16:30:07.495314+00:00",
+    "status": "success",
+    "records_moved": 291,
+    "records_deleted": 0,
+    "message": "Synced 291 from 30 records in 5605ms. Cursor: 2026-02-20T16:29:53.671332+00:00",
+    "duration_ms": 5605
+  },
+  {
+    "id": "e95522f3-c3df-43bc-9056-9636e93cab01",
+    "executed_at": "2026-02-20T17:30:08.091483+00:00",
+    "status": "success",
+    "records_moved": 53,
+    "records_deleted": 0,
+    "message": "Synced 53 from 3 records in 6590ms. Cursor: 2026-02-20T16:55:29.706679+00:00",
+    "duration_ms": 6590
+  },
+  {
+    "id": "06073bc7-e377-4e38-b33e-99203dbd5cb1",
+    "executed_at": "2026-02-20T18:30:08.895165+00:00",
+    "status": "success",
+    "records_moved": 127,
+    "records_deleted": 0,
+    "message": "Synced 127 from 13 records in 7352ms. Cursor: 2026-02-20T18:02:43.509946+00:00",
+    "duration_ms": 7353
+  },
+  {
+    "id": "0521d701-a7bc-45e1-96b7-2a5ee5df4d99",
+    "executed_at": "2026-02-20T19:00:26.427155+00:00",
+    "status": "success",
+    "records_moved": 319,
+    "records_deleted": 0,
+    "message": "Successfully synced 319 records to backup storage.",
+    "duration_ms": 24858
+  },
+  {
+    "id": "66c14a9a-b0c2-4d8c-9efa-9bd567990fd8",
+    "executed_at": "2026-02-20T19:30:08.149063+00:00",
+    "status": "success",
+    "records_moved": 37,
+    "records_deleted": 0,
+    "message": "Synced 37 from 2 records in 6621ms. Cursor: 2026-02-20T18:45:55.061539+00:00",
+    "duration_ms": 6621
+  },
+  {
+    "id": "c73f417f-2f7e-45f4-83cb-70aff5030be1",
+    "executed_at": "2026-02-20T20:30:08.640754+00:00",
+    "status": "success",
+    "records_moved": 216,
+    "records_deleted": 0,
+    "message": "Synced 216 from 18 records in 7219ms. Cursor: 2026-02-20T20:01:00.893698+00:00",
+    "duration_ms": 7220
+  },
+  {
+    "id": "57a47eec-8afb-4f86-bdfd-3e5e975a628b",
+    "executed_at": "2026-02-20T21:30:07.507706+00:00",
+    "status": "success",
+    "records_moved": 94,
+    "records_deleted": 0,
+    "message": "Synced 94 from 14 records in 6160ms. Cursor: 2026-02-20T21:09:05.868077+00:00",
+    "duration_ms": 6160
+  },
+  {
+    "id": "7f5e58e3-b143-4e2c-915d-943b4c58c7cf",
+    "executed_at": "2026-02-20T22:30:08.008087+00:00",
+    "status": "success",
+    "records_moved": 220,
+    "records_deleted": 0,
+    "message": "Synced 220 from 15 records in 6840ms. Cursor: 2026-02-20T22:07:39.316149+00:00",
+    "duration_ms": 6840
+  },
+  {
+    "id": "89524190-08b1-41ef-809f-ff0b2a556da1",
+    "executed_at": "2026-02-20T23:30:07.750832+00:00",
+    "status": "success",
+    "records_moved": 43,
+    "records_deleted": 0,
+    "message": "Synced 43 from 6 records in 5613ms. Cursor: 2026-02-20T23:15:56.201898+00:00",
+    "duration_ms": 5614
+  },
+  {
+    "id": "9660b573-ef22-4069-aba2-ee12d104fa33",
+    "executed_at": "2026-02-21T00:30:09.470418+00:00",
+    "status": "success",
+    "records_moved": 148,
+    "records_deleted": 0,
+    "message": "Synced 148 from 10 records in 6632ms. Cursor: 2026-02-21T00:14:23.54925+00:00",
+    "duration_ms": 6633
+  },
+  {
+    "id": "b474c0c0-37f6-473e-8a3e-09bd810992bf",
+    "executed_at": "2026-02-21T01:30:08.761808+00:00",
+    "status": "success",
+    "records_moved": 60,
+    "records_deleted": 0,
+    "message": "Synced 60 from 4 records in 6834ms. Cursor: 2026-02-21T00:58:57.494196+00:00",
+    "duration_ms": 6834
+  },
+  {
+    "id": "0f07fc79-21c1-4ee9-837b-1bb8538c9bee",
+    "executed_at": "2026-02-21T02:30:08.133452+00:00",
+    "status": "success",
+    "records_moved": 126,
+    "records_deleted": 0,
+    "message": "Synced 126 from 11 records in 6825ms. Cursor: 2026-02-21T02:10:23.869183+00:00",
+    "duration_ms": 6826
+  },
+  {
+    "id": "20d2a028-09d7-4c4c-a8c5-6645e7205156",
+    "executed_at": "2026-02-21T03:30:08.684474+00:00",
+    "status": "success",
+    "records_moved": 36,
+    "records_deleted": 0,
+    "message": "Synced 36 from 2 records in 6653ms. Cursor: 2026-02-21T02:59:07.832972+00:00",
+    "duration_ms": 6653
+  },
+  {
+    "id": "9ae1cf49-4746-4721-9111-dd8fbdf0ca53",
+    "executed_at": "2026-02-21T04:30:08.888391+00:00",
+    "status": "success",
+    "records_moved": 213,
+    "records_deleted": 0,
+    "message": "Synced 213 from 16 records in 7064ms. Cursor: 2026-02-21T04:15:48.43322+00:00",
+    "duration_ms": 7065
+  },
+  {
+    "id": "d101f369-7d0a-4d6c-87d5-2c890112d13d",
+    "executed_at": "2026-02-21T05:30:07.787204+00:00",
+    "status": "success",
+    "records_moved": 37,
+    "records_deleted": 0,
+    "message": "Synced 37 from 2 records in 6455ms. Cursor: 2026-02-21T04:55:23.738221+00:00",
+    "duration_ms": 6455
+  },
+  {
+    "id": "2a1092e8-4a10-4410-99e7-29e87868a212",
+    "executed_at": "2026-02-21T06:30:09.430733+00:00",
+    "status": "success",
+    "records_moved": 223,
+    "records_deleted": 0,
+    "message": "Synced 223 from 28 records in 7744ms. Cursor: 2026-02-21T06:02:32.129806+00:00",
+    "duration_ms": 7744
+  },
+  {
+    "id": "0b300883-0f8f-41c5-85ae-9e890f607ddc",
+    "executed_at": "2026-02-21T07:30:08.293733+00:00",
+    "status": "success",
+    "records_moved": 51,
+    "records_deleted": 0,
+    "message": "Synced 51 from 8 records in 7136ms. Cursor: 2026-02-21T07:03:51.800588+00:00",
+    "duration_ms": 7136
+  },
+  {
+    "id": "6ab4a35e-7f39-4ae7-80ea-ce32248187c2",
+    "executed_at": "2026-02-21T08:30:07.933425+00:00",
+    "status": "success",
+    "records_moved": 148,
+    "records_deleted": 0,
+    "message": "Synced 148 from 11 records in 6680ms. Cursor: 2026-02-21T08:12:13.014481+00:00",
+    "duration_ms": 6680
+  },
+  {
+    "id": "4abbc147-2d2e-489a-bf18-443d858c0f0b",
+    "executed_at": "2026-02-21T09:30:07.265165+00:00",
+    "status": "success",
+    "records_moved": 104,
+    "records_deleted": 0,
+    "message": "Synced 104 from 8 records in 5862ms. Cursor: 2026-02-21T09:23:57.08118+00:00",
+    "duration_ms": 5863
+  },
+  {
+    "id": "46f6e8cc-54d7-42e1-b9cf-2fa0779fa2af",
+    "executed_at": "2026-02-21T10:30:08.486095+00:00",
+    "status": "success",
+    "records_moved": 172,
+    "records_deleted": 0,
+    "message": "Synced 172 from 21 records in 7031ms. Cursor: 2026-02-21T10:11:35.558179+00:00",
+    "duration_ms": 7032
+  },
+  {
+    "id": "f87cbb44-42b5-4950-a6e3-11ce275f7f36",
+    "executed_at": "2026-02-21T11:30:08.022828+00:00",
+    "status": "success",
+    "records_moved": 40,
+    "records_deleted": 0,
+    "message": "Synced 40 from 3 records in 6612ms. Cursor: 2026-02-21T10:53:33.316914+00:00",
+    "duration_ms": 6612
+  },
+  {
+    "id": "9e28f89e-d068-4622-9a5c-2e20d5990790",
+    "executed_at": "2026-02-21T12:30:08.058443+00:00",
+    "status": "success",
+    "records_moved": 138,
+    "records_deleted": 0,
+    "message": "Synced 138 from 15 records in 6860ms. Cursor: 2026-02-21T12:13:25.210338+00:00",
+    "duration_ms": 6861
+  },
+  {
+    "id": "5d629b99-d082-43a8-9aac-0daf9211c810",
+    "executed_at": "2026-02-21T13:30:06.854551+00:00",
+    "status": "success",
+    "records_moved": 89,
+    "records_deleted": 0,
+    "message": "Synced 89 from 6 records in 5775ms. Cursor: 2026-02-21T13:29:48.337864+00:00",
+    "duration_ms": 5775
+  },
+  {
+    "id": "f72c7d9a-750f-4645-bfec-961fc788eb41",
+    "executed_at": "2026-02-21T14:30:08.708485+00:00",
+    "status": "success",
+    "records_moved": 144,
+    "records_deleted": 0,
+    "message": "Synced 144 from 11 records in 7284ms. Cursor: 2026-02-21T14:12:56.986751+00:00",
+    "duration_ms": 7284
+  },
+  {
+    "id": "6ba1db90-539b-4a51-9d90-1b48e84c2336",
+    "executed_at": "2026-02-21T15:30:07.929012+00:00",
+    "status": "success",
+    "records_moved": 40,
+    "records_deleted": 0,
+    "message": "Synced 40 from 3 records in 6745ms. Cursor: 2026-02-21T14:49:49.132832+00:00",
+    "duration_ms": 6746
+  },
+  {
+    "id": "c8512304-e730-43c4-aa1b-3709c89a23bc",
+    "executed_at": "2026-02-21T16:30:06.823421+00:00",
+    "status": "success",
+    "records_moved": 166,
+    "records_deleted": 0,
+    "message": "Synced 166 from 13 records in 5507ms. Cursor: 2026-02-21T16:13:33.394635+00:00",
+    "duration_ms": 5507
+  },
+  {
+    "id": "b539fc0d-900a-4364-868d-ec1c2eedbc10",
+    "executed_at": "2026-02-21T17:30:07.654258+00:00",
+    "status": "success",
+    "records_moved": 52,
+    "records_deleted": 0,
+    "message": "Synced 52 from 3 records in 6627ms. Cursor: 2026-02-21T16:49:41.504717+00:00",
+    "duration_ms": 6627
+  },
+  {
+    "id": "a4417548-5355-4b76-b561-0014d1f89b31",
+    "executed_at": "2026-02-21T18:30:09.461126+00:00",
+    "status": "success",
+    "records_moved": 237,
+    "records_deleted": 0,
+    "message": "Synced 237 from 26 records in 7324ms. Cursor: 2026-02-21T18:04:51.185783+00:00",
+    "duration_ms": 7324
+  },
+  {
+    "id": "815bbb5e-1161-4a2a-85b9-38dbff7a62cc",
+    "executed_at": "2026-02-21T19:00:20.46972+00:00",
+    "status": "success",
+    "records_moved": 240,
+    "records_deleted": 0,
+    "message": "Successfully synced 240 records to backup storage.",
+    "duration_ms": 19141
+  },
+  {
+    "id": "7124de4b-32e7-4ce2-9a00-ba38dbc6d3ff",
+    "executed_at": "2026-02-21T19:30:07.6236+00:00",
+    "status": "success",
+    "records_moved": 37,
+    "records_deleted": 0,
+    "message": "Synced 37 from 2 records in 6384ms. Cursor: 2026-02-21T18:45:59.04172+00:00",
+    "duration_ms": 6384
+  },
+  {
+    "id": "821df663-f74e-4366-b45e-f18ba4044f37",
+    "executed_at": "2026-02-21T20:30:08.384094+00:00",
+    "status": "success",
+    "records_moved": 165,
+    "records_deleted": 0,
+    "message": "Synced 165 from 16 records in 7062ms. Cursor: 2026-02-21T20:06:25.596589+00:00",
+    "duration_ms": 7063
+  },
+  {
+    "id": "d12421fa-0508-468d-81b7-915781209b49",
+    "executed_at": "2026-02-21T21:30:08.933028+00:00",
+    "status": "success",
+    "records_moved": 176,
+    "records_deleted": 0,
+    "message": "Synced 176 from 16 records in 6909ms. Cursor: 2026-02-21T21:25:29.427309+00:00",
+    "duration_ms": 6909
+  },
+  {
+    "id": "7a7612f4-8339-4dd5-9f21-231767b62e0e",
+    "executed_at": "2026-02-21T22:30:09.736875+00:00",
+    "status": "success",
+    "records_moved": 150,
+    "records_deleted": 0,
+    "message": "Synced 150 from 15 records in 7581ms. Cursor: 2026-02-21T22:16:20.174167+00:00",
+    "duration_ms": 7582
+  },
+  {
+    "id": "44a77593-8ae2-4095-b003-06cfb45bdabe",
+    "executed_at": "2026-02-21T23:30:09.524052+00:00",
+    "status": "success",
+    "records_moved": 49,
+    "records_deleted": 0,
+    "message": "Synced 49 from 6 records in 6187ms. Cursor: 2026-02-21T22:57:00.149537+00:00",
+    "duration_ms": 6187
+  },
+  {
+    "id": "9b947410-aed4-4cf9-b3ae-cc22d19f1878",
+    "executed_at": "2026-02-22T00:30:08.001024+00:00",
+    "status": "success",
+    "records_moved": 148,
+    "records_deleted": 0,
+    "message": "Synced 148 from 9 records in 6392ms. Cursor: 2026-02-22T00:22:41.913128+00:00",
+    "duration_ms": 6392
+  },
+  {
+    "id": "b6772e7d-cd3f-4d13-b02b-10228c1d14de",
+    "executed_at": "2026-02-22T01:30:08.612536+00:00",
+    "status": "success",
+    "records_moved": 83,
+    "records_deleted": 0,
+    "message": "Synced 83 from 9 records in 6806ms. Cursor: 2026-02-22T01:23:26.106664+00:00",
+    "duration_ms": 6807
+  },
+  {
+    "id": "a6c4f118-f26b-4e68-b783-d07901cfc9f2",
+    "executed_at": "2026-02-22T02:30:07.458855+00:00",
+    "status": "success",
+    "records_moved": 211,
+    "records_deleted": 0,
+    "message": "Synced 211 from 20 records in 6032ms. Cursor: 2026-02-22T02:27:10.376269+00:00",
+    "duration_ms": 6032
+  },
+  {
+    "id": "2cae84bb-f1d0-408f-98fa-8d7c54f6e8df",
+    "executed_at": "2026-02-22T03:30:08.323231+00:00",
+    "status": "success",
+    "records_moved": 40,
+    "records_deleted": 0,
+    "message": "Synced 40 from 3 records in 6209ms. Cursor: 2026-02-22T02:52:25.986975+00:00",
+    "duration_ms": 6209
+  },
+  {
+    "id": "b66c1fa4-1864-4692-9cca-a667d342a7c5",
+    "executed_at": "2026-02-22T04:30:09.56026+00:00",
+    "status": "success",
+    "records_moved": 147,
+    "records_deleted": 0,
+    "message": "Synced 147 from 10 records in 7024ms. Cursor: 2026-02-22T04:01:26.903855+00:00",
+    "duration_ms": 7024
+  },
+  {
+    "id": "3a9b4ec3-6474-4232-9465-e3c34dcd9a37",
+    "executed_at": "2026-02-22T05:30:07.934087+00:00",
+    "status": "success",
+    "records_moved": 114,
+    "records_deleted": 0,
+    "message": "Synced 114 from 11 records in 6730ms. Cursor: 2026-02-22T05:27:30.421585+00:00",
+    "duration_ms": 6731
+  },
+  {
+    "id": "aa995e28-0184-4d66-ab6d-4f4e893879a0",
+    "executed_at": "2026-02-22T06:30:08.226659+00:00",
+    "status": "success",
+    "records_moved": 178,
+    "records_deleted": 0,
+    "message": "Synced 178 from 15 records in 7102ms. Cursor: 2026-02-22T06:18:25.926095+00:00",
+    "duration_ms": 7102
+  },
+  {
+    "id": "cc694671-7e9f-4b5b-8e7d-5c5c235b5dbf",
+    "executed_at": "2026-02-22T07:30:08.359502+00:00",
+    "status": "success",
+    "records_moved": 69,
+    "records_deleted": 0,
+    "message": "Synced 69 from 12 records in 6911ms. Cursor: 2026-02-22T06:56:20.39362+00:00",
+    "duration_ms": 6911
+  },
+  {
+    "id": "22f6002d-eee1-4324-a987-b580aebc9a92",
+    "executed_at": "2026-02-22T08:30:08.349476+00:00",
+    "status": "success",
+    "records_moved": 196,
+    "records_deleted": 0,
+    "message": "Synced 196 from 13 records in 7194ms. Cursor: 2026-02-22T08:20:28.19266+00:00",
+    "duration_ms": 7195
+  },
+  {
+    "id": "ae87b2f1-3c15-428c-a13c-1f84b88c6821",
+    "executed_at": "2026-02-22T09:30:09.989083+00:00",
+    "status": "success",
+    "records_moved": 93,
+    "records_deleted": 0,
+    "message": "Synced 93 from 11 records in 8656ms. Cursor: 2026-02-22T09:04:32.973945+00:00",
+    "duration_ms": 8657
+  },
+  {
+    "id": "c4a8b306-7a92-4caf-b1dd-01c1bf264a41",
+    "executed_at": "2026-02-22T10:30:08.819298+00:00",
+    "status": "success",
+    "records_moved": 161,
+    "records_deleted": 0,
+    "message": "Synced 161 from 12 records in 7597ms. Cursor: 2026-02-22T10:04:19.168334+00:00",
+    "duration_ms": 7598
+  },
+  {
+    "id": "e78bddbb-339e-4277-a7d9-f8bde8378d96",
+    "executed_at": "2026-02-22T11:30:07.360923+00:00",
+    "status": "success",
+    "records_moved": 38,
+    "records_deleted": 0,
+    "message": "Synced 38 from 3 records in 6294ms. Cursor: 2026-02-22T10:59:09.98057+00:00",
+    "duration_ms": 6294
+  },
+  {
+    "id": "c951147b-3d3b-4370-aa33-52c81d798287",
+    "executed_at": "2026-02-22T12:30:08.320802+00:00",
+    "status": "success",
+    "records_moved": 135,
+    "records_deleted": 0,
+    "message": "Synced 135 from 12 records in 7161ms. Cursor: 2026-02-22T11:57:51.727699+00:00",
+    "duration_ms": 7162
+  },
+  {
+    "id": "7dd75311-5d62-4425-956b-55c696ae7bd7",
+    "executed_at": "2026-02-22T13:30:07.115+00:00",
+    "status": "success",
+    "records_moved": 45,
+    "records_deleted": 0,
+    "message": "Synced 45 from 14 records in 5879ms. Cursor: 2026-02-22T13:06:10.730832+00:00",
+    "duration_ms": 5879
+  },
+  {
+    "id": "b5a11b18-4f2e-49e0-93c9-c4cdeca4df3a",
+    "executed_at": "2026-02-22T14:30:08.281111+00:00",
+    "status": "success",
+    "records_moved": 133,
+    "records_deleted": 0,
+    "message": "Synced 133 from 11 records in 6967ms. Cursor: 2026-02-22T14:13:04.81206+00:00",
+    "duration_ms": 6967
+  },
+  {
+    "id": "850f37c4-fb2a-407c-8389-7ca274c69a20",
+    "executed_at": "2026-02-22T15:30:09.689522+00:00",
+    "status": "success",
+    "records_moved": 23,
+    "records_deleted": 0,
+    "message": "Synced 23 from 2 records in 8550ms. Cursor: 2026-02-22T14:59:13.097918+00:00",
+    "duration_ms": 8550
+  },
+  {
+    "id": "1b5d4209-a774-4e3d-9cd6-e908f7ad0b5c",
+    "executed_at": "2026-02-22T16:30:06.523977+00:00",
+    "status": "success",
+    "records_moved": 242,
+    "records_deleted": 0,
+    "message": "Synced 242 from 21 records in 5459ms. Cursor: 2026-02-22T16:22:36.017521+00:00",
+    "duration_ms": 5460
+  },
+  {
+    "id": "51ab4164-86cd-4a26-a6c3-690ed10ba09f",
+    "executed_at": "2026-02-22T17:30:07.170674+00:00",
+    "status": "success",
+    "records_moved": 107,
+    "records_deleted": 0,
+    "message": "Synced 107 from 11 records in 6104ms. Cursor: 2026-02-22T17:29:45.600314+00:00",
+    "duration_ms": 6104
+  },
+  {
+    "id": "3224fea2-5190-483b-b6f3-a41a0ea93fce",
+    "executed_at": "2026-02-22T18:30:07.705015+00:00",
+    "status": "success",
+    "records_moved": 108,
+    "records_deleted": 0,
+    "message": "Synced 108 from 7 records in 6478ms. Cursor: 2026-02-22T17:58:53.735305+00:00",
+    "duration_ms": 6479
+  },
+  {
+    "id": "0c36e2d5-b2f6-4a57-aa7f-49be1666afef",
+    "executed_at": "2026-02-22T19:00:20.60221+00:00",
+    "status": "success",
+    "records_moved": 243,
+    "records_deleted": 0,
+    "message": "Successfully synced 243 records to backup storage.",
+    "duration_ms": 19396
+  },
+  {
+    "id": "4c6eefa0-e8f0-4a2c-b5db-eb9147fac369",
+    "executed_at": "2026-02-22T19:30:06.939686+00:00",
+    "status": "success",
+    "records_moved": 54,
+    "records_deleted": 0,
+    "message": "Synced 54 from 4 records in 5802ms. Cursor: 2026-02-22T19:25:43.657127+00:00",
+    "duration_ms": 5802
+  },
+  {
+    "id": "faaccc3f-c38d-49d8-bd06-68ecd22a9cfe",
+    "executed_at": "2026-02-22T20:30:08.230226+00:00",
+    "status": "success",
+    "records_moved": 99,
+    "records_deleted": 0,
+    "message": "Synced 99 from 7 records in 6426ms. Cursor: 2026-02-22T19:55:42.029821+00:00",
+    "duration_ms": 6426
+  },
+  {
+    "id": "3e4aca3f-f57c-4287-8858-0d72dd1f79ec",
+    "executed_at": "2026-02-22T21:30:08.354586+00:00",
+    "status": "success",
+    "records_moved": 92,
+    "records_deleted": 0,
+    "message": "Synced 92 from 11 records in 7011ms. Cursor: 2026-02-22T21:04:57.752256+00:00",
+    "duration_ms": 7012
+  },
+  {
+    "id": "7f76d74c-8c1e-4cd6-8db3-888c8ffa15ca",
+    "executed_at": "2026-02-22T22:30:07.499494+00:00",
+    "status": "success",
+    "records_moved": 153,
+    "records_deleted": 0,
+    "message": "Synced 153 from 21 records in 6514ms. Cursor: 2026-02-22T22:29:41.355235+00:00",
+    "duration_ms": 6514
+  },
+  {
+    "id": "d83e0acf-dfb1-4fb3-a19e-4d2b0a6e7e03",
+    "executed_at": "2026-02-22T23:30:11.319849+00:00",
+    "status": "success",
+    "records_moved": 64,
+    "records_deleted": 0,
+    "message": "Synced 64 from 9 records in 7826ms. Cursor: 2026-02-22T23:01:17.345721+00:00",
+    "duration_ms": 7827
+  },
+  {
+    "id": "1413c219-38bd-4759-a8bb-45e6d1a8ae41",
+    "executed_at": "2026-02-23T00:30:07.368067+00:00",
+    "status": "success",
+    "records_moved": 102,
+    "records_deleted": 0,
+    "message": "Synced 102 from 7 records in 5237ms. Cursor: 2026-02-23T00:12:09.69183+00:00",
+    "duration_ms": 5237
+  },
+  {
+    "id": "47a8cb63-f087-4151-a131-6e52c73259fe",
+    "executed_at": "2026-02-23T01:30:07.162166+00:00",
+    "status": "success",
+    "records_moved": 40,
+    "records_deleted": 0,
+    "message": "Synced 40 from 3 records in 5459ms. Cursor: 2026-02-23T00:55:30.335772+00:00",
+    "duration_ms": 5459
+  },
+  {
+    "id": "469db8dd-809c-4d3b-9b07-fb60577d01aa",
+    "executed_at": "2026-02-23T02:30:07.015468+00:00",
+    "status": "success",
+    "records_moved": 129,
+    "records_deleted": 0,
+    "message": "Synced 129 from 10 records in 5045ms. Cursor: 2026-02-23T02:27:39.923553+00:00",
+    "duration_ms": 5045
+  },
+  {
+    "id": "ff3df73f-c649-4546-b9c1-1359af01e3c4",
+    "executed_at": "2026-02-23T03:30:10.138337+00:00",
+    "status": "success",
+    "records_moved": 40,
+    "records_deleted": 0,
+    "message": "Synced 40 from 3 records in 8629ms. Cursor: 2026-02-23T02:57:37.738386+00:00",
+    "duration_ms": 8629
+  },
+  {
+    "id": "0e9c3996-c823-451d-abe6-3b88ed4cff46",
+    "executed_at": "2026-02-23T04:30:06.199746+00:00",
+    "status": "success",
+    "records_moved": 176,
+    "records_deleted": 0,
+    "message": "Synced 176 from 21 records in 4875ms. Cursor: 2026-02-23T04:23:32.738567+00:00",
+    "duration_ms": 4875
+  },
+  {
+    "id": "ced991a9-d666-4687-be40-0fe573cebc79",
+    "executed_at": "2026-02-23T05:30:09.976027+00:00",
+    "status": "success",
+    "records_moved": 58,
+    "records_deleted": 0,
+    "message": "Synced 58 from 5 records in 4756ms. Cursor: 2026-02-23T05:24:53.975065+00:00",
+    "duration_ms": 4756
+  },
+  {
+    "id": "a35b6cb2-ad44-468a-a06e-611af73c399f",
+    "executed_at": "2026-02-23T06:30:11.52453+00:00",
+    "status": "success",
+    "records_moved": 803,
+    "records_deleted": 0,
+    "message": "Synced 803 from 49 records in 8203ms. Cursor: 2026-02-23T06:23:13.703033+00:00",
+    "duration_ms": 8203
+  },
+  {
+    "id": "dcc69d6c-8286-4700-ba94-ce40510a2e5d",
+    "executed_at": "2026-02-23T07:30:07.404934+00:00",
+    "status": "success",
+    "records_moved": 95,
+    "records_deleted": 0,
+    "message": "Synced 95 from 7 records in 5824ms. Cursor: 2026-02-23T07:02:59.080768+00:00",
+    "duration_ms": 5824
+  },
+  {
+    "id": "77af2460-0800-4b72-946f-7cdd9dd0a9d1",
+    "executed_at": "2026-02-23T08:30:11.011899+00:00",
+    "status": "success",
+    "records_moved": 117,
+    "records_deleted": 0,
+    "message": "Synced 117 from 7 records in 7752ms. Cursor: 2026-02-23T08:16:47.628333+00:00",
+    "duration_ms": 7753
+  },
+  {
+    "id": "5c934b14-21f7-4e6d-831d-043d50e63990",
+    "executed_at": "2026-02-23T09:30:11.744578+00:00",
+    "status": "success",
+    "records_moved": 74,
+    "records_deleted": 0,
+    "message": "Synced 74 from 6 records in 8531ms. Cursor: 2026-02-23T09:28:18.659921+00:00",
+    "duration_ms": 8531
+  },
+  {
+    "id": "3b2359a2-002d-415e-8378-87639894f4f7",
+    "executed_at": "2026-02-23T10:30:08.37106+00:00",
+    "status": "success",
+    "records_moved": 79,
+    "records_deleted": 0,
+    "message": "Synced 79 from 5 records in 6493ms. Cursor: 2026-02-23T09:57:13.324855+00:00",
+    "duration_ms": 6493
+  },
+  {
+    "id": "32ea3fe8-fff4-4233-aafc-518bc0426e23",
+    "executed_at": "2026-02-23T11:30:10.064512+00:00",
+    "status": "success",
+    "records_moved": 58,
+    "records_deleted": 0,
+    "message": "Synced 58 from 5 records in 7279ms. Cursor: 2026-02-23T11:02:26.307841+00:00",
+    "duration_ms": 7279
+  },
+  {
+    "id": "155781c9-f047-41ce-a7b6-6f32f95d75b4",
+    "executed_at": "2026-02-23T12:30:08.737103+00:00",
+    "status": "success",
+    "records_moved": 114,
+    "records_deleted": 0,
+    "message": "Synced 114 from 16 records in 7114ms. Cursor: 2026-02-23T12:04:16.34869+00:00",
+    "duration_ms": 7114
+  },
+  {
+    "id": "581d929b-5016-4823-90b3-5bbf3385f202",
+    "executed_at": "2026-02-23T13:30:07.834068+00:00",
+    "status": "success",
+    "records_moved": 77,
+    "records_deleted": 0,
+    "message": "Synced 77 from 9 records in 6021ms. Cursor: 2026-02-23T13:28:14.116884+00:00",
+    "duration_ms": 6021
+  },
+  {
+    "id": "768b7a9f-0959-4d1a-b4da-1b2ecea77df1",
+    "executed_at": "2026-02-23T14:30:08.280494+00:00",
+    "status": "success",
+    "records_moved": 138,
+    "records_deleted": 0,
+    "message": "Synced 138 from 9 records in 7027ms. Cursor: 2026-02-23T14:00:27.605306+00:00",
+    "duration_ms": 7028
+  },
+  {
+    "id": "38d893e5-f598-4c8e-a2be-0af712878110",
+    "executed_at": "2026-02-23T15:30:08.201037+00:00",
+    "status": "success",
+    "records_moved": 40,
+    "records_deleted": 0,
+    "message": "Synced 40 from 4 records in 7071ms. Cursor: 2026-02-23T15:03:13.428464+00:00",
+    "duration_ms": 7072
+  },
+  {
+    "id": "04cf7a79-193d-47f9-8724-bd43dee1b9dd",
+    "executed_at": "2026-02-23T16:30:10.263032+00:00",
+    "status": "success",
+    "records_moved": 101,
+    "records_deleted": 0,
+    "message": "Synced 101 from 7 records in 6469ms. Cursor: 2026-02-23T16:01:45.552489+00:00",
+    "duration_ms": 6469
+  },
+  {
+    "id": "36cbd4cb-5f20-40ae-b0ea-295d4a6d20df",
+    "executed_at": "2026-02-23T17:30:16.18003+00:00",
+    "status": "success",
+    "records_moved": 53,
+    "records_deleted": 0,
+    "message": "Synced 53 from 5 records in 14989ms. Cursor: 2026-02-23T17:20:56.438565+00:00",
+    "duration_ms": 14990
+  },
+  {
+    "id": "d4566f90-f6b6-401f-aa83-a2602b74b5be",
+    "executed_at": "2026-02-23T18:30:08.83411+00:00",
+    "status": "success",
+    "records_moved": 78,
+    "records_deleted": 0,
+    "message": "Synced 78 from 5 records in 6914ms. Cursor: 2026-02-23T17:55:06.492296+00:00",
+    "duration_ms": 6914
+  },
+  {
+    "id": "ba6fe08c-6f01-4ed8-8776-df9c62240aa9",
+    "executed_at": "2026-02-23T19:00:19.671847+00:00",
+    "status": "success",
+    "records_moved": 219,
+    "records_deleted": 0,
+    "message": "Successfully synced 219 records to backup storage.",
+    "duration_ms": 17951
+  },
+  {
+    "id": "59f5b81b-d654-47b0-9325-2546766c18d8",
+    "executed_at": "2026-02-23T19:30:08.88184+00:00",
+    "status": "success",
+    "records_moved": 61,
+    "records_deleted": 0,
+    "message": "Synced 61 from 5 records in 6853ms. Cursor: 2026-02-23T18:55:52.283613+00:00",
+    "duration_ms": 6854
+  },
+  {
+    "id": "c81cf910-0bdd-45da-9d6b-deb20b8b4484",
+    "executed_at": "2026-02-23T20:30:08.086832+00:00",
+    "status": "success",
+    "records_moved": 69,
+    "records_deleted": 0,
+    "message": "Synced 69 from 5 records in 6460ms. Cursor: 2026-02-23T19:54:58.648251+00:00",
+    "duration_ms": 6460
+  },
+  {
+    "id": "39dd6c8d-6db9-407b-b2f3-6f35b567f567",
+    "executed_at": "2026-02-23T21:30:08.487945+00:00",
+    "status": "success",
+    "records_moved": 52,
+    "records_deleted": 0,
+    "message": "Synced 52 from 4 records in 6450ms. Cursor: 2026-02-23T21:00:05.860823+00:00",
+    "duration_ms": 6450
+  },
+  {
+    "id": "dee5f90e-d0d1-44e6-b79e-3d1c41d9d5b4",
+    "executed_at": "2026-02-23T22:30:08.981895+00:00",
+    "status": "success",
+    "records_moved": 152,
+    "records_deleted": 0,
+    "message": "Synced 152 from 22 records in 6680ms. Cursor: 2026-02-23T22:26:53.17171+00:00",
+    "duration_ms": 6680
+  },
+  {
+    "id": "93d15e2a-dedd-4ee6-894b-c435487cd4a9",
+    "executed_at": "2026-02-23T23:30:08.630317+00:00",
+    "status": "success",
+    "records_moved": 37,
+    "records_deleted": 0,
+    "message": "Synced 37 from 3 records in 6809ms. Cursor: 2026-02-23T23:03:52.218207+00:00",
+    "duration_ms": 6809
+  },
+  {
+    "id": "5e456d4f-9202-4480-a5ee-aea081f8ca43",
+    "executed_at": "2026-02-24T00:30:07.466025+00:00",
+    "status": "success",
+    "records_moved": 83,
+    "records_deleted": 0,
+    "message": "Synced 83 from 6 records in 5248ms. Cursor: 2026-02-24T00:12:40.891561+00:00",
+    "duration_ms": 5248
+  },
+  {
+    "id": "2c660081-5419-4a13-b9d9-9987e6586a8a",
+    "executed_at": "2026-02-24T01:30:08.425551+00:00",
+    "status": "success",
+    "records_moved": 20,
+    "records_deleted": 0,
+    "message": "Synced 20 from 1 records in 6098ms. Cursor: 2026-02-24T01:00:41.71261+00:00",
+    "duration_ms": 6098
+  },
+  {
+    "id": "9f0b98e1-9249-42b1-a018-5b69248a36c7",
+    "executed_at": "2026-02-24T02:30:12.710666+00:00",
+    "status": "success",
+    "records_moved": 63,
+    "records_deleted": 0,
+    "message": "Synced 63 from 4 records in 10415ms. Cursor: 2026-02-24T01:59:26.761326+00:00",
+    "duration_ms": 10415
+  },
+  {
+    "id": "eb961d69-f677-4b2f-803f-33138f6edb7f",
+    "executed_at": "2026-02-24T03:30:07.301862+00:00",
+    "status": "success",
+    "records_moved": 36,
+    "records_deleted": 0,
+    "message": "Synced 36 from 2 records in 5008ms. Cursor: 2026-02-24T03:00:23.397717+00:00",
+    "duration_ms": 5008
+  },
+  {
+    "id": "73f3948c-2d10-4728-a9be-6721c2d30fdd",
+    "executed_at": "2026-02-24T04:30:07.219163+00:00",
+    "status": "success",
+    "records_moved": 82,
+    "records_deleted": 0,
+    "message": "Synced 82 from 5 records in 4881ms. Cursor: 2026-02-24T04:20:22.644707+00:00",
+    "duration_ms": 4881
+  },
+  {
+    "id": "4509b469-3682-49f9-82f7-f8a4a7965e57",
+    "executed_at": "2026-02-24T05:30:06.602566+00:00",
+    "status": "success",
+    "records_moved": 57,
+    "records_deleted": 0,
+    "message": "Synced 57 from 5 records in 4873ms. Cursor: 2026-02-24T05:17:04.197381+00:00",
+    "duration_ms": 4874
+  },
+  {
+    "id": "531a72ad-9ca9-4cb7-a1cf-1522a9ed6172",
+    "executed_at": "2026-02-24T06:30:10.018903+00:00",
+    "status": "success",
+    "records_moved": 171,
+    "records_deleted": 0,
+    "message": "Synced 171 from 22 records in 7499ms. Cursor: 2026-02-24T06:17:23.55702+00:00",
+    "duration_ms": 7500
+  },
+  {
+    "id": "334148b5-c196-4645-af10-9c1004ae4ab6",
+    "executed_at": "2026-02-24T07:30:09.476838+00:00",
+    "status": "success",
+    "records_moved": 67,
+    "records_deleted": 0,
+    "message": "Synced 67 from 7 records in 7240ms. Cursor: 2026-02-24T07:02:42.472854+00:00",
+    "duration_ms": 7240
+  },
+  {
+    "id": "4414c119-96cb-4790-89ce-2abf8ba086d7",
+    "executed_at": "2026-02-24T08:30:09.631625+00:00",
+    "status": "success",
+    "records_moved": 137,
+    "records_deleted": 0,
+    "message": "Synced 137 from 39 records in 8105ms. Cursor: 2026-02-24T08:24:17.253216+00:00",
+    "duration_ms": 8105
+  },
+  {
+    "id": "f0cd67db-b95e-4f11-88e1-a9f48e250082",
+    "executed_at": "2026-02-24T09:30:18.528287+00:00",
+    "status": "success",
+    "records_moved": 39,
+    "records_deleted": 0,
+    "message": "Synced 39 from 3 records in 16058ms. Cursor: 2026-02-24T09:24:37.629554+00:00",
+    "duration_ms": 16058
+  },
+  {
+    "id": "b474def5-830e-4ca4-a585-63a0697697e8",
+    "executed_at": "2026-02-24T10:30:10.799254+00:00",
+    "status": "success",
+    "records_moved": 126,
+    "records_deleted": 0,
+    "message": "Synced 126 from 11 records in 9042ms. Cursor: 2026-02-24T10:10:13.357459+00:00",
+    "duration_ms": 9042
+  },
+  {
+    "id": "b4743c0d-0922-4b9e-b9b9-1b3bb2556ef4",
+    "executed_at": "2026-02-24T11:30:09.495214+00:00",
+    "status": "success",
+    "records_moved": 37,
+    "records_deleted": 0,
+    "message": "Synced 37 from 2 records in 7556ms. Cursor: 2026-02-24T10:57:50.176489+00:00",
+    "duration_ms": 7557
+  },
+  {
+    "id": "53f8111b-b89b-408e-8548-bf0484e05a2d",
+    "executed_at": "2026-02-24T12:30:10.643824+00:00",
+    "status": "success",
+    "records_moved": 95,
+    "records_deleted": 0,
+    "message": "Synced 95 from 11 records in 6999ms. Cursor: 2026-02-24T11:53:40.710438+00:00",
+    "duration_ms": 6999
+  },
+  {
+    "id": "752881d6-1238-4120-8d6c-e98d04f3d445",
+    "executed_at": "2026-02-24T13:30:09.279901+00:00",
+    "status": "success",
+    "records_moved": 56,
+    "records_deleted": 0,
+    "message": "Synced 56 from 5 records in 7144ms. Cursor: 2026-02-24T12:50:39.674256+00:00",
+    "duration_ms": 7145
+  },
+  {
+    "id": "da8c2df3-6391-4f5b-98b3-10fd6cb31700",
+    "executed_at": "2026-02-24T14:30:09.362561+00:00",
+    "status": "success",
+    "records_moved": 86,
+    "records_deleted": 0,
+    "message": "Synced 86 from 7 records in 6941ms. Cursor: 2026-02-24T13:50:37.708345+00:00",
+    "duration_ms": 6941
+  },
+  {
+    "id": "ddbc8c2b-992f-43d3-834e-fc985284414b",
+    "executed_at": "2026-02-24T15:30:09.774888+00:00",
+    "status": "success",
+    "records_moved": 40,
+    "records_deleted": 0,
+    "message": "Synced 40 from 3 records in 7164ms. Cursor: 2026-02-24T14:54:52.13632+00:00",
+    "duration_ms": 7164
+  },
+  {
+    "id": "ab444451-232c-4f7e-8c41-b2629f6c3f92",
+    "executed_at": "2026-02-24T17:30:08.351657+00:00",
+    "status": "success",
+    "records_moved": 151,
+    "records_deleted": 0,
+    "message": "Synced 151 from 13 records in 7082ms. Cursor: 2026-02-24T17:00:56.473978+00:00",
+    "duration_ms": 7082
+  },
+  {
+    "id": "a1d3568b-a646-4da8-9116-7f732748cf3f",
+    "executed_at": "2026-02-24T18:30:09.782817+00:00",
+    "status": "success",
+    "records_moved": 94,
+    "records_deleted": 0,
+    "message": "Synced 94 from 7 records in 6564ms. Cursor: 2026-02-24T18:16:35.045331+00:00",
+    "duration_ms": 6564
+  },
+  {
+    "id": "8b57ddca-07d4-4e0f-a82c-bd34e42ed3a8",
+    "executed_at": "2026-02-24T19:00:17.402833+00:00",
+    "status": "success",
+    "records_moved": 182,
+    "records_deleted": 0,
+    "message": "Successfully synced 182 records to backup storage.",
+    "duration_ms": 15391
+  },
+  {
+    "id": "4c0843bd-1d94-4281-a40f-a99c3b316cf7",
+    "executed_at": "2026-02-24T19:30:08.479098+00:00",
+    "status": "success",
+    "records_moved": 42,
+    "records_deleted": 0,
+    "message": "Synced 42 from 4 records in 6683ms. Cursor: 2026-02-24T19:01:25.889386+00:00",
+    "duration_ms": 6683
+  },
+  {
+    "id": "438501bc-1d0a-4a48-8dbe-a1e743d9891f",
+    "executed_at": "2026-02-24T20:30:09.163487+00:00",
+    "status": "success",
+    "records_moved": 96,
+    "records_deleted": 0,
+    "message": "Synced 96 from 14 records in 6410ms. Cursor: 2026-02-24T20:18:36.142911+00:00",
+    "duration_ms": 6410
+  },
+  {
+    "id": "32c63a24-005a-4b21-abb3-b5a13e482b33",
+    "executed_at": "2026-02-24T21:30:09.29684+00:00",
+    "status": "success",
+    "records_moved": 74,
+    "records_deleted": 0,
+    "message": "Synced 74 from 8 records in 6763ms. Cursor: 2026-02-24T20:50:42.060003+00:00",
+    "duration_ms": 6763
+  },
+  {
+    "id": "bfbd57ce-b8aa-404c-929b-a80d081bf07d",
+    "executed_at": "2026-02-24T22:30:08.155356+00:00",
+    "status": "success",
+    "records_moved": 105,
+    "records_deleted": 0,
+    "message": "Synced 105 from 10 records in 6619ms. Cursor: 2026-02-24T22:21:38.442265+00:00",
+    "duration_ms": 6620
+  },
+  {
+    "id": "f9a70ffe-604b-461f-ba5f-cb5c910140e9",
+    "executed_at": "2026-02-24T23:30:09.802301+00:00",
+    "status": "success",
+    "records_moved": 40,
+    "records_deleted": 0,
+    "message": "Synced 40 from 3 records in 7017ms. Cursor: 2026-02-24T22:57:49.869428+00:00",
+    "duration_ms": 7017
+  },
+  {
+    "id": "0d78e8a8-b70a-4a56-bd3b-b8046bc09058",
+    "executed_at": "2026-02-25T00:30:08.215022+00:00",
+    "status": "success",
+    "records_moved": 67,
+    "records_deleted": 0,
+    "message": "Synced 67 from 5 records in 5714ms. Cursor: 2026-02-25T00:29:48.964691+00:00",
+    "duration_ms": 5715
+  },
+  {
+    "id": "f1dfc5c0-2bbc-4a9a-b60a-eabb4ec179ef",
+    "executed_at": "2026-02-25T01:30:10.481418+00:00",
+    "status": "success",
+    "records_moved": 52,
+    "records_deleted": 0,
+    "message": "Synced 52 from 3 records in 7117ms. Cursor: 2026-02-25T01:01:05.158532+00:00",
+    "duration_ms": 7118
+  },
+  {
+    "id": "b9ad8f54-c767-4522-941d-b0111a45ae79",
+    "executed_at": "2026-02-25T02:30:07.075561+00:00",
+    "status": "success",
+    "records_moved": 79,
+    "records_deleted": 0,
+    "message": "Synced 79 from 5 records in 4948ms. Cursor: 2026-02-25T02:08:42.363814+00:00",
+    "duration_ms": 4949
+  },
+  {
+    "id": "eed07a30-394d-4f23-a704-8438bb612256",
+    "executed_at": "2026-02-25T03:30:07.018132+00:00",
+    "status": "success",
+    "records_moved": 54,
+    "records_deleted": 0,
+    "message": "Synced 54 from 5 records in 5165ms. Cursor: 2026-02-25T02:54:13.80515+00:00",
+    "duration_ms": 5165
+  },
+  {
+    "id": "7f203c71-37bb-4c5a-9151-5e662cfa61a8",
+    "executed_at": "2026-02-25T04:30:11.851612+00:00",
+    "status": "success",
+    "records_moved": 82,
+    "records_deleted": 0,
+    "message": "Synced 82 from 6 records in 9820ms. Cursor: 2026-02-25T04:07:40.201001+00:00",
+    "duration_ms": 9820
+  },
+  {
+    "id": "1bc6b0fc-f233-4854-9bbe-6e11a06a4e66",
+    "executed_at": "2026-02-25T05:30:06.571133+00:00",
+    "status": "success",
+    "records_moved": 16,
+    "records_deleted": 0,
+    "message": "Synced 16 from 1 records in 5076ms. Cursor: 2026-02-25T05:28:58.502996+00:00",
+    "duration_ms": 5076
+  },
+  {
+    "id": "a04b5908-9e01-410c-9d5e-d5bcfe2b941e",
+    "executed_at": "2026-02-25T06:30:09.318396+00:00",
+    "status": "success",
+    "records_moved": 162,
+    "records_deleted": 0,
+    "message": "Synced 162 from 18 records in 7006ms. Cursor: 2026-02-25T06:23:51.393845+00:00",
+    "duration_ms": 7006
+  },
+  {
+    "id": "92acf8fa-edc6-46e1-a853-48892fb52c9f",
+    "executed_at": "2026-02-25T07:30:09.556238+00:00",
+    "status": "success",
+    "records_moved": 65,
+    "records_deleted": 0,
+    "message": "Synced 65 from 8 records in 6270ms. Cursor: 2026-02-25T07:13:12.774428+00:00",
+    "duration_ms": 6271
+  },
+  {
+    "id": "247b343c-d3e8-417b-b3af-6da075d75a94",
+    "executed_at": "2026-02-25T08:30:13.90229+00:00",
+    "status": "success",
+    "records_moved": 135,
+    "records_deleted": 0,
+    "message": "Synced 135 from 9 records in 11980ms. Cursor: 2026-02-25T08:15:58.764631+00:00",
+    "duration_ms": 11981
+  },
+  {
+    "id": "033d2e63-9e1a-417c-9138-002949a09d07",
+    "executed_at": "2026-02-25T09:30:12.47218+00:00",
+    "status": "success",
+    "records_moved": 54,
+    "records_deleted": 0,
+    "message": "Synced 54 from 9 records in 10205ms. Cursor: 2026-02-25T09:06:39.068609+00:00",
+    "duration_ms": 10205
+  },
+  {
+    "id": "9369f4aa-db11-4f05-ae88-e37067afed14",
+    "executed_at": "2026-02-25T10:30:17.130536+00:00",
+    "status": "success",
+    "records_moved": 140,
+    "records_deleted": 0,
+    "message": "Synced 140 from 15 records in 15524ms. Cursor: 2026-02-25T09:50:25.220899+00:00",
+    "duration_ms": 15525
+  },
+  {
+    "id": "8f79e389-8d4e-460f-ba5d-6eeb807e0cd2",
+    "executed_at": "2026-02-25T11:30:08.503882+00:00",
+    "status": "success",
+    "records_moved": 37,
+    "records_deleted": 0,
+    "message": "Synced 37 from 2 records in 7178ms. Cursor: 2026-02-25T10:52:39.962987+00:00",
+    "duration_ms": 7179
+  },
+  {
+    "id": "a485380f-f714-43d1-95db-1e6b89707f37",
+    "executed_at": "2026-02-25T12:30:09.738091+00:00",
+    "status": "success",
+    "records_moved": 89,
+    "records_deleted": 0,
+    "message": "Synced 89 from 7 records in 7022ms. Cursor: 2026-02-25T12:04:16.122662+00:00",
+    "duration_ms": 7023
+  },
+  {
+    "id": "29cf2b2b-0362-4e4c-a044-d674ec6df41b",
+    "executed_at": "2026-02-25T13:30:08.649516+00:00",
+    "status": "success",
+    "records_moved": 37,
+    "records_deleted": 0,
+    "message": "Synced 37 from 2 records in 7310ms. Cursor: 2026-02-25T12:55:53.416563+00:00",
+    "duration_ms": 7311
+  },
+  {
+    "id": "65de17b1-4dda-4990-9206-4f02198b0a05",
+    "executed_at": "2026-02-25T14:30:09.046237+00:00",
+    "status": "success",
+    "records_moved": 84,
+    "records_deleted": 0,
+    "message": "Synced 84 from 7 records in 7832ms. Cursor: 2026-02-25T13:53:00.735038+00:00",
+    "duration_ms": 7832
+  },
+  {
+    "id": "8069c003-cf93-4f2b-aab7-1d9e7faded06",
+    "executed_at": "2026-02-25T15:30:15.995763+00:00",
+    "status": "success",
+    "records_moved": 40,
+    "records_deleted": 0,
+    "message": "Synced 40 from 3 records in 14358ms. Cursor: 2026-02-25T14:49:26.185592+00:00",
+    "duration_ms": 14359
+  },
+  {
+    "id": "1e6a3edf-74e5-4c01-9e7d-0dda34f4e3f3",
+    "executed_at": "2026-02-25T16:30:08.251644+00:00",
+    "status": "success",
+    "records_moved": 110,
+    "records_deleted": 0,
+    "message": "Synced 110 from 9 records in 6031ms. Cursor: 2026-02-25T16:27:08.19114+00:00",
+    "duration_ms": 6031
+  },
+  {
+    "id": "51274610-c33e-4cb6-91cc-d28a4679c805",
+    "executed_at": "2026-02-25T17:30:10.176605+00:00",
+    "status": "success",
+    "records_moved": 36,
+    "records_deleted": 0,
+    "message": "Synced 36 from 2 records in 7624ms. Cursor: 2026-02-25T17:00:12.763977+00:00",
+    "duration_ms": 7624
+  },
+  {
+    "id": "49dfbbb9-6b93-4256-999d-50e8d0d0d246",
+    "executed_at": "2026-02-25T18:30:08.090461+00:00",
+    "status": "success",
+    "records_moved": 97,
+    "records_deleted": 0,
+    "message": "Synced 97 from 8 records in 6550ms. Cursor: 2026-02-25T18:13:41.896908+00:00",
+    "duration_ms": 6550
+  },
+  {
+    "id": "964b846a-ba14-4cc7-a24a-d32ab8fbbcf8",
+    "executed_at": "2026-02-25T19:00:23.277555+00:00",
+    "status": "success",
+    "records_moved": 156,
+    "records_deleted": 0,
+    "message": "Successfully synced 156 records to backup storage.",
+    "duration_ms": 20854
+  },
+  {
+    "id": "3413f5a7-88e3-401a-8a7d-e10699a04e7b",
+    "executed_at": "2026-02-25T19:30:08.741609+00:00",
+    "status": "success",
+    "records_moved": 44,
+    "records_deleted": 0,
+    "message": "Synced 44 from 8 records in 6707ms. Cursor: 2026-02-25T19:17:25.587804+00:00",
+    "duration_ms": 6707
+  },
+  {
+    "id": "39b32d08-c376-4c9d-a023-fe61fd83970e",
+    "executed_at": "2026-02-25T20:30:08.529392+00:00",
+    "status": "success",
+    "records_moved": 90,
+    "records_deleted": 0,
+    "message": "Synced 90 from 12 records in 6736ms. Cursor: 2026-02-25T20:11:25.356027+00:00",
+    "duration_ms": 6736
+  },
+  {
+    "id": "ac5db79e-000a-4ada-90fc-faa9943a66e0",
+    "executed_at": "2026-02-25T21:30:08.588022+00:00",
+    "status": "success",
+    "records_moved": 40,
+    "records_deleted": 0,
+    "message": "Synced 40 from 3 records in 6574ms. Cursor: 2026-02-25T20:59:24.589602+00:00",
+    "duration_ms": 6575
+  },
+  {
+    "id": "5429be90-f4ba-4dda-b1af-3c41e5a5c5ce",
+    "executed_at": "2026-02-25T22:30:07.921862+00:00",
+    "status": "success",
+    "records_moved": 117,
+    "records_deleted": 0,
+    "message": "Synced 117 from 9 records in 5697ms. Cursor: 2026-02-25T22:15:11.888423+00:00",
+    "duration_ms": 5697
+  },
+  {
+    "id": "9e42c1cf-03a3-474f-9fce-f060f92c6ec4",
+    "executed_at": "2026-02-25T23:30:09.362604+00:00",
+    "status": "success",
+    "records_moved": 38,
+    "records_deleted": 0,
+    "message": "Synced 38 from 3 records in 7128ms. Cursor: 2026-02-25T23:02:09.832553+00:00",
+    "duration_ms": 7129
+  },
+  {
+    "id": "b44d91e1-1cb2-496d-928e-a3e1f61593ff",
+    "executed_at": "2026-02-26T00:30:07.146327+00:00",
+    "status": "success",
+    "records_moved": 85,
+    "records_deleted": 0,
+    "message": "Synced 85 from 5 records in 5402ms. Cursor: 2026-02-26T00:06:03.70943+00:00",
+    "duration_ms": 5402
+  },
+  {
+    "id": "fceaeb87-0f2e-4356-a121-056053674547",
+    "executed_at": "2026-02-26T01:30:07.74599+00:00",
+    "status": "success",
+    "records_moved": 37,
+    "records_deleted": 0,
+    "message": "Synced 37 from 2 records in 5612ms. Cursor: 2026-02-26T01:01:17.366165+00:00",
+    "duration_ms": 5613
+  },
+  {
+    "id": "8df9e34d-8f2f-4b91-b8e7-aeedcdb8cd8b",
+    "executed_at": "2026-02-26T02:30:08.740218+00:00",
+    "status": "success",
+    "records_moved": 125,
+    "records_deleted": 0,
+    "message": "Synced 125 from 10 records in 7223ms. Cursor: 2026-02-26T01:59:40.197339+00:00",
+    "duration_ms": 7224
+  },
+  {
+    "id": "a2b5f78c-5eef-4b79-8241-8edc535aae3b",
+    "executed_at": "2026-02-26T03:30:08.540778+00:00",
+    "status": "success",
+    "records_moved": 41,
+    "records_deleted": 0,
+    "message": "Synced 41 from 8 records in 6739ms. Cursor: 2026-02-26T02:52:12.075445+00:00",
+    "duration_ms": 6739
+  },
+  {
+    "id": "f9a71cbf-e5b1-481d-b8f0-df63c0ae0959",
+    "executed_at": "2026-02-26T04:30:12.893963+00:00",
+    "status": "success",
+    "records_moved": 86,
+    "records_deleted": 0,
+    "message": "Synced 86 from 6 records in 10999ms. Cursor: 2026-02-26T03:57:56.917596+00:00",
+    "duration_ms": 10999
+  },
+  {
+    "id": "8f7b2c65-2a99-4d0f-8ff0-754e9cdc1292",
+    "executed_at": "2026-02-26T05:30:08.383033+00:00",
+    "status": "success",
+    "records_moved": 53,
+    "records_deleted": 0,
+    "message": "Synced 53 from 4 records in 6079ms. Cursor: 2026-02-26T05:28:24.549063+00:00",
+    "duration_ms": 6079
+  },
+  {
+    "id": "530c8c4e-8a6a-4c9c-ac1d-53cd8fd7e93f",
+    "executed_at": "2026-02-26T06:30:15.954011+00:00",
+    "status": "success",
+    "records_moved": 133,
+    "records_deleted": 0,
+    "message": "Synced 133 from 16 records in 14022ms. Cursor: 2026-02-26T06:14:35.482033+00:00",
+    "duration_ms": 14023
+  },
+  {
+    "id": "d9875e7d-6940-4bc4-ae75-88d9b3d8f17e",
+    "executed_at": "2026-02-26T07:30:10.985093+00:00",
+    "status": "success",
+    "records_moved": 40,
+    "records_deleted": 0,
+    "message": "Synced 40 from 3 records in 7957ms. Cursor: 2026-02-26T07:01:54.541032+00:00",
+    "duration_ms": 7958
+  },
+  {
+    "id": "be1751fd-f368-47ed-8fad-9e732ea3069f",
+    "executed_at": "2026-02-26T08:30:09.525055+00:00",
+    "status": "success",
+    "records_moved": 101,
+    "records_deleted": 0,
+    "message": "Synced 101 from 7 records in 6990ms. Cursor: 2026-02-26T08:18:28.664049+00:00",
+    "duration_ms": 6991
+  },
+  {
+    "id": "61f57e6b-40d3-47b7-9d86-7cbef2d84de6",
+    "executed_at": "2026-02-26T09:30:11.121331+00:00",
+    "status": "success",
+    "records_moved": 36,
+    "records_deleted": 0,
+    "message": "Synced 36 from 2 records in 9091ms. Cursor: 2026-02-26T08:57:17.852866+00:00",
+    "duration_ms": 9092
+  },
+  {
+    "id": "53ce10a9-64e6-4dca-ab6d-61916bf7c518",
+    "executed_at": "2026-02-26T10:30:09.867831+00:00",
+    "status": "success",
+    "records_moved": 95,
+    "records_deleted": 0,
+    "message": "Synced 95 from 8 records in 7624ms. Cursor: 2026-02-26T10:09:04.842977+00:00",
+    "duration_ms": 7625
+  },
+  {
+    "id": "46d63bf6-6870-4b01-96cd-e11b31a2c655",
+    "executed_at": "2026-02-26T11:30:18.708577+00:00",
+    "status": "success",
+    "records_moved": 64,
+    "records_deleted": 0,
+    "message": "Synced 64 from 8 records in 16469ms. Cursor: 2026-02-26T11:00:56.425435+00:00",
+    "duration_ms": 16470
+  },
+  {
+    "id": "99eee4cd-2b23-411a-bce4-a147bee98aa2",
+    "executed_at": "2026-02-26T12:30:09.870023+00:00",
+    "status": "success",
+    "records_moved": 84,
+    "records_deleted": 0,
+    "message": "Synced 84 from 6 records in 7252ms. Cursor: 2026-02-26T11:54:18.886696+00:00",
+    "duration_ms": 7252
+  },
+  {
+    "id": "f801ac0f-42e8-4091-ac3f-f84542d0f88a",
+    "executed_at": "2026-02-26T13:30:09.667839+00:00",
+    "status": "success",
+    "records_moved": 54,
+    "records_deleted": 0,
+    "message": "Synced 54 from 4 records in 7188ms. Cursor: 2026-02-26T13:01:26.527543+00:00",
+    "duration_ms": 7188
+  },
+  {
+    "id": "07e68c0e-3bca-47f3-8bbb-0db03f72ff8b",
+    "executed_at": "2026-02-26T14:30:10.811881+00:00",
+    "status": "success",
+    "records_moved": 93,
+    "records_deleted": 0,
+    "message": "Synced 93 from 10 records in 7549ms. Cursor: 2026-02-26T14:03:31.546695+00:00",
+    "duration_ms": 7550
+  },
+  {
+    "id": "e6e01da6-1099-4c65-bbac-454166e0a914",
+    "executed_at": "2026-02-26T15:30:08.61442+00:00",
+    "status": "success",
+    "records_moved": 72,
+    "records_deleted": 0,
+    "message": "Synced 72 from 5 records in 6680ms. Cursor: 2026-02-26T14:53:20.520497+00:00",
+    "duration_ms": 6680
+  },
+  {
+    "id": "b4fec8af-0a86-4faa-b6cb-fc1bb060e2ef",
+    "executed_at": "2026-02-26T16:30:13.142417+00:00",
+    "status": "success",
+    "records_moved": 99,
+    "records_deleted": 0,
+    "message": "Synced 99 from 7 records in 6532ms. Cursor: 2026-02-26T16:01:41.581595+00:00",
+    "duration_ms": 6532
+  },
+  {
+    "id": "7dc7ca35-ead4-42eb-b67d-9bb682679a64",
+    "executed_at": "2026-02-26T17:30:08.705993+00:00",
+    "status": "success",
+    "records_moved": 88,
+    "records_deleted": 0,
+    "message": "Synced 88 from 10 records in 6693ms. Cursor: 2026-02-26T17:00:04.971725+00:00",
+    "duration_ms": 6693
+  },
+  {
+    "id": "39a9b7ea-9981-4b7c-aac6-544a62518541",
+    "executed_at": "2026-02-26T18:30:13.846077+00:00",
+    "status": "success",
+    "records_moved": 94,
+    "records_deleted": 0,
+    "message": "Synced 94 from 8 records in 12645ms. Cursor: 2026-02-26T17:54:22.954184+00:00",
+    "duration_ms": 12645
+  },
+  {
+    "id": "b2ff5685-1b68-4207-828d-5514bdd91477",
+    "executed_at": "2026-02-26T19:00:17.086834+00:00",
+    "status": "success",
+    "records_moved": 150,
+    "records_deleted": 0,
+    "message": "Successfully synced 150 records to backup storage.",
+    "duration_ms": 13388
+  },
+  {
+    "id": "d9598826-61fe-4d4c-805e-229f31017ef9",
+    "executed_at": "2026-02-26T19:30:07.924014+00:00",
+    "status": "success",
+    "records_moved": 53,
+    "records_deleted": 0,
+    "message": "Synced 53 from 4 records in 6430ms. Cursor: 2026-02-26T19:21:54.971248+00:00",
+    "duration_ms": 6430
+  },
+  {
+    "id": "56390064-96bc-4300-b10a-ae3ff0f5af80",
+    "executed_at": "2026-02-26T20:30:08.865048+00:00",
+    "status": "success",
+    "records_moved": 70,
+    "records_deleted": 0,
+    "message": "Synced 70 from 8 records in 6766ms. Cursor: 2026-02-26T20:14:15.361592+00:00",
+    "duration_ms": 6766
+  },
+  {
+    "id": "211eab79-43f8-4789-87e5-c636142ed632",
+    "executed_at": "2026-02-26T21:30:09.819939+00:00",
+    "status": "success",
+    "records_moved": 35,
+    "records_deleted": 0,
+    "message": "Synced 35 from 3 records in 7337ms. Cursor: 2026-02-26T21:03:26.369301+00:00",
+    "duration_ms": 7337
+  },
+  {
+    "id": "265de73c-04af-40bd-b8c3-096ea8982e89",
+    "executed_at": "2026-02-26T22:30:08.603713+00:00",
+    "status": "success",
+    "records_moved": 95,
+    "records_deleted": 0,
+    "message": "Synced 95 from 8 records in 6688ms. Cursor: 2026-02-26T22:15:57.610282+00:00",
+    "duration_ms": 6689
+  },
+  {
+    "id": "1aa783b6-be6d-4a77-8218-37c07eb0a6ae",
+    "executed_at": "2026-02-26T23:30:10.046577+00:00",
+    "status": "success",
+    "records_moved": 45,
+    "records_deleted": 0,
+    "message": "Synced 45 from 5 records in 7534ms. Cursor: 2026-02-26T23:05:10.916005+00:00",
+    "duration_ms": 7534
+  },
+  {
+    "id": "cac90063-b0d8-4c6b-bbc5-aba05c519d7e",
+    "executed_at": "2026-02-27T00:30:06.927195+00:00",
+    "status": "success",
+    "records_moved": 85,
+    "records_deleted": 0,
+    "message": "Synced 85 from 5 records in 5716ms. Cursor: 2026-02-27T00:18:28.241213+00:00",
+    "duration_ms": 5716
+  }
+]

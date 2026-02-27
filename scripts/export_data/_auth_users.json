@@ -1,0 +1,763 @@
+[
+  {
+    "id": "6e2d97d2-78a3-4f35-93d3-fc2fcd39eeed",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "muammar.aulady@sig.id",
+    "email_confirmed_at": "2026-02-23T00:00:10.957289Z",
+    "phone": "",
+    "confirmed_at": "2026-02-23T00:00:10.957289Z",
+    "last_sign_in_at": "2026-02-23T00:00:10.974162Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "guest"
+    },
+    "user_metadata": {
+      "email": "muammar.aulady@sig.id",
+      "email_verified": true,
+      "full_name": "Muammar Aulady",
+      "phone_verified": false,
+      "sub": "6e2d97d2-78a3-4f35-93d3-fc2fcd39eeed"
+    },
+    "identities": null,
+    "created_at": "2026-02-23T00:00:10.894018Z",
+    "updated_at": "2026-02-23T00:00:11.016195Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "6a14ef18-c145-49e2-b188-dae47bb0ed51",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "sufri.samra@sig.id",
+    "email_confirmed_at": "2026-02-05T06:21:52.778465Z",
+    "phone": "",
+    "confirmed_at": "2026-02-05T06:21:52.778465Z",
+    "last_sign_in_at": "2026-02-05T06:31:12.384314Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "guest"
+    },
+    "user_metadata": {
+      "email": "sufri.samra@sig.id",
+      "email_verified": true,
+      "full_name": "Sufri A.S.",
+      "phone_verified": false,
+      "sub": "6a14ef18-c145-49e2-b188-dae47bb0ed51"
+    },
+    "identities": null,
+    "created_at": "2026-02-05T06:21:52.599202Z",
+    "updated_at": "2026-02-26T07:26:03.835032Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "f913a4fb-3a83-4ced-8b7a-da0f7952df1d",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "amenamulyaraja1427@gmail.com",
+    "email_confirmed_at": "2026-01-29T03:43:20.397303Z",
+    "phone": "",
+    "confirmed_at": "2026-01-29T03:43:20.397303Z",
+    "last_sign_in_at": "2026-01-30T06:24:15.449079Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "analyst"
+    },
+    "user_metadata": {
+      "email": "amenamulyaraja1427@gmail.com",
+      "email_verified": true,
+      "full_name": "A. Mena Mulya Rajab",
+      "phone_verified": false,
+      "sub": "f913a4fb-3a83-4ced-8b7a-da0f7952df1d"
+    },
+    "identities": null,
+    "created_at": "2026-01-29T03:43:20.354893Z",
+    "updated_at": "2026-02-23T05:52:00.527842Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "f9cd5360-bbc5-4231-8907-ba42d145bbc9",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "resti.setianingrum@sig.id",
+    "email_confirmed_at": "2026-01-26T06:03:37.611546Z",
+    "phone": "",
+    "confirmed_at": "2026-01-26T06:03:37.611546Z",
+    "last_sign_in_at": "2026-02-11T04:11:35.4707Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "manager"
+    },
+    "user_metadata": {
+      "email": "resti.setianingrum@sig.id",
+      "email_verified": true,
+      "full_name": "Resti Setianingrum",
+      "phone_verified": false,
+      "sub": "f9cd5360-bbc5-4231-8907-ba42d145bbc9"
+    },
+    "identities": null,
+    "created_at": "2026-01-26T06:03:37.541932Z",
+    "updated_at": "2026-02-24T07:58:31.756297Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "31939621-8963-4aae-a2fc-28112a4691e8",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "qa@qc.st",
+    "email_confirmed_at": "2026-01-23T02:50:31.540593Z",
+    "phone": "",
+    "confirmed_at": "2026-01-23T02:50:31.540593Z",
+    "last_sign_in_at": "2026-01-23T06:22:38.345229Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "guest"
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": null,
+    "created_at": "2026-01-23T02:50:31.525106Z",
+    "updated_at": "2026-01-23T08:48:07.155858Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "8d6cd48d-0588-4037-8ca8-d6f14701e986",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "aplikasipremiumrere19@gmail.com",
+    "email_confirmed_at": "2026-01-22T06:22:03.506607Z",
+    "phone": "",
+    "confirmed_at": "2026-01-22T06:22:03.506607Z",
+    "last_sign_in_at": "2026-01-22T06:22:03.520654Z",
+    "app_metadata": {
+      "provider": "google",
+      "providers": [
+        "google"
+      ],
+      "role": "guest"
+    },
+    "user_metadata": {
+      "avatar_url": "https://lh3.googleusercontent.com/a/ACg8ocIUY1VI1RIiE6G-durFzW0qSRTwHvv0LphCo6_7F6MHF9G9nA=s96-c",
+      "email": "aplikasipremiumrere19@gmail.com",
+      "email_verified": true,
+      "full_name": "Aplikasi Premium",
+      "iss": "https://accounts.google.com",
+      "name": "Aplikasi Premium",
+      "phone_verified": false,
+      "picture": "https://lh3.googleusercontent.com/a/ACg8ocIUY1VI1RIiE6G-durFzW0qSRTwHvv0LphCo6_7F6MHF9G9nA=s96-c",
+      "provider_id": "105177200446342267717",
+      "sub": "105177200446342267717"
+    },
+    "identities": null,
+    "created_at": "2026-01-22T06:22:03.371896Z",
+    "updated_at": "2026-01-22T07:21:23.541575Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "b6d7bf14-29ba-483e-a858-a7db76ed7926",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "suryadi.pasambangi@sig.id",
+    "email_confirmed_at": "2026-01-20T00:32:29.766229Z",
+    "phone": "",
+    "confirmed_at": "2026-01-20T00:32:29.766229Z",
+    "last_sign_in_at": "2026-01-20T00:55:18.027566Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "manager"
+    },
+    "user_metadata": {
+      "email": "suryadi.pasambangi@sig.id",
+      "email_verified": true,
+      "full_name": "Suryadi Pasambangi",
+      "phone_verified": false,
+      "sub": "b6d7bf14-29ba-483e-a858-a7db76ed7926"
+    },
+    "identities": null,
+    "created_at": "2026-01-20T00:32:29.751594Z",
+    "updated_at": "2026-02-26T07:43:09.907637Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "66b3f27b-27d2-4c0d-ae87-a57b72c62ece",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "agus.firmanto@sig.id",
+    "email_confirmed_at": "2026-01-20T00:24:00.814102Z",
+    "phone": "",
+    "confirmed_at": "2026-01-20T00:24:00.814102Z",
+    "last_sign_in_at": "2026-01-21T01:09:07.21921Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "manager"
+    },
+    "user_metadata": {
+      "email": "agus.firmanto@sig.id",
+      "email_verified": true,
+      "full_name": "Agus Firmanto",
+      "phone_verified": false,
+      "sub": "66b3f27b-27d2-4c0d-ae87-a57b72c62ece"
+    },
+    "identities": null,
+    "created_at": "2026-01-20T00:24:00.761076Z",
+    "updated_at": "2026-02-27T01:02:02.113151Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "4cebc4d1-40a2-4ff6-96d3-ae2a62bf576a",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "andika.putra@sig.id",
+    "email_confirmed_at": "2026-01-19T06:34:29.491572Z",
+    "phone": "",
+    "confirmed_at": "2026-01-19T06:34:29.491572Z",
+    "last_sign_in_at": "2026-01-22T08:03:58.472318Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "operator"
+    },
+    "user_metadata": {
+      "email": "andika.putra@sig.id",
+      "email_verified": true,
+      "full_name": "andika putra",
+      "phone_verified": false,
+      "sub": "4cebc4d1-40a2-4ff6-96d3-ae2a62bf576a"
+    },
+    "identities": null,
+    "created_at": "2026-01-19T06:34:29.422945Z",
+    "updated_at": "2026-02-06T01:25:54.177718Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "f5500add-dd44-49bb-bfb7-f56487b7fb14",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "ferdi.anugrah@sig.id",
+    "email_confirmed_at": "2026-01-19T02:37:38.10008Z",
+    "phone": "",
+    "confirmed_at": "2026-01-19T02:37:38.10008Z",
+    "last_sign_in_at": "2026-01-20T01:29:49.782984Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "operator"
+    },
+    "user_metadata": {
+      "email": "ferdi.anugrah@sig.id",
+      "email_verified": true,
+      "full_name": "ferdi anugrah",
+      "phone_verified": false,
+      "sub": "f5500add-dd44-49bb-bfb7-f56487b7fb14"
+    },
+    "identities": null,
+    "created_at": "2026-01-19T02:37:38.068483Z",
+    "updated_at": "2026-02-27T00:31:02.12708Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "53994ca1-740b-4f99-b5cf-4d9a09db82de",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "harjuna@qc.st",
+    "email_confirmed_at": "2026-01-13T07:06:26.543652Z",
+    "phone": "",
+    "confirmed_at": "2026-01-13T07:06:26.543652Z",
+    "last_sign_in_at": "2026-02-15T15:49:10.973819Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "operator"
+    },
+    "user_metadata": {
+      "email": "harjuna@qc.st",
+      "email_verified": true,
+      "full_name": "harjuna",
+      "phone_verified": false,
+      "sub": "53994ca1-740b-4f99-b5cf-4d9a09db82de"
+    },
+    "identities": null,
+    "created_at": "2026-01-13T07:06:26.478906Z",
+    "updated_at": "2026-02-15T15:49:11.012187Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "5ec22f7e-4700-4766-8ea0-8784e80e46f3",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "rusli@qc.st",
+    "email_confirmed_at": "2026-01-12T09:19:39.600437Z",
+    "phone": "",
+    "confirmed_at": "2026-01-12T09:19:39.600437Z",
+    "last_sign_in_at": "2026-01-13T06:08:42.299846Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "operator"
+    },
+    "user_metadata": {
+      "email": "rusli@qc.st",
+      "email_verified": true,
+      "full_name": "rusli",
+      "phone_verified": false,
+      "sub": "5ec22f7e-4700-4766-8ea0-8784e80e46f3"
+    },
+    "identities": null,
+    "created_at": "2026-01-12T09:19:39.561043Z",
+    "updated_at": "2026-01-13T06:08:42.304032Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "9fb9a5a8-0911-482e-84f0-bd279d7c6c6e",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "superadmin@qc.st",
+    "email_confirmed_at": "2026-01-08T03:33:23.100073Z",
+    "phone": "",
+    "confirmed_at": "2026-01-08T03:33:23.100073Z",
+    "last_sign_in_at": "2026-01-08T07:40:50.682686Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "admin"
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": null,
+    "created_at": "2026-01-08T03:33:23.075343Z",
+    "updated_at": "2026-01-08T07:40:50.695614Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "c93cd819-5d7d-4135-a4f0-d4b81e1fc19d",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "dedi.ramli@sig.id",
+    "email_confirmed_at": "2026-01-06T01:39:33.624256Z",
+    "phone": "",
+    "confirmed_at": "2026-01-06T01:39:33.624256Z",
+    "last_sign_in_at": "2026-02-18T23:45:54.66146Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "operator"
+    },
+    "user_metadata": {
+      "email": "dedi.ramli@sig.id",
+      "email_verified": true,
+      "full_name": "dedi.farid",
+      "phone_verified": false,
+      "sub": "c93cd819-5d7d-4135-a4f0-d4b81e1fc19d"
+    },
+    "identities": null,
+    "created_at": "2026-01-06T01:39:33.589389Z",
+    "updated_at": "2026-02-20T06:17:01.758732Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "3c586a67-0906-4b08-96d3-46d915836b6a",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "heriyawal@sig.id",
+    "email_confirmed_at": "2026-01-05T00:07:20.99468Z",
+    "phone": "",
+    "confirmed_at": "2026-01-05T00:07:20.99468Z",
+    "last_sign_in_at": "2026-01-16T05:45:49.73501Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "admin"
+    },
+    "user_metadata": {
+      "email": "heriyawal@sig.id",
+      "email_verified": true,
+      "full_name": "Heri",
+      "phone_verified": false,
+      "sub": "3c586a67-0906-4b08-96d3-46d915836b6a"
+    },
+    "identities": null,
+    "created_at": "2026-01-05T00:07:20.956521Z",
+    "updated_at": "2026-02-27T01:03:21.733822Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "91542264-37e5-464b-9f75-020b5808953b",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "muhammad.cam@sig.id",
+    "email_confirmed_at": "2026-01-02T01:00:25.589664Z",
+    "phone": "",
+    "confirmed_at": "2026-01-02T01:00:25.589664Z",
+    "last_sign_in_at": "2026-01-05T00:05:13.905246Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "admin"
+    },
+    "user_metadata": {
+      "email": "muhammad.cam@sig.id",
+      "email_verified": true,
+      "full_name": "apriscam",
+      "phone_verified": false,
+      "sub": "91542264-37e5-464b-9f75-020b5808953b"
+    },
+    "identities": null,
+    "created_at": "2026-01-02T01:00:25.544472Z",
+    "updated_at": "2026-01-19T02:22:50.975104Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "f4fe3232-8e34-443f-98bb-f9dac70b5af2",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "tamu@qc.st",
+    "email_confirmed_at": "2026-01-01T23:30:11.045566Z",
+    "phone": "",
+    "confirmed_at": "2026-01-01T23:30:11.045566Z",
+    "last_sign_in_at": "2026-02-26T06:44:45.06405Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "guest"
+    },
+    "user_metadata": {
+      "email": "tamu@qc.st",
+      "email_verified": true,
+      "full_name": "Tamu QC",
+      "phone_verified": false,
+      "sub": "f4fe3232-8e34-443f-98bb-f9dac70b5af2"
+    },
+    "identities": null,
+    "created_at": "2026-01-01T23:30:11.002188Z",
+    "updated_at": "2026-02-27T00:57:32.970833Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "060d0348-9333-495a-9e30-f791f56614ec",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "operator45@sig.id",
+    "email_confirmed_at": "2025-12-31T16:41:23.494661Z",
+    "phone": "",
+    "confirmed_at": "2025-12-31T16:41:23.494661Z",
+    "last_sign_in_at": "2026-01-23T02:44:09.171931Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "operator"
+    },
+    "user_metadata": {
+      "email": "operator45@sig.id",
+      "email_verified": true,
+      "full_name": "OPERATOR 45",
+      "phone_verified": false,
+      "sub": "060d0348-9333-495a-9e30-f791f56614ec"
+    },
+    "identities": null,
+    "created_at": "2025-12-31T16:41:23.451791Z",
+    "updated_at": "2026-01-23T02:44:09.204205Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "be7c3199-6eb8-4ea7-9223-fb41ee489f7a",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "operator23@sig.id",
+    "email_confirmed_at": "2025-12-30T08:01:12.733279Z",
+    "phone": "",
+    "confirmed_at": "2025-12-30T08:01:12.733279Z",
+    "last_sign_in_at": "2026-02-25T23:01:50.315104Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "operator"
+    },
+    "user_metadata": {
+      "email": "operator23@sig.id",
+      "email_verified": true,
+      "full_name": "OPERATOR23",
+      "phone_verified": false,
+      "sub": "be7c3199-6eb8-4ea7-9223-fb41ee489f7a"
+    },
+    "identities": null,
+    "created_at": "2025-12-30T08:01:12.67685Z",
+    "updated_at": "2026-02-27T00:42:50.059377Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "21764e3f-1ea1-4227-bd6e-44ee4a24269c",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "operator5@sig.id",
+    "email_confirmed_at": "2025-12-30T01:31:55.224959Z",
+    "phone": "",
+    "confirmed_at": "2025-12-30T01:31:55.224959Z",
+    "last_sign_in_at": "2026-02-21T16:45:25.140525Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "operator"
+    },
+    "user_metadata": {
+      "email": "operator5@sig.id",
+      "email_verified": true,
+      "full_name": "OPERATOR T5",
+      "phone_verified": false,
+      "sub": "21764e3f-1ea1-4227-bd6e-44ee4a24269c"
+    },
+    "identities": null,
+    "created_at": "2025-12-30T01:31:55.189353Z",
+    "updated_at": "2026-02-27T01:05:33.356947Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "47c01fcb-2dd0-4410-99e6-465a05c196a6",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "operator4@sig.id",
+    "email_confirmed_at": "2025-12-30T01:30:44.540112Z",
+    "phone": "",
+    "confirmed_at": "2025-12-30T01:30:44.540112Z",
+    "last_sign_in_at": "2026-02-22T23:46:14.043178Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "operator"
+    },
+    "user_metadata": {
+      "email": "operator4@sig.id",
+      "email_verified": true,
+      "full_name": "OPERATOR T4",
+      "phone_verified": false,
+      "sub": "47c01fcb-2dd0-4410-99e6-465a05c196a6"
+    },
+    "identities": null,
+    "created_at": "2025-12-30T01:30:44.452569Z",
+    "updated_at": "2026-02-27T00:52:47.694854Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "094ef8c5-1e4a-49d6-93a2-0b855bd145e1",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "m.rizal0404@gmail.com",
+    "email_confirmed_at": "2025-12-11T09:33:08.39155Z",
+    "phone": "",
+    "confirmed_at": "2025-12-11T09:33:08.39155Z",
+    "last_sign_in_at": "2026-01-29T02:51:38.608935Z",
+    "app_metadata": {
+      "provider": "google",
+      "providers": [
+        "google",
+        "email"
+      ],
+      "role": "analyst"
+    },
+    "user_metadata": {
+      "avatar_url": "https://lh3.googleusercontent.com/a/ACg8ocLekhPamqDQ0cMKJkYl8nsAqnghYqz3fZbduTa50i_yL2djK5L0=s96-c",
+      "email": "m.rizal0404@gmail.com",
+      "email_verified": true,
+      "full_name": "iyo lagi",
+      "iss": "https://accounts.google.com",
+      "name": "iyo lagi",
+      "phone_verified": false,
+      "picture": "https://lh3.googleusercontent.com/a/ACg8ocLekhPamqDQ0cMKJkYl8nsAqnghYqz3fZbduTa50i_yL2djK5L0=s96-c",
+      "provider_id": "114554733623088829600",
+      "sub": "114554733623088829600"
+    },
+    "identities": null,
+    "created_at": "2025-12-11T09:33:08.373436Z",
+    "updated_at": "2026-01-29T02:51:38.722481Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "48a24d35-e3b3-4948-a922-16656b9c9b79",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "operator@gmail.com",
+    "email_confirmed_at": "2025-12-10T06:47:24.470632Z",
+    "phone": "",
+    "confirmed_at": "2025-12-10T06:47:24.470632Z",
+    "last_sign_in_at": "2025-12-30T13:21:33.258885Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "analyst"
+    },
+    "user_metadata": {
+      "email": "operator@gmail.com",
+      "email_verified": true,
+      "full_name": "operator-test",
+      "phone_verified": false,
+      "sub": "48a24d35-e3b3-4948-a922-16656b9c9b79"
+    },
+    "identities": null,
+    "created_at": "2025-12-10T06:47:24.448993Z",
+    "updated_at": "2025-12-30T13:21:33.261772Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "9cdb0423-4146-4b1e-894f-b7e274bbc75b",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "sudirman@sig.id",
+    "email_confirmed_at": "2025-12-10T03:34:43.285042Z",
+    "phone": "",
+    "confirmed_at": "2025-12-10T03:34:43.285042Z",
+    "last_sign_in_at": "2025-12-30T01:05:16.168114Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "operator"
+    },
+    "user_metadata": {
+      "email": "sudirman@sig.id",
+      "email_verified": true,
+      "full_name": "Sudirman",
+      "phone_verified": false,
+      "sub": "9cdb0423-4146-4b1e-894f-b7e274bbc75b"
+    },
+    "identities": null,
+    "created_at": "2025-12-10T03:34:43.279164Z",
+    "updated_at": "2025-12-30T01:05:16.199746Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "4d1ff623-9f18-4228-b909-0ff2718a1d45",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "ismail.ibrahim@sig.id",
+    "email_confirmed_at": "2025-12-10T03:32:21.809493Z",
+    "phone": "",
+    "confirmed_at": "2025-12-10T03:32:21.809493Z",
+    "last_sign_in_at": "2025-12-30T00:57:34.852968Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "operator"
+    },
+    "user_metadata": {
+      "email": "ismail.ibrahim@sig.id",
+      "email_verified": true,
+      "full_name": "Ismail Ibrahim",
+      "phone_verified": false,
+      "sub": "4d1ff623-9f18-4228-b909-0ff2718a1d45"
+    },
+    "identities": null,
+    "created_at": "2025-12-10T03:32:21.796841Z",
+    "updated_at": "2025-12-30T00:57:34.856388Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "c3db2967-283a-4f2d-8a89-2b573fa63597",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "rizal@gmail.com",
+    "email_confirmed_at": "2025-12-10T00:13:40.611385Z",
+    "phone": "",
+    "confirmed_at": "2025-12-10T00:13:40.611385Z",
+    "last_sign_in_at": "2026-02-23T00:01:06.811515Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ],
+      "role": "admin"
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": null,
+    "created_at": "2025-12-10T00:13:40.598499Z",
+    "updated_at": "2026-02-26T07:55:11.356245Z",
+    "is_anonymous": false
+  },
+  {
+    "id": "333fa8e2-25f6-45b3-bef2-d756c4149448",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "qiucee.st@gmail.com",
+    "email_confirmed_at": "2025-12-09T13:14:33.441698Z",
+    "phone": "",
+    "confirmed_at": "2025-12-09T13:14:33.441698Z",
+    "last_sign_in_at": "2026-01-26T06:04:39.029697Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email",
+        "google"
+      ],
+      "role": "admin"
+    },
+    "user_metadata": {
+      "avatar_url": "https://lh3.googleusercontent.com/a/ACg8ocKgQkqqAxUaF-14LhAnr7EBJcgdfMXhl2bDEol1vYytu8ysTQ=s96-c",
+      "email": "qiucee.st@gmail.com",
+      "email_verified": true,
+      "full_name": "Quality Control ST",
+      "iss": "https://accounts.google.com",
+      "name": "Quality Control ST",
+      "phone_verified": false,
+      "picture": "https://lh3.googleusercontent.com/a/ACg8ocKgQkqqAxUaF-14LhAnr7EBJcgdfMXhl2bDEol1vYytu8ysTQ=s96-c",
+      "provider_id": "111311917729157221272",
+      "sub": "111311917729157221272"
+    },
+    "identities": null,
+    "created_at": "2025-12-09T13:14:33.428859Z",
+    "updated_at": "2026-02-05T06:24:39.849769Z",
+    "is_anonymous": false
+  }
+]

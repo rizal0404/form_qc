@@ -1,0 +1,86 @@
+[
+  {
+    "id": "2815f05b-f6ec-4c22-bcc9-28432d52d448",
+    "plant_id": "25719db1-2bed-4e02-8c00-b2f81ad57814",
+    "name": "CEMENT MILL",
+    "display_order": 4
+  },
+  {
+    "id": "150c3b89-b952-49de-822f-26a31c21d4ba",
+    "plant_id": "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64",
+    "name": "CEMENT MILL",
+    "display_order": 1
+  },
+  {
+    "id": "d92fec64-d9cd-437d-8b7e-6c50718b516f",
+    "plant_id": "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+    "name": "CEMENT MILL",
+    "display_order": 4
+  },
+  {
+    "id": "943940c8-3117-428f-81a5-09aadfecad8b",
+    "plant_id": "25719db1-2bed-4e02-8c00-b2f81ad57814",
+    "name": "COAL MILL",
+    "display_order": 5
+  },
+  {
+    "id": "f16ca0ca-1004-4a29-9963-cbb36776fbd7",
+    "plant_id": "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+    "name": "COAL MILL",
+    "display_order": 5
+  },
+  {
+    "id": "387bbeb8-2c7b-447c-89a9-617091f92ebf",
+    "plant_id": "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+    "name": "FEEDER",
+    "display_order": 6
+  },
+  {
+    "id": "32a14f2d-2cdf-40dd-b78d-150ea7ec0322",
+    "plant_id": "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64",
+    "name": "FEEDER",
+    "display_order": 2
+  },
+  {
+    "id": "3a87201f-d72e-4902-8f9f-280ad07d8e68",
+    "plant_id": "25719db1-2bed-4e02-8c00-b2f81ad57814",
+    "name": "FEEDER",
+    "display_order": 6
+  },
+  {
+    "id": "f7473f93-c70a-4470-9432-131df0d1117e",
+    "plant_id": "25719db1-2bed-4e02-8c00-b2f81ad57814",
+    "name": "KILN",
+    "display_order": 3
+  },
+  {
+    "id": "454f84d8-dfe6-46fd-b923-fc6102fd2759",
+    "plant_id": "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+    "name": "KILN",
+    "display_order": 3
+  },
+  {
+    "id": "5b5823d0-13eb-4b38-8993-b0269f516605",
+    "plant_id": "25719db1-2bed-4e02-8c00-b2f81ad57814",
+    "name": "KILN FEED",
+    "display_order": 2
+  },
+  {
+    "id": "d6244a43-0f9c-4f06-9756-d54e491b3233",
+    "plant_id": "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+    "name": "KILN FEED",
+    "display_order": 2
+  },
+  {
+    "id": "fa212f69-1bf8-40b9-a426-41b315c00c14",
+    "plant_id": "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+    "name": "RAW MILL",
+    "display_order": 1
+  },
+  {
+    "id": "d39f718f-f019-4c3f-9f67-26091c3fabb3",
+    "plant_id": "25719db1-2bed-4e02-8c00-b2f81ad57814",
+    "name": "RAW MILL",
+    "display_order": 1
+  }
+]

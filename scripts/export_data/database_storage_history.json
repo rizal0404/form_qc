@@ -1,0 +1,674 @@
+[
+  {
+    "id": "02e5a7e5-90f5-45f3-bc5b-722b7343a0fa",
+    "created_at": "2026-01-11T23:40:01.394955+00:00",
+    "service": "supabase",
+    "size_bytes": 18590867,
+    "recorded_date": "2026-01-11"
+  },
+  {
+    "id": "dfb660c1-7912-4eab-9e21-d4fd1d11b832",
+    "created_at": "2026-01-11T23:40:01.633082+00:00",
+    "service": "neon",
+    "size_bytes": 9732096,
+    "recorded_date": "2026-01-11"
+  },
+  {
+    "id": "21d54a87-b4e3-45d5-9cdf-675b3dfad06d",
+    "created_at": "2026-01-12T23:59:53.506267+00:00",
+    "service": "supabase",
+    "size_bytes": 18836627,
+    "recorded_date": "2026-01-12"
+  },
+  {
+    "id": "fc8bffa5-2b25-49fd-91e8-3d0a399dbf7e",
+    "created_at": "2026-01-12T23:59:53.568969+00:00",
+    "service": "neon",
+    "size_bytes": 9961472,
+    "recorded_date": "2026-01-12"
+  },
+  {
+    "id": "d25855c7-bace-426f-97dc-c8ce994de317",
+    "created_at": "2026-01-13T23:54:27.89705+00:00",
+    "service": "supabase",
+    "size_bytes": 19082387,
+    "recorded_date": "2026-01-13"
+  },
+  {
+    "id": "ca4aae21-495c-4e4e-a6d6-8cf8940cd65c",
+    "created_at": "2026-01-13T23:54:27.968685+00:00",
+    "service": "neon",
+    "size_bytes": 10117120,
+    "recorded_date": "2026-01-13"
+  },
+  {
+    "id": "dc075b74-652c-4588-b4f3-6b827ccfe0bc",
+    "created_at": "2026-01-14T23:59:51.031481+00:00",
+    "service": "supabase",
+    "size_bytes": 19377299,
+    "recorded_date": "2026-01-14"
+  },
+  {
+    "id": "85a47f8a-d5b3-40c7-9a06-31b512ad8e58",
+    "created_at": "2026-01-14T23:59:51.094092+00:00",
+    "service": "neon",
+    "size_bytes": 10240000,
+    "recorded_date": "2026-01-14"
+  },
+  {
+    "id": "eb99f253-0064-4adf-bb2d-ca2b61455876",
+    "created_at": "2026-01-15T23:54:58.499144+00:00",
+    "service": "supabase",
+    "size_bytes": 19754131,
+    "recorded_date": "2026-01-15"
+  },
+  {
+    "id": "0a2e448a-d9bb-4889-868b-006868923ceb",
+    "created_at": "2026-01-15T23:54:58.569335+00:00",
+    "service": "neon",
+    "size_bytes": 10387456,
+    "recorded_date": "2026-01-15"
+  },
+  {
+    "id": "ca413363-260b-45af-8eb3-23a51db5a750",
+    "created_at": "2026-01-16T23:54:39.236065+00:00",
+    "service": "supabase",
+    "size_bytes": 20057235,
+    "recorded_date": "2026-01-16"
+  },
+  {
+    "id": "64ec9a3f-ab37-4a8f-a820-f3b3a250db33",
+    "created_at": "2026-01-16T23:54:39.309496+00:00",
+    "service": "neon",
+    "size_bytes": 11411456,
+    "recorded_date": "2026-01-16"
+  },
+  {
+    "id": "4dba8a4e-278f-4af6-88cd-1a21c6cf2bdb",
+    "created_at": "2026-01-17T23:46:06.437877+00:00",
+    "service": "supabase",
+    "size_bytes": 20343955,
+    "recorded_date": "2026-01-17"
+  },
+  {
+    "id": "9eb3daad-c217-4054-89d0-26e226d1af85",
+    "created_at": "2026-01-17T23:46:06.506929+00:00",
+    "service": "neon",
+    "size_bytes": 11632640,
+    "recorded_date": "2026-01-17"
+  },
+  {
+    "id": "7c51bff8-1e60-498a-8ea1-099963191099",
+    "created_at": "2026-01-18T23:58:59.468021+00:00",
+    "service": "supabase",
+    "size_bytes": 20425875,
+    "recorded_date": "2026-01-18"
+  },
+  {
+    "id": "18b0f5ae-ce34-433d-99dc-c810c9c20b76",
+    "created_at": "2026-01-18T23:58:59.53801+00:00",
+    "service": "neon",
+    "size_bytes": 11821056,
+    "recorded_date": "2026-01-18"
+  },
+  {
+    "id": "afe0a425-fe5e-47e5-b4ae-8828f9ad0ceb",
+    "created_at": "2026-01-19T23:44:49.606848+00:00",
+    "service": "supabase",
+    "size_bytes": 21195923,
+    "recorded_date": "2026-01-19"
+  },
+  {
+    "id": "d476d2e4-712b-401b-befa-d157a918f856",
+    "created_at": "2026-01-19T23:44:49.67039+00:00",
+    "service": "neon",
+    "size_bytes": 12034048,
+    "recorded_date": "2026-01-19"
+  },
+  {
+    "id": "398811ed-6202-4afb-bf67-1a8a6375be6d",
+    "created_at": "2026-01-20T23:54:29.435435+00:00",
+    "service": "supabase",
+    "size_bytes": 21539987,
+    "recorded_date": "2026-01-20"
+  },
+  {
+    "id": "0c75c448-6bdb-4658-ad7e-f0f6d8b14757",
+    "created_at": "2026-01-20T23:54:29.503116+00:00",
+    "service": "neon",
+    "size_bytes": 12042240,
+    "recorded_date": "2026-01-20"
+  },
+  {
+    "id": "7bbda1c5-72a2-4f3f-bd2d-4e08182fa008",
+    "created_at": "2026-01-21T23:57:41.017699+00:00",
+    "service": "supabase",
+    "size_bytes": 22187155,
+    "recorded_date": "2026-01-21"
+  },
+  {
+    "id": "04c3db96-2ca9-438e-a9e0-88c8c5109bff",
+    "created_at": "2026-01-21T23:57:41.08677+00:00",
+    "service": "neon",
+    "size_bytes": 12132352,
+    "recorded_date": "2026-01-21"
+  },
+  {
+    "id": "f1070a85-e6ad-4ba7-af2a-8b0b7b518719",
+    "created_at": "2026-01-22T23:58:30.396251+00:00",
+    "service": "supabase",
+    "size_bytes": 22490259,
+    "recorded_date": "2026-01-22"
+  },
+  {
+    "id": "b29ad8a5-7ab8-46a6-a7ed-d8adbc637488",
+    "created_at": "2026-01-22T23:58:30.462225+00:00",
+    "service": "neon",
+    "size_bytes": 12263424,
+    "recorded_date": "2026-01-22"
+  },
+  {
+    "id": "af224b21-242e-423e-bc58-a0d11b212679",
+    "created_at": "2026-01-23T22:35:15.965831+00:00",
+    "service": "supabase",
+    "size_bytes": 22744211,
+    "recorded_date": "2026-01-23"
+  },
+  {
+    "id": "394de717-0832-4b2e-866c-b7f58f337475",
+    "created_at": "2026-01-23T22:35:16.039558+00:00",
+    "service": "neon",
+    "size_bytes": 12361728,
+    "recorded_date": "2026-01-23"
+  },
+  {
+    "id": "6c4023a5-c26e-4f93-aeb4-d09cd34fd8b5",
+    "created_at": "2026-01-24T22:23:43.280602+00:00",
+    "service": "supabase",
+    "size_bytes": 23006355,
+    "recorded_date": "2026-01-24"
+  },
+  {
+    "id": "c0006665-cc95-40c5-bf8a-9b1d44f61e55",
+    "created_at": "2026-01-24T22:23:43.351587+00:00",
+    "service": "neon",
+    "size_bytes": 12500992,
+    "recorded_date": "2026-01-24"
+  },
+  {
+    "id": "731f4a40-2749-46d4-9e7c-46b228b3b9f2",
+    "created_at": "2026-01-25T23:18:37.345983+00:00",
+    "service": "supabase",
+    "size_bytes": 23350419,
+    "recorded_date": "2026-01-25"
+  },
+  {
+    "id": "3f28ab24-2dd7-4278-ae6e-d5f019e63f24",
+    "created_at": "2026-01-25T23:18:37.416799+00:00",
+    "service": "neon",
+    "size_bytes": 12730368,
+    "recorded_date": "2026-01-25"
+  },
+  {
+    "id": "31f24c26-78f0-4d61-a119-9a668644369f",
+    "created_at": "2026-01-26T23:52:08.692395+00:00",
+    "service": "supabase",
+    "size_bytes": 23538835,
+    "recorded_date": "2026-01-26"
+  },
+  {
+    "id": "f013a8a6-b249-45e9-8188-4f242c6ee13e",
+    "created_at": "2026-01-26T23:52:08.756762+00:00",
+    "service": "neon",
+    "size_bytes": 12935168,
+    "recorded_date": "2026-01-26"
+  },
+  {
+    "id": "ad2e4469-7e9c-4f67-bc8d-bef57a562c6f",
+    "created_at": "2026-01-27T23:43:35.879426+00:00",
+    "service": "supabase",
+    "size_bytes": 23915667,
+    "recorded_date": "2026-01-27"
+  },
+  {
+    "id": "e7706d09-8044-42cc-ba48-290a7e52d254",
+    "created_at": "2026-01-27T23:43:35.955413+00:00",
+    "service": "neon",
+    "size_bytes": 13139968,
+    "recorded_date": "2026-01-27"
+  },
+  {
+    "id": "74aa79d4-fa7f-45f9-8d97-e38ce7f8c13a",
+    "created_at": "2026-01-28T23:56:13.52773+00:00",
+    "service": "supabase",
+    "size_bytes": 24308883,
+    "recorded_date": "2026-01-28"
+  },
+  {
+    "id": "768fc33a-410d-4f21-887c-64b3b2b35e97",
+    "created_at": "2026-01-28T23:56:13.59283+00:00",
+    "service": "neon",
+    "size_bytes": 13262848,
+    "recorded_date": "2026-01-28"
+  },
+  {
+    "id": "465fa7c4-023d-4b90-bed8-45c87500a3d4",
+    "created_at": "2026-01-29T23:57:22.937561+00:00",
+    "service": "supabase",
+    "size_bytes": 24685715,
+    "recorded_date": "2026-01-29"
+  },
+  {
+    "id": "1839136b-93ed-4939-b77b-be05411e66e4",
+    "created_at": "2026-01-29T23:57:23.0026+00:00",
+    "service": "neon",
+    "size_bytes": 13434880,
+    "recorded_date": "2026-01-29"
+  },
+  {
+    "id": "51b8eecb-c927-4744-a006-e0efdf671baa",
+    "created_at": "2026-01-30T22:18:40.477792+00:00",
+    "service": "supabase",
+    "size_bytes": 25185427,
+    "recorded_date": "2026-01-30"
+  },
+  {
+    "id": "1d7e9eed-50d6-4d1c-bff7-2e766f76047c",
+    "created_at": "2026-01-30T22:18:40.5493+00:00",
+    "service": "neon",
+    "size_bytes": 13688832,
+    "recorded_date": "2026-01-30"
+  },
+  {
+    "id": "fecb7bc6-a930-4211-bf68-79302a83fb20",
+    "created_at": "2026-01-31T23:55:50.563311+00:00",
+    "service": "supabase",
+    "size_bytes": 25521299,
+    "recorded_date": "2026-01-31"
+  },
+  {
+    "id": "f4c59a73-c4e1-474c-82a6-0253a25fb7a2",
+    "created_at": "2026-01-31T23:55:50.635856+00:00",
+    "service": "neon",
+    "size_bytes": 13893632,
+    "recorded_date": "2026-01-31"
+  },
+  {
+    "id": "38f36258-f9cf-4917-ba4e-df5e4dd3f0c4",
+    "created_at": "2026-02-01T23:58:06.582986+00:00",
+    "service": "supabase",
+    "size_bytes": 25799827,
+    "recorded_date": "2026-02-01"
+  },
+  {
+    "id": "368d5c73-0e69-4c4e-aaf9-d944427ce587",
+    "created_at": "2026-02-01T23:58:06.65843+00:00",
+    "service": "neon",
+    "size_bytes": 14123008,
+    "recorded_date": "2026-02-01"
+  },
+  {
+    "id": "69a593a2-7bd3-495a-8273-049b9c2ebd7c",
+    "created_at": "2026-02-02T23:56:17.968615+00:00",
+    "service": "supabase",
+    "size_bytes": 26160275,
+    "recorded_date": "2026-02-02"
+  },
+  {
+    "id": "a432291f-fe2d-4a20-8bee-475000289ff5",
+    "created_at": "2026-02-02T23:56:18.038084+00:00",
+    "service": "neon",
+    "size_bytes": 14311424,
+    "recorded_date": "2026-02-02"
+  },
+  {
+    "id": "a7e79985-69f7-44db-b8ab-da80445541ed",
+    "created_at": "2026-02-03T23:58:41.842897+00:00",
+    "service": "supabase",
+    "size_bytes": 26307731,
+    "recorded_date": "2026-02-03"
+  },
+  {
+    "id": "550d8eb7-9432-43ee-94a1-0d257105475c",
+    "created_at": "2026-02-03T23:58:41.908779+00:00",
+    "service": "neon",
+    "size_bytes": 14540800,
+    "recorded_date": "2026-02-03"
+  },
+  {
+    "id": "3d3716ee-02bb-4525-bef3-239db3b69eb7",
+    "created_at": "2026-02-04T23:44:22.668578+00:00",
+    "service": "supabase",
+    "size_bytes": 26487955,
+    "recorded_date": "2026-02-04"
+  },
+  {
+    "id": "d664375b-d762-4a15-bbac-a50d0d08de35",
+    "created_at": "2026-02-04T23:44:22.738427+00:00",
+    "service": "neon",
+    "size_bytes": 14696448,
+    "recorded_date": "2026-02-04"
+  },
+  {
+    "id": "1165d834-6441-4be9-b5e5-c2b9846d8fe3",
+    "created_at": "2026-02-05T23:58:57.622329+00:00",
+    "service": "supabase",
+    "size_bytes": 26569875,
+    "recorded_date": "2026-02-05"
+  },
+  {
+    "id": "c23b002b-8b96-4b91-9ebb-0c449a41ed8a",
+    "created_at": "2026-02-05T23:58:57.688507+00:00",
+    "service": "neon",
+    "size_bytes": 14876672,
+    "recorded_date": "2026-02-05"
+  },
+  {
+    "id": "0990d686-6930-4cc6-bc4e-527e3f4424c9",
+    "created_at": "2026-02-06T06:43:56.481997+00:00",
+    "service": "supabase",
+    "size_bytes": 26627219,
+    "recorded_date": "2026-02-06"
+  },
+  {
+    "id": "33eb8495-c820-4205-a520-33d14d08a5aa",
+    "created_at": "2026-02-06T06:43:56.552443+00:00",
+    "service": "neon",
+    "size_bytes": 14876672,
+    "recorded_date": "2026-02-06"
+  },
+  {
+    "id": "3ea4a55a-ec64-45cf-b05d-cbe1911af26d",
+    "created_at": "2026-02-07T16:12:07.877656+00:00",
+    "service": "supabase",
+    "size_bytes": 26905747,
+    "recorded_date": "2026-02-07"
+  },
+  {
+    "id": "18d29c44-abb9-47fe-8cdd-dbf1ca960b36",
+    "created_at": "2026-02-07T16:12:07.949652+00:00",
+    "service": "neon",
+    "size_bytes": 14942208,
+    "recorded_date": "2026-02-07"
+  },
+  {
+    "id": "63322a30-7731-4a54-9ab5-e64a3d176030",
+    "created_at": "2026-02-08T21:01:53.138021+00:00",
+    "service": "supabase",
+    "size_bytes": 27233427,
+    "recorded_date": "2026-02-08"
+  },
+  {
+    "id": "34d5aa62-6cc8-46a4-833e-cdc6ec81e050",
+    "created_at": "2026-02-08T21:01:53.201384+00:00",
+    "service": "neon",
+    "size_bytes": 15237120,
+    "recorded_date": "2026-02-08"
+  },
+  {
+    "id": "6b2f2320-b1aa-4ead-a085-f86305cb6943",
+    "created_at": "2026-02-09T23:57:50.454402+00:00",
+    "service": "supabase",
+    "size_bytes": 27692179,
+    "recorded_date": "2026-02-09"
+  },
+  {
+    "id": "2607842d-4c80-4659-9054-3db1abbf1eff",
+    "created_at": "2026-02-09T23:57:50.520999+00:00",
+    "service": "neon",
+    "size_bytes": 15400960,
+    "recorded_date": "2026-02-09"
+  },
+  {
+    "id": "9c2a45c3-ef60-42cb-a65f-e0fe6e8e9444",
+    "created_at": "2026-02-10T23:56:19.96423+00:00",
+    "service": "supabase",
+    "size_bytes": 28060819,
+    "recorded_date": "2026-02-10"
+  },
+  {
+    "id": "fd0be2bb-f7a9-45f2-af72-aceaf847678f",
+    "created_at": "2026-02-10T23:56:20.029909+00:00",
+    "service": "neon",
+    "size_bytes": 16785408,
+    "recorded_date": "2026-02-10"
+  },
+  {
+    "id": "39239822-64ca-4c9c-a012-097c4c2388c3",
+    "created_at": "2026-02-11T23:48:28.64569+00:00",
+    "service": "supabase",
+    "size_bytes": 28249235,
+    "recorded_date": "2026-02-11"
+  },
+  {
+    "id": "5b9c6a36-dc08-44d5-9e29-c261ddd312e0",
+    "created_at": "2026-02-11T23:48:28.708157+00:00",
+    "service": "neon",
+    "size_bytes": 17170432,
+    "recorded_date": "2026-02-11"
+  },
+  {
+    "id": "5cc9a73e-c22f-4b17-b70f-bf6911339911",
+    "created_at": "2026-02-12T23:58:45.063549+00:00",
+    "service": "supabase",
+    "size_bytes": 28691603,
+    "recorded_date": "2026-02-12"
+  },
+  {
+    "id": "3d7402bd-102a-4e71-bb26-097af8e6af7e",
+    "created_at": "2026-02-12T23:58:45.129671+00:00",
+    "service": "neon",
+    "size_bytes": 17416192,
+    "recorded_date": "2026-02-12"
+  },
+  {
+    "id": "82895c0b-fe25-47a9-b99d-e1bbebd7bc56",
+    "created_at": "2026-02-13T23:38:43.005767+00:00",
+    "service": "supabase",
+    "size_bytes": 29027475,
+    "recorded_date": "2026-02-13"
+  },
+  {
+    "id": "cb3d3eef-0a0e-4d42-93f4-1e07121c2832",
+    "created_at": "2026-02-13T23:38:43.076257+00:00",
+    "service": "neon",
+    "size_bytes": 17596416,
+    "recorded_date": "2026-02-13"
+  },
+  {
+    "id": "9e9321f3-64f0-47a1-a6e3-e7c68bee411a",
+    "created_at": "2026-02-14T07:04:50.5816+00:00",
+    "service": "supabase",
+    "size_bytes": 29174931,
+    "recorded_date": "2026-02-14"
+  },
+  {
+    "id": "81c92146-5b69-4b52-a49d-b940908d8c7b",
+    "created_at": "2026-02-14T07:04:50.655619+00:00",
+    "service": "neon",
+    "size_bytes": 17596416,
+    "recorded_date": "2026-02-14"
+  },
+  {
+    "id": "208f50ca-c76d-4b1d-aa17-43602f26341f",
+    "created_at": "2026-02-15T23:58:50.041198+00:00",
+    "service": "supabase",
+    "size_bytes": 84020371,
+    "recorded_date": "2026-02-15"
+  },
+  {
+    "id": "c9441bf7-fafe-4d95-a6e3-f31bd69c2fcd",
+    "created_at": "2026-02-15T23:58:50.109869+00:00",
+    "service": "neon",
+    "size_bytes": 17989632,
+    "recorded_date": "2026-02-15"
+  },
+  {
+    "id": "6a78241a-d097-42e7-a170-7934bc6a8294",
+    "created_at": "2026-02-16T23:41:55.877814+00:00",
+    "service": "supabase",
+    "size_bytes": 38317203,
+    "recorded_date": "2026-02-16"
+  },
+  {
+    "id": "e91519c2-3eeb-4b75-890f-848321408884",
+    "created_at": "2026-02-16T23:41:55.95209+00:00",
+    "service": "neon",
+    "size_bytes": 18055168,
+    "recorded_date": "2026-02-16"
+  },
+  {
+    "id": "4a0362cf-3bf3-4f95-a0eb-dc4a84d09292",
+    "created_at": "2026-02-17T23:58:26.128192+00:00",
+    "service": "supabase",
+    "size_bytes": 38374547,
+    "recorded_date": "2026-02-17"
+  },
+  {
+    "id": "bcc11831-2323-45f4-9f94-7e989d38f6bf",
+    "created_at": "2026-02-17T23:58:26.193002+00:00",
+    "service": "neon",
+    "size_bytes": 18145280,
+    "recorded_date": "2026-02-17"
+  },
+  {
+    "id": "c1bd99f3-8ba1-40e9-95f5-6dad56f13816",
+    "created_at": "2026-02-18T23:56:02.33915+00:00",
+    "service": "supabase",
+    "size_bytes": 38571155,
+    "recorded_date": "2026-02-18"
+  },
+  {
+    "id": "39568e1a-af44-46bb-8786-036b50e2598c",
+    "created_at": "2026-02-18T23:56:02.412611+00:00",
+    "service": "neon",
+    "size_bytes": 17948672,
+    "recorded_date": "2026-02-18"
+  },
+  {
+    "id": "ea4c4a35-05a9-42b9-a6a8-5c5f0ed271a7",
+    "created_at": "2026-02-19T23:52:35.540006+00:00",
+    "service": "supabase",
+    "size_bytes": 38554771,
+    "recorded_date": "2026-02-19"
+  },
+  {
+    "id": "83648d57-9f26-4ef5-bb54-184ad3afbd3d",
+    "created_at": "2026-02-19T23:52:35.608419+00:00",
+    "service": "neon",
+    "size_bytes": 18104320,
+    "recorded_date": "2026-02-19"
+  },
+  {
+    "id": "64e195e5-a221-4fc7-907c-6acbf919ac63",
+    "created_at": "2026-02-20T14:48:03.768692+00:00",
+    "service": "supabase",
+    "size_bytes": 38718611,
+    "recorded_date": "2026-02-20"
+  },
+  {
+    "id": "fe1d03bf-4f48-4b14-a6bb-9b76d79ef06b",
+    "created_at": "2026-02-20T14:48:03.838727+00:00",
+    "service": "neon",
+    "size_bytes": 18104320,
+    "recorded_date": "2026-02-20"
+  },
+  {
+    "id": "cc03af09-8362-4758-9079-f86d74d1af56",
+    "created_at": "2026-02-21T16:45:27.882956+00:00",
+    "service": "supabase",
+    "size_bytes": 38792339,
+    "recorded_date": "2026-02-21"
+  },
+  {
+    "id": "64dc73c8-37e9-464b-91e6-4df90f608f75",
+    "created_at": "2026-02-21T16:45:27.961883+00:00",
+    "service": "neon",
+    "size_bytes": 18137088,
+    "recorded_date": "2026-02-21"
+  },
+  {
+    "id": "74a40642-0acd-4f0c-85b2-4f133e8c84f5",
+    "created_at": "2026-02-22T23:58:42.607885+00:00",
+    "service": "supabase",
+    "size_bytes": 38841491,
+    "recorded_date": "2026-02-22"
+  },
+  {
+    "id": "d2245a5a-d097-4116-82bd-1ff78dafc1dd",
+    "created_at": "2026-02-22T23:58:42.672899+00:00",
+    "service": "neon",
+    "size_bytes": 18210816,
+    "recorded_date": "2026-02-22"
+  },
+  {
+    "id": "950dbb8b-f6df-4a0a-909e-39fff8d41ea7",
+    "created_at": "2026-02-23T23:58:58.396008+00:00",
+    "service": "supabase",
+    "size_bytes": 38988947,
+    "recorded_date": "2026-02-23"
+  },
+  {
+    "id": "da064338-f3de-474b-a60a-7cbb519b7475",
+    "created_at": "2026-02-23T23:58:58.461596+00:00",
+    "service": "neon",
+    "size_bytes": 18309120,
+    "recorded_date": "2026-02-23"
+  },
+  {
+    "id": "91bf13ef-b006-4708-bf35-2e760094d0c5",
+    "created_at": "2026-02-24T23:48:54.607537+00:00",
+    "service": "supabase",
+    "size_bytes": 39079059,
+    "recorded_date": "2026-02-24"
+  },
+  {
+    "id": "0dddd5b4-4999-4755-b90d-710f6dbc93c3",
+    "created_at": "2026-02-24T23:48:54.6724+00:00",
+    "service": "neon",
+    "size_bytes": 18382848,
+    "recorded_date": "2026-02-24"
+  },
+  {
+    "id": "8deebf71-e562-47e3-9158-f5bca264a978",
+    "created_at": "2026-02-25T23:44:45.952063+00:00",
+    "service": "supabase",
+    "size_bytes": 39267475,
+    "recorded_date": "2026-02-25"
+  },
+  {
+    "id": "ef68afe3-fe20-46c1-ab29-3156b3f8bbb3",
+    "created_at": "2026-02-25T23:44:46.023959+00:00",
+    "service": "neon",
+    "size_bytes": 18456576,
+    "recorded_date": "2026-02-25"
+  },
+  {
+    "id": "835ce3c2-c6b9-423d-be44-103dc44d109a",
+    "created_at": "2026-02-26T23:57:31.413451+00:00",
+    "service": "supabase",
+    "size_bytes": 39390355,
+    "recorded_date": "2026-02-26"
+  },
+  {
+    "id": "39f8697a-e5b7-4081-9201-46f439342d96",
+    "created_at": "2026-02-26T23:57:31.486923+00:00",
+    "service": "neon",
+    "size_bytes": 18530304,
+    "recorded_date": "2026-02-26"
+  },
+  {
+    "id": "8c2d52cb-b5a7-4a9e-88ee-a7176213dc30",
+    "created_at": "2026-02-27T00:38:03.453259+00:00",
+    "service": "supabase",
+    "size_bytes": 39406739,
+    "recorded_date": "2026-02-27"
+  },
+  {
+    "id": "a7a1f7af-bc7e-4020-88a1-dbaccca3022e",
+    "created_at": "2026-02-27T00:38:03.521501+00:00",
+    "service": "neon",
+    "size_bytes": 18530304,
+    "recorded_date": "2026-02-27"
+  }
+]

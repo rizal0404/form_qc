@@ -1,0 +1,46 @@
+[
+  {
+    "id": "1ef4c16c-2881-471a-bff2-4a5417f8bc20",
+    "name": "Start-Stop Produksi",
+    "code": "START_STOP",
+    "description": "Frekuensi start-stop unit dan durasi berhenti",
+    "color": "#ef4444",
+    "display_order": 1,
+    "is_active": true,
+    "created_at": "2026-01-21T02:25:36.350862+00:00",
+    "updated_at": "2026-01-21T02:25:36.350862+00:00"
+  },
+  {
+    "id": "308210cf-1350-407d-8edd-e11ca6c02081",
+    "name": "Outlier Sampel Kontrol",
+    "code": "CONTROL_OUTLIER",
+    "description": "Nilai di luar batas kontrol pada sampel kontrol",
+    "color": "#f59e0b",
+    "display_order": 2,
+    "is_active": true,
+    "created_at": "2026-01-21T02:25:36.350862+00:00",
+    "updated_at": "2026-01-21T02:25:36.350862+00:00"
+  },
+  {
+    "id": "d8e56168-1f9c-4d0b-93c2-d3d52d133b6b",
+    "name": "Nilai Di Luar Spec",
+    "code": "OUT_OF_SPEC",
+    "description": "Nilai analisis di luar batas valid parameter",
+    "color": "#dc2626",
+    "display_order": 3,
+    "is_active": true,
+    "created_at": "2026-01-21T02:25:36.350862+00:00",
+    "updated_at": "2026-01-21T02:25:36.350862+00:00"
+  },
+  {
+    "id": "d80c0674-e940-4075-82c3-99bcaa96f473",
+    "name": "Catatan Abnormalitas",
+    "code": "NOTES",
+    "description": "Abnormalitas yang dicatat dalam notes analysis_records",
+    "color": "#8b5cf6",
+    "display_order": 4,
+    "is_active": true,
+    "created_at": "2026-01-21T02:25:36.350862+00:00",
+    "updated_at": "2026-01-21T02:25:36.350862+00:00"
+  }
+]

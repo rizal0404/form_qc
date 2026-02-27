@@ -1,0 +1,47 @@
+[
+  {
+    "id": 6,
+    "phone_e164": "628114114287-1461696067@g.us",
+    "enabled": true,
+    "description": "WAG QC 4/5",
+    "created_at": "2026-01-03T05:47:15.36582+00:00",
+    "updated_at": "2026-01-03T17:12:57.415681+00:00",
+    "plant_ids": [
+      "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+      "25719db1-2bed-4e02-8c00-b2f81ad57814"
+    ]
+  },
+  {
+    "id": 9,
+    "phone_e164": "120363418987264456@g.us",
+    "enabled": false,
+    "description": "testing",
+    "created_at": "2026-01-03T14:24:35.980686+00:00",
+    "updated_at": "2026-01-05T09:49:48.530762+00:00",
+    "plant_ids": [
+      "25719db1-2bed-4e02-8c00-b2f81ad57814"
+    ]
+  },
+  {
+    "id": 10,
+    "phone_e164": "6281326308905-1549515488@g.us",
+    "enabled": true,
+    "description": "Group Mutu Tonasa 4",
+    "created_at": "2026-01-05T09:49:23.592845+00:00",
+    "updated_at": "2026-01-05T09:49:23.592845+00:00",
+    "plant_ids": [
+      "25719db1-2bed-4e02-8c00-b2f81ad57814"
+    ]
+  },
+  {
+    "id": 11,
+    "phone_e164": "6281355557453-1471509788@g.us",
+    "enabled": true,
+    "description": "Group Mutu Tonasa 5",
+    "created_at": "2026-01-05T09:49:44.420874+00:00",
+    "updated_at": "2026-01-05T09:49:44.420874+00:00",
+    "plant_ids": [
+      "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9"
+    ]
+  }
+]

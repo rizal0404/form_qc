@@ -22,29 +22,37 @@ export const qafClinkerService = {
      * - Be from a unit or sub-unit containing "kiln"
      */
     getClinkerSamples: async (): Promise<ClinkerSampleConfig[]> => {
-        // Fetch all active samples with their sub_unit_id
-        const { data: samples, error: samplesError } = await supabase
-            .from('sample_definitions')
-            .select('id, name, category, sub_unit_id')
-            .eq('is_active', true)
-            .order('name');
+        let samples: any[], subUnits: any[], units: any[];
 
-        if (samplesError) throw samplesError;
+        if (!supabase) {
+            // REST mode
+            const { restApiProvider } = await import('../providers/rest/index');
+            samples = await restApiProvider.samples.getAll();
+            samples = samples.filter((s: any) => s.is_active !== false); // fallback filter
+            subUnits = await restApiProvider.subUnits.getAll();
+            units = await restApiProvider.units.getAll();
+        } else {
+            // Supabase mode
+            const { data: sData, error: sErr } = await supabase
+                .from('sample_definitions')
+                .select('id, name, category, sub_unit_id')
+                .eq('is_active', true)
+                .order('name');
+            if (sErr) throw sErr;
+            samples = sData || [];
+
+            const { data: suData, error: suErr } = await supabase
+                .from('sub_units').select('id, name, unit_id');
+            if (suErr) throw suErr;
+            subUnits = suData || [];
+
+            const { data: uData, error: uErr } = await supabase
+                .from('units').select('id, name');
+            if (uErr) throw uErr;
+            units = uData || [];
+        }
+
         if (!samples || samples.length === 0) return [];
-
-        // Fetch all sub_units
-        const { data: subUnits, error: subUnitsError } = await supabase
-            .from('sub_units')
-            .select('id, name, unit_id');
-
-        if (subUnitsError) throw subUnitsError;
-
-        // Fetch all units
-        const { data: units, error: unitsError } = await supabase
-            .from('units')
-            .select('id, name');
-
-        if (unitsError) throw unitsError;
 
         // Create lookup maps
         const subUnitMap = new Map(subUnits?.map(su => [su.id, su]) || []);
@@ -86,18 +94,77 @@ export const qafClinkerService = {
         endDate.setHours(23, 59, 59, 999);
 
         for (const sample of samples) {
-            // Fetch all records for this sample in the date range
-            const { data: records, error } = await supabase
-                .from('analysis_records')
-                .select('scheduled_time, values')
-                .eq('sample_definition_id', sample.sampleId)
-                .gte('scheduled_time', startDate.toISOString())
-                .lte('scheduled_time', endDate.toISOString())
-                .order('scheduled_time', { ascending: true });
+            let records: any[] = [];
+            let c3sTargetMin: number | null = null;
+            let c3sTargetMax: number | null = null;
+            let fcaoTargetMin: number | null = null;
+            let fcaoTargetMax: number | null = null;
 
-            if (error) {
-                console.error('Error fetching clinker records:', error);
-                continue;
+            if (!supabase) {
+                // REST mode fallback
+                const { restApiProvider } = await import('../providers/rest/index');
+                try {
+                    records = await restApiProvider.records.getRawByDateRange(sample.sampleId, startDate, endDate);
+
+                    const params = await restApiProvider.parameters.getBySampleId(sample.sampleId);
+                    const c3sParam = params.find((p: any) => p.name.toUpperCase() === 'C3S');
+                    const fcaoParam = params.find((p: any) => p.name.toUpperCase() === 'FCAO' || p.name.toUpperCase() === 'FCAO');
+
+                    const paramIds = [];
+                    if (c3sParam) paramIds.push(c3sParam.id);
+                    if (fcaoParam) paramIds.push(fcaoParam.id);
+
+                    if (paramIds.length > 0) {
+                        const targets = await restApiProvider.qualityTargets.getByParameterIdsAndCategory(paramIds, 'clinker_export');
+                        for (const target of targets) {
+                            if (c3sParam && target.parameter_id === c3sParam.id) {
+                                c3sTargetMin = target.min_value ?? null;
+                                c3sTargetMax = target.max_value ?? null;
+                            }
+                            if (fcaoParam && target.parameter_id === fcaoParam.id) {
+                                fcaoTargetMin = target.min_value ?? null;
+                                fcaoTargetMax = target.max_value ?? null;
+                            }
+                        }
+                    }
+                } catch (err) {
+                    console.error('REST API error fetching clinker data:', err);
+                    continue;
+                }
+            } else {
+                // Supabase flow
+                const { data: recs, error } = await supabase
+                    .from('analysis_records')
+                    .select('scheduled_time, values')
+                    .eq('sample_definition_id', sample.sampleId)
+                    .gte('scheduled_time', startDate.toISOString())
+                    .lte('scheduled_time', endDate.toISOString())
+                    .order('scheduled_time', { ascending: true });
+
+                if (error) {
+                    console.error('Error fetching clinker records:', error);
+                    continue;
+                }
+                records = recs || [];
+
+                const c3sParams = await supabase.from('parameters')
+                    .select('id').eq('sample_definition_id', sample.sampleId).or('name.ilike.C3S,name.eq.C3S');
+                const fcaoParams = await supabase.from('parameters')
+                    .select('id').eq('sample_definition_id', sample.sampleId).or('name.ilike.FCaO,name.eq.FCAO');
+
+                const c3sParamId = c3sParams.data?.[0]?.id;
+                const fcaoParamId = fcaoParams.data?.[0]?.id;
+
+                if (c3sParamId) {
+                    const t = await supabase.from('quality_targets')
+                        .select('min_value, max_value').eq('parameter_id', c3sParamId).eq('target_category', 'clinker_export').maybeSingle();
+                    if (t.data) { c3sTargetMin = t.data.min_value; c3sTargetMax = t.data.max_value; }
+                }
+                if (fcaoParamId) {
+                    const t = await supabase.from('quality_targets')
+                        .select('min_value, max_value').eq('parameter_id', fcaoParamId).eq('target_category', 'clinker_export').maybeSingle();
+                    if (t.data) { fcaoTargetMin = t.data.min_value; fcaoTargetMax = t.data.max_value; }
+                }
             }
 
             // Initialize day data
@@ -138,31 +205,6 @@ export const qafClinkerService = {
                 const lsf = getNumericValue(values, ['LSF', 'lsf']);
 
                 recordsByDay.get(day)!.push({ c3s, fcao, lsf });
-            }
-
-            // --- Fetch Targets for this sample ---
-            const c3sParams = await supabase.from('parameters')
-                .select('id').eq('sample_definition_id', sample.sampleId).or('name.ilike.C3S,name.eq.C3S');
-            const fcaoParams = await supabase.from('parameters')
-                .select('id').eq('sample_definition_id', sample.sampleId).or('name.ilike.FCaO,name.eq.FCAO');
-
-            const c3sParamId = c3sParams.data?.[0]?.id;
-            const fcaoParamId = fcaoParams.data?.[0]?.id;
-
-            let c3sTargetMin: number | null = null;
-            let c3sTargetMax: number | null = null;
-            let fcaoTargetMin: number | null = null;
-            let fcaoTargetMax: number | null = null;
-
-            if (c3sParamId) {
-                const t = await supabase.from('quality_targets')
-                    .select('min_value, max_value').eq('parameter_id', c3sParamId).eq('target_category', 'clinker_export').maybeSingle();
-                if (t.data) { c3sTargetMin = t.data.min_value; c3sTargetMax = t.data.max_value; }
-            }
-            if (fcaoParamId) {
-                const t = await supabase.from('quality_targets')
-                    .select('min_value, max_value').eq('parameter_id', fcaoParamId).eq('target_category', 'clinker_export').maybeSingle();
-                if (t.data) { fcaoTargetMin = t.data.min_value; fcaoTargetMax = t.data.max_value; }
             }
 
             // Helper to check target compliance

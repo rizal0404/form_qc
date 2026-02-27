@@ -1,0 +1,968 @@
+[
+  {
+    "id": "03b31074-90c3-47ba-ac37-0abfc75c391d",
+    "sample_id": "1626dd96-a25d-48db-b3e9-c67c6caa8b13",
+    "hidden_param_codes": [],
+    "moisture_sample_ids": [],
+    "updated_at": "2026-02-12T00:36:43.421606+00:00",
+    "updated_by": null,
+    "feeder_config": [],
+    "chart_configs": {
+      "AM": {
+        "max": 1.8,
+        "min": 1.3
+      },
+      "NAEQ": {
+        "color": "#3b82f6"
+      }
+    },
+    "parameter_selected": [
+      "LSF",
+      "SM",
+      "AM"
+    ]
+  },
+  {
+    "id": "1a36da9d-e426-4d22-bc80-cbfd490b106c",
+    "sample_id": "563d6835-e7ac-4bcb-8274-e2372d5f5a5a",
+    "hidden_param_codes": [
+      "SiO2",
+      "Al2O3",
+      "Fe2O3",
+      "CaO",
+      "MgO",
+      "K2O",
+      "Na2O",
+      "R2O3",
+      "persFA",
+      "persTR",
+      "persLS",
+      "persGY",
+      "persCL"
+    ],
+    "moisture_sample_ids": [],
+    "updated_at": "2026-01-06T15:52:24.752899+00:00",
+    "updated_by": null,
+    "feeder_config": [],
+    "chart_configs": {},
+    "parameter_selected": []
+  },
+  {
+    "id": "1cb1ec58-b3a3-4174-bed5-562e4364d643",
+    "sample_id": "103569fb-995e-4fe4-8ba5-c4e6b5f38ad4",
+    "hidden_param_codes": [
+      "SiO2",
+      "Al2O3",
+      "Fe2O3",
+      "CaO",
+      "MgO",
+      "K2O",
+      "Na2O",
+      "R2O3",
+      "persGY",
+      "persLS",
+      "persTR",
+      "persFA",
+      "persCL"
+    ],
+    "moisture_sample_ids": [],
+    "updated_at": "2026-01-06T15:39:45.34519+00:00",
+    "updated_by": null,
+    "feeder_config": [
+      {
+        "sampleId": "ebe9d72b-8deb-456b-8f39-ad9c975dbd4a",
+        "paramCodes": [
+          "H2O",
+          "FCaO",
+          "C3S"
+        ]
+      },
+      {
+        "sampleId": "dfbe6396-dbd4-4717-9d43-f9e27e4ba0b2",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "8c307f20-5aca-4005-a45d-20a5f4da333c",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "1489e3e1-d6d0-4f3d-9002-53253476bedf",
+        "paramCodes": [
+          "H2O"
+        ]
+      }
+    ],
+    "chart_configs": {},
+    "parameter_selected": []
+  },
+  {
+    "id": "28a774d6-c0e3-493a-8487-519eccb84760",
+    "sample_id": "830a9a8a-c193-4cff-97fc-0e42e221fc84",
+    "hidden_param_codes": [],
+    "moisture_sample_ids": [],
+    "updated_at": "2026-02-12T01:48:23.839354+00:00",
+    "updated_by": null,
+    "feeder_config": [],
+    "chart_configs": {
+      "FCaO": {
+        "min": 0,
+        "auto": false
+      }
+    },
+    "parameter_selected": [
+      "NAEQ",
+      "LSF",
+      "C3S"
+    ]
+  },
+  {
+    "id": "448e25af-4e53-4748-9918-b20f2a239783",
+    "sample_id": "07b7c9dd-6805-459c-a612-4ed13c5fc856",
+    "hidden_param_codes": [],
+    "moisture_sample_ids": [],
+    "updated_at": "2026-02-12T00:36:43.421077+00:00",
+    "updated_by": null,
+    "feeder_config": [],
+    "chart_configs": {
+      "AM": {
+        "max": 1.8,
+        "min": 1.3
+      },
+      "NAEQ": {
+        "auto": true,
+        "color": "#3b82f6"
+      }
+    },
+    "parameter_selected": [
+      "LSF",
+      "SM",
+      "AM"
+    ]
+  },
+  {
+    "id": "466c82dd-64a0-4ba1-9393-6f236bd789a5",
+    "sample_id": "1c660e84-0dc8-4b68-9ae0-48511520ea4b",
+    "hidden_param_codes": [
+      "SiO2",
+      "Al2O3",
+      "Fe2O3",
+      "CaO",
+      "MgO",
+      "K2O",
+      "Na2O",
+      "persFA",
+      "PersLSTR",
+      "persGY",
+      "persCL"
+    ],
+    "moisture_sample_ids": [],
+    "updated_at": "2026-02-25T01:46:52.585301+00:00",
+    "updated_by": null,
+    "feeder_config": [
+      {
+        "sampleId": "8f9b782a-8be5-477c-8493-27b29a0f7841",
+        "paramCodes": [
+          "H2O",
+          "FCaO",
+          "C3S"
+        ]
+      },
+      {
+        "sampleId": "794d1e13-e7c4-4a60-b8ad-e594c1b256e3",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "8674a3ff-974d-4a39-a8c9-d01ae0dfeb3a",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "ff46863a-2531-4ca9-af08-8728bcedd619",
+        "paramCodes": [
+          "H2O"
+        ]
+      }
+    ],
+    "chart_configs": {
+      "BTL": {
+        "color": "#6366f1"
+      },
+      "LOI": {
+        "color": "#6366f1"
+      },
+      "SUM": {
+        "color": "#6366f1"
+      },
+      "FCaO": {
+        "color": "#6366f1"
+      },
+      "IKest": {
+        "color": "#6366f1"
+      },
+      "Res45": {
+        "color": "#6366f1"
+      },
+      "Blaine": {
+        "max": 550,
+        "min": 450,
+        "auto": false,
+        "color": "#6366f1"
+      },
+      "persCL": {
+        "color": "#6366f1"
+      },
+      "persFA": {
+        "color": "#6366f1"
+      },
+      "persGY": {
+        "color": "#6366f1"
+      },
+      "PersLSTR": {
+        "color": "#6366f1"
+      },
+      "SUM_PROD": {
+        "color": "#6366f1"
+      }
+    },
+    "parameter_selected": [
+      "SO3",
+      "Res45",
+      "Blaine",
+      "LOI",
+      "BTL",
+      "IKest"
+    ]
+  },
+  {
+    "id": "4e33424b-6279-4319-aafe-45fd1158ae89",
+    "sample_id": "750ef4b0-bc84-4f60-adbc-19c28bf5de1a",
+    "hidden_param_codes": [],
+    "moisture_sample_ids": [],
+    "updated_at": "2026-02-12T00:36:43.412501+00:00",
+    "updated_by": null,
+    "feeder_config": [],
+    "chart_configs": {
+      "AM": {
+        "max": 1.8,
+        "min": 1.3,
+        "color": "#3b82f6"
+      },
+      "SM": {
+        "color": "#3b82f6"
+      },
+      "CaO": {
+        "color": "#6366f1"
+      },
+      "H2O": {
+        "color": "#6366f1"
+      },
+      "K2O": {
+        "color": "#6366f1"
+      },
+      "LSF": {
+        "color": "#3b82f6"
+      },
+      "MgO": {
+        "color": "#6366f1"
+      },
+      "SO3": {
+        "color": "#6366f1"
+      },
+      "NAEQ": {
+        "color": "#3b82f6"
+      },
+      "Na2O": {
+        "color": "#6366f1"
+      },
+      "SiO2": {
+        "color": "#6366f1"
+      },
+      "Al2O3": {
+        "color": "#6366f1"
+      },
+      "Fe2O3": {
+        "color": "#6366f1"
+      },
+      "Res90": {
+        "color": "#3b82f6"
+      },
+      "tonCS": {
+        "color": "#6366f1"
+      },
+      "tonCY": {
+        "color": "#6366f1"
+      },
+      "tonLS": {
+        "color": "#6366f1"
+      },
+      "tonSS": {
+        "color": "#6366f1"
+      },
+      "Res200": {
+        "color": "#6366f1"
+      },
+      "persCS": {
+        "color": "#6366f1"
+      },
+      "persCY": {
+        "color": "#6366f1"
+      },
+      "persLS": {
+        "color": "#6366f1"
+      },
+      "persSS": {
+        "color": "#6366f1"
+      },
+      "LSF_tgt": {
+        "color": "#6366f1"
+      },
+      "tonProd": {
+        "color": "#6366f1"
+      }
+    },
+    "parameter_selected": [
+      "LSF",
+      "SM",
+      "AM",
+      "Res90",
+      "NAEQ"
+    ]
+  },
+  {
+    "id": "6182ef2d-a0c9-465d-95e9-0eec758fb9f6",
+    "sample_id": "67419bb8-15e5-4e8b-accd-15383fa3d9b4",
+    "hidden_param_codes": [],
+    "moisture_sample_ids": [],
+    "updated_at": "2026-02-12T00:36:43.420774+00:00",
+    "updated_by": null,
+    "feeder_config": [],
+    "chart_configs": {
+      "AM": {
+        "max": 1.8,
+        "min": 1.3
+      },
+      "C3S": {
+        "color": "#3b82f6"
+      },
+      "FCaO": {
+        "color": "#3b82f6"
+      }
+    },
+    "parameter_selected": [
+      "LSF",
+      "C3S",
+      "FCaO"
+    ]
+  },
+  {
+    "id": "803a7865-ee21-434d-b9c1-df2506367167",
+    "sample_id": "53e19fd8-afa3-41e5-8628-2d939ea0d9f7",
+    "hidden_param_codes": [
+      "SiO2",
+      "Al2O3",
+      "Fe2O3",
+      "CaO",
+      "MgO",
+      "K2O",
+      "Na2O",
+      "R2O3",
+      "persFA",
+      "persTR",
+      "persLS",
+      "persGY",
+      "persCL"
+    ],
+    "moisture_sample_ids": [
+      "dfbe6396-dbd4-4717-9d43-f9e27e4ba0b2",
+      "8c307f20-5aca-4005-a45d-20a5f4da333c",
+      "1489e3e1-d6d0-4f3d-9002-53253476bedf"
+    ],
+    "updated_at": "2026-01-06T15:54:31.827513+00:00",
+    "updated_by": null,
+    "feeder_config": [
+      {
+        "sampleId": "ebe9d72b-8deb-456b-8f39-ad9c975dbd4a",
+        "paramCodes": [
+          "H2O",
+          "C3S",
+          "FCaO"
+        ]
+      },
+      {
+        "sampleId": "dfbe6396-dbd4-4717-9d43-f9e27e4ba0b2",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "8c307f20-5aca-4005-a45d-20a5f4da333c",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "1489e3e1-d6d0-4f3d-9002-53253476bedf",
+        "paramCodes": [
+          "H2O"
+        ]
+      }
+    ],
+    "chart_configs": {},
+    "parameter_selected": []
+  },
+  {
+    "id": "8b654978-0be3-46b7-9bca-63308e74737a",
+    "sample_id": "ee375bd6-2da6-4486-94c7-3ab9d0fd5ae3",
+    "hidden_param_codes": [
+      "SiO2",
+      "Al2O3",
+      "Fe2O3",
+      "CaO",
+      "MgO",
+      "K2O",
+      "Na2O",
+      "R2O3",
+      "persFA",
+      "persTR",
+      "persLS",
+      "persGY",
+      "persCL"
+    ],
+    "moisture_sample_ids": [
+      "7ccf2946-c40b-4a3f-aab0-9ff71b556932",
+      "7018b978-f0bf-411f-b9f4-16d912e040a2",
+      "7f502bf2-d295-4afc-8313-f622ee0ce3fe",
+      "58b831d9-da13-4ebb-b65e-5bc33d89124c"
+    ],
+    "updated_at": "2026-01-06T15:36:09.953556+00:00",
+    "updated_by": null,
+    "feeder_config": [
+      {
+        "sampleId": "492ec144-2ae9-47c5-ad61-f6bb0d515349",
+        "paramCodes": [
+          "H2O",
+          "C3S",
+          "FCaO"
+        ]
+      },
+      {
+        "sampleId": "7018b978-f0bf-411f-b9f4-16d912e040a2",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "7ccf2946-c40b-4a3f-aab0-9ff71b556932",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "7f502bf2-d295-4afc-8313-f622ee0ce3fe",
+        "paramCodes": [
+          "H2O"
+        ]
+      }
+    ],
+    "chart_configs": {},
+    "parameter_selected": []
+  },
+  {
+    "id": "8bea6ae1-2bf5-4e4c-ab46-a7af40cca744",
+    "sample_id": "5575dc59-53f4-44f6-924e-19f4e45eaa66",
+    "hidden_param_codes": [
+      "SiO2",
+      "Al2O3",
+      "Fe2O3",
+      "CaO",
+      "MgO",
+      "K2O",
+      "Na2O",
+      "persFA",
+      "persTR",
+      "persLS",
+      "persGY",
+      "persCL"
+    ],
+    "moisture_sample_ids": [
+      "bf6bd979-53d2-41e1-8e58-64bf3d5eb0a8",
+      "c3c4f3a8-e3f9-4662-9003-7b3e63ee5b49",
+      "0ec8470a-01f2-4f64-9928-bce6dd2e7e60",
+      "b459c7e8-07d9-45a0-a95d-d7fe55de35aa"
+    ],
+    "updated_at": "2026-01-06T15:41:07.183951+00:00",
+    "updated_by": null,
+    "feeder_config": [
+      {
+        "sampleId": "5d2376fb-3da7-4ff2-8d66-51ffb3d50392",
+        "paramCodes": [
+          "H2O",
+          "C3S",
+          "FCaO"
+        ]
+      },
+      {
+        "sampleId": "bf6bd979-53d2-41e1-8e58-64bf3d5eb0a8",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "c3c4f3a8-e3f9-4662-9003-7b3e63ee5b49",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "0ec8470a-01f2-4f64-9928-bce6dd2e7e60",
+        "paramCodes": [
+          "H2O"
+        ]
+      }
+    ],
+    "chart_configs": {},
+    "parameter_selected": []
+  },
+  {
+    "id": "8c8f84e6-8c14-4bd3-a86a-0c660f5755cb",
+    "sample_id": "7bfe187e-3556-4702-98a5-f923d66c08f2",
+    "hidden_param_codes": [
+      "SiO2",
+      "Al2O3",
+      "Fe2O3",
+      "CaO",
+      "MgO",
+      "K2O",
+      "Na2O",
+      "persFA",
+      "PersLSTR",
+      "persCL",
+      "persGY"
+    ],
+    "moisture_sample_ids": [
+      "c556924b-af10-4fc2-b0bb-2cb90aeff0bf",
+      "6a2969bc-03b1-4550-934a-22ea96f7b534",
+      "c9182708-28fc-417c-a7c9-dc3f2d303325",
+      "9d0172d8-92ce-4618-9bb0-e6ed503ef223"
+    ],
+    "updated_at": "2026-02-03T00:49:02.352419+00:00",
+    "updated_by": null,
+    "feeder_config": [
+      {
+        "sampleId": "18dca5e0-51a5-4489-9d43-74701b81cb32",
+        "paramCodes": [
+          "C3S",
+          "FCaO"
+        ]
+      },
+      {
+        "sampleId": "c556924b-af10-4fc2-b0bb-2cb90aeff0bf",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "6a2969bc-03b1-4550-934a-22ea96f7b534",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "c9182708-28fc-417c-a7c9-dc3f2d303325",
+        "paramCodes": [
+          "H2O"
+        ]
+      }
+    ],
+    "chart_configs": {},
+    "parameter_selected": [
+      "SO3",
+      "Res45",
+      "Blaine",
+      "LOI",
+      "BTL",
+      "IKest"
+    ]
+  },
+  {
+    "id": "bf20eba3-05e4-4326-9885-c788d354945b",
+    "sample_id": "1581389b-afa7-4cef-981f-6f439b183211",
+    "hidden_param_codes": [
+      "SiO2",
+      "Al2O3",
+      "Fe2O3",
+      "CaO",
+      "MgO",
+      "K2O",
+      "Na2O",
+      "persFA",
+      "PersLSTR",
+      "persGY",
+      "persCL"
+    ],
+    "moisture_sample_ids": [
+      "c556924b-af10-4fc2-b0bb-2cb90aeff0bf",
+      "6a2969bc-03b1-4550-934a-22ea96f7b534",
+      "c9182708-28fc-417c-a7c9-dc3f2d303325"
+    ],
+    "updated_at": "2026-01-06T15:56:06.075984+00:00",
+    "updated_by": null,
+    "feeder_config": [
+      {
+        "sampleId": "18dca5e0-51a5-4489-9d43-74701b81cb32",
+        "paramCodes": [
+          "H2O",
+          "FCaO",
+          "C3S"
+        ]
+      },
+      {
+        "sampleId": "c556924b-af10-4fc2-b0bb-2cb90aeff0bf",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "6a2969bc-03b1-4550-934a-22ea96f7b534",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "c9182708-28fc-417c-a7c9-dc3f2d303325",
+        "paramCodes": [
+          "H2O"
+        ]
+      }
+    ],
+    "chart_configs": {},
+    "parameter_selected": []
+  },
+  {
+    "id": "c1b9dcef-d25d-4960-bde9-d147af9336cd",
+    "sample_id": "7566f7bf-3652-49ef-99d0-a6255c887e44",
+    "hidden_param_codes": [
+      "SiO2",
+      "Al2O3",
+      "Fe2O3",
+      "CaO",
+      "MgO",
+      "K2O",
+      "Na2O",
+      "persFA",
+      "persTR",
+      "persLS",
+      "persGY",
+      "persCL"
+    ],
+    "moisture_sample_ids": [
+      "23262a6b-48b3-4a0a-b574-587704c0a1e1",
+      "93fc3040-029f-4407-b93b-1f5203504971",
+      "44ce3762-b9e5-4bf7-9411-c88b6c0fb3f2",
+      "843892d2-5625-40f2-93bb-12eef34bf7ee"
+    ],
+    "updated_at": "2026-02-02T08:24:39.872186+00:00",
+    "updated_by": null,
+    "feeder_config": [
+      {
+        "sampleId": "25e9ea81-9a80-4ba8-9b43-3669dedbddff",
+        "paramCodes": [
+          "H2O",
+          "C3S",
+          "FCaO"
+        ]
+      },
+      {
+        "sampleId": "23262a6b-48b3-4a0a-b574-587704c0a1e1",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "93fc3040-029f-4407-b93b-1f5203504971",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "44ce3762-b9e5-4bf7-9411-c88b6c0fb3f2",
+        "paramCodes": [
+          "H2O"
+        ]
+      }
+    ],
+    "chart_configs": {
+      "BTL": {
+        "color": "#6366f1"
+      },
+      "CKD": {
+        "color": "#6366f1"
+      },
+      "LOI": {
+        "color": "#6366f1"
+      },
+      "FCaO": {
+        "color": "#6366f1"
+      },
+      "IKest": {
+        "color": "#6366f1"
+      },
+      "Res45": {
+        "color": "#6366f1"
+      },
+      "Blaine": {
+        "color": "#6366f1"
+      },
+      "persCL": {
+        "color": "#6366f1"
+      },
+      "persFA": {
+        "color": "#6366f1"
+      },
+      "persGY": {
+        "color": "#6366f1"
+      },
+      "persLS": {
+        "color": "#6366f1"
+      },
+      "persTR": {
+        "color": "#6366f1"
+      }
+    },
+    "parameter_selected": []
+  },
+  {
+    "id": "c99f98cd-f357-44ed-bcab-48d7e4a1819a",
+    "sample_id": "4af642b6-b939-422a-ae06-fef7ff9101bd",
+    "hidden_param_codes": [
+      "SiO2",
+      "Al2O3",
+      "Fe2O3",
+      "CaO",
+      "MgO",
+      "K2O",
+      "Na2O",
+      "R2O3",
+      "persTR",
+      "persFA",
+      "persLS",
+      "persGY",
+      "persCL"
+    ],
+    "moisture_sample_ids": [
+      "7018b978-f0bf-411f-b9f4-16d912e040a2",
+      "7ccf2946-c40b-4a3f-aab0-9ff71b556932",
+      "7f502bf2-d295-4afc-8313-f622ee0ce3fe",
+      "58b831d9-da13-4ebb-b65e-5bc33d89124c"
+    ],
+    "updated_at": "2026-02-02T08:26:04.992926+00:00",
+    "updated_by": null,
+    "feeder_config": [
+      {
+        "sampleId": "492ec144-2ae9-47c5-ad61-f6bb0d515349",
+        "paramCodes": [
+          "H2O",
+          "C3S",
+          "FCaO"
+        ]
+      },
+      {
+        "sampleId": "7018b978-f0bf-411f-b9f4-16d912e040a2",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "7ccf2946-c40b-4a3f-aab0-9ff71b556932",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "7f502bf2-d295-4afc-8313-f622ee0ce3fe",
+        "paramCodes": [
+          "H2O"
+        ]
+      }
+    ],
+    "chart_configs": {
+      "R2O3": {
+        "color": "#6366f1"
+      }
+    },
+    "parameter_selected": []
+  },
+  {
+    "id": "c9df96e1-071e-4063-b690-762e9671c81b",
+    "sample_id": "d3064f97-6d58-458a-ab4a-8770330704b8",
+    "hidden_param_codes": [
+      "SiO2",
+      "Al2O3",
+      "Fe2O3",
+      "CaO",
+      "MgO",
+      "K2O",
+      "Na2O",
+      "persFA",
+      "PersLSTR",
+      "persGY",
+      "persCL"
+    ],
+    "moisture_sample_ids": [
+      "794d1e13-e7c4-4a60-b8ad-e594c1b256e3",
+      "8674a3ff-974d-4a39-a8c9-d01ae0dfeb3a",
+      "ff46863a-2531-4ca9-af08-8728bcedd619",
+      "7e17d6a0-541a-4807-9725-787b95b419e5"
+    ],
+    "updated_at": "2026-01-06T15:38:00.279755+00:00",
+    "updated_by": null,
+    "feeder_config": [
+      {
+        "sampleId": "8f9b782a-8be5-477c-8493-27b29a0f7841",
+        "paramCodes": [
+          "H2O",
+          "C3S",
+          "FCaO"
+        ]
+      },
+      {
+        "sampleId": "794d1e13-e7c4-4a60-b8ad-e594c1b256e3",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "8674a3ff-974d-4a39-a8c9-d01ae0dfeb3a",
+        "paramCodes": [
+          "H2O"
+        ]
+      },
+      {
+        "sampleId": "ff46863a-2531-4ca9-af08-8728bcedd619",
+        "paramCodes": [
+          "H2O"
+        ]
+      }
+    ],
+    "chart_configs": {},
+    "parameter_selected": []
+  },
+  {
+    "id": "d37f2426-0b11-41bf-b330-6588436d98cd",
+    "sample_id": "acafe7be-9300-486f-a101-32ec6e421f2b",
+    "hidden_param_codes": [],
+    "moisture_sample_ids": [],
+    "updated_at": "2026-02-12T00:36:43.421306+00:00",
+    "updated_by": null,
+    "feeder_config": [],
+    "chart_configs": {
+      "AM": {
+        "max": 1.8,
+        "min": 1.3,
+        "color": "#3b82f6"
+      },
+      "SM": {
+        "min": 1.9,
+        "color": "#3b82f6"
+      },
+      "LSF": {
+        "max": 110,
+        "min": 85,
+        "color": "#3b82f6"
+      },
+      "SiO2": {
+        "color": "#f43f5e"
+      },
+      "Res90": {
+        "max": 20,
+        "min": 8,
+        "color": "#3b82f6"
+      }
+    },
+    "parameter_selected": [
+      "NAEQ",
+      "LSF",
+      "SM",
+      "AM",
+      "Res90"
+    ]
+  },
+  {
+    "id": "d618503e-96b6-4e0e-b673-df924781d4e1",
+    "sample_id": "f7befed8-b20d-4d0f-940c-3c49e54eab65",
+    "hidden_param_codes": [],
+    "moisture_sample_ids": [],
+    "updated_at": "2026-02-06T01:11:37.110777+00:00",
+    "updated_by": null,
+    "feeder_config": [],
+    "chart_configs": {
+      "Res90": {
+        "min": 10,
+        "color": "#6366f1"
+      },
+      "Res200": {
+        "min": 1,
+        "auto": true
+      }
+    },
+    "parameter_selected": [
+      "H2O",
+      "LSF",
+      "SM",
+      "AM"
+    ]
+  },
+  {
+    "id": "e9bca6f6-5fca-49cc-a569-396cab1f6077",
+    "sample_id": "19c5cfc4-70b9-4332-a20e-8ecfa3df2480",
+    "hidden_param_codes": [],
+    "moisture_sample_ids": [],
+    "updated_at": "2026-02-02T08:26:00.220471+00:00",
+    "updated_by": null,
+    "feeder_config": [],
+    "chart_configs": {
+      "Res90": {
+        "min": 10
+      },
+      "Res200": {
+        "min": 1,
+        "auto": true
+      }
+    },
+    "parameter_selected": [
+      "H2O"
+    ]
+  },
+  {
+    "id": "f1304de1-d993-4f6f-9576-1999faeff014",
+    "sample_id": "8252d218-bd7c-4749-822f-152f65ca446e",
+    "hidden_param_codes": [
+      "SiO2",
+      "Al2O3",
+      "Fe2O3",
+      "CaO",
+      "K2O",
+      "MgO",
+      "Na2O",
+      "R2O3",
+      "persTR",
+      "persFA",
+      "persLS",
+      "persGY",
+      "persCL"
+    ],
+    "moisture_sample_ids": [],
+    "updated_at": "2026-01-06T15:52:51.416957+00:00",
+    "updated_by": null,
+    "feeder_config": [],
+    "chart_configs": {},
+    "parameter_selected": []
+  }
+]

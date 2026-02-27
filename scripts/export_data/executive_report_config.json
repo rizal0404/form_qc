@@ -1,0 +1,409 @@
+[
+  {
+    "id": "0c8ef940-083e-4fcd-bb9c-d43466cd0ea5",
+    "plant_id": "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+    "section": "rawmeal",
+    "chart_parameter_ids": [
+      "71e56500-b75c-4a86-961b-1f1ca2103c68",
+      "0606adbc-da3d-447e-9c4d-1fa879cad209",
+      "4f9b9543-6520-43fe-b858-bf9747a7989c",
+      "89535784-64d2-49cc-b313-2fb2f0309c6d"
+    ],
+    "summary_parameter_ids": [
+      "71e56500-b75c-4a86-961b-1f1ca2103c68",
+      "0606adbc-da3d-447e-9c4d-1fa879cad209",
+      "4f9b9543-6520-43fe-b858-bf9747a7989c"
+    ],
+    "qaf_parameter_ids": [
+      "71e56500-b75c-4a86-961b-1f1ca2103c68",
+      "0606adbc-da3d-447e-9c4d-1fa879cad209",
+      "4f9b9543-6520-43fe-b858-bf9747a7989c",
+      "89535784-64d2-49cc-b313-2fb2f0309c6d"
+    ],
+    "created_at": "2026-01-09T12:03:54.644158+00:00",
+    "updated_at": "2026-01-09T12:03:54.644158+00:00",
+    "histogram_parameter_ids": [],
+    "layout_config": {
+      "columns": 2,
+      "show_qaf": true,
+      "chart_size": "medium",
+      "show_trend": true,
+      "show_summary": true,
+      "section_order": [
+        "qaf",
+        "summary",
+        "trend",
+        "histogram",
+        "notes"
+      ],
+      "show_histogram": false,
+      "show_abnormality": true
+    }
+  },
+  {
+    "id": "105e034c-db3c-4043-84b8-cc7a1975774c",
+    "plant_id": "25719db1-2bed-4e02-8c00-b2f81ad57814",
+    "section": "clinker",
+    "chart_parameter_ids": [
+      "a6807917-591b-4cf5-a495-720b81ea71f4",
+      "9abb9624-ad02-4c25-8a6c-4b08a7d42988",
+      "d542d40a-07fa-4d44-9618-2cf789f48e08",
+      "cbbab2f1-9aef-4128-bcb7-bd7c9d9c8aec",
+      "7c769061-7d05-49ad-a5a8-622d7a6212a7"
+    ],
+    "summary_parameter_ids": [
+      "7c769061-7d05-49ad-a5a8-622d7a6212a7",
+      "9e4a2edd-0631-4c23-8f19-6210c42f7172",
+      "a3a7bb28-747b-45a6-9870-0f833e314209",
+      "d542d40a-07fa-4d44-9618-2cf789f48e08",
+      "9abb9624-ad02-4c25-8a6c-4b08a7d42988",
+      "a6807917-591b-4cf5-a495-720b81ea71f4",
+      "b9833fe0-4017-47b5-b23d-3373b3eeb615",
+      "cbbab2f1-9aef-4128-bcb7-bd7c9d9c8aec",
+      "f63f4b12-9909-4738-80aa-c92f92eed89c"
+    ],
+    "qaf_parameter_ids": [
+      "d542d40a-07fa-4d44-9618-2cf789f48e08",
+      "9abb9624-ad02-4c25-8a6c-4b08a7d42988",
+      "a6807917-591b-4cf5-a495-720b81ea71f4",
+      "7c769061-7d05-49ad-a5a8-622d7a6212a7",
+      "9e4a2edd-0631-4c23-8f19-6210c42f7172",
+      "a3a7bb28-747b-45a6-9870-0f833e314209",
+      "b9833fe0-4017-47b5-b23d-3373b3eeb615"
+    ],
+    "created_at": "2026-01-09T08:51:28.791909+00:00",
+    "updated_at": "2026-01-09T08:51:28.791909+00:00",
+    "histogram_parameter_ids": [],
+    "layout_config": {
+      "columns": 2,
+      "show_qaf": true,
+      "chart_size": "medium",
+      "show_trend": true,
+      "show_summary": true,
+      "section_order": [
+        "qaf",
+        "summary",
+        "trend",
+        "histogram",
+        "notes"
+      ],
+      "show_histogram": false,
+      "show_abnormality": true
+    }
+  },
+  {
+    "id": "59223966-b94c-4615-a5fe-3c7b5c4837aa",
+    "plant_id": "25719db1-2bed-4e02-8c00-b2f81ad57814",
+    "section": "cement",
+    "chart_parameter_ids": [
+      "a8d7998c-66e7-4c69-b637-a354203cfee5",
+      "f5341129-131c-4b7f-9505-a56d97777726",
+      "a508fe35-58aa-45ba-9952-bdc1768fd9df",
+      "33f098e7-52de-4253-a670-82ac3c462f88",
+      "b50deab6-296c-4968-831b-abca889397b6"
+    ],
+    "summary_parameter_ids": [
+      "a8d7998c-66e7-4c69-b637-a354203cfee5",
+      "f5341129-131c-4b7f-9505-a56d97777726",
+      "a508fe35-58aa-45ba-9952-bdc1768fd9df",
+      "33f098e7-52de-4253-a670-82ac3c462f88",
+      "2b6b9dd2-681e-4513-b48b-57a4422fba57",
+      "b50deab6-296c-4968-831b-abca889397b6",
+      "545d15e0-5c50-468d-affd-835d56379c46",
+      "030cb6bd-e384-4ae9-a6e3-f2a64f5710cf",
+      "0241325b-0d97-4ee7-91fe-c5f07a301636",
+      "152de1b8-e4ff-47ee-b478-a2a8090cf5fe",
+      "70caee78-4ebd-46b6-9533-e9f3b1aa45af",
+      "5cc6f93b-4dac-4b9a-a2ca-8ed2d52c7a39",
+      "f1677ea1-9d34-4ddf-bcf2-2e769fdf5272",
+      "30d09c38-8032-4f22-a508-5826f9385de0",
+      "286b9329-7e34-4b11-95f4-b671ec7f1ef6",
+      "63e6633e-f1bb-4120-9867-f3c349c9675a",
+      "7f513216-f488-48bd-bda3-7c418c4aea68",
+      "32f04df6-58c3-46d1-8a9a-36c068e02b75",
+      "4b43981a-7a45-49e3-8fe2-cbfb453f762b",
+      "5929e91a-fbfa-4294-8990-ab5fbd3f5f47",
+      "02e2a643-0245-471e-8360-e99e78085f33",
+      "35760094-c3aa-4a0d-b045-f623bfdb42cc",
+      "fd13c644-1b1b-436c-a9fa-dd6d9cd3ccc8",
+      "b2ca5990-6670-475e-b69d-afcbf4a9b2a1"
+    ],
+    "qaf_parameter_ids": [
+      "a8d7998c-66e7-4c69-b637-a354203cfee5",
+      "286b9329-7e34-4b11-95f4-b671ec7f1ef6",
+      "a508fe35-58aa-45ba-9952-bdc1768fd9df",
+      "b50deab6-296c-4968-831b-abca889397b6",
+      "2b6b9dd2-681e-4513-b48b-57a4422fba57"
+    ],
+    "created_at": "2026-01-09T08:51:28.817658+00:00",
+    "updated_at": "2026-01-09T08:51:28.817658+00:00",
+    "histogram_parameter_ids": [],
+    "layout_config": {
+      "columns": 2,
+      "show_qaf": true,
+      "chart_size": "medium",
+      "show_trend": true,
+      "show_summary": true,
+      "section_order": [
+        "qaf",
+        "summary",
+        "trend",
+        "histogram",
+        "notes"
+      ],
+      "show_histogram": false,
+      "show_abnormality": true
+    }
+  },
+  {
+    "id": "5955d86d-028b-4d52-81fe-e3ab3fc77c18",
+    "plant_id": "25719db1-2bed-4e02-8c00-b2f81ad57814",
+    "section": "kilnfeed",
+    "chart_parameter_ids": [
+      "f48cdba9-de1e-4b66-bf19-7978f8aeb370",
+      "0dc38a21-7992-4f36-b068-4c2f60b905d7",
+      "fe2f0299-4c3f-4cf7-b911-9f4ffa2891b6",
+      "e1a9ff8e-8075-4abf-84f0-65ff62caa7d1",
+      "1475f52a-57f4-48db-9a48-40e90a08230b",
+      "928c1ec2-034a-4e9a-ad72-3ca8c9e476db",
+      "e696e6c2-f3d4-45f9-87ca-e7d4f4ea6a67",
+      "d21ab63a-c977-4719-86d6-7f6e34570339"
+    ],
+    "summary_parameter_ids": [
+      "f48cdba9-de1e-4b66-bf19-7978f8aeb370",
+      "fe2f0299-4c3f-4cf7-b911-9f4ffa2891b6",
+      "0dc38a21-7992-4f36-b068-4c2f60b905d7",
+      "e1a9ff8e-8075-4abf-84f0-65ff62caa7d1",
+      "1475f52a-57f4-48db-9a48-40e90a08230b",
+      "928c1ec2-034a-4e9a-ad72-3ca8c9e476db"
+    ],
+    "qaf_parameter_ids": [
+      "f48cdba9-de1e-4b66-bf19-7978f8aeb370",
+      "1475f52a-57f4-48db-9a48-40e90a08230b",
+      "0dc38a21-7992-4f36-b068-4c2f60b905d7",
+      "fe2f0299-4c3f-4cf7-b911-9f4ffa2891b6",
+      "928c1ec2-034a-4e9a-ad72-3ca8c9e476db",
+      "e1a9ff8e-8075-4abf-84f0-65ff62caa7d1"
+    ],
+    "created_at": "2026-01-09T08:51:28.807462+00:00",
+    "updated_at": "2026-01-09T08:51:28.807462+00:00",
+    "histogram_parameter_ids": [],
+    "layout_config": {
+      "columns": 2,
+      "show_qaf": true,
+      "chart_size": "medium",
+      "show_trend": true,
+      "show_summary": true,
+      "section_order": [
+        "qaf",
+        "summary",
+        "trend",
+        "histogram",
+        "notes"
+      ],
+      "show_histogram": false,
+      "show_abnormality": true
+    }
+  },
+  {
+    "id": "607c0c1b-e4c8-4f54-931d-9e048d2fa1ec",
+    "plant_id": "25719db1-2bed-4e02-8c00-b2f81ad57814",
+    "section": "rawmeal",
+    "chart_parameter_ids": [
+      "c42fabaa-d424-4b58-ba1c-ecd381b4e06b",
+      "6e7b798c-dbf4-4f00-a549-4962bc5573c8",
+      "69ed062a-9710-4738-93c4-97b5a997876c",
+      "e42c32d2-04f2-49c9-985a-54135788b23e",
+      "94464927-d7d9-4e1b-8497-9e1fb3228186",
+      "f92e1839-760f-4aff-ad46-1ba1111304e4"
+    ],
+    "summary_parameter_ids": [
+      "c42fabaa-d424-4b58-ba1c-ecd381b4e06b",
+      "69ed062a-9710-4738-93c4-97b5a997876c",
+      "e42c32d2-04f2-49c9-985a-54135788b23e",
+      "fd2b3335-225e-406b-b0e3-db065f982ccf",
+      "f92e1839-760f-4aff-ad46-1ba1111304e4",
+      "6e7b798c-dbf4-4f00-a549-4962bc5573c8",
+      "94464927-d7d9-4e1b-8497-9e1fb3228186",
+      "d5e41ea5-061a-48d7-a1a9-cfb2c6483594"
+    ],
+    "qaf_parameter_ids": [
+      "c42fabaa-d424-4b58-ba1c-ecd381b4e06b",
+      "e42c32d2-04f2-49c9-985a-54135788b23e",
+      "f92e1839-760f-4aff-ad46-1ba1111304e4",
+      "69ed062a-9710-4738-93c4-97b5a997876c",
+      "94464927-d7d9-4e1b-8497-9e1fb3228186",
+      "6e7b798c-dbf4-4f00-a549-4962bc5573c8",
+      "d5e41ea5-061a-48d7-a1a9-cfb2c6483594",
+      "fd2b3335-225e-406b-b0e3-db065f982ccf"
+    ],
+    "created_at": "2026-01-09T08:51:28.799587+00:00",
+    "updated_at": "2026-01-09T08:51:28.799587+00:00",
+    "histogram_parameter_ids": [
+      "c42fabaa-d424-4b58-ba1c-ecd381b4e06b",
+      "e42c32d2-04f2-49c9-985a-54135788b23e",
+      "69ed062a-9710-4738-93c4-97b5a997876c"
+    ],
+    "layout_config": {
+      "columns": 2,
+      "show_qaf": true,
+      "chart_size": "medium",
+      "show_trend": true,
+      "show_summary": true,
+      "section_order": [
+        "qaf",
+        "summary",
+        "trend",
+        "histogram",
+        "notes"
+      ],
+      "show_histogram": true,
+      "show_abnormality": true
+    }
+  },
+  {
+    "id": "60c0d49e-19e5-4fbf-a08c-fdf7d9b1e723",
+    "plant_id": "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+    "section": "kilnfeed",
+    "chart_parameter_ids": [
+      "64aca60c-ddd4-4765-b8d0-c1c1e055039e",
+      "b10c55ac-5d22-40e9-a7b3-08056a9b98f2",
+      "2ed6cd2e-df48-4cfc-beb0-cf67d0d82718",
+      "861f25c0-825b-4040-9278-2c0fd010c124",
+      "dbee3c03-31dd-436f-87cf-200fdef1db77"
+    ],
+    "summary_parameter_ids": [
+      "64aca60c-ddd4-4765-b8d0-c1c1e055039e",
+      "b10c55ac-5d22-40e9-a7b3-08056a9b98f2",
+      "2ed6cd2e-df48-4cfc-beb0-cf67d0d82718",
+      "dbee3c03-31dd-436f-87cf-200fdef1db77"
+    ],
+    "qaf_parameter_ids": [
+      "64aca60c-ddd4-4765-b8d0-c1c1e055039e",
+      "b10c55ac-5d22-40e9-a7b3-08056a9b98f2",
+      "2ed6cd2e-df48-4cfc-beb0-cf67d0d82718",
+      "dbee3c03-31dd-436f-87cf-200fdef1db77"
+    ],
+    "created_at": "2026-01-09T12:03:54.622032+00:00",
+    "updated_at": "2026-01-09T12:03:54.622032+00:00",
+    "histogram_parameter_ids": [],
+    "layout_config": {
+      "columns": 2,
+      "show_qaf": true,
+      "chart_size": "medium",
+      "show_trend": true,
+      "show_summary": true,
+      "section_order": [
+        "qaf",
+        "summary",
+        "trend",
+        "histogram",
+        "notes"
+      ],
+      "show_histogram": false,
+      "show_abnormality": true
+    }
+  },
+  {
+    "id": "8ef09a7c-e004-4fd9-83c3-fc65392682aa",
+    "plant_id": "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+    "section": "clinker",
+    "chart_parameter_ids": [
+      "278149fa-89c7-40c0-a954-216d3e0590b5",
+      "1f3f8baa-7c6c-4cc1-a72f-e346b01f1822",
+      "37985422-e11f-4105-b48b-f8af25668cc3",
+      "5e3c9cf4-c60c-4726-8328-172d84a5a506",
+      "64a174b3-1f8c-4d04-9dfc-b1b031c3150f",
+      "181b9919-770d-452d-91ca-146f071963a4"
+    ],
+    "summary_parameter_ids": [
+      "278149fa-89c7-40c0-a954-216d3e0590b5",
+      "181b9919-770d-452d-91ca-146f071963a4",
+      "64a174b3-1f8c-4d04-9dfc-b1b031c3150f",
+      "1f3f8baa-7c6c-4cc1-a72f-e346b01f1822",
+      "64876a1e-58ff-4a9f-b75b-5dcfd19f0df4",
+      "91a6be33-2a2a-4f36-b62d-6d72acbdbb5a",
+      "37985422-e11f-4105-b48b-f8af25668cc3"
+    ],
+    "qaf_parameter_ids": [
+      "278149fa-89c7-40c0-a954-216d3e0590b5",
+      "1f3f8baa-7c6c-4cc1-a72f-e346b01f1822",
+      "37985422-e11f-4105-b48b-f8af25668cc3"
+    ],
+    "created_at": "2026-01-09T12:03:54.653418+00:00",
+    "updated_at": "2026-01-09T12:03:54.653418+00:00",
+    "histogram_parameter_ids": [],
+    "layout_config": {
+      "columns": 2,
+      "show_qaf": true,
+      "chart_size": "medium",
+      "show_trend": true,
+      "show_summary": true,
+      "section_order": [
+        "qaf",
+        "summary",
+        "trend",
+        "histogram",
+        "notes"
+      ],
+      "show_histogram": false,
+      "show_abnormality": true
+    }
+  },
+  {
+    "id": "b21b6937-b036-4a78-9f2c-d9531390bb9d",
+    "plant_id": "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+    "section": "cement",
+    "chart_parameter_ids": [
+      "cbe27887-3c55-41f4-899e-c013875ba912",
+      "f14c1d26-03cd-47fa-8ae3-1e3f251f50af",
+      "75d7d93e-57cf-4c31-a1f9-147d43515560",
+      "f5b1ae84-6661-4371-ac42-3f36a08e590b",
+      "0d82e4a1-adb9-4ed3-a76b-102936e5505e",
+      "aff4b476-fb2b-4718-8504-b0351c05bb23",
+      "a278c730-dc78-4520-a8ff-cda391d45d0c",
+      "7bafc271-4b17-4297-a798-27c94f59d39b",
+      "71a0c9d4-1adb-410c-8788-d01d6730077f",
+      "33e69130-517b-4cdd-b51b-83a5e2325e34",
+      "3c594d91-692c-4367-9224-6b99f32851af"
+    ],
+    "summary_parameter_ids": [
+      "cbe27887-3c55-41f4-899e-c013875ba912",
+      "f14c1d26-03cd-47fa-8ae3-1e3f251f50af",
+      "35760094-c3aa-4a0d-b045-f623bfdb42cc",
+      "30c49a97-51c6-4a91-9e7f-ab9815a5a8d0",
+      "aff4b476-fb2b-4718-8504-b0351c05bb23",
+      "7bafc271-4b17-4297-a798-27c94f59d39b",
+      "a278c730-dc78-4520-a8ff-cda391d45d0c",
+      "3c594d91-692c-4367-9224-6b99f32851af"
+    ],
+    "qaf_parameter_ids": [
+      "cbe27887-3c55-41f4-899e-c013875ba912",
+      "30c49a97-51c6-4a91-9e7f-ab9815a5a8d0",
+      "26f806a7-0275-49b9-82cf-ba274a2fdd18",
+      "aff4b476-fb2b-4718-8504-b0351c05bb23",
+      "a278c730-dc78-4520-a8ff-cda391d45d0c",
+      "3c594d91-692c-4367-9224-6b99f32851af",
+      "1e4c37e0-8c16-40ae-8fc1-85b14d146b25"
+    ],
+    "created_at": "2026-01-09T12:03:54.65988+00:00",
+    "updated_at": "2026-01-09T12:03:54.65988+00:00",
+    "histogram_parameter_ids": [],
+    "layout_config": {
+      "columns": 2,
+      "show_qaf": true,
+      "chart_size": "medium",
+      "show_trend": true,
+      "show_summary": true,
+      "section_order": [
+        "qaf",
+        "summary",
+        "trend",
+        "histogram",
+        "notes"
+      ],
+      "show_histogram": false,
+      "show_abnormality": true
+    }
+  }
+]

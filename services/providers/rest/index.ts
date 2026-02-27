@@ -16,6 +16,7 @@ import type {
 } from '../types';
 
 import { http, tokenManager, authEmitter } from './httpClient';
+import { qafClinkerService } from '../../api/qafClinker';
 
 // ============================================================================
 // AUTH PROVIDER
@@ -462,4 +463,5 @@ export const restApiProvider: ApiProvider = {
     controlSample: restControlSample,
     abnormality: restAbnormality,
     functions: restFunctions,
+    qafClinker: qafClinkerService,
 };

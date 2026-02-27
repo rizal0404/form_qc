@@ -28,6 +28,7 @@ import {
     controlSampleConfigApi, controlSampleStatsApi, loiConversionApi
 } from '../../api/controlSample';
 import { supabase } from '../../supabaseClient';
+import { qafClinkerService } from '../../api/qafClinker';
 
 /**
  * Supabase provider — wraps existing services.
@@ -95,4 +96,6 @@ export const supabaseApiProvider: ApiProvider = {
     functions: {
         invoke: (name, options) => supabase.functions.invoke(name, options),
     },
+
+    qafClinker: qafClinkerService,
 };

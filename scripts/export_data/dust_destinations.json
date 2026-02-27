@@ -1,0 +1,20 @@
+[
+  {
+    "id": "5f6f9261-01d0-41e3-933a-67a8ca3e0758",
+    "name": "Dust To Kiln",
+    "is_active": true,
+    "display_order": 0
+  },
+  {
+    "id": "e5ad5f70-885b-4692-bc18-53bd898d0afd",
+    "name": "Dust To Silo",
+    "is_active": true,
+    "display_order": 0
+  },
+  {
+    "id": "2a01b5b3-34d0-4c9f-a8c9-087125505e09",
+    "name": "Dust To Cement Mill",
+    "is_active": true,
+    "display_order": 0
+  }
+]

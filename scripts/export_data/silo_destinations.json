@@ -1,0 +1,44 @@
+[
+  {
+    "id": "81d3dc5f-9dab-4757-9188-0716bd26076c",
+    "name": "Silo 1",
+    "silo_type": "cement",
+    "is_active": true,
+    "display_order": 0
+  },
+  {
+    "id": "31561e40-3495-4d64-9647-84852fc76aab",
+    "name": "Silo 2",
+    "silo_type": "cement",
+    "is_active": true,
+    "display_order": 0
+  },
+  {
+    "id": "98bfc145-84cd-49bf-a015-78cfd0bc09d0",
+    "name": "Silo 3",
+    "silo_type": "cement",
+    "is_active": true,
+    "display_order": 0
+  },
+  {
+    "id": "378eb98e-0985-4da3-a624-6f8ab66eff56",
+    "name": "CF Silo 1",
+    "silo_type": "rawmeal",
+    "is_active": true,
+    "display_order": 0
+  },
+  {
+    "id": "62bf811f-95ca-4d8d-be56-64c272999d42",
+    "name": "CF Silo 2",
+    "silo_type": "rawmeal",
+    "is_active": true,
+    "display_order": 0
+  },
+  {
+    "id": "f49e39ab-d47b-4f04-91cd-85fb8186d442",
+    "name": "Silo 4",
+    "silo_type": "cement",
+    "is_active": true,
+    "display_order": 0
+  }
+]

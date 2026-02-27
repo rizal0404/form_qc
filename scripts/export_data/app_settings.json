@@ -1,0 +1,80 @@
+[
+  {
+    "key": "data_entry_active",
+    "value": "false",
+    "description": "Global switch to enable/disable data entry in Spreadsheet View",
+    "updated_at": "2026-01-12T08:48:18.984662+00:00"
+  },
+  {
+    "key": "day_changeover_time",
+    "value": "00:00",
+    "description": null,
+    "updated_at": "2025-12-09T08:35:49.948449+00:00"
+  },
+  {
+    "key": "google_auth_email",
+    "value": "qiucee.st@gmail.com",
+    "description": null,
+    "updated_at": "2025-12-30T00:44:54.854243+00:00"
+  },
+  {
+    "key": "google_drive_folder_id",
+    "value": "1P-Ooqlj69pzLzKfv5LCAqYzBpMEE3eOd",
+    "description": "The ID of the Google Drive folder for monthly reports.",
+    "updated_at": "2025-12-08T14:39:03.716185+00:00"
+  },
+  {
+    "key": "google_refresh_token",
+    "value": "1//0gcVKXJSXcgVnCgYIARAAGBASNwF-L9IrCvagwaUH3UtHBk0Z5KVtO-K8oliwJ4CcbGk0ikHrI8sX3zCZ8KXjmL1XJJe5xniimVg",
+    "description": null,
+    "updated_at": "2025-12-30T00:44:54.854243+00:00"
+  },
+  {
+    "key": "google_token_saved_at",
+    "value": "2025-12-30T00:44:54.593Z",
+    "description": null,
+    "updated_at": "2025-12-09T07:16:41.609693+00:00"
+  },
+  {
+    "key": "last_analytic_sync",
+    "value": "2026-02-27T00:18:28.241213+00:00",
+    "description": null,
+    "updated_at": "2026-02-18T05:21:18.118321+00:00"
+  },
+  {
+    "key": "last_backup_sync",
+    "value": "2026-02-26T19:00:17.023Z",
+    "description": null,
+    "updated_at": "2026-01-06T09:12:24.817706+00:00"
+  },
+  {
+    "key": "last_config_backup",
+    "value": "2026-01-16T05:18:13.270Z",
+    "description": "Last configuration backup timestamp",
+    "updated_at": "2026-01-16T03:58:56.340445+00:00"
+  },
+  {
+    "key": "last_data_backup_sync",
+    "value": "2026-01-16T05:18:31.362Z",
+    "description": "Last data backup sync timestamp",
+    "updated_at": "2026-01-16T03:53:43.373057+00:00"
+  },
+  {
+    "key": "last_sheet_export_timestamp",
+    "value": "2025-12-31T16:00:00.940608+00:00",
+    "description": "Timestamp of the last record successfully exported to Google Sheets",
+    "updated_at": "2025-12-10T04:18:22.925849+00:00"
+  },
+  {
+    "key": "retention_days",
+    "value": "360",
+    "description": "Days to keep data in Hot Storage before archiving",
+    "updated_at": "2025-12-07T14:48:27.75764+00:00"
+  },
+  {
+    "key": "timezone",
+    "value": "Asia/Makassar",
+    "description": null,
+    "updated_at": "2025-12-09T08:35:49.948449+00:00"
+  }
+]

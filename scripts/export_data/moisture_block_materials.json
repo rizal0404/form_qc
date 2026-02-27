@@ -1,0 +1,317 @@
+[
+  {
+    "id": "740c7f1d-ab33-4f31-91e9-77a94f5a83a0",
+    "block_sample_id": "750ef4b0-bc84-4f60-adbc-19c28bf5de1a",
+    "material_sample_id": "298c54da-746e-48b8-a8a3-13162e241aa2",
+    "display_label": "LS",
+    "display_order": 1,
+    "created_at": "2026-01-02T02:55:55.041308+00:00",
+    "block_display_label": null
+  },
+  {
+    "id": "6e470728-9f3e-4e0c-97d9-a5879edc8c4d",
+    "block_sample_id": "750ef4b0-bc84-4f60-adbc-19c28bf5de1a",
+    "material_sample_id": "c55a8ac9-57ed-4319-b306-72bd944e42b2",
+    "display_label": "Clay",
+    "display_order": 2,
+    "created_at": "2026-01-02T02:55:55.041308+00:00",
+    "block_display_label": null
+  },
+  {
+    "id": "faae05a0-e8d1-4dcc-b68f-aa5723a4ea64",
+    "block_sample_id": "750ef4b0-bc84-4f60-adbc-19c28bf5de1a",
+    "material_sample_id": "ec39f29b-5f18-48e8-a923-8b1c5e3f5b47",
+    "display_label": "Silica",
+    "display_order": 3,
+    "created_at": "2026-01-02T03:05:47.636787+00:00",
+    "block_display_label": null
+  },
+  {
+    "id": "4fee06d5-552d-4f4a-bffd-3719c1a00ad5",
+    "block_sample_id": "750ef4b0-bc84-4f60-adbc-19c28bf5de1a",
+    "material_sample_id": "d4d8e46b-72e0-46d9-87c4-2012d26a5d9b",
+    "display_label": "CopperSlag",
+    "display_order": 4,
+    "created_at": "2026-01-02T03:06:10.055931+00:00",
+    "block_display_label": null
+  },
+  {
+    "id": "22430ca6-1f73-434b-bae4-e6a5cbba7304",
+    "block_sample_id": "acafe7be-9300-486f-a101-32ec6e421f2b",
+    "material_sample_id": "70346012-e754-4c09-af42-0cd951e7823f",
+    "display_label": "LS",
+    "display_order": 5,
+    "created_at": "2026-01-02T03:08:39.263445+00:00",
+    "block_display_label": null
+  },
+  {
+    "id": "6bd75226-b0be-445a-bf45-ea103576b9cf",
+    "block_sample_id": "acafe7be-9300-486f-a101-32ec6e421f2b",
+    "material_sample_id": "b61ddc6d-54a0-430f-962b-5e1ea59fbfcf",
+    "display_label": "Clay",
+    "display_order": 6,
+    "created_at": "2026-01-02T03:08:59.29861+00:00",
+    "block_display_label": null
+  },
+  {
+    "id": "9587d3e7-41bc-4b7a-90b9-e132f1d596b7",
+    "block_sample_id": "acafe7be-9300-486f-a101-32ec6e421f2b",
+    "material_sample_id": "0ac76f50-663d-4018-b7ea-1cba31be56b9",
+    "display_label": "Silica",
+    "display_order": 7,
+    "created_at": "2026-01-02T03:09:14.947046+00:00",
+    "block_display_label": null
+  },
+  {
+    "id": "2fed2b99-a1b2-4749-9597-b54a09d2216f",
+    "block_sample_id": "acafe7be-9300-486f-a101-32ec6e421f2b",
+    "material_sample_id": "0a818ebd-7b65-4b4a-9004-1c171a289caf",
+    "display_label": "CopperSlag",
+    "display_order": 8,
+    "created_at": "2026-01-02T03:09:27.612076+00:00",
+    "block_display_label": null
+  },
+  {
+    "id": "4616d2e0-48e3-4224-98ca-30655f99980c",
+    "block_sample_id": "f7befed8-b20d-4d0f-940c-3c49e54eab65",
+    "material_sample_id": "3c609f75-d439-42b5-aa5f-90f1753a97f7",
+    "display_label": "LS",
+    "display_order": 9,
+    "created_at": "2026-01-02T03:10:06.478888+00:00",
+    "block_display_label": null
+  },
+  {
+    "id": "d3cece40-2369-49fd-a8c4-36fbff5c1bd4",
+    "block_sample_id": "f7befed8-b20d-4d0f-940c-3c49e54eab65",
+    "material_sample_id": "2673b851-0deb-4021-86ba-a82a6b2972fb",
+    "display_label": "Clay",
+    "display_order": 10,
+    "created_at": "2026-01-02T03:10:15.737941+00:00",
+    "block_display_label": null
+  },
+  {
+    "id": "637490dd-8e28-4453-9177-f8c1e85db503",
+    "block_sample_id": "f7befed8-b20d-4d0f-940c-3c49e54eab65",
+    "material_sample_id": "e1ef3f95-e870-4da9-9a78-89f902b7238a",
+    "display_label": "Silica",
+    "display_order": 11,
+    "created_at": "2026-01-02T03:10:27.4466+00:00",
+    "block_display_label": null
+  },
+  {
+    "id": "3daf075c-a297-4633-b505-c8ebfb8bd378",
+    "block_sample_id": "f7befed8-b20d-4d0f-940c-3c49e54eab65",
+    "material_sample_id": "da278efb-384c-4943-aad3-c37675c5fb37",
+    "display_label": "CopperSlag",
+    "display_order": 12,
+    "created_at": "2026-01-02T03:10:38.565523+00:00",
+    "block_display_label": null
+  },
+  {
+    "id": "019398d4-2ca1-4788-ac40-2315ed0c25f5",
+    "block_sample_id": "4af642b6-b939-422a-ae06-fef7ff9101bd",
+    "material_sample_id": "7f502bf2-d295-4afc-8313-f622ee0ce3fe",
+    "display_label": "TRS",
+    "display_order": 12,
+    "created_at": "2026-01-02T03:12:06.654063+00:00",
+    "block_display_label": "CM 2"
+  },
+  {
+    "id": "b744e7a2-fe32-412e-a11c-c2a3abad0065",
+    "block_sample_id": "4af642b6-b939-422a-ae06-fef7ff9101bd",
+    "material_sample_id": "7018b978-f0bf-411f-b9f4-16d912e040a2",
+    "display_label": "GYP",
+    "display_order": 13,
+    "created_at": "2026-01-02T03:12:23.991305+00:00",
+    "block_display_label": "CM 2"
+  },
+  {
+    "id": "53611691-3ae5-41f0-b699-24664640af92",
+    "block_sample_id": "4af642b6-b939-422a-ae06-fef7ff9101bd",
+    "material_sample_id": "7ccf2946-c40b-4a3f-aab0-9ff71b556932",
+    "display_label": "LS",
+    "display_order": 14,
+    "created_at": "2026-01-02T03:12:41.457502+00:00",
+    "block_display_label": "CM 2"
+  },
+  {
+    "id": "2279a3ca-36fb-469b-856d-c77b755d9e84",
+    "block_sample_id": "4af642b6-b939-422a-ae06-fef7ff9101bd",
+    "material_sample_id": "7e17d6a0-541a-4807-9725-787b95b419e5",
+    "display_label": "FT",
+    "display_order": 15,
+    "created_at": "2026-01-02T03:15:30.532716+00:00",
+    "block_display_label": "CM 2"
+  },
+  {
+    "id": "0c76fae5-fd0d-40b7-8ea5-31a73b184322",
+    "block_sample_id": "53e19fd8-afa3-41e5-8628-2d939ea0d9f7",
+    "material_sample_id": "1489e3e1-d6d0-4f3d-9002-53253476bedf",
+    "display_label": "TR",
+    "display_order": 16,
+    "created_at": "2026-01-02T03:16:18.206725+00:00",
+    "block_display_label": "CM 3"
+  },
+  {
+    "id": "03a62e7f-c9f5-42d2-abff-b9b61bc1891a",
+    "block_sample_id": "53e19fd8-afa3-41e5-8628-2d939ea0d9f7",
+    "material_sample_id": "dfbe6396-dbd4-4717-9d43-f9e27e4ba0b2",
+    "display_label": "GYP",
+    "display_order": 17,
+    "created_at": "2026-01-02T03:16:33.693093+00:00",
+    "block_display_label": "CM 3"
+  },
+  {
+    "id": "4157fe32-ce16-4393-b65b-4f688055ead1",
+    "block_sample_id": "1c660e84-0dc8-4b68-9ae0-48511520ea4b",
+    "material_sample_id": "ff46863a-2531-4ca9-af08-8728bcedd619",
+    "display_label": "TR",
+    "display_order": 17,
+    "created_at": "2026-01-02T03:19:46.504833+00:00",
+    "block_display_label": "CM 419"
+  },
+  {
+    "id": "e47cecc5-07a8-413c-a56e-af12d4442e7c",
+    "block_sample_id": "53e19fd8-afa3-41e5-8628-2d939ea0d9f7",
+    "material_sample_id": "8c307f20-5aca-4005-a45d-20a5f4da333c",
+    "display_label": "LS",
+    "display_order": 18,
+    "created_at": "2026-01-02T03:16:49.818699+00:00",
+    "block_display_label": "CM 3"
+  },
+  {
+    "id": "b24cccff-dcea-4788-8926-b581b185d8af",
+    "block_sample_id": "1c660e84-0dc8-4b68-9ae0-48511520ea4b",
+    "material_sample_id": "7018b978-f0bf-411f-b9f4-16d912e040a2",
+    "display_label": "GY",
+    "display_order": 18,
+    "created_at": "2026-01-02T03:22:20.739471+00:00",
+    "block_display_label": "CM 419"
+  },
+  {
+    "id": "ed789055-8ded-430e-a32e-63e610499b88",
+    "block_sample_id": "1c660e84-0dc8-4b68-9ae0-48511520ea4b",
+    "material_sample_id": "8674a3ff-974d-4a39-a8c9-d01ae0dfeb3a",
+    "display_label": "LS",
+    "display_order": 19,
+    "created_at": "2026-01-02T03:22:41.903644+00:00",
+    "block_display_label": "CM 419"
+  },
+  {
+    "id": "9a066aa7-622c-4708-8bc7-de66d07f0286",
+    "block_sample_id": "1c660e84-0dc8-4b68-9ae0-48511520ea4b",
+    "material_sample_id": "7e17d6a0-541a-4807-9725-787b95b419e5",
+    "display_label": "FT",
+    "display_order": 20,
+    "created_at": "2026-01-02T03:22:55.594385+00:00",
+    "block_display_label": "CM 419"
+  },
+  {
+    "id": "a8a1315b-3321-455d-a9c7-7b4b34425156",
+    "block_sample_id": "1581389b-afa7-4cef-981f-6f439b183211",
+    "material_sample_id": "c9182708-28fc-417c-a7c9-dc3f2d303325",
+    "display_label": "TR",
+    "display_order": 21,
+    "created_at": "2026-01-02T03:23:52.426604+00:00",
+    "block_display_label": "CM 420"
+  },
+  {
+    "id": "db0277b0-3197-4e86-8d8f-917eeb31d0ac",
+    "block_sample_id": "1581389b-afa7-4cef-981f-6f439b183211",
+    "material_sample_id": "c556924b-af10-4fc2-b0bb-2cb90aeff0bf",
+    "display_label": "GY",
+    "display_order": 22,
+    "created_at": "2026-01-02T03:24:04.215307+00:00",
+    "block_display_label": "CM 420"
+  },
+  {
+    "id": "fad8615f-f2c5-4b90-b113-05de074280be",
+    "block_sample_id": "7566f7bf-3652-49ef-99d0-a6255c887e44",
+    "material_sample_id": "44ce3762-b9e5-4bf7-9411-c88b6c0fb3f2",
+    "display_label": "TR",
+    "display_order": 23,
+    "created_at": "2026-01-02T03:24:45.26413+00:00",
+    "block_display_label": "CM 552"
+  },
+  {
+    "id": "6d530482-2d84-47ef-b182-8f86caa9df7c",
+    "block_sample_id": "1581389b-afa7-4cef-981f-6f439b183211",
+    "material_sample_id": "6a2969bc-03b1-4550-934a-22ea96f7b534",
+    "display_label": "LS",
+    "display_order": 23,
+    "created_at": "2026-01-02T03:24:14.461301+00:00",
+    "block_display_label": "CM 420"
+  },
+  {
+    "id": "9b427a90-cfe4-454f-a14c-91b002a5c36e",
+    "block_sample_id": "7566f7bf-3652-49ef-99d0-a6255c887e44",
+    "material_sample_id": "23262a6b-48b3-4a0a-b574-587704c0a1e1",
+    "display_label": "GY",
+    "display_order": 24,
+    "created_at": "2026-01-02T03:24:54.335641+00:00",
+    "block_display_label": "CM 552"
+  },
+  {
+    "id": "fe9d0784-7663-40a3-bcbe-9e0132b3812f",
+    "block_sample_id": "1581389b-afa7-4cef-981f-6f439b183211",
+    "material_sample_id": "9d0172d8-92ce-4618-9bb0-e6ed503ef223",
+    "display_label": "FT",
+    "display_order": 24,
+    "created_at": "2026-01-02T03:24:27.286411+00:00",
+    "block_display_label": "CM 420"
+  },
+  {
+    "id": "7e0e263b-2da3-431d-9385-10d97f2cc1de",
+    "block_sample_id": "7566f7bf-3652-49ef-99d0-a6255c887e44",
+    "material_sample_id": "93fc3040-029f-4407-b93b-1f5203504971",
+    "display_label": "LS",
+    "display_order": 25,
+    "created_at": "2026-01-02T03:25:05.491607+00:00",
+    "block_display_label": "CM 552"
+  },
+  {
+    "id": "05ab7426-7408-4663-bb49-6b5062b4258c",
+    "block_sample_id": "7566f7bf-3652-49ef-99d0-a6255c887e44",
+    "material_sample_id": "843892d2-5625-40f2-93bb-12eef34bf7ee",
+    "display_label": "CKD",
+    "display_order": 26,
+    "created_at": "2026-01-02T03:26:08.801336+00:00",
+    "block_display_label": "CM 552"
+  },
+  {
+    "id": "87dd1476-8b3f-4eb7-b595-9c49f935f606",
+    "block_sample_id": "5575dc59-53f4-44f6-924e-19f4e45eaa66",
+    "material_sample_id": "0ec8470a-01f2-4f64-9928-bce6dd2e7e60",
+    "display_label": "TR",
+    "display_order": 27,
+    "created_at": "2026-01-02T03:26:21.661221+00:00",
+    "block_display_label": "CM 553"
+  },
+  {
+    "id": "08197ba4-68d5-46ef-94df-f12f9aba5815",
+    "block_sample_id": "5575dc59-53f4-44f6-924e-19f4e45eaa66",
+    "material_sample_id": "bf6bd979-53d2-41e1-8e58-64bf3d5eb0a8",
+    "display_label": "GY",
+    "display_order": 28,
+    "created_at": "2026-01-02T03:26:30.977824+00:00",
+    "block_display_label": "CM 553"
+  },
+  {
+    "id": "44eb9ccc-06c4-4ded-8e83-16b16ef80b1c",
+    "block_sample_id": "5575dc59-53f4-44f6-924e-19f4e45eaa66",
+    "material_sample_id": "c3c4f3a8-e3f9-4662-9003-7b3e63ee5b49",
+    "display_label": "LS",
+    "display_order": 29,
+    "created_at": "2026-01-02T03:26:39.082169+00:00",
+    "block_display_label": "CM 553"
+  },
+  {
+    "id": "06606299-d7d8-4244-a99b-1c9af58b1546",
+    "block_sample_id": "5575dc59-53f4-44f6-924e-19f4e45eaa66",
+    "material_sample_id": "b459c7e8-07d9-45a0-a95d-d7fe55de35aa",
+    "display_label": "CKD",
+    "display_order": 30,
+    "created_at": "2026-01-02T03:26:46.613398+00:00",
+    "block_display_label": "CM 553"
+  }
+]

@@ -1,0 +1,3132 @@
+[
+  {
+    "id": "4a173014-d885-4631-be8f-968d41657d20",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Mill Start",
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-01-23T01:58:08.885665+00:00",
+    "updated_at": "2026-01-23T01:58:08.885665+00:00"
+  },
+  {
+    "id": "eccc9f63-e7b9-4088-a159-009f57debefc",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Mill Stop",
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-01-23T01:59:06.948598+00:00",
+    "updated_at": "2026-01-23T01:59:06.948598+00:00"
+  },
+  {
+    "id": "f3e4f415-7fb3-49b9-9a7c-d6ef9e546f87",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Mill Stop",
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-01-23T01:57:30.232754+00:00",
+    "updated_at": "2026-01-23T01:57:30.232754+00:00"
+  },
+  {
+    "id": "f0fb3ceb-5660-4de4-8624-9159cbd8da7d",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Mill Start",
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-01-23T01:59:37.661324+00:00",
+    "updated_at": "2026-01-23T01:59:52.795+00:00"
+  },
+  {
+    "id": "caec2d49-573c-4afc-bcc9-611b19707c2b",
+    "sample_category": "Rawmeal",
+    "kategori": "Dev Mutu RawMat antar pile",
+    "abnormal_desc": "Pindah Ke Pile Selatan",
+    "is_active": true,
+    "display_order": 1,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:21:46.027+00:00"
+  },
+  {
+    "id": "010f2eda-7fe1-4506-bb12-178cc07d2116",
+    "sample_category": "Rawmeal",
+    "kategori": "Dev Mutu RawMat antar pile",
+    "abnormal_desc": "Pindah Ke Pile Utara",
+    "is_active": true,
+    "display_order": 2,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "2a2fb41b-0cc2-4649-8982-3face0f61d85",
+    "sample_category": "Rawmeal",
+    "kategori": "Dev Mutu RawMat antar pile",
+    "abnormal_desc": "Pindah Ke Pile Timur",
+    "is_active": true,
+    "display_order": 3,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "1f354280-109a-43e0-a51f-e7b20be33d54",
+    "sample_category": "Rawmeal",
+    "kategori": "Dev Mutu RawMat antar pile",
+    "abnormal_desc": "Pindah Ke Pile Barat",
+    "is_active": true,
+    "display_order": 4,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "7a6f05fd-c725-4b55-a6bd-aba964ab460f",
+    "sample_category": "Rawmeal",
+    "kategori": "Stok Raw Material",
+    "abnormal_desc": "Stockpile kritis",
+    "is_active": true,
+    "display_order": 10,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "117ee235-1258-4e36-9e16-31fad4b47aa9",
+    "sample_category": "Rawmeal",
+    "kategori": "Stok Raw Material",
+    "abnormal_desc": "Pengisian stockpile tidak chevron/windrow",
+    "is_active": true,
+    "display_order": 11,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "66c16f10-8801-4782-a978-e5c35512a953",
+    "sample_category": "Rawmeal",
+    "kategori": "Alat QC",
+    "abnormal_desc": "Kapsul tersangkut",
+    "is_active": true,
+    "display_order": 20,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "f9f865bb-046e-4027-b54d-157005c85a04",
+    "sample_category": "Rawmeal",
+    "kategori": "Alat QC",
+    "abnormal_desc": "Sampel kosong",
+    "is_active": true,
+    "display_order": 21,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "7b48099d-d7dd-46fd-90fa-8858a154afa6",
+    "sample_category": "Rawmeal",
+    "kategori": "Alat QC",
+    "abnormal_desc": "XRF error",
+    "is_active": true,
+    "display_order": 22,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "04e33147-7fe8-4bea-a24f-2561781a00ed",
+    "sample_category": "Rawmeal",
+    "kategori": "Alat QC",
+    "abnormal_desc": "Swing Mill Error",
+    "is_active": true,
+    "display_order": 23,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "051504d0-25d1-4193-9a13-b8cd67183d13",
+    "sample_category": "Rawmeal",
+    "kategori": "Alat QC",
+    "abnormal_desc": "Press Machine Error",
+    "is_active": true,
+    "display_order": 24,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "29a0117f-6037-498d-9275-ec0aa6a4f770",
+    "sample_category": "Rawmeal",
+    "kategori": "Alat QC",
+    "abnormal_desc": "Jaw Crusher Error",
+    "is_active": true,
+    "display_order": 25,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "d5f940ec-b362-4e7a-acbe-0a76d74e8635",
+    "sample_category": "Rawmeal",
+    "kategori": "Penggunaan Umpan Loader",
+    "abnormal_desc": "Umpan loader kritis",
+    "is_active": true,
+    "display_order": 30,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "437fbbde-53a0-491c-956c-b6e54aca44d4",
+    "sample_category": "Rawmeal",
+    "kategori": "Penggunaan Umpan Loader",
+    "abnormal_desc": "Material umpan loader habis",
+    "is_active": true,
+    "display_order": 31,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "4e447d25-3407-480a-8ffd-71344153aa27",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "Faktor feeder rendah",
+    "is_active": true,
+    "display_order": 40,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "c462f722-f879-4ded-9331-b256d26e727e",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "Faktor feeder tinggi",
+    "is_active": true,
+    "display_order": 41,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "e55774c3-f815-49aa-b755-4817186c5454",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "Buntu pada feeder",
+    "is_active": true,
+    "display_order": 43,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "89daff11-8219-42f4-81b5-169d2edb053b",
+    "sample_category": "Rawmeal",
+    "kategori": "Problem Reclaimer",
+    "abnormal_desc": "Chain bucket reclaimer putus",
+    "is_active": true,
+    "display_order": 50,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "1d53b83f-c258-4c0c-9626-05f905db2b5b",
+    "sample_category": "Rawmeal",
+    "kategori": "Problem Reclaimer",
+    "abnormal_desc": "Motor terbakar",
+    "is_active": true,
+    "display_order": 51,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "d5f14c0c-3864-4e68-9f35-7354e22c46ec",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "LQ bocor",
+    "is_active": true,
+    "display_order": 60,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "e2f0bc00-ccad-4cb7-ad57-59f59c88af17",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Bucket putus",
+    "is_active": true,
+    "display_order": 61,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "a9f4008d-a0aa-4419-b0fc-4e4ca415c08c",
+    "sample_category": "Clinker",
+    "kategori": "Alat QC",
+    "abnormal_desc": "Sampler buntu",
+    "is_active": true,
+    "display_order": 100,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "f62d6281-b6f2-4734-a79c-d61d39f99c6f",
+    "sample_category": "Clinker",
+    "kategori": "Alat QC",
+    "abnormal_desc": "XRF error",
+    "is_active": true,
+    "display_order": 101,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "438f9dcb-27a1-4b62-b509-a8af994efce0",
+    "sample_category": "Clinker",
+    "kategori": "Alat QC",
+    "abnormal_desc": "Swing Mill Error",
+    "is_active": true,
+    "display_order": 102,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "600be223-819c-4ba5-b522-7fcb93b24bb9",
+    "sample_category": "Clinker",
+    "kategori": "Alat QC",
+    "abnormal_desc": "Press Machine Error",
+    "is_active": true,
+    "display_order": 104,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "5963393f-f24c-428e-9de6-319bf63bb10f",
+    "sample_category": "Clinker",
+    "kategori": "Alat QC",
+    "abnormal_desc": "Jaw Crusher Error",
+    "is_active": true,
+    "display_order": 105,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "b01f6bf2-d6f2-44c8-accd-b43cd9947ed0",
+    "sample_category": "Clinker",
+    "kategori": "Mutu RM/KF",
+    "abnormal_desc": "LSF tinggi/rendah",
+    "is_active": true,
+    "display_order": 110,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "ec1a58bf-bbe1-4ecd-a4b1-4aadc846b026",
+    "sample_category": "Clinker",
+    "kategori": "Mutu RM/KF",
+    "abnormal_desc": "SM tinggi/rendah",
+    "is_active": true,
+    "display_order": 111,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "1529b50a-1798-4611-8e6b-3936f734fe41",
+    "sample_category": "Clinker",
+    "kategori": "Mutu RM/KF",
+    "abnormal_desc": "AM tinggi/rendah",
+    "is_active": true,
+    "display_order": 112,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "d47e5024-9d90-47b1-9c2c-654bdbcb3283",
+    "sample_category": "Clinker",
+    "kategori": "Mutu RM/KF",
+    "abnormal_desc": "NaEq tinggi/rendah",
+    "is_active": true,
+    "display_order": 113,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "02046b7c-f1bc-46a6-a6ee-e21e6673c214",
+    "sample_category": "Clinker",
+    "kategori": "Batu Bara",
+    "abnormal_desc": "Pindah ke Pile Barat",
+    "is_active": true,
+    "display_order": 120,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "1e90ceaa-8c4b-42e7-967f-0f219655c935",
+    "sample_category": "Clinker",
+    "kategori": "Batu Bara",
+    "abnormal_desc": "Pindah Ke Pile Selatan",
+    "is_active": true,
+    "display_order": 121,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "b6587726-7c38-499a-8e98-2c455ef9c106",
+    "sample_category": "Clinker",
+    "kategori": "AFR",
+    "abnormal_desc": "Ada yang mengganjal",
+    "is_active": true,
+    "display_order": 130,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "23531b5b-14cf-4f48-be39-7d2bfeed071d",
+    "sample_category": "Clinker",
+    "kategori": "AFR",
+    "abnormal_desc": "Vibrating buntu",
+    "is_active": true,
+    "display_order": 131,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "afd44766-0024-48de-9ede-3c3fdd1072d6",
+    "sample_category": "Clinker",
+    "kategori": "Stacking BB",
+    "abnormal_desc": "Pengisian cone/tidak chevron",
+    "is_active": true,
+    "display_order": 140,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "662efc7d-3fe2-45e4-8e52-de49feab3b28",
+    "sample_category": "Clinker",
+    "kategori": "Stacking BB",
+    "abnormal_desc": "Isi gudang kritis",
+    "is_active": true,
+    "display_order": 141,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "87026348-03d5-4343-8fed-ded48483cd48",
+    "sample_category": "Clinker",
+    "kategori": "Level Silo RM",
+    "abnormal_desc": "Level silo rendah",
+    "is_active": true,
+    "display_order": 150,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "c2809ef8-9c42-419c-b59a-95294693eccb",
+    "sample_category": "Clinker",
+    "kategori": "Kondisi Operasi Kiln",
+    "abnormal_desc": "NOx rendah",
+    "is_active": true,
+    "display_order": 160,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "91bea44f-e4a4-4b82-ba4b-348a9f66bd92",
+    "sample_category": "Clinker",
+    "kategori": "Kondisi Operasi Kiln",
+    "abnormal_desc": "CO tinggi",
+    "is_active": true,
+    "display_order": 161,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "bcab1579-24c0-4a8d-9050-02870a4b6464",
+    "sample_category": "Clinker",
+    "kategori": "Kondisi Operasi Kiln",
+    "abnormal_desc": "Finecoal kurang",
+    "is_active": true,
+    "display_order": 162,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "1b7ff736-d08a-4fa5-956d-9c8b5e6ba1f4",
+    "sample_category": "Cement",
+    "kategori": "Material",
+    "abnormal_desc": "Filler kosong",
+    "is_active": true,
+    "display_order": 200,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "c61c156a-d66e-454b-b27e-fd7e699a4d26",
+    "sample_category": "Cement",
+    "kategori": "Material",
+    "abnormal_desc": "Trass habis",
+    "is_active": true,
+    "display_order": 201,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "63742514-7298-4f79-94f9-7c852072ad22",
+    "sample_category": "Cement",
+    "kategori": "Material",
+    "abnormal_desc": "CKD tidak lancar",
+    "is_active": true,
+    "display_order": 202,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "a0ab1b2d-f239-4d66-b394-1f40511f87d0",
+    "sample_category": "Cement",
+    "kategori": "Material",
+    "abnormal_desc": "Fly Ash kosong",
+    "is_active": true,
+    "display_order": 203,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "24e394c9-e468-44aa-aa42-664e1aeb8df3",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "Faktor feeder rendah",
+    "is_active": true,
+    "display_order": 210,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "8d052ccd-39f1-4407-a040-495be8c7c006",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "Faktor feeder tinggi",
+    "is_active": true,
+    "display_order": 211,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "d9a69b7f-2707-43bb-af76-dcfb78aa928a",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "Buntu pada feeder",
+    "is_active": true,
+    "display_order": 212,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "604e946e-61ab-4140-a96d-5fbb34af33c0",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "LQ bocor",
+    "is_active": true,
+    "display_order": 220,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "2013ad1b-e7f9-4b9a-b754-d28270fd2046",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Bucket putus",
+    "is_active": true,
+    "display_order": 221,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "ccabaf5f-670b-4fb2-9d4d-89d49ad02a6c",
+    "sample_category": "Cement",
+    "kategori": "Alat QC",
+    "abnormal_desc": "Kapsul tersangkut",
+    "is_active": true,
+    "display_order": 230,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "3e248ebb-9ff9-456b-929b-9ba201837e15",
+    "sample_category": "Cement",
+    "kategori": "Alat QC",
+    "abnormal_desc": "Sampel kosong",
+    "is_active": true,
+    "display_order": 231,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "c8252242-2e08-418f-bb87-3270744a7f77",
+    "sample_category": "Cement",
+    "kategori": "Alat QC",
+    "abnormal_desc": "XRF error",
+    "is_active": true,
+    "display_order": 232,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "b85f4cbf-0958-4c3c-9a46-572588abcaca",
+    "sample_category": "Cement",
+    "kategori": "Alat QC",
+    "abnormal_desc": "Swing Mill Error",
+    "is_active": true,
+    "display_order": 233,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "7bcf383b-0058-409d-a516-0735b918339a",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "Faktor fedder cy rendah",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T21:14:31.153485+00:00",
+    "updated_at": "2026-02-03T21:14:31.153485+00:00"
+  },
+  {
+    "id": "fd8aa5f0-4cb8-4063-b567-33ef781337ec",
+    "sample_category": "Cement",
+    "kategori": "mill stop",
+    "abnormal_desc": "mill stop PMC",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T21:23:21.074223+00:00",
+    "updated_at": "2026-02-03T21:23:21.074223+00:00"
+  },
+  {
+    "id": "390b2aa0-1683-419a-be4b-ee11a3961872",
+    "sample_category": "Clinker",
+    "kategori": "start /stop",
+    "abnormal_desc": "kiln stop",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T22:18:29.895678+00:00",
+    "updated_at": "2026-02-03T22:18:29.895678+00:00"
+  },
+  {
+    "id": "822d0b29-f94d-4052-b97f-179a4e278f9f",
+    "sample_category": "Cement",
+    "kategori": "mill stop",
+    "abnormal_desc": "05.42 FM 2 dan Xray trip, problem power",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T22:25:57.66019+00:00",
+    "updated_at": "2026-02-03T22:25:57.66019+00:00"
+  },
+  {
+    "id": "15cd6360-59e9-42ae-9de7-428b406c757b",
+    "sample_category": "Cement",
+    "kategori": "Alat QC",
+    "abnormal_desc": "04.17 Xray trip",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T22:39:46.42908+00:00",
+    "updated_at": "2026-02-03T22:39:46.42908+00:00"
+  },
+  {
+    "id": "65219912-60ca-4c3f-baf7-32570773c3f3",
+    "sample_category": "Fuel",
+    "kategori": "Rec BB pindah pile",
+    "abnormal_desc": "k pile Barat",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T00:18:52.115512+00:00",
+    "updated_at": "2026-02-04T00:18:52.115512+00:00"
+  },
+  {
+    "id": "88e9805e-d4c1-4509-ae95-8c96406c0cc7",
+    "sample_category": "Fuel",
+    "kategori": "Rec BB pindah pile",
+    "abnormal_desc": "Rec BB pindah k pile barat",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T00:19:43.986391+00:00",
+    "updated_at": "2026-02-04T00:19:43.986391+00:00"
+  },
+  {
+    "id": "c82c30d7-4fab-418e-9f74-cef535c62cd3",
+    "sample_category": "Rawmeal",
+    "kategori": "Rec pindah pile",
+    "abnormal_desc": "Rec LS pindah k pile barat",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T04:53:57.128126+00:00",
+    "updated_at": "2026-02-04T04:53:57.128126+00:00"
+  },
+  {
+    "id": "6428c4fb-a94d-4fbd-93d0-47558452d95b",
+    "sample_category": "Clinker",
+    "kategori": "Mutu RM/KF",
+    "abnormal_desc": "LSF KF ketinggian,efek LSF RM ketinggian",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T06:23:12.438563+00:00",
+    "updated_at": "2026-02-04T06:23:12.438563+00:00"
+  },
+  {
+    "id": "4aa84535-fabf-4134-bd63-7e33fcb1983d",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "mutu abnormal saat mill baru start",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T06:28:56.485+00:00",
+    "updated_at": "2026-02-04T06:28:56.485+00:00"
+  },
+  {
+    "id": "e2617870-7ff3-45f4-aaf1-4bfeeb00d9d5",
+    "sample_category": "Clinker",
+    "kategori": "Kondisi Operasi Kiln",
+    "abnormal_desc": "awal start/feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T06:30:48.913611+00:00",
+    "updated_at": "2026-02-04T06:30:48.913611+00:00"
+  },
+  {
+    "id": "bba302e4-0e83-4c46-a94d-35a332a1bb18",
+    "sample_category": "Rawmeal",
+    "kategori": "Dev Mutu RawMat antar pile",
+    "abnormal_desc": "perubahan mutu BK dalam pile timur (pile no.36)",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T07:47:16.972727+00:00",
+    "updated_at": "2026-02-04T07:47:16.972727+00:00"
+  },
+  {
+    "id": "ddc78386-5ed8-4403-b8b2-526fd4106cbe",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "Faktor feeder clay 0.65",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T10:53:09.769613+00:00",
+    "updated_at": "2026-02-04T10:53:09.769613+00:00"
+  },
+  {
+    "id": "cbd24960-ac0b-43ce-93b8-26410c28bb06",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "tidak start feeder CS alarm",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T13:18:22.346198+00:00",
+    "updated_at": "2026-02-04T13:18:22.346198+00:00"
+  },
+  {
+    "id": "51a5bd6c-3b5c-43bc-9d8a-a29393919d84",
+    "sample_category": "Clinker",
+    "kategori": "PC03",
+    "abnormal_desc": "PC 03 tidak bisa start klinker  ke LBS",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T13:19:36.051568+00:00",
+    "updated_at": "2026-02-04T13:19:36.051568+00:00"
+  },
+  {
+    "id": "3e153a7b-13d2-4caa-b491-1476de175d15",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "20.37-21.02 Trass Trip/Return Fault",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T13:43:40.031392+00:00",
+    "updated_at": "2026-02-04T13:43:40.031392+00:00"
+  },
+  {
+    "id": "a0d2d790-ec77-450b-a606-d25f61728ebb",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "21.10-21.13 Trass Trip/Return Fault",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T13:44:28.690703+00:00",
+    "updated_at": "2026-02-04T13:44:28.690703+00:00"
+  },
+  {
+    "id": "3394a552-8eaf-476f-9701-968680105378",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "21.21-21.27 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T13:46:48.489265+00:00",
+    "updated_at": "2026-02-04T13:46:48.489265+00:00"
+  },
+  {
+    "id": "1208c79c-30f6-4e54-b8d6-0b2da9a870a5",
+    "sample_category": "Cement",
+    "kategori": "mill stop",
+    "abnormal_desc": "21.21-21.27 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T13:48:17.614102+00:00",
+    "updated_at": "2026-02-04T13:48:17.614102+00:00"
+  },
+  {
+    "id": "47aff77d-2ed9-4b0c-8d39-aea3f86869ba",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "21.49-21.57 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T14:04:19.067486+00:00",
+    "updated_at": "2026-02-04T14:04:19.067486+00:00"
+  },
+  {
+    "id": "3aa7ceee-5f22-481a-9507-f7826bb152d2",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "22.15-22.22 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T15:50:54.659941+00:00",
+    "updated_at": "2026-02-04T15:50:54.659941+00:00"
+  },
+  {
+    "id": "c2d86d75-dff1-4fec-98ca-fb6ce32b812d",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "22.57-23.04 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T15:51:41.739788+00:00",
+    "updated_at": "2026-02-04T15:51:41.739788+00:00"
+  },
+  {
+    "id": "aa76087a-132b-4bad-adc8-7074fa7c67d4",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "23.22-23.25 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T15:52:37.657975+00:00",
+    "updated_at": "2026-02-04T15:52:37.657975+00:00"
+  },
+  {
+    "id": "4a02d55f-bf5a-4aee-949f-ac5ea62ccb74",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "23.36-23.41 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T15:53:38.729533+00:00",
+    "updated_at": "2026-02-04T15:53:38.729533+00:00"
+  },
+  {
+    "id": "d93188db-2b4d-476c-a3b2-6368a329de31",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "23.51-13.54 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T17:48:41.706216+00:00",
+    "updated_at": "2026-02-04T17:48:41.706216+00:00"
+  },
+  {
+    "id": "2e36063c-2790-432c-9f59-8f298191c498",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "00.08-00.15 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T17:49:04.009435+00:00",
+    "updated_at": "2026-02-04T17:49:04.009435+00:00"
+  },
+  {
+    "id": "041b20d5-6d38-4c9f-b1f4-1a073fe7aa53",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "00.27-00.33 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T17:49:22.216519+00:00",
+    "updated_at": "2026-02-04T17:49:22.216519+00:00"
+  },
+  {
+    "id": "806c439c-9d02-400b-bd3f-8f83b35adc99",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "00.42-01.14 Trass trip/Return fault",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T17:50:46.285782+00:00",
+    "updated_at": "2026-02-04T17:50:46.285782+00:00"
+  },
+  {
+    "id": "af002e66-3e8b-4455-9dfc-d6668e1d9b42",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "01.46-01.52 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T19:49:17.379494+00:00",
+    "updated_at": "2026-02-04T19:49:17.379494+00:00"
+  },
+  {
+    "id": "ba649e83-740a-4d1d-8aed-ed1f59abf4fa",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "02.49-03.06 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T19:49:46.549344+00:00",
+    "updated_at": "2026-02-04T19:49:46.549344+00:00"
+  },
+  {
+    "id": "5bdb05f7-b378-4b5b-8bf0-ab9df6f1abed",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "04.01-04.15 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T21:49:34.11354+00:00",
+    "updated_at": "2026-02-04T21:49:34.11354+00:00"
+  },
+  {
+    "id": "e1f60fb9-c765-476d-a818-f1cef43a13c0",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "04.49-05.58 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T21:50:14.366893+00:00",
+    "updated_at": "2026-02-04T21:50:14.366893+00:00"
+  },
+  {
+    "id": "38c07daa-ca62-4c4e-8db9-4fc308e4ea43",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "05.19-05.37 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T21:50:56.858073+00:00",
+    "updated_at": "2026-02-04T21:50:56.858073+00:00"
+  },
+  {
+    "id": "0edca98d-0123-43b4-937f-af5258b40a73",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "05.49-05.57 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-04T22:14:43.046324+00:00",
+    "updated_at": "2026-02-04T22:14:43.046324+00:00"
+  },
+  {
+    "id": "73883c8f-3c72-42f6-8bfd-d4c37116b7af",
+    "sample_category": "Cement",
+    "kategori": "Alat QC",
+    "abnormal_desc": "08.32 xray trip",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-05T06:08:23.016637+00:00",
+    "updated_at": "2026-02-05T06:08:23.016637+00:00"
+  },
+  {
+    "id": "c4605097-7b2e-4427-92c6-01d8d044030a",
+    "sample_category": "Rawmeal",
+    "kategori": "Rec pindah pile",
+    "abnormal_desc": "15.46 Recl LS menggaruk pile timur",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-05T08:03:11.620067+00:00",
+    "updated_at": "2026-02-05T08:03:11.620067+00:00"
+  },
+  {
+    "id": "c54a7449-7e9a-46bf-a60b-b940eab343de",
+    "sample_category": "Clinker",
+    "kategori": "Kondisi Operasi Kiln",
+    "abnormal_desc": "Awal feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-05T15:52:21.314688+00:00",
+    "updated_at": "2026-02-05T15:52:21.314688+00:00"
+  },
+  {
+    "id": "602e3484-a2bf-4b3f-960a-8e861ef549f9",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "22.58-23.07 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-05T16:27:19.146815+00:00",
+    "updated_at": "2026-02-05T16:27:19.146815+00:00"
+  },
+  {
+    "id": "dfe963f0-a092-4877-9392-20136191ab33",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "23.27-23.30 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-05T16:28:07.581572+00:00",
+    "updated_at": "2026-02-05T16:28:07.581572+00:00"
+  },
+  {
+    "id": "7198cb44-c00a-40a5-8587-2e292126935a",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "23.58-00.07 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-05T16:28:34.077146+00:00",
+    "updated_at": "2026-02-05T16:28:34.077146+00:00"
+  },
+  {
+    "id": "dbe332ab-131f-452f-8d8c-c539f7b78677",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "23.58-00.07 Trass trip",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-05T16:29:57.111903+00:00",
+    "updated_at": "2026-02-05T16:29:57.111903+00:00"
+  },
+  {
+    "id": "5604c70f-f94f-4ae9-b13e-56c7d3cbace0",
+    "sample_category": "Clinker",
+    "kategori": "Kondisi Operasi Kiln",
+    "abnormal_desc": "Awal Feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-05T17:37:53.398223+00:00",
+    "updated_at": "2026-02-05T17:37:53.398223+00:00"
+  },
+  {
+    "id": "60a89d22-0101-465a-b2ba-17f3cc97a5f6",
+    "sample_category": "Clinker",
+    "kategori": "Kondisi Operasi Kiln",
+    "abnormal_desc": "temp kiln msh rendah",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-05T17:53:00.680905+00:00",
+    "updated_at": "2026-02-05T17:53:00.680905+00:00"
+  },
+  {
+    "id": "0758d5c1-d30a-404f-b98b-215dee93def7",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "01.59-02.03 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-05T19:58:13.395162+00:00",
+    "updated_at": "2026-02-05T19:58:13.395162+00:00"
+  },
+  {
+    "id": "53afd737-0797-4db4-a241-2e1be78e074a",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "02.58-03.05 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-05T19:58:52.509505+00:00",
+    "updated_at": "2026-02-05T19:58:52.509505+00:00"
+  },
+  {
+    "id": "371d2fb2-9d2e-4deb-abe6-3d3aba37ec77",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "03.28-03.56 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-05T20:04:12.651133+00:00",
+    "updated_at": "2026-02-05T20:04:12.651133+00:00"
+  },
+  {
+    "id": "ad7dc342-ad5a-46d9-b610-f31af148786b",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "04.14-04.21 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-05T22:10:56.769271+00:00",
+    "updated_at": "2026-02-05T22:10:56.769271+00:00"
+  },
+  {
+    "id": "e9851c41-e395-4bb1-9f31-63a62833914c",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "04.58-05.10 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-05T22:11:32.918111+00:00",
+    "updated_at": "2026-02-05T22:11:32.918111+00:00"
+  },
+  {
+    "id": "0d8eb1aa-394b-4542-a5a1-58e10e4e49fc",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "05.28-05.50 Trass menggnatung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-05T22:11:58.982659+00:00",
+    "updated_at": "2026-02-05T22:11:58.982659+00:00"
+  },
+  {
+    "id": "7e1aec54-5606-4f52-9247-2ad9e125f73c",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "06.12-06.21 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-05T22:55:51.932811+00:00",
+    "updated_at": "2026-02-05T22:55:51.932811+00:00"
+  },
+  {
+    "id": "bc45a773-c5df-491d-8266-1197a774ab3f",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "faktor feeder 0.4",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-06T01:32:14.675344+00:00",
+    "updated_at": "2026-02-06T01:32:14.675344+00:00"
+  },
+  {
+    "id": "f59eefed-bf4b-424d-9728-e602444b51d6",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "faktor feeder clay fluktuasi",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-06T01:32:48.124536+00:00",
+    "updated_at": "2026-02-06T01:32:48.124536+00:00"
+  },
+  {
+    "id": "aa687d72-b947-4c9a-bc33-530144cbd093",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "faktor feeder cy drop ke 0.66",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-06T02:56:51.87835+00:00",
+    "updated_at": "2026-02-06T02:56:51.87835+00:00"
+  },
+  {
+    "id": "ead1abfc-b402-45dc-93a4-905fe5daab6a",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "feeder SS trip",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-06T03:54:18.71452+00:00",
+    "updated_at": "2026-02-06T03:54:18.71452+00:00"
+  },
+  {
+    "id": "d0df1a99-0dc9-476e-81a3-032daf6f7603",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "11.05-11.25 SS trip",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-06T05:11:46.88041+00:00",
+    "updated_at": "2026-02-06T05:11:46.88041+00:00"
+  },
+  {
+    "id": "2e650aec-7cb5-463d-9ee9-101d92b24df5",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "msh efek ss trip dan Faktor feeder fluktuasi",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-06T05:13:07.284335+00:00",
+    "updated_at": "2026-02-06T05:13:07.284335+00:00"
+  },
+  {
+    "id": "e6663cb5-ee3c-493e-8d2a-4733a68e3071",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "stop 13.19-start 14.17",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-06T06:57:50.453422+00:00",
+    "updated_at": "2026-02-06T06:57:50.453422+00:00"
+  },
+  {
+    "id": "e0b9ca3c-10e1-4026-a0c7-2a719683b77a",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "13.19 stop buntu inlet mill",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-06T06:58:48.711777+00:00",
+    "updated_at": "2026-02-06T06:58:48.711777+00:00"
+  },
+  {
+    "id": "d8702244-9b1e-4c9b-b271-125593c778a0",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "Faktor feeder LS Rendah",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-06T07:57:16.605076+00:00",
+    "updated_at": "2026-02-06T07:57:16.605076+00:00"
+  },
+  {
+    "id": "4848abea-e50b-44e6-9515-ae257f47bf22",
+    "sample_category": "Cement",
+    "kategori": "mill stop",
+    "abnormal_desc": "mill sempat stop 14.50 - 15.30",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-06T08:17:19.245725+00:00",
+    "updated_at": "2026-02-06T08:17:19.245725+00:00"
+  },
+  {
+    "id": "8d07a51f-8882-41af-891c-9d10a032d39e",
+    "sample_category": "Cement",
+    "kategori": "Lainnya",
+    "abnormal_desc": "setiing trass ketinggian 15.00 kami turunkan  ke 14.60",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-06T09:44:01.948591+00:00",
+    "updated_at": "2026-02-06T09:44:01.948591+00:00"
+  },
+  {
+    "id": "b199f4af-b89e-4bc8-905e-55e66ecb8f2a",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "set manual",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-06T11:53:58.669208+00:00",
+    "updated_at": "2026-02-06T11:53:58.669208+00:00"
+  },
+  {
+    "id": "00e499dd-5002-4438-aa82-3b7d2bb5e8a3",
+    "sample_category": "Rawmeal",
+    "kategori": "Rec pindah pile",
+    "abnormal_desc": "Rec clay pindah k pile selatan",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-06T21:07:19.864851+00:00",
+    "updated_at": "2026-02-06T21:07:19.864851+00:00"
+  },
+  {
+    "id": "099a0024-2308-422b-a2ce-46460ae7ce2f",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "kiln stop",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-07T03:47:38.320834+00:00",
+    "updated_at": "2026-02-07T03:47:38.320834+00:00"
+  },
+  {
+    "id": "64eecc73-5e68-4a3b-b4f4-ff0775d53c69",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "feeder clay kurang lancar putus\", material basah",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-07T08:26:24.15209+00:00",
+    "updated_at": "2026-02-07T08:26:24.15209+00:00"
+  },
+  {
+    "id": "f60e0495-9df6-44e0-a898-1136b56c0909",
+    "sample_category": "Clinker",
+    "kategori": "AFR",
+    "abnormal_desc": "sekam stop trip, sekam basah",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-07T09:49:28.715663+00:00",
+    "updated_at": "2026-02-07T09:49:28.715663+00:00"
+  },
+  {
+    "id": "654b2160-7bb4-40cf-9429-c71f0ef9c40e",
+    "sample_category": "Clinker",
+    "kategori": "Mutu RM/KF",
+    "abnormal_desc": "LSF KF ketinggian efek Rm tinggi feeder clay kurang lancar",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-07T09:50:27.175654+00:00",
+    "updated_at": "2026-02-07T09:50:27.175654+00:00"
+  },
+  {
+    "id": "83961296-d6f2-415b-9b37-8996bb5b2ca6",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "dari jam.16.15 sampai saat ini trass sll menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-07T12:00:21.489386+00:00",
+    "updated_at": "2026-02-07T12:00:21.489386+00:00"
+  },
+  {
+    "id": "01f4a6e5-8287-4af3-8766-5c9d736de817",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "shift 2 ini TRass sering menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-07T12:10:36.36446+00:00",
+    "updated_at": "2026-02-07T12:10:36.36446+00:00"
+  },
+  {
+    "id": "a8a02a46-0dc0-45f8-b8f8-9bb1f039001f",
+    "sample_category": "Rawmeal",
+    "kategori": "Dev Mutu RawMat antar pile",
+    "abnormal_desc": "recl. LS menggaruk pile barat yang baru",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-07T13:12:19.661274+00:00",
+    "updated_at": "2026-02-07T13:12:19.661274+00:00"
+  },
+  {
+    "id": "67252abd-2db8-4c76-bd07-a13b551e82c8",
+    "sample_category": "Rawmeal",
+    "kategori": "Dev Mutu RawMat antar pile",
+    "abnormal_desc": "19.18 recl. LS menggaruk pile barat yang baru",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-07T13:13:19.553601+00:00",
+    "updated_at": "2026-02-07T13:13:19.553601+00:00"
+  },
+  {
+    "id": "ae8dd9a0-b27b-4b04-ab92-96b1bcd4af74",
+    "sample_category": "Clinker",
+    "kategori": "AFR",
+    "abnormal_desc": "start stop",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-07T22:02:00.367312+00:00",
+    "updated_at": "2026-02-07T22:02:00.367312+00:00"
+  },
+  {
+    "id": "269ec391-13e2-475a-950d-7ce4e3dd71cc",
+    "sample_category": "Fuel",
+    "kategori": "stop",
+    "abnormal_desc": "mill stop",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-07T22:58:30.859197+00:00",
+    "updated_at": "2026-02-07T22:58:30.859197+00:00"
+  },
+  {
+    "id": "c88de10d-d029-422e-882a-7b5a6624bc85",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "Hopper cy start pemakaian loader",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-08T02:44:12.439448+00:00",
+    "updated_at": "2026-02-08T02:44:12.439448+00:00"
+  },
+  {
+    "id": "f365e9fc-edbe-4df1-829d-e6cb5d6ab6e9",
+    "sample_category": "Rawmeal",
+    "kategori": "Rec pindah pile",
+    "abnormal_desc": "material cy basah /mappita",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-08T02:48:31.546303+00:00",
+    "updated_at": "2026-02-08T02:48:31.546303+00:00"
+  },
+  {
+    "id": "8008d09b-2b98-4f8a-93bb-f664f2ddbfc0",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "buntu -buntu chut",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-08T03:12:03.232491+00:00",
+    "updated_at": "2026-02-08T03:12:03.232491+00:00"
+  },
+  {
+    "id": "7566bf94-8761-47be-bf6e-a185657677f8",
+    "sample_category": "Cement",
+    "kategori": "Material",
+    "abnormal_desc": "13.30 injek FA 553",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-08T05:57:05.536782+00:00",
+    "updated_at": "2026-02-08T05:57:05.536782+00:00"
+  },
+  {
+    "id": "080654ce-e79e-4aaf-bd44-46b6480cd2d4",
+    "sample_category": "Clinker",
+    "kategori": "AFR",
+    "abnormal_desc": "speed sekam di turunke ke 20%, sekam basah",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-08T06:50:12.764782+00:00",
+    "updated_at": "2026-02-08T06:50:12.764782+00:00"
+  },
+  {
+    "id": "1a4934b6-bc5c-40d3-b500-31fba25ee2d4",
+    "sample_category": "Clinker",
+    "kategori": "Batu Bara",
+    "abnormal_desc": "coalmiil stop, pemakaian sekam naik",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-08T09:55:25.413886+00:00",
+    "updated_at": "2026-02-08T09:55:25.413886+00:00"
+  },
+  {
+    "id": "8033503a-693a-421f-85f4-ad1ebcfd20b0",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "actual FA lebih tinggi dari pada setting",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-08T10:00:06.294432+00:00",
+    "updated_at": "2026-02-08T10:00:06.294432+00:00"
+  },
+  {
+    "id": "c21c6cc1-a30a-4b48-9549-16bc21f90c4d",
+    "sample_category": "Rawmeal",
+    "kategori": "Lainnya",
+    "abnormal_desc": "Target di turunkan ke 98",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-08T13:54:56.293569+00:00",
+    "updated_at": "2026-02-08T13:54:56.293569+00:00"
+  },
+  {
+    "id": "2627b081-8e3c-43aa-9abf-2de3338cfd76",
+    "sample_category": "Fuel",
+    "kategori": "Rec BB pindah pile",
+    "abnormal_desc": "rec pindah ke timur",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-09T01:00:42.62282+00:00",
+    "updated_at": "2026-02-09T01:00:42.62282+00:00"
+  },
+  {
+    "id": "cd922675-acc9-456b-aa8f-b7266428c1bd",
+    "sample_category": "Clinker",
+    "kategori": "AFR",
+    "abnormal_desc": "start stop Kurang sekam, banyak fiber, daun sc sudah ompong2",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-09T02:11:29.727077+00:00",
+    "updated_at": "2026-02-09T02:11:29.727077+00:00"
+  },
+  {
+    "id": "6235123d-633d-413c-a8a4-f76bbd2b5544",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "Faktor feeder cy fluktuatif drastis",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-09T03:22:02.467705+00:00",
+    "updated_at": "2026-02-09T03:22:02.467705+00:00"
+  },
+  {
+    "id": "5562ea95-5044-429a-be9f-96550a7badfa",
+    "sample_category": "Rawmeal",
+    "kategori": "Lainnya",
+    "abnormal_desc": "Target SM naik",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-09T03:34:47.219493+00:00",
+    "updated_at": "2026-02-09T03:34:47.219493+00:00"
+  },
+  {
+    "id": "69d7235a-96c7-48e2-9d8e-9ed469f39f31",
+    "sample_category": "Rawmeal",
+    "kategori": "Dev Mutu RawMat antar pile",
+    "abnormal_desc": "rec LS menggaruk pile barat yg baru",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-09T08:14:23.45205+00:00",
+    "updated_at": "2026-02-09T08:14:23.45205+00:00"
+  },
+  {
+    "id": "63dbb2aa-ca50-4775-8c45-0f703c9c75ba",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "19.14-19.21 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-09T11:51:16.531844+00:00",
+    "updated_at": "2026-02-09T11:51:16.531844+00:00"
+  },
+  {
+    "id": "a39cb812-c364-4864-a7b5-d9bb05a6a0e1",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "20.28-20.40 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-09T13:17:36.965881+00:00",
+    "updated_at": "2026-02-09T13:17:36.965881+00:00"
+  },
+  {
+    "id": "3279bfc4-ade5-4ac7-9b76-e3807e5dd47b",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "21.13-21.22 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-09T13:34:26.443302+00:00",
+    "updated_at": "2026-02-09T13:34:26.443302+00:00"
+  },
+  {
+    "id": "896c9b8c-92d7-403c-8520-c77ac39a5023",
+    "sample_category": "Rawmeal",
+    "kategori": "Rec pindah pile",
+    "abnormal_desc": "Rec LS Pindah ke timur",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-09T20:04:54.165328+00:00",
+    "updated_at": "2026-02-09T20:04:54.165328+00:00"
+  },
+  {
+    "id": "80586e16-53c1-4861-b154-41aec2493cd1",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "09.29-09.32 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-10T04:10:58.991216+00:00",
+    "updated_at": "2026-02-10T04:10:58.991216+00:00"
+  },
+  {
+    "id": "2837801e-6647-460d-9c7d-79ab4a368050",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "10.13-10.19 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-10T04:11:31.735015+00:00",
+    "updated_at": "2026-02-10T04:11:31.735015+00:00"
+  },
+  {
+    "id": "9bdeac35-86c8-4026-9157-7b1d5777a388",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "11.13-11.23 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-10T04:11:55.865335+00:00",
+    "updated_at": "2026-02-10T04:11:55.865335+00:00"
+  },
+  {
+    "id": "6b61b037-7a1f-491d-9a2c-3f3aacf2554b",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "12.14-12.26 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-10T04:33:24.414213+00:00",
+    "updated_at": "2026-02-10T04:33:24.414213+00:00"
+  },
+  {
+    "id": "e410f38a-9f94-4a07-a5a8-9a78330fbea3",
+    "sample_category": "Clinker",
+    "kategori": "start /stop",
+    "abnormal_desc": "kiln start jam 12.30",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-10T05:42:08.473884+00:00",
+    "updated_at": "2026-02-10T05:42:08.473884+00:00"
+  },
+  {
+    "id": "90afef13-69be-4ad5-af47-eb7c9616709d",
+    "sample_category": "Hotmeal",
+    "kategori": "Lainnya",
+    "abnormal_desc": "test abn hotmeal",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-10T06:54:08.78501+00:00",
+    "updated_at": "2026-02-10T06:54:08.78501+00:00"
+  },
+  {
+    "id": "0070f88a-daff-4c94-ab52-5f0e2450552f",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "14.29-14.39 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-10T06:59:25.989099+00:00",
+    "updated_at": "2026-02-10T06:59:25.989099+00:00"
+  },
+  {
+    "id": "0139f0e0-f543-47e3-84c7-0fbcd4b14413",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Vibrasi",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-10T22:20:41.036965+00:00",
+    "updated_at": "2026-02-10T22:20:41.036965+00:00"
+  },
+  {
+    "id": "ef9be4f5-8427-475b-8933-2c0cf0972af3",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "Faktor cy tinggi",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-10T22:31:46.494273+00:00",
+    "updated_at": "2026-02-10T22:31:46.494273+00:00"
+  },
+  {
+    "id": "162669ce-f9b8-4867-84b4-ad9faafd48b5",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "Selama Shift 3 Trass sering menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-11T00:17:45.060346+00:00",
+    "updated_at": "2026-02-11T00:17:45.060346+00:00"
+  },
+  {
+    "id": "5a5b2e1c-43de-48c3-a864-8fa456a79795",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "07.50-07.57 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-11T02:08:33.2166+00:00",
+    "updated_at": "2026-02-11T02:08:33.2166+00:00"
+  },
+  {
+    "id": "f9de8826-2af6-4455-ab79-fcab0fe13acf",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "08.12-08.19 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-11T02:08:57.311965+00:00",
+    "updated_at": "2026-02-11T02:08:57.311965+00:00"
+  },
+  {
+    "id": "830217de-34f8-4f4a-8431-cc59cc06168f",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "08.57-09.03 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-11T02:09:57.624127+00:00",
+    "updated_at": "2026-02-11T02:09:57.624127+00:00"
+  },
+  {
+    "id": "3ae2b86e-b276-4912-9c51-d7ec564e9a69",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "09.26-09.33 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-11T02:10:21.003176+00:00",
+    "updated_at": "2026-02-11T02:10:21.003176+00:00"
+  },
+  {
+    "id": "c9ed1a43-b201-4170-abc8-9da70ea29106",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "09.48-09.54 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-11T02:10:44.998882+00:00",
+    "updated_at": "2026-02-11T02:10:44.998882+00:00"
+  },
+  {
+    "id": "f6e9ec1c-9b0d-4b2d-810d-ae97fe12271e",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "11.42-11.47 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-11T04:12:14.318376+00:00",
+    "updated_at": "2026-02-11T04:12:14.318376+00:00"
+  },
+  {
+    "id": "64e3c772-3694-4d91-9c6e-d3e95dfe4963",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "11.57-12.51 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-11T05:01:24.573089+00:00",
+    "updated_at": "2026-02-11T05:01:24.573089+00:00"
+  },
+  {
+    "id": "592feb6d-1331-43ad-8640-40cf78a71df9",
+    "sample_category": "Cement",
+    "kategori": "Material",
+    "abnormal_desc": "11.57-12.51 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-11T05:02:54.030987+00:00",
+    "updated_at": "2026-02-11T05:02:54.030987+00:00"
+  },
+  {
+    "id": "eafa8925-d194-4bee-834f-dd03061289dc",
+    "sample_category": "Clinker",
+    "kategori": "C3S drop",
+    "abnormal_desc": "efek LSF KF drop",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-11T06:08:15.453661+00:00",
+    "updated_at": "2026-02-11T06:08:15.453661+00:00"
+  },
+  {
+    "id": "c7ad5ec6-dc9e-497f-b0da-22b7d9f6803b",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "14.20-14.26 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-11T06:51:35.699791+00:00",
+    "updated_at": "2026-02-11T06:51:35.699791+00:00"
+  },
+  {
+    "id": "34a49e3d-ac04-4147-a956-231222c58432",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "faktor feeder clay naik",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-11T07:36:15.289233+00:00",
+    "updated_at": "2026-02-11T07:36:15.289233+00:00"
+  },
+  {
+    "id": "442deb86-a746-4db3-86fc-af407ef09ed5",
+    "sample_category": "Rawmeal",
+    "kategori": "Rec pindah pile",
+    "abnormal_desc": "22 : 45 Rec LS bergeser ke barat",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-11T15:04:20.769237+00:00",
+    "updated_at": "2026-02-11T15:04:20.769237+00:00"
+  },
+  {
+    "id": "b66a1abe-e630-42ae-8bbf-4555d8aaaff2",
+    "sample_category": "Cement",
+    "kategori": "mill stop",
+    "abnormal_desc": "Bucket elevator silo alarm bolt tension",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-11T21:24:20.329496+00:00",
+    "updated_at": "2026-02-11T21:24:20.329496+00:00"
+  },
+  {
+    "id": "da283884-b51d-45f0-829d-5752c3fb075d",
+    "sample_category": "Clinker",
+    "kategori": "AFR",
+    "abnormal_desc": "sekam stop, ada yg mengganjal",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-11T23:51:54.632815+00:00",
+    "updated_at": "2026-02-11T23:51:54.632815+00:00"
+  },
+  {
+    "id": "aa943e8a-85a7-41c9-a5b8-389dbc271de7",
+    "sample_category": "Rawmeal",
+    "kategori": "Penggunaan Umpan Loader",
+    "abnormal_desc": "di hopper clay",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-12T05:39:59.424618+00:00",
+    "updated_at": "2026-02-12T05:39:59.424618+00:00"
+  },
+  {
+    "id": "eb87961e-5700-40dd-97ca-3ef25c52f54d",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-12T05:55:45.095657+00:00",
+    "updated_at": "2026-02-12T05:55:45.095657+00:00"
+  },
+  {
+    "id": "1ab7ed12-f66e-4d56-8238-4a2c6b99c40c",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "22.29-22.34 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-12T18:03:42.99045+00:00",
+    "updated_at": "2026-02-12T18:03:42.99045+00:00"
+  },
+  {
+    "id": "018885ed-ad6d-4e9b-9367-2506d596116d",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "05.59-06.03 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-12T22:15:08.888908+00:00",
+    "updated_at": "2026-02-12T22:15:08.888908+00:00"
+  },
+  {
+    "id": "a3933189-2308-4d6e-856f-c3260f1f360f",
+    "sample_category": "Cement",
+    "kategori": "Lainnya",
+    "abnormal_desc": "06.15 F mill 3 mengisi ke silo 1 Ezpro Tonasa",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-12T22:23:08.528238+00:00",
+    "updated_at": "2026-02-12T22:23:08.528238+00:00"
+  },
+  {
+    "id": "887c1acb-d810-41ba-844b-711e2c17b3e7",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "06.15-06.22 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-12T22:43:57.583057+00:00",
+    "updated_at": "2026-02-12T22:43:57.583057+00:00"
+  },
+  {
+    "id": "cb58d653-7937-4508-af71-458b8f6052aa",
+    "sample_category": "Rawmeal",
+    "kategori": "Lainnya",
+    "abnormal_desc": "Target LSF di naikkan ke 98.5",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-12T22:54:53.704306+00:00",
+    "updated_at": "2026-02-12T22:54:53.704306+00:00"
+  },
+  {
+    "id": "4b1a9024-55a2-4b02-961d-4c875ddcc71b",
+    "sample_category": "Cement",
+    "kategori": "mill stop",
+    "abnormal_desc": "07.32 stop feeding, 08:29 mill stop",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-13T01:38:11.819303+00:00",
+    "updated_at": "2026-02-13T01:38:11.819303+00:00"
+  },
+  {
+    "id": "7d004662-9411-424d-80b4-4912860677c8",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "9.14 - 9.21 stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-13T02:17:13.864231+00:00",
+    "updated_at": "2026-02-13T02:17:13.864231+00:00"
+  },
+  {
+    "id": "4a08da73-26d1-4ead-ae4d-158650d99c73",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "Set cl 55% karena mill buntu2 o/ccr",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-13T05:55:10.510472+00:00",
+    "updated_at": "2026-02-13T05:55:10.510472+00:00"
+  },
+  {
+    "id": "72ebdcfb-ae10-4b4e-a5e4-055e5e6a27da",
+    "sample_category": "Rawmeal",
+    "kategori": "Penggunaan Umpan Loader",
+    "abnormal_desc": "Hopper LS start",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-13T12:51:41.054142+00:00",
+    "updated_at": "2026-02-13T12:51:41.054142+00:00"
+  },
+  {
+    "id": "78990405-704b-4271-bdda-1e0567ddbf3e",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "Set poimt berbeda sm aktual",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-13T15:48:18.580792+00:00",
+    "updated_at": "2026-02-13T15:48:18.580792+00:00"
+  },
+  {
+    "id": "c28ca0c1-39dd-4c25-9809-99d36969f996",
+    "sample_category": "Clinker",
+    "kategori": "Lainnya",
+    "abnormal_desc": "Dust stop (berat terputar)",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-13T16:41:43.425974+00:00",
+    "updated_at": "2026-02-13T16:41:43.425974+00:00"
+  },
+  {
+    "id": "3de95edc-afff-49d6-9447-c02c31ea8525",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "03.30-03.37 BK/Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-13T19:47:50.183875+00:00",
+    "updated_at": "2026-02-13T19:47:50.183875+00:00"
+  },
+  {
+    "id": "0ff162b0-7bae-4926-b852-1d233c17aab3",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "03.30 BK menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-13T19:49:24.96423+00:00",
+    "updated_at": "2026-02-13T19:49:24.96423+00:00"
+  },
+  {
+    "id": "0c116103-28a4-4fa6-bdfd-27b9cd07dbe0",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Mill start Stop",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-13T21:27:35.578595+00:00",
+    "updated_at": "2026-02-13T21:27:35.578595+00:00"
+  },
+  {
+    "id": "9c93bc77-dddc-48e3-8780-f6cab4c8429d",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "Material LS lembab, sering menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-13T21:57:42.183638+00:00",
+    "updated_at": "2026-02-13T21:57:42.183638+00:00"
+  },
+  {
+    "id": "a6f75c4a-e3f0-4c4e-86e6-c19c1a8e7828",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "Material LS Lembab (sering manggantung)",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-13T21:58:39.012218+00:00",
+    "updated_at": "2026-02-13T21:58:39.012218+00:00"
+  },
+  {
+    "id": "a8a7410e-cfb5-4780-8e7d-dc686c2f9936",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "06.26-06.53 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-13T22:59:01.683724+00:00",
+    "updated_at": "2026-02-13T22:59:01.683724+00:00"
+  },
+  {
+    "id": "de41eed4-0c47-4511-b640-a7cde0536ece",
+    "sample_category": "Rawmeal",
+    "kategori": "Penggunaan Umpan Loader",
+    "abnormal_desc": "Rec  BK dibantu Loader dari jam 1  material lembab  berat digaruk",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-14T01:07:42.985051+00:00",
+    "updated_at": "2026-02-14T01:07:42.985051+00:00"
+  },
+  {
+    "id": "50604544-3739-47e9-a971-419debdb37c0",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "7:35 stop - 8:02 start",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-14T01:54:38.365193+00:00",
+    "updated_at": "2026-02-14T01:54:38.365193+00:00"
+  },
+  {
+    "id": "6781aabf-8671-4f84-882d-ed198caf8bf7",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "belt robek 411BC01",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-14T02:21:42.619663+00:00",
+    "updated_at": "2026-02-14T02:21:42.619663+00:00"
+  },
+  {
+    "id": "11f736d4-be8b-4835-85e1-11d16db66104",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Buntu cut feeder cy (ada batu mengganjal)",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-14T03:40:59.200856+00:00",
+    "updated_at": "2026-02-14T03:40:59.200856+00:00"
+  },
+  {
+    "id": "1ba339d7-02d4-4b17-a786-cbceabe0dab1",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Penggantian Lamela",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-14T06:19:20.837716+00:00",
+    "updated_at": "2026-02-14T06:19:20.837716+00:00"
+  },
+  {
+    "id": "7b2c26b0-cc94-41ed-9997-4f88fb51ea86",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Penggantian Lamela WF 01",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-14T06:22:07.784321+00:00",
+    "updated_at": "2026-02-14T06:22:07.784321+00:00"
+  },
+  {
+    "id": "0a083686-02c3-4e38-8021-f198e7145a0b",
+    "sample_category": "Cement",
+    "kategori": "Lainnya",
+    "abnormal_desc": "14.30 mengisi silo 3",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-14T09:42:38.524211+00:00",
+    "updated_at": "2026-02-14T09:42:38.524211+00:00"
+  },
+  {
+    "id": "7a315156-a161-4d79-85a1-438f34fe17e3",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "RM.411 Stop Jam.23:34",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-15T16:27:30.358084+00:00",
+    "updated_at": "2026-02-15T16:27:30.358084+00:00"
+  },
+  {
+    "id": "df272b4d-2420-490b-8aac-494516537c6e",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Stop jam 03:59",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-15T20:33:12.575027+00:00",
+    "updated_at": "2026-02-15T20:33:12.575027+00:00"
+  },
+  {
+    "id": "7905d569-7aec-48df-ac8f-1c858261f388",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "RF 01  not ready",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-16T05:02:06.199107+00:00",
+    "updated_at": "2026-02-16T05:02:06.199107+00:00"
+  },
+  {
+    "id": "35abecc9-20d1-46a4-9dba-d25d4fd1b89f",
+    "sample_category": "Cement",
+    "kategori": "Alat QC",
+    "abnormal_desc": "13.40 Xray Trip, sudah coba distart tapi tdk mau start",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-16T08:30:53.167828+00:00",
+    "updated_at": "2026-02-16T08:30:53.167828+00:00"
+  },
+  {
+    "id": "2c08b723-05ca-416d-a8eb-61622a462e63",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Raw Mill 411 di stop, gantungan lamela feeder clay patah",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-16T08:31:29.220228+00:00",
+    "updated_at": "2026-02-16T08:31:29.220228+00:00"
+  },
+  {
+    "id": "ee8b3b20-de8b-4599-b8b5-b84d566766c3",
+    "sample_category": "Cement",
+    "kategori": "Alat QC",
+    "abnormal_desc": "15.30 Xray coba distart tapi tidak ada reaksi/tidak mau start",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-16T08:31:49.557499+00:00",
+    "updated_at": "2026-02-16T08:31:49.557499+00:00"
+  },
+  {
+    "id": "ec674280-e829-47c5-ba49-de4e742865dc",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "20.11-20.22 BK/Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-16T13:01:57.279752+00:00",
+    "updated_at": "2026-02-16T13:01:57.279752+00:00"
+  },
+  {
+    "id": "67eb4260-4e3e-4aee-80a2-d624ba64c2a2",
+    "sample_category": "Cement",
+    "kategori": "Lainnya",
+    "abnormal_desc": "setting di ekmbalikan ke opc biasa, permintaan CCR",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-16T21:55:47.902488+00:00",
+    "updated_at": "2026-02-16T21:55:47.902488+00:00"
+  },
+  {
+    "id": "7cd2db96-a110-4cc7-8ab1-d545304f8cd1",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "06.50 stop 412F01 not ready",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-16T23:14:13.629662+00:00",
+    "updated_at": "2026-02-16T23:14:13.629662+00:00"
+  },
+  {
+    "id": "6eacaff6-4112-41dd-9c11-f23a33abd54c",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Chain Feeder kendor/kandas",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-17T00:31:00.831857+00:00",
+    "updated_at": "2026-02-17T00:31:00.831857+00:00"
+  },
+  {
+    "id": "6200b8ff-32c5-413a-b63f-5db8aba7b525",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Chain  lamela Feeder kendor/kandas",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-17T00:32:42.299948+00:00",
+    "updated_at": "2026-02-17T00:32:42.299948+00:00"
+  },
+  {
+    "id": "527f7b64-7f4a-4409-ba1a-96f95b4c3d1e",
+    "sample_category": "Kilnfeed",
+    "kategori": "Lainnya",
+    "abnormal_desc": "level silo error",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-17T00:49:11.597532+00:00",
+    "updated_at": "2026-02-17T00:49:11.597532+00:00"
+  },
+  {
+    "id": "42b3f1e5-d027-4ef2-8aa2-bbb06f3d5ad9",
+    "sample_category": "Cement",
+    "kategori": "Alat QC",
+    "abnormal_desc": "19.17 Xray Siap Pakai",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-17T11:26:29.388613+00:00",
+    "updated_at": "2026-02-17T11:26:29.388613+00:00"
+  },
+  {
+    "id": "112150f5-fba6-4652-b6c4-5241f9ae58f4",
+    "sample_category": "Cement",
+    "kategori": "Lainnya",
+    "abnormal_desc": "19.17 Xray Siap Pakai",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-17T11:27:13.2059+00:00",
+    "updated_at": "2026-02-17T11:27:13.2059+00:00"
+  },
+  {
+    "id": "27e0929a-d645-4432-b234-55552c2c4a95",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "21.50-21.57 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-17T14:05:33.462884+00:00",
+    "updated_at": "2026-02-17T14:05:33.462884+00:00"
+  },
+  {
+    "id": "1e834602-aef3-4f33-bfdb-375799f50b86",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "02:00 Mill 413 distop krisis isi bin batukapur",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-17T18:02:58.042377+00:00",
+    "updated_at": "2026-02-17T18:02:58.042377+00:00"
+  },
+  {
+    "id": "acb430b1-0f69-46ee-bfb5-5667144c3224",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "pasir tidak ON sdh diset 0.30%",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-17T23:04:36.749929+00:00",
+    "updated_at": "2026-02-17T23:04:36.749929+00:00"
+  },
+  {
+    "id": "46709abc-63d6-4555-959d-55b8ff25d5f1",
+    "sample_category": "Rawmeal",
+    "kategori": "Lainnya",
+    "abnormal_desc": "Target di naikkan 99.00 Lsf cl rendah",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-17T23:05:33.041931+00:00",
+    "updated_at": "2026-02-17T23:05:33.041931+00:00"
+  },
+  {
+    "id": "c23a6b57-c920-49c7-aecd-106dbb5719cd",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "08.13-08.27 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-18T00:41:06.666716+00:00",
+    "updated_at": "2026-02-18T00:41:06.666716+00:00"
+  },
+  {
+    "id": "a944ef07-d3e4-4917-83f4-399245f47398",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "08.05-08.16 BK/Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-18T00:44:27.933723+00:00",
+    "updated_at": "2026-02-18T00:44:27.933723+00:00"
+  },
+  {
+    "id": "79c25605-cfe5-42f0-a314-5443f4ac071e",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "09.26-09.33 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-18T01:40:38.268296+00:00",
+    "updated_at": "2026-02-18T01:40:38.268296+00:00"
+  },
+  {
+    "id": "da1a29e6-50f0-444d-832f-24db27d749e4",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "09.26-09.66 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-18T01:41:21.704503+00:00",
+    "updated_at": "2026-02-18T01:41:21.704503+00:00"
+  },
+  {
+    "id": "75bb09dc-6e8c-44c2-a2c3-344c109c57e5",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "12.20-12.26 BK menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-18T05:04:37.789015+00:00",
+    "updated_at": "2026-02-18T05:04:37.789015+00:00"
+  },
+  {
+    "id": "edb12498-e8be-4fe2-877c-48a533c197bf",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "10.11-10.13 BK/Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-19T02:45:35.646492+00:00",
+    "updated_at": "2026-02-19T02:45:35.646492+00:00"
+  },
+  {
+    "id": "bb51eee0-3d02-4a89-bd80-0b79168858b9",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "08.48-08.51 BK/Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-19T02:46:25.544592+00:00",
+    "updated_at": "2026-02-19T02:46:25.544592+00:00"
+  },
+  {
+    "id": "a20f522c-38de-4ab2-9169-f2b35175dfbd",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "10.07-10.14 BK/Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-19T02:47:04.43522+00:00",
+    "updated_at": "2026-02-19T02:47:04.43522+00:00"
+  },
+  {
+    "id": "1400433f-8d66-4a27-85cd-fbbbde718cd6",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Mill Start 10.36",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-19T04:12:58.474274+00:00",
+    "updated_at": "2026-02-19T04:12:58.474274+00:00"
+  },
+  {
+    "id": "a4bfb880-4934-410f-a3c5-adadd81abe36",
+    "sample_category": "Cement",
+    "kategori": "Material",
+    "abnormal_desc": "12.14 Setting BK dan Trass di Normalkan",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-19T04:18:03.141786+00:00",
+    "updated_at": "2026-02-19T04:18:03.141786+00:00"
+  },
+  {
+    "id": "851c95be-a50b-4f8c-8a55-c969f4d980e7",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "12.14 Setting BK dan Trass di Normalkan",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-19T04:18:42.517097+00:00",
+    "updated_at": "2026-02-19T04:18:42.517097+00:00"
+  },
+  {
+    "id": "b816646a-9844-47e8-b812-68a7c37169c0",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "12.47-12.52 BK menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-19T06:16:15.395793+00:00",
+    "updated_at": "2026-02-19T06:16:15.395793+00:00"
+  },
+  {
+    "id": "5e1f9a04-c8ec-4fcb-a246-222a45f7de14",
+    "sample_category": "Clinker",
+    "kategori": "dust stop",
+    "abnormal_desc": "rotary dust stop",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-19T11:03:27.811517+00:00",
+    "updated_at": "2026-02-19T11:03:27.811517+00:00"
+  },
+  {
+    "id": "52ac9e20-3510-4bf7-a944-153e15d5ce4e",
+    "sample_category": "Clinker",
+    "kategori": "Dust",
+    "abnormal_desc": "rotary dust stop",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-19T11:04:47.646976+00:00",
+    "updated_at": "2026-02-19T11:04:47.646976+00:00"
+  },
+  {
+    "id": "73f4f89c-0b09-450d-8a04-6f15927ac205",
+    "sample_category": "Clinker",
+    "kategori": "dust",
+    "abnormal_desc": "dust stop rotary",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-19T11:05:18.848397+00:00",
+    "updated_at": "2026-02-19T11:05:18.848397+00:00"
+  },
+  {
+    "id": "2450a884-52da-4f98-aa90-7e1e7239adfb",
+    "sample_category": "Rawmeal",
+    "kategori": "Stok Raw Material",
+    "abnormal_desc": "setting bk di turun isi bin krisis isi  harrow reklaimer limestone trip-trip lagi permintaan ccr",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-19T20:57:04.547868+00:00",
+    "updated_at": "2026-02-19T20:57:04.547868+00:00"
+  },
+  {
+    "id": "a45d4e19-3dc6-4d75-a6ee-8b2aabe5356f",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "crash",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-19T21:48:23.475471+00:00",
+    "updated_at": "2026-02-19T21:48:23.475471+00:00"
+  },
+  {
+    "id": "360316c4-1285-4129-a9ba-7a8b60d681e9",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Pressurre hydroulik untuk M02 drop menuju 0  pak",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-19T22:52:48.834079+00:00",
+    "updated_at": "2026-02-19T22:52:48.834079+00:00"
+  },
+  {
+    "id": "c22988fb-3a51-45be-bb1a-720113f8916d",
+    "sample_category": "Cement",
+    "kategori": "Material",
+    "abnormal_desc": "set poin clinker di naikkan dari 86,00-88,00 di karenakan mutu clinker feeder di luar speck Fl.4,10 dan C3S  52",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-20T00:00:47.350628+00:00",
+    "updated_at": "2026-02-20T00:00:47.350628+00:00"
+  },
+  {
+    "id": "70e820b6-b901-421e-bda0-9654838ef778",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "RM.411 Stop jam. 19:25. 405 BC 05 sdh putus setengah",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T11:36:45.17113+00:00",
+    "updated_at": "2026-02-20T01:07:15.375+00:00"
+  },
+  {
+    "id": "2fe97c9e-56ff-4e58-a140-f730928c9304",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Mill start",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-11T14:51:09.068044+00:00",
+    "updated_at": "2026-02-20T01:09:55.221+00:00"
+  },
+  {
+    "id": "05c3c725-e75c-44bd-9693-52527a7d9480",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Stop",
+    "abnormal_desc": "Pressurre hydroulik untuk M02 drop menuju 0  pak",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-19T22:53:13.207694+00:00",
+    "updated_at": "2026-02-20T01:10:46.581+00:00"
+  },
+  {
+    "id": "66dcb700-7902-4f7f-935b-69067138217a",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "22.31-22.50 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-20T15:47:28.550179+00:00",
+    "updated_at": "2026-02-20T15:47:28.550179+00:00"
+  },
+  {
+    "id": "38c1a8f3-2968-4051-aa36-a06452ddd30f",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "00.04-00.15 Trass  menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-20T16:28:20.761275+00:00",
+    "updated_at": "2026-02-20T16:28:20.761275+00:00"
+  },
+  {
+    "id": "f615b32e-13ec-4c6f-bfdf-b03666424b7c",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "00.04-00.15 Trass menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-20T16:30:18.666986+00:00",
+    "updated_at": "2026-02-20T16:30:18.666986+00:00"
+  },
+  {
+    "id": "0a4eb4be-810d-4cd5-8f55-d93f248ad9a5",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "02.38-02.44 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-20T19:43:04.435643+00:00",
+    "updated_at": "2026-02-20T19:43:04.435643+00:00"
+  },
+  {
+    "id": "04476790-98df-4838-b0e8-01098879ce91",
+    "sample_category": "Cement",
+    "kategori": "mill stop",
+    "abnormal_desc": "04.05 FM 2 trip, problem pompa grease tdk bisa tereset di lokasi",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-20T20:52:36.108204+00:00",
+    "updated_at": "2026-02-20T20:52:36.108204+00:00"
+  },
+  {
+    "id": "16344399-9e99-4b43-b186-de908352138f",
+    "sample_category": "Cement",
+    "kategori": "Lainnya",
+    "abnormal_desc": "Info CCR barusan, dikunci di 55,5 kalo PCC",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-20T20:53:57.115995+00:00",
+    "updated_at": "2026-02-20T20:53:57.115995+00:00"
+  },
+  {
+    "id": "73ea5483-d89c-49e9-9997-6a90691606e3",
+    "sample_category": "Cement",
+    "kategori": "Lainnya",
+    "abnormal_desc": "Info CCR , dikunci di 55,5 kalo PCC",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-20T20:55:31.588825+00:00",
+    "updated_at": "2026-02-20T20:55:31.588825+00:00"
+  },
+  {
+    "id": "9301d6c3-09d4-4d93-93d4-917a599a8f50",
+    "sample_category": "Cement",
+    "kategori": "Lainnya",
+    "abnormal_desc": "Info CCR , SP klinker dikunci di 55,5 kalo PCC",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-20T20:56:16.96588+00:00",
+    "updated_at": "2026-02-20T20:56:16.96588+00:00"
+  },
+  {
+    "id": "30c2f719-337b-4b7f-bbcb-a7102621ba89",
+    "sample_category": "Clinker",
+    "kategori": "dust stop",
+    "abnormal_desc": "rotary stop karena ampere tinggi",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-21T11:54:07.298973+00:00",
+    "updated_at": "2026-02-21T11:54:07.298973+00:00"
+  },
+  {
+    "id": "ccf2ea8b-440e-4585-aae6-c9609a9c3085",
+    "sample_category": "Rawmeal",
+    "kategori": "Lainnya",
+    "abnormal_desc": "Target LSF di naikkan ke 100",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-21T14:47:42.232641+00:00",
+    "updated_at": "2026-02-21T14:47:42.232641+00:00"
+  },
+  {
+    "id": "84956c98-c4f5-4346-b257-e989dfbe89c0",
+    "sample_category": "Rawmeal",
+    "kategori": "Dev Mutu RawMat antar pile",
+    "abnormal_desc": "Perubahan mutu pile timur anatar stock lama (basah) ke stock baru (kering)",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-21T21:02:57.247853+00:00",
+    "updated_at": "2026-02-21T21:02:57.247853+00:00"
+  },
+  {
+    "id": "de8c42e8-440c-47b0-b979-e68861a415c3",
+    "sample_category": "Rawmeal",
+    "kategori": "Lainnya",
+    "abnormal_desc": "Target LSF di turunkan ke 98.5",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-21T21:56:08.624127+00:00",
+    "updated_at": "2026-02-21T21:56:08.624127+00:00"
+  },
+  {
+    "id": "bd5a851d-5020-4b88-a990-2a806bba6d09",
+    "sample_category": "Rawmeal",
+    "kategori": "Lainnya",
+    "abnormal_desc": "Feeding distop , reclmer Ls tidak mengisi, butuh benahi dop coupling  BC02 LS , sementara persiapan pembenahan",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-22T13:03:12.575733+00:00",
+    "updated_at": "2026-02-22T13:03:12.575733+00:00"
+  },
+  {
+    "id": "cd9c3d7c-39eb-4366-af42-381e08302961",
+    "sample_category": "Rawmeal",
+    "kategori": "Problem Reclaimer",
+    "abnormal_desc": "Feeding distop , reclmer Ls tidak mengisi, butuh benahi dop coupling  BC02 LS , sementara persiapan pembenahan",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-22T13:03:50.689014+00:00",
+    "updated_at": "2026-02-22T13:03:50.689014+00:00"
+  },
+  {
+    "id": "05bac49d-5913-4760-989d-18525a994520",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "stop full silo",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-23T13:28:10.221788+00:00",
+    "updated_at": "2026-02-23T13:28:10.221788+00:00"
+  },
+  {
+    "id": "12a0fa6b-bcde-438f-a95b-bdf7e2ea6c0a",
+    "sample_category": "Rawmaterial",
+    "kategori": "Lainnya",
+    "abnormal_desc": "stop",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-23T22:26:50.419198+00:00",
+    "updated_at": "2026-02-23T22:26:50.419198+00:00"
+  },
+  {
+    "id": "e512dbaf-2f75-438d-928e-3a5961a84555",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "12.35 pipa FA buntu/screw not ready",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-26T05:43:11.059666+00:00",
+    "updated_at": "2026-02-26T05:43:11.059666+00:00"
+  },
+  {
+    "id": "95b7db34-358b-4f20-bc85-76476b50ee03",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "peralihan tampa menggunakan CKD",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-26T19:55:47.67959+00:00",
+    "updated_at": "2026-02-26T19:55:47.67959+00:00"
+  },
+  {
+    "id": "5260c1ca-be4c-4e17-84e7-052ac1ee3a7c",
+    "sample_category": "Cement",
+    "kategori": "mill stop",
+    "abnormal_desc": "Mill sempat stop",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-26T22:08:25.477285+00:00",
+    "updated_at": "2026-02-26T22:08:25.477285+00:00"
+  },
+  {
+    "id": "b86d13e2-9777-485a-aa66-423494a0241d",
+    "sample_category": "Rawmeal",
+    "kategori": "Lainnya",
+    "abnormal_desc": "Target LSF dinaikkan ke 99.00",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-27T00:57:29.078563+00:00",
+    "updated_at": "2026-02-27T00:57:29.078563+00:00"
+  },
+  {
+    "id": "ff3fb405-89f6-4f5c-a557-994aeb29bc63",
+    "sample_category": "All",
+    "kategori": "Lainnya",
+    "abnormal_desc": "Abnormalitas lainnya yang belum ada dalam database",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-21T09:01:02.621518+00:00",
+    "updated_at": "2026-01-21T09:01:02.621518+00:00"
+  },
+  {
+    "id": "d1adc796-b273-4979-8c91-c43fe9de2535",
+    "sample_category": "Cement",
+    "kategori": "Manusia",
+    "abnormal_desc": "Setting Feeder tidak sesuai",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-22T08:30:29.241276+00:00",
+    "updated_at": "2026-01-22T08:30:29.241276+00:00"
+  },
+  {
+    "id": "729bc6ef-1d01-44b8-b70d-30e72f8fcc16",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Feeding di stop, 531Bc01  overload",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-01T22:55:41.235045+00:00",
+    "updated_at": "2026-02-01T22:55:41.235045+00:00"
+  },
+  {
+    "id": "a1f81c59-b30b-4931-be50-2c0b3f8673c3",
+    "sample_category": "Rawmeal",
+    "kategori": "Problem Reclaimer",
+    "abnormal_desc": "tes-reklaimer rusak",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-26T03:39:58.553444+00:00",
+    "updated_at": "2026-01-26T03:39:58.553444+00:00"
+  },
+  {
+    "id": "11a0d6bf-c6d3-4284-8f1e-c1e8aaa6c608",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "jam 10:00",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-26T03:53:24.675856+00:00",
+    "updated_at": "2026-01-26T03:53:24.675856+00:00"
+  },
+  {
+    "id": "be72e952-54f5-4626-b4f6-f1b3436d3059",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "faktor feeder 0.7",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-26T04:05:06.200037+00:00",
+    "updated_at": "2026-01-26T04:05:06.200037+00:00"
+  },
+  {
+    "id": "f34a443f-4629-40bb-82b1-7712accd07a5",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Motor Trip",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-28T01:07:10.724727+00:00",
+    "updated_at": "2026-01-28T01:07:10.724727+00:00"
+  },
+  {
+    "id": "2cdec672-09f7-470e-ba09-24a6a4f67277",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Jam 11:00",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-28T01:44:44.686584+00:00",
+    "updated_at": "2026-01-28T01:44:44.686584+00:00"
+  },
+  {
+    "id": "13546582-2ce3-4962-8691-1d2595d30e38",
+    "sample_category": "Cement",
+    "kategori": "Material",
+    "abnormal_desc": "Bin CKD kosong",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-28T06:01:03.437961+00:00",
+    "updated_at": "2026-01-28T06:01:03.437961+00:00"
+  },
+  {
+    "id": "43023930-01e0-43d5-8446-834c1326725c",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-28T06:04:43.988183+00:00",
+    "updated_at": "2026-01-28T06:04:43.988183+00:00"
+  },
+  {
+    "id": "37635cc4-4aa4-448f-8070-2eae5f0cccfb",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "20:54 Mill 412 Trip alarm 412RF01 Not Ready",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-28T13:29:41.121372+00:00",
+    "updated_at": "2026-01-28T13:29:41.121372+00:00"
+  },
+  {
+    "id": "2e0dd367-4186-44dd-bd87-2aa85ddd2a8a",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "07.00 menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-28T14:21:46.927581+00:00",
+    "updated_at": "2026-01-28T14:21:46.927581+00:00"
+  },
+  {
+    "id": "172dec0b-07de-452f-a496-4b5ccb4396b2",
+    "sample_category": "Cement",
+    "kategori": "Material",
+    "abnormal_desc": "CKD Kosong",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-28T15:42:53.954963+00:00",
+    "updated_at": "2026-01-28T15:42:53.954963+00:00"
+  },
+  {
+    "id": "c96b87e3-b286-4127-bfdb-958f9a9c2519",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "BK menggantung 22.46-22.54",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-28T15:55:59.892953+00:00",
+    "updated_at": "2026-01-28T15:55:59.892953+00:00"
+  },
+  {
+    "id": "0fb98bda-f7fb-4d4d-bc31-8616db3622a0",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Stop feeding 00.33-00.37",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-28T17:52:21.690434+00:00",
+    "updated_at": "2026-01-28T17:52:21.690434+00:00"
+  },
+  {
+    "id": "bf1690f1-50ac-443d-b882-d176973d8b73",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Stop feeding 01.20-01.28",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-28T17:53:16.109444+00:00",
+    "updated_at": "2026-01-28T17:53:16.109444+00:00"
+  },
+  {
+    "id": "df507689-8b0f-4e3d-a155-f971a03a3950",
+    "sample_category": "Cement",
+    "kategori": "Material",
+    "abnormal_desc": "BK kosong 02.47-03.32",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-28T19:59:31.867511+00:00",
+    "updated_at": "2026-01-28T19:59:31.867511+00:00"
+  },
+  {
+    "id": "ffb9f64f-c617-41cf-b48c-319ba3f4c414",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Mill Stop 03.03",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-28T20:07:02.302866+00:00",
+    "updated_at": "2026-01-28T20:07:02.302866+00:00"
+  },
+  {
+    "id": "5991a89c-d1b0-4890-b898-1faa71ea159e",
+    "sample_category": "Cement",
+    "kategori": "Material",
+    "abnormal_desc": "tdk ada pelayanan truck",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-28T21:48:45.236923+00:00",
+    "updated_at": "2026-01-28T21:48:45.236923+00:00"
+  },
+  {
+    "id": "10f75b84-98f8-49ca-98db-09f42e6f8def",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Stop feeding 05.27-05.36",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-28T21:54:44.335763+00:00",
+    "updated_at": "2026-01-28T21:54:44.335763+00:00"
+  },
+  {
+    "id": "46fb36b2-19ea-433d-b773-210c0a1a5dea",
+    "sample_category": "Clinker",
+    "kategori": "Level Silo RM",
+    "abnormal_desc": "RM STOP",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-28T21:55:00.611777+00:00",
+    "updated_at": "2026-01-28T21:55:00.611777+00:00"
+  },
+  {
+    "id": "af37e1ca-8e93-4d75-8ded-c7f16585e021",
+    "sample_category": "Rawmeal",
+    "kategori": "Dev Mutu RawMat antar pile",
+    "abnormal_desc": "reclaimer rusak jam 11:30",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-29T08:37:21.007385+00:00",
+    "updated_at": "2026-01-29T08:37:21.007385+00:00"
+  },
+  {
+    "id": "f530ff42-5d3c-413b-8766-03ddca55d441",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "stop feeding 01.16-03.58",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-29T22:01:52.468137+00:00",
+    "updated_at": "2026-01-29T22:01:52.468137+00:00"
+  },
+  {
+    "id": "fb2fca79-143b-4509-bc90-bc3678f7c230",
+    "sample_category": "Rawmeal",
+    "kategori": "Dev Mutu RawMat antar pile",
+    "abnormal_desc": "155",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-30T05:28:47.623941+00:00",
+    "updated_at": "2026-01-30T05:28:47.623941+00:00"
+  },
+  {
+    "id": "658da8ab-3cdf-43e1-95ec-6803effad6d4",
+    "sample_category": "Cement",
+    "kategori": "Material",
+    "abnormal_desc": "actual CKD 3%",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-30T15:54:26.000969+00:00",
+    "updated_at": "2026-01-30T15:54:26.000969+00:00"
+  },
+  {
+    "id": "26728863-0b46-4234-9e51-ffa817e06f4c",
+    "sample_category": "Clinker",
+    "kategori": "AFR",
+    "abnormal_desc": "Stop sekam",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-30T19:24:13.953074+00:00",
+    "updated_at": "2026-01-30T19:24:13.953074+00:00"
+  },
+  {
+    "id": "c64faef5-351e-4c09-9c2b-dfa1db8e65d4",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "Gypsum menggantung",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-30T19:55:39.495724+00:00",
+    "updated_at": "2026-01-30T19:55:39.495724+00:00"
+  },
+  {
+    "id": "9ae605aa-3d1e-44dc-993f-654ef6af30b3",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "03.58-04.53 Stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-30T22:15:56.483185+00:00",
+    "updated_at": "2026-01-30T22:15:56.483185+00:00"
+  },
+  {
+    "id": "eb185d2d-f843-4062-9959-cf67f6dd0f4d",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "00.24 - 00.36 stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-30T22:16:59.774102+00:00",
+    "updated_at": "2026-01-30T22:16:59.774102+00:00"
+  },
+  {
+    "id": "cec6f40b-5a35-4af0-8ed5-3b96b90df331",
+    "sample_category": "Clinker",
+    "kategori": "AFR",
+    "abnormal_desc": "Sekam habis",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-30T22:26:07.873919+00:00",
+    "updated_at": "2026-01-30T22:26:07.873919+00:00"
+  },
+  {
+    "id": "a55f3c71-63b3-4ffd-b790-8b99d81c1772",
+    "sample_category": "Rawmeal",
+    "kategori": "Chain feeder cy putus",
+    "abnormal_desc": "chain feeder cy putus",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-30T23:52:08.715863+00:00",
+    "updated_at": "2026-01-30T23:52:08.715863+00:00"
+  },
+  {
+    "id": "727a0e15-96b3-4a6b-929c-27aa34b28cfa",
+    "sample_category": "Clinker",
+    "kategori": "start /stop",
+    "abnormal_desc": "Rotary feder",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-31T10:18:57.516557+00:00",
+    "updated_at": "2026-01-31T10:18:57.516557+00:00"
+  },
+  {
+    "id": "43162939-61ee-4929-a144-9126c1199393",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "15.50-15.58 stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-01T09:58:28.045134+00:00",
+    "updated_at": "2026-02-01T09:58:28.045134+00:00"
+  },
+  {
+    "id": "f8d2a0f5-ad99-49cd-bdf1-6af45ab305ba",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "16.33-17.25 stop feeding",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-01T09:59:24.649432+00:00",
+    "updated_at": "2026-02-01T09:59:24.649432+00:00"
+  },
+  {
+    "id": "ed152575-d1ab-46d0-9ac7-f472a0bef7bf",
+    "sample_category": "Cement",
+    "kategori": "Material",
+    "abnormal_desc": "SP Klinker 54% a/p CCR, material lembab",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-01T13:51:32.766486+00:00",
+    "updated_at": "2026-02-01T13:51:32.766486+00:00"
+  },
+  {
+    "id": "e23ae04a-37cb-4f7e-b36c-22a7d19fa2ff",
+    "sample_category": "Rawmeal",
+    "kategori": "Rec pindah pile",
+    "abnormal_desc": "16.33 Recl LS menggaruk pile timur",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-02T09:05:57.940291+00:00",
+    "updated_at": "2026-02-02T09:05:57.940291+00:00"
+  },
+  {
+    "id": "5d133c5e-65fe-4339-b293-e6eb67b931f7",
+    "sample_category": "Rawmeal",
+    "kategori": "Penggunaan Umpan Loader",
+    "abnormal_desc": "HOPPER CY START",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-02T15:56:48.569726+00:00",
+    "updated_at": "2026-02-02T15:56:48.569726+00:00"
+  },
+  {
+    "id": "47ca1e19-832b-410c-aa37-888a6823e3ec",
+    "sample_category": "Rawmeal",
+    "kategori": "Problem Reclaimer",
+    "abnormal_desc": "00 : 44 RM 412 di stop ( Krisis isi bin clay ) Reclaimer Clay problem motor treveling dan pengambilan loader sdh jauh masuk",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-02T16:55:23.13571+00:00",
+    "updated_at": "2026-02-02T16:55:23.13571+00:00"
+  },
+  {
+    "id": "6148d1b4-3983-4fe6-86a1-ba3f4bdc92f0",
+    "sample_category": "Rawmeal",
+    "kategori": "Penggunaan Umpan Loader",
+    "abnormal_desc": "Hopper cy start",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-02T16:56:25.728696+00:00",
+    "updated_at": "2026-02-02T16:56:25.728696+00:00"
+  },
+  {
+    "id": "fc9f9eb5-2ebe-4972-9f38-7d66e5a1812e",
+    "sample_category": "Rawmeal",
+    "kategori": "Reclaime cy problem",
+    "abnormal_desc": "pakai loader( Reclaimer Clay problem motor treveling )",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-02T17:07:04.454594+00:00",
+    "updated_at": "2026-02-02T17:07:04.454594+00:00"
+  },
+  {
+    "id": "b66a0e4e-1ca0-4bcf-be86-7a3c1fb6b76c",
+    "sample_category": "Cement",
+    "kategori": "Alat QC",
+    "abnormal_desc": "06.35 XRay Trip",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-02T22:46:03.350701+00:00",
+    "updated_at": "2026-02-02T22:46:03.350701+00:00"
+  },
+  {
+    "id": "5e6f569c-7d00-4a15-868c-856d64e472a6",
+    "sample_category": "Cement",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "06.15 FM 3 trip, Bucket outlet Motion Detector fault",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-02T22:52:45.495267+00:00",
+    "updated_at": "2026-02-02T22:52:45.495267+00:00"
+  },
+  {
+    "id": "1fbc4814-5c04-4e3d-b515-cb4887f50cbc",
+    "sample_category": "Clinker",
+    "kategori": "Mutu RM/KF",
+    "abnormal_desc": "LSF KF drop <100, efek LSF RM sempat drop beberapa jam sebelumnya",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T00:10:36.577194+00:00",
+    "updated_at": "2026-02-03T00:10:36.577194+00:00"
+  },
+  {
+    "id": "ea3604b2-c7cf-429d-9b03-7260699edfdf",
+    "sample_category": "Kilnfeed",
+    "kategori": "LSF drop",
+    "abnormal_desc": "LSF KF drop efek dari LSF RM drop beberapa jam sebelumnya",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T00:18:00.948306+00:00",
+    "updated_at": "2026-02-03T00:18:00.948306+00:00"
+  },
+  {
+    "id": "59fd0223-31c9-4cb5-a706-a4e768e61992",
+    "sample_category": "Rawmeal",
+    "kategori": "Dev Mutu RawMat antar pile",
+    "abnormal_desc": "perubahan mutu clay setelah rec.mengkonsumsi pile no 020",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T00:39:25.932591+00:00",
+    "updated_at": "2026-02-03T00:39:25.932591+00:00"
+  },
+  {
+    "id": "40bf66fe-72f9-453c-a05f-d9c62090b1de",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "mutu drop saat awal start",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T00:40:32.882181+00:00",
+    "updated_at": "2026-02-03T00:40:32.882181+00:00"
+  },
+  {
+    "id": "44fde359-29c3-4607-91d9-df57e0d41022",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "kondisi mill start-stop",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T00:41:39.661705+00:00",
+    "updated_at": "2026-02-03T00:41:39.661705+00:00"
+  },
+  {
+    "id": "4f1e5d6b-9e36-4066-8397-0273595f6329",
+    "sample_category": "Clinker",
+    "kategori": "Kondisi Operasi Kiln",
+    "abnormal_desc": "efek sekam fluktuasi",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T00:49:18.85443+00:00",
+    "updated_at": "2026-02-03T00:49:18.85443+00:00"
+  },
+  {
+    "id": "c9b1b71f-ee51-4264-b354-6b43ed3399cb",
+    "sample_category": "Clinker",
+    "kategori": "Mutu RM/KF",
+    "abnormal_desc": "LSF KF drop / dibawah target",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T01:00:55.684574+00:00",
+    "updated_at": "2026-02-03T01:00:55.684574+00:00"
+  },
+  {
+    "id": "ce55772a-431c-4f33-862e-abf40e9a1f96",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Rorary feeder trip",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T17:08:44.308372+00:00",
+    "updated_at": "2026-02-03T17:08:44.308372+00:00"
+  },
+  {
+    "id": "eb019124-7930-45da-b57a-c63b9cf85494",
+    "sample_category": "Rawmeal",
+    "kategori": "Mill Start-Stop",
+    "abnormal_desc": "Rotary feeder trip",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T17:10:04.443555+00:00",
+    "updated_at": "2026-02-03T17:10:04.443555+00:00"
+  },
+  {
+    "id": "20341fc2-0b31-4d68-a1e9-d4189850bedb",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "Faktor cy rendah",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T20:54:29.754593+00:00",
+    "updated_at": "2026-02-03T20:54:29.754593+00:00"
+  },
+  {
+    "id": "94feace7-5d67-4e01-b694-387e55c2d147",
+    "sample_category": "Rawmeal",
+    "kategori": "test-kategori",
+    "abnormal_desc": "test deskripsi",
+    "is_active": false,
+    "display_order": 999,
+    "created_at": "2026-01-26T03:37:43.271582+00:00",
+    "updated_at": "2026-02-06T01:50:58.05+00:00"
+  },
+  {
+    "id": "6cc8d6da-77a6-467f-a0b3-285c5401dffd",
+    "sample_category": "Rawmeal",
+    "kategori": "test-kategori",
+    "abnormal_desc": "testing",
+    "is_active": false,
+    "display_order": 999,
+    "created_at": "2026-01-30T06:52:48.717835+00:00",
+    "updated_at": "2026-02-06T01:51:06.541+00:00"
+  },
+  {
+    "id": "4353540e-245b-45ae-b06a-b0a0c0db5b30",
+    "sample_category": "Rawmeal",
+    "kategori": "Flow/Feeder RM",
+    "abnormal_desc": "faktor feeder clay rendah",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-01-30T13:00:02.951031+00:00",
+    "updated_at": "2026-02-06T01:57:50.265+00:00"
+  },
+  {
+    "id": "4d6b7a5f-d425-4ed5-9349-2590fe35dcdb",
+    "sample_category": "Cement",
+    "kategori": "Flow/Feeder CM",
+    "abnormal_desc": "Gypsum bercampur BK",
+    "is_active": true,
+    "display_order": 999,
+    "created_at": "2026-02-03T21:12:50.253638+00:00",
+    "updated_at": "2026-02-03T21:12:50.253638+00:00"
+  }
+]

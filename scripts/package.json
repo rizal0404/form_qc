@@ -10,6 +10,7 @@
     },
     "dependencies": {
         "@supabase/supabase-js": "^2.49.1",
+        "bcryptjs": "^3.0.3",
         "dotenv": "^16.4.7",
         "pg": "^8.13.1"
     },

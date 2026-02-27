@@ -1,0 +1,167 @@
+[
+  {
+    "id": "2c4b102d-15a8-4af1-8422-f1733f7afa07",
+    "plant_id": "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64",
+    "name": "Rawmeal/Kilnfeed",
+    "code": "RM",
+    "category": "rawmaterial",
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-01-19T06:40:39.94873+00:00",
+    "updated_at": "2026-01-19T06:40:39.94873+00:00"
+  },
+  {
+    "id": "20d68fbc-a24e-435e-b45b-3ef0e39c9406",
+    "plant_id": "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+    "name": "Clinker T5",
+    "code": "CL5",
+    "category": "clinker",
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-01-19T07:04:18.17187+00:00",
+    "updated_at": "2026-01-19T08:01:49.665+00:00"
+  },
+  {
+    "id": "e27ce6bf-0273-4e5b-a700-df78ad9dd29c",
+    "plant_id": "25719db1-2bed-4e02-8c00-b2f81ad57814",
+    "name": "Rawmeal/Kilnfeed T4",
+    "code": "RM",
+    "category": "rawmaterial",
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-01-19T03:47:26.296056+00:00",
+    "updated_at": "2026-01-19T08:00:06.062+00:00"
+  },
+  {
+    "id": "68a2309a-2ff4-442b-86af-c72287ab4376",
+    "plant_id": "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+    "name": "RawMeal T5",
+    "code": "RM5",
+    "category": "rawmaterial",
+    "is_active": true,
+    "display_order": 1,
+    "created_at": "2026-01-19T07:07:18.696574+00:00",
+    "updated_at": "2026-01-19T08:02:02.565+00:00"
+  },
+  {
+    "id": "d789e67f-24e8-4fa7-aeba-c88e942fe6a2",
+    "plant_id": "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64",
+    "name": "Clinker T2/3",
+    "code": "CLK",
+    "category": "clinker",
+    "is_active": true,
+    "display_order": 1,
+    "created_at": "2026-01-19T06:40:40.148211+00:00",
+    "updated_at": "2026-01-19T07:59:22.11+00:00"
+  },
+  {
+    "id": "a1489c36-4d67-4b42-8260-75880e7c1d5d",
+    "plant_id": "25719db1-2bed-4e02-8c00-b2f81ad57814",
+    "name": "Clinker T4",
+    "code": "CLK",
+    "category": "clinker",
+    "is_active": true,
+    "display_order": 1,
+    "created_at": "2026-01-19T03:47:26.443721+00:00",
+    "updated_at": "2026-01-19T07:59:42.91+00:00"
+  },
+  {
+    "id": "61c8bace-d5ed-45c0-bcda-e0beab6842d4",
+    "plant_id": "66eb5dcd-dc5a-4203-9759-8b90ba8e51f9",
+    "name": "Cement T5",
+    "code": "CE5",
+    "category": "cement",
+    "is_active": true,
+    "display_order": 2,
+    "created_at": "2026-01-19T07:12:04.156939+00:00",
+    "updated_at": "2026-01-19T08:01:41.174+00:00"
+  },
+  {
+    "id": "2438fdd3-d840-43b8-ab40-f5214626b880",
+    "plant_id": "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64",
+    "name": "Cement PCC T2/3",
+    "code": "PCC",
+    "category": "cement",
+    "is_active": true,
+    "display_order": 2,
+    "created_at": "2026-01-19T06:40:40.327263+00:00",
+    "updated_at": "2026-01-19T07:59:30.474+00:00"
+  },
+  {
+    "id": "0fbb4ccb-5fa1-44bd-98f7-501d5ea13dfc",
+    "plant_id": "25719db1-2bed-4e02-8c00-b2f81ad57814",
+    "name": "Cement PCC T4",
+    "code": "PCC",
+    "category": "cement",
+    "is_active": true,
+    "display_order": 2,
+    "created_at": "2026-01-19T03:47:26.580861+00:00",
+    "updated_at": "2026-01-19T07:59:55.269+00:00"
+  },
+  {
+    "id": "2393ec7b-1601-4ffb-865c-b7ea86f5e0de",
+    "plant_id": "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64",
+    "name": "Cement OPC",
+    "code": "OPC",
+    "category": "cement",
+    "is_active": true,
+    "display_order": 3,
+    "created_at": "2026-01-19T06:40:40.514771+00:00",
+    "updated_at": "2026-01-19T06:40:40.514771+00:00"
+  },
+  {
+    "id": "41682f82-ace7-43ba-9e9b-c8ae1aa2bcd9",
+    "plant_id": "25719db1-2bed-4e02-8c00-b2f81ad57814",
+    "name": "Cement OPC",
+    "code": "OPC",
+    "category": "cement",
+    "is_active": true,
+    "display_order": 3,
+    "created_at": "2026-01-19T03:47:26.719712+00:00",
+    "updated_at": "2026-01-19T03:47:26.719712+00:00"
+  },
+  {
+    "id": "23198083-9663-4caf-a69f-80e069af2f82",
+    "plant_id": "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64",
+    "name": "Limestone",
+    "code": "LS",
+    "category": "rawmaterial",
+    "is_active": true,
+    "display_order": 4,
+    "created_at": "2026-01-19T06:40:40.679535+00:00",
+    "updated_at": "2026-01-19T06:40:40.679535+00:00"
+  },
+  {
+    "id": "700eec0d-3d76-40d6-9842-a339db277772",
+    "plant_id": "25719db1-2bed-4e02-8c00-b2f81ad57814",
+    "name": "Limestone",
+    "code": "LS",
+    "category": "rawmaterial",
+    "is_active": true,
+    "display_order": 4,
+    "created_at": "2026-01-19T03:47:26.859116+00:00",
+    "updated_at": "2026-01-19T03:47:26.859116+00:00"
+  },
+  {
+    "id": "44b734ca-713e-4993-9431-3d22105d2cc1",
+    "plant_id": "25719db1-2bed-4e02-8c00-b2f81ad57814",
+    "name": "Clay",
+    "code": "CL",
+    "category": "rawmaterial",
+    "is_active": true,
+    "display_order": 5,
+    "created_at": "2026-01-19T03:47:27.01991+00:00",
+    "updated_at": "2026-01-19T03:47:27.01991+00:00"
+  },
+  {
+    "id": "abaf7a0c-23f1-43fc-bf63-52f769694a26",
+    "plant_id": "36fdf3f1-6a16-46f4-8bd1-20ddaeacda64",
+    "name": "Clay",
+    "code": "CL",
+    "category": "rawmaterial",
+    "is_active": true,
+    "display_order": 5,
+    "created_at": "2026-01-19T06:40:40.856227+00:00",
+    "updated_at": "2026-01-19T06:40:40.856227+00:00"
+  }
+]

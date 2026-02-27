@@ -351,4 +351,5 @@ export interface ApiProvider {
   controlSample: ControlSampleProvider;
   abnormality: AbnormalityProvider;
   functions: FunctionsProvider;
+  qafClinker?: any; // To support legacy/static service without circular dependency issues right away
 }
