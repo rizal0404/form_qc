@@ -43,7 +43,7 @@ usermod -aG docker cemlab
 su - cemlab
 
 # Masuk ke folder project
-cd ~/formqc_lokal
+cd ~/formqc_supabase
 
 # Clone repository (jika belum)
 git clone https://github.com/rizal0404/formqc_lokal.git .
@@ -76,7 +76,7 @@ GEMINI_API_KEY=
 ## 4. Build & Run
 
 ```bash
-cd ~/formqc_lokal
+cd ~/formqc_supabase
 
 # Build dan jalankan (pertama kali, agak lama ~2-3 menit)
 docker compose up -d --build
@@ -97,7 +97,7 @@ Aplikasi akan berjalan di **http://IP_VPS:80**
 Ketika ada perubahan di GitHub:
 
 ```bash
-cd ~/formqc_lokal
+cd ~/formqc_supabase
 
 # Pull perubahan terbaru
 git pull origin main
@@ -122,13 +122,13 @@ Jika ingin menggunakan domain custom dengan HTTPS:
 apt install certbot -y
 
 # Stop container sementara (certbot butuh port 80)
-su - cemlab -c "cd ~/formqc_lokal && docker compose down"
+su - cemlab -c "cd ~/formqc_supabase && docker compose down"
 
 # Generate SSL certificate
 certbot certonly --standalone -d your-domain.com
 
 # Start ulang container
-su - cemlab -c "cd ~/formqc_lokal && docker compose up -d"
+su - cemlab -c "cd ~/formqc_supabase && docker compose up -d"
 ```
 
 ### B. Atau Gunakan Reverse Proxy

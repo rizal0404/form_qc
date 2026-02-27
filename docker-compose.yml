@@ -5,7 +5,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: cemlab-qc
+    container_name: cemlab-supabase
     restart: unless-stopped
     ports:
       - "8080:80"
