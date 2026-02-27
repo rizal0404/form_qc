@@ -1,31 +1,10 @@
 # ==============================================================
-# CemLab QC - Multi-stage Dockerfile
-# Optimized for VPS: 1GB RAM / 1 CPU / 25GB Storage
+# CemLab QC - Production Dockerfile (Pre-built)
+# Strategy: Build locally, deploy only static files to Nginx
+# Compatible with VPS: 1GB RAM / 1 CPU / 25GB Storage
 # ==============================================================
 
-# --- Stage 1: Build ---
-FROM node:20-alpine AS build
-
-WORKDIR /app
-
-# Prevent Out of Memory error during Vite build on 1GB VPS
-ENV NODE_OPTIONS="--max-old-space-size=768 --max-semi-space-size=64"
-
-# Copy package files first (leverages Docker cache)
-COPY package.json package-lock.json ./
-
-# Install dependencies
-RUN npm ci --no-audit --no-fund
-
-# Copy source code
-COPY . .
-
-# Build for production (Vite inlines VITE_* env vars at build time)
-# Use single-threaded build to reduce memory usage
-RUN node --max-old-space-size=768 ./node_modules/.bin/vite build
-
-# --- Stage 2: Production (Nginx) ---
-FROM nginx:stable-alpine AS production
+FROM nginx:stable-alpine
 
 # Remove default nginx config
 RUN rm /etc/nginx/conf.d/default.conf
@@ -33,8 +12,8 @@ RUN rm /etc/nginx/conf.d/default.conf
 # Copy custom nginx config
 COPY nginx/nginx.conf /etc/nginx/conf.d/default.conf
 
-# Copy built static files from build stage
-COPY --from=build /app/dist /usr/share/nginx/html
+# Copy pre-built static files (run `npm run build` locally first)
+COPY dist/ /usr/share/nginx/html
 
 # Expose port
 EXPOSE 80
