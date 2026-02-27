@@ -1,29 +1,42 @@
-# Frontend Dockerfile
-# Multi-stage: build React SPA then serve with Nginx
+# ==============================================================
+# CemLab QC - Multi-stage Dockerfile
+# Optimized for VPS: 1GB RAM / 1 CPU / 25GB Storage
+# ==============================================================
 
-# ── Stage 1: Build ──
-FROM node:22-alpine AS builder
+# --- Stage 1: Build ---
+FROM node:20-alpine AS build
+
 WORKDIR /app
 
-# Prevent Out of Memory error during Vite build
-ENV NODE_OPTIONS="--max_old_space_size=1536"
+# Copy package files first (leverages Docker cache)
+COPY package.json package-lock.json ./
 
-# Build args for Vite env
-ARG VITE_API_PROVIDER=rest
-ARG VITE_API_BASE_URL=/api
+# Install dependencies
+RUN npm ci --no-audit --no-fund
 
-# Install deps
-COPY package*.json ./
-RUN npm ci
-
-# Copy source and build
+# Copy source code
 COPY . .
+
+# Build for production (Vite inlines VITE_* env vars at build time)
 RUN npm run build
 
-# ── Stage 2: Serve with Nginx ──
-FROM nginx:alpine
-COPY --from=builder /app/dist /usr/share/nginx/html
+# --- Stage 2: Production (Nginx) ---
+FROM nginx:stable-alpine AS production
 
-# Nginx config will be mounted via docker-compose volume
+# Remove default nginx config
+RUN rm /etc/nginx/conf.d/default.conf
+
+# Copy custom nginx config
+COPY nginx/nginx.conf /etc/nginx/conf.d/default.conf
+
+# Copy built static files from build stage
+COPY --from=build /app/dist /usr/share/nginx/html
+
+# Expose port
 EXPOSE 80
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
+  CMD wget -qO- http://localhost/ || exit 1
+
 CMD ["nginx", "-g", "daemon off;"]
