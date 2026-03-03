@@ -11,7 +11,7 @@ import type {
     RecordProvider, UserProvider, ValidationProvider, SystemProvider,
     HourlyReportProvider, SiloProvider, QualityTargetsProvider,
     ExecutiveReportProvider, MoistureProvider, ControlSampleProvider,
-    AbnormalityProvider, FunctionsProvider,
+    AbnormalityProvider, FunctionsProvider, SampleBrowserProvider,
     AuthResult, AuthSession
 } from '../types';
 
@@ -438,6 +438,28 @@ const restFunctions: FunctionsProvider = {
     }
 };
 
+const restSampleBrowser: SampleBrowserProvider = {
+    searchRecords: (filters) => {
+        const body: Record<string, any> = {};
+        if (filters.startDate) body.start_date = filters.startDate.toISOString();
+        if (filters.endDate) body.end_date = filters.endDate.toISOString();
+        if (filters.shift) body.shift = filters.shift;
+        if (filters.hour !== undefined) body.hour = filters.hour;
+        if (filters.plantId) body.plant_id = filters.plantId;
+        if (filters.unitId) body.unit_id = filters.unitId;
+        if (filters.subUnitId) body.sub_unit_id = filters.subUnitId;
+        if (filters.sampleDefinitionId) body.sample_definition_id = filters.sampleDefinitionId;
+        if (filters.sampleName) body.sample_name = filters.sampleName;
+        if (filters.parameterCondition) body.parameter_condition = filters.parameterCondition;
+        if (filters.limit !== undefined) body.limit = filters.limit;
+        if (filters.offset !== undefined) body.offset = filters.offset;
+        return http.post('/sample-browser/search', body);
+    },
+    updateRecord: (id, updates) => http.patch(`/sample-browser/records/${id}`, updates),
+    deleteRecord: (id) => http.delete(`/sample-browser/records/${id}`),
+    getRecordById: (id) => http.get(`/sample-browser/records/${id}`),
+};
+
 // ============================================================================
 // EXPORT
 // ============================================================================
@@ -462,6 +484,7 @@ export const restApiProvider: ApiProvider = {
     moisture: restMoisture,
     controlSample: restControlSample,
     abnormality: restAbnormality,
+    sampleBrowser: restSampleBrowser,
     functions: restFunctions,
     qafClinker: qafClinkerService,
 };

@@ -308,6 +308,30 @@ export interface ControlSampleProvider {
   };
 }
 
+export interface SampleBrowserProvider {
+  searchRecords(filters: {
+    startDate?: Date;
+    endDate?: Date;
+    shift?: string;
+    hour?: number;
+    plantId?: string;
+    unitId?: string;
+    subUnitId?: string;
+    sampleDefinitionId?: string;
+    sampleName?: string;
+    parameterCondition?: {
+      parameterCode: string;
+      operator: '>' | '<' | '=' | '>=' | '<=' | '!=';
+      value: number;
+    };
+    limit?: number;
+    offset?: number;
+  }): Promise<{ data: any[]; count: number }>;
+  updateRecord(id: string, updates: any): Promise<any>;
+  deleteRecord(id: string): Promise<void>;
+  getRecordById(id: string): Promise<any | null>;
+}
+
 export interface AbnormalityProvider {
   getByDateRange(startDate: string, endDate: string, plantId?: string): Promise<any[]>;
   getById(id: string): Promise<any>;
@@ -350,6 +374,7 @@ export interface ApiProvider {
   moisture: MoistureProvider;
   controlSample: ControlSampleProvider;
   abnormality: AbnormalityProvider;
+  sampleBrowser: SampleBrowserProvider;
   functions: FunctionsProvider;
   qafClinker?: any; // To support legacy/static service without circular dependency issues right away
 }

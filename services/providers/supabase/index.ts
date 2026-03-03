@@ -29,6 +29,7 @@ import {
 } from '../../api/controlSample';
 import { supabase } from '../../supabaseClient';
 import { qafClinkerService } from '../../api/qafClinker';
+import { sampleBrowserService } from '../../api/sampleBrowser';
 
 /**
  * Supabase provider — wraps existing services.
@@ -82,6 +83,7 @@ export const supabaseApiProvider: ApiProvider = {
     executiveReport: executiveReport,
     moisture: moistureService,
     abnormality: abnormalityService,
+    sampleBrowser: sampleBrowserService,
 
     controlSample: {
         types: controlSampleTypeApi,
