@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { Save, History, Settings2, Info, SlidersHorizontal, Sliders, ToggleLeft, ToggleRight, CheckSquare, Square, Plus, Trash2, Edit2, ChevronUp, ChevronDown, FlaskConical } from 'lucide-react';
 import { SubUnit, ProductionUnit, SampleDefinition, SampleCategoryDefinition, ProductType } from '../../../types';
-import { http } from '../../../services/providers/rest/httpClient';
-
+import { api } from '../../../services/apiProvider';
 interface ConfigDetailProps {
     selectedItem: SubUnit | ProductionUnit | null;
     type: 'plant' | 'unit' | 'subUnit' | null;
@@ -31,7 +30,7 @@ export const ConfigDetail: React.FC<ConfigDetailProps> = ({
         if (!selectedItem || type !== 'subUnit' || !newItemName) return;
 
         try {
-            const newSample = await http.post<SampleDefinition>('/samples', {
+            const newSample = await api.samples.create({
                 sub_unit_id: selectedItem.id,
                 name: newItemName,
                 category: sampleCategories[0]?.name || 'RawMaterial',
@@ -54,7 +53,7 @@ export const ConfigDetail: React.FC<ConfigDetailProps> = ({
         setSamples(prev => prev.map(s => s.id === id ? { ...s, ...updates } : s));
 
         try {
-            await http.put(`/samples/${id}`, updates);
+            await api.samples.update(id, updates);
         } catch (error: any) {
             showMessage('error', `Update failed: ${error.message}`);
             onRefresh(); // Revert
@@ -75,8 +74,8 @@ export const ConfigDetail: React.FC<ConfigDetailProps> = ({
         const targetOrder = targetItem.display_order || targetIndex + 1;
 
         try {
-            await http.put(`/samples/${item.id}`, { display_order: targetOrder });
-            await http.put(`/samples/${targetItem.id}`, { display_order: itemOrder });
+            await api.samples.update(item.id, { display_order: targetOrder });
+            await api.samples.update(targetItem.id, { display_order: itemOrder });
             onRefresh();
         } catch (error: any) {
             showMessage('error', 'Failed to reorder');
@@ -88,7 +87,7 @@ export const ConfigDetail: React.FC<ConfigDetailProps> = ({
         try {
             setSamples(prev => prev.map(s => s.id === editModal.id ? { ...s, name: editModal.currentName } : s));
 
-            await http.put(`/samples/${editModal.id}`, { name: editModal.currentName });
+            await api.samples.update(editModal.id, { name: editModal.currentName });
 
             showMessage('success', 'Sample renamed');
             setEditModal({ isOpen: false, id: '', currentName: '' });
@@ -103,7 +102,7 @@ export const ConfigDetail: React.FC<ConfigDetailProps> = ({
         try {
             setSamples(prev => prev.filter(s => s.id !== deleteData.id));
 
-            await http.delete(`/samples/${deleteData.id}`);
+            await api.samples.delete(deleteData.id);
 
             showMessage('success', 'Sample deleted');
             setDeleteData(null);

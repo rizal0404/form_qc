@@ -4,7 +4,7 @@ import {
     ChevronRight, ChevronDown, Folder, Target, MoreHorizontal, CornerDownRight,
     ChevronUp, Sparkles
 } from 'lucide-react';
-import { http } from '../../services/providers/rest/httpClient';
+import { api } from '../../services/apiProvider';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, SampleCategoryDefinition, ProductType, SAMPLE_TYPES, SampleType } from '../../types';
 
 interface Props {
@@ -72,17 +72,20 @@ export const StructureAndSamples: React.FC<Props> = ({
         const itemOrder = item.display_order || itemIndex + 1;
         const targetOrder = targetItem.display_order || targetIndex + 1;
 
-        // Update database via REST API
-        const tableEndpoint: Record<string, string> = {
-            plants: '/plants',
-            units: '/units',
-            sub_units: '/sub-units',
-            sample_definitions: '/samples'
-        };
-        const endpoint = tableEndpoint[table] || `/${table}`;
         try {
-            await http.put(`${endpoint}/${item.id}`, { display_order: targetOrder });
-            await http.put(`${endpoint}/${targetItem.id}`, { display_order: itemOrder });
+            if (table === 'plants') {
+                await api.plants.update(item.id, { display_order: targetOrder });
+                await api.plants.update(targetItem.id, { display_order: itemOrder });
+            } else if (table === 'units') {
+                await api.units.update(item.id, { display_order: targetOrder });
+                await api.units.update(targetItem.id, { display_order: itemOrder });
+            } else if (table === 'sub_units') {
+                await api.subUnits.update(item.id, { display_order: targetOrder });
+                await api.subUnits.update(targetItem.id, { display_order: itemOrder });
+            } else if (table === 'sample_definitions') {
+                await api.samples.update(item.id, { display_order: targetOrder });
+                await api.samples.update(targetItem.id, { display_order: itemOrder });
+            }
             onRefresh();
         } catch (err: any) {
             showMessage('error', 'Failed to reorder items');
@@ -93,7 +96,7 @@ export const StructureAndSamples: React.FC<Props> = ({
     const handleAddPlant = async () => {
         if (!newItemName) return;
         try {
-            await http.post('/plants', { name: newItemName });
+            await api.plants.create(newItemName);
             setNewItemName('');
             onRefresh();
         } catch (err: any) {
@@ -109,7 +112,7 @@ export const StructureAndSamples: React.FC<Props> = ({
     const confirmAddUnit = async () => {
         if (!newUnitName || !addUnitData.plantId) return;
         try {
-            await http.post('/units', { plant_id: addUnitData.plantId, name: newUnitName });
+            await api.units.create(addUnitData.plantId, newUnitName);
             onRefresh();
         } catch (err: any) {
             showMessage('error', err.message);
@@ -125,7 +128,7 @@ export const StructureAndSamples: React.FC<Props> = ({
     const confirmAddSubUnit = async () => {
         if (!newSubUnitName || !addSubUnitData.unitId) return;
         try {
-            await http.post('/sub-units', { unit_id: addSubUnitData.unitId, name: newSubUnitName });
+            await api.subUnits.create(addSubUnitData.unitId, newSubUnitName);
             onRefresh();
         } catch (err: any) {
             showMessage('error', err.message);
@@ -136,7 +139,7 @@ export const StructureAndSamples: React.FC<Props> = ({
     const handleAddSample = async () => {
         if (!selectedSubUnitId || !newItemName) return;
         try {
-            const newSample = await http.post<SampleDefinition>('/samples', {
+            const newSample = await api.samples.create({
                 sub_unit_id: selectedSubUnitId,
                 name: newItemName,
                 category: sampleCategories[0]?.name || 'RawMaterial',
@@ -159,7 +162,7 @@ export const StructureAndSamples: React.FC<Props> = ({
         setSamples(prev => prev.map(s => s.id === id ? { ...s, ...updates } : s));
 
         try {
-            await http.put(`/samples/${id}`, updates);
+            await api.samples.update(id, updates);
         } catch (err: any) {
             showMessage('error', `Update failed: ${err.message}`);
             onRefresh();
@@ -179,16 +182,12 @@ export const StructureAndSamples: React.FC<Props> = ({
             setSamples(prev => prev.map(s => s.id === id ? { ...s, name: currentName } : s));
         }
 
-        const tableEndpoint: Record<string, string> = {
-            plants: '/plants',
-            units: '/units',
-            sub_units: '/sub-units',
-            sample_definitions: '/samples'
-        };
-        const endpoint = tableEndpoint[type] || `/${type}`;
-
         try {
-            await http.put(`${endpoint}/${id}`, { name: currentName });
+            if (type === 'plants') await api.plants.update(id, { name: currentName });
+            if (type === 'units') await api.units.update(id, { name: currentName });
+            if (type === 'sub_units') await api.subUnits.update(id, { name: currentName });
+            if (type === 'sample_definitions') await api.samples.update(id, { name: currentName });
+
             showMessage('success', 'Item updated successfully');
             if (type !== 'sample_definitions') {
                 onRefresh();
@@ -209,16 +208,12 @@ export const StructureAndSamples: React.FC<Props> = ({
             setSamples(prev => prev.filter(s => s.id !== id));
         }
 
-        const tableEndpoint: Record<string, string> = {
-            plants: '/plants',
-            units: '/units',
-            sub_units: '/sub-units',
-            sample_definitions: '/samples'
-        };
-        const endpoint = tableEndpoint[table] || `/${table}`;
-
         try {
-            await http.delete(`${endpoint}/${id}`);
+            if (table === 'plants') await api.plants.delete(id);
+            if (table === 'units') await api.units.delete(id);
+            if (table === 'sub_units') await api.subUnits.delete(id);
+            if (table === 'sample_definitions') await api.samples.delete(id);
+
             showMessage('success', 'Item deleted');
             if (table !== 'sample_definitions') {
                 onRefresh();
