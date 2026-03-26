@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Outlet, useNavigate, useMatches } from '@tanstack/react-router';
-import { Factory, ChevronRight, User, Briefcase, LogOut } from 'lucide-react';
+import { Factory, ChevronRight } from 'lucide-react';
+import { User, Briefcase } from 'lucide-react';
 import { t } from '../utils/i18n';
 import { UserProfile } from '../types';
 import { useAppStore } from '../stores/appStore';
@@ -121,9 +122,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
             )}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 ml-auto">
             {/* Session Info */}
-            <div className="hidden sm:flex bg-white dark:bg-slate-800 rounded-xl p-1 shadow-sm border border-slate-200 dark:border-slate-700 mr-2 items-center px-3 gap-3 transition-colors">
+            <div className="flex bg-white dark:bg-slate-800 rounded-xl p-1 shadow-sm border border-slate-200 dark:border-slate-700 items-center px-3 gap-3 transition-colors">
               <div className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 border-r border-slate-200 dark:border-slate-700 pr-3">
                 <User size={16} className={activeSession.operator ? 'text-emerald-500' : 'text-slate-400'} />
                 {activeSession.operator || <span className="italic text-slate-400">{t('dashboard.noOperator')}</span>}
@@ -133,40 +134,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
                 {activeSession.shift || <span className="italic text-slate-400">{t('dashboard.noShift')}</span>}
               </div>
             </div>
-
-            {/* Role Badge & Logout */}
-            {userProfile && (
-              <div className="flex items-center gap-2 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 px-3 py-1.5 transition-colors">
-                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${userProfile.role === 'admin'
-                  ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400'
-                  : userProfile.role === 'operator'
-                    ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400'
-                    : 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400'
-                  }`}>
-                  {userProfile.role.toUpperCase()}
-                </span>
-                <button
-                  onClick={async () => {
-                    try {
-                      const { supabase } = await import('../services/supabaseClient');
-                      if (supabase) {
-                        const { error } = await supabase.auth.signOut();
-                        if (error) console.warn('Logout warning:', error.message);
-                      }
-                    } catch (err) {
-                      console.error('Logout failed:', err);
-                    } finally {
-                      localStorage.clear();
-                      window.location.href = '/';
-                    }
-                  }}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all"
-                  title="Sign Out"
-                >
-                  <LogOut size={16} />
-                </button>
-              </div>
-            )}
           </div>
         </div>
         <Breadcrumb items={breadcrumbItems} />

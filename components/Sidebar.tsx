@@ -8,6 +8,7 @@
 import React, { useMemo, useState } from 'react';
 import { Menu, Sun, Moon, Monitor, Sparkles, Search, ChevronDown, ChevronUp, LogOut } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigate } from '@tanstack/react-router';
 import { useTheme } from './ThemeProvider';
 import { useAppStore } from '../stores/appStore';
 import { useAuthStore } from '../stores/authStore';
@@ -30,8 +31,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { sidebarCollapsed: isCollapsed, toggleSidebar } = useAppStore();
   const { userProfile, session, logout } = useAuthStore();
   const permissions = usePermissions(userProfile ?? null);
-
   const [isProfileExpanded, setIsProfileExpanded] = useState(false);
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    try {
+      const { supabase } = await import('../services/supabaseClient');
+      if (supabase) {
+        await supabase.auth.signOut();
+      }
+    } catch (err) {
+      console.error('Logout error:', err);
+    } finally {
+      localStorage.clear();
+      logout();
+      navigate({ to: '/login' });
+    }
+  };
 
   // Build the filtered navigation tree based on user's permissions
   const filteredNav = useMemo(
@@ -129,7 +145,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
               {/* Logout Button */}
               <button 
-                onClick={logout}
+                onClick={handleLogout}
                 className="w-full flex items-center gap-2 px-2 py-2 text-xs font-medium text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
                 title="Sign Out"
               >
@@ -148,7 +164,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 >
                   {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
                 </button>
-                <div className="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-white font-bold text-xs shadow-md mx-auto relative cursor-pointer" onClick={logout} title="Sign Out">
+                <div className="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-white font-bold text-xs shadow-md mx-auto relative cursor-pointer" onClick={handleLogout} title="Sign Out">
                    {userProfile?.full_name?.charAt(0).toUpperCase() || (session?.user?.email ? session.user.email.charAt(0).toUpperCase() : 'U')}
                    <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-[#0B1310] rounded-full"></div>
                 </div>
