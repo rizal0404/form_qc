@@ -41,7 +41,7 @@ export const ControlSampleValidation: React.FC<Props> = ({ data, loading }) => {
     }
 
     return (
-        <div className="overflow-hidden bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
+        <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-colors">
             <div className="p-4 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                 <h3 className="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2">
                     <Activity size={18} className="text-amber-500" />
@@ -49,7 +49,7 @@ export const ControlSampleValidation: React.FC<Props> = ({ data, loading }) => {
                 </h3>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="flex-1 min-h-0 overflow-auto">
                 <table className="w-full text-left text-sm">
                     <thead className="bg-slate-50 dark:bg-slate-900/80 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                         <tr>

@@ -38,7 +38,7 @@ export const StartStopTable: React.FC<Props> = ({ data, loading }) => {
     }
 
     return (
-        <div className="overflow-hidden bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
+        <div className="overflow-hidden bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors flex flex-col">
             <div className="p-4 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                 <h3 className="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2">
                     <Activity size={18} className="text-blue-500" />
@@ -46,7 +46,7 @@ export const StartStopTable: React.FC<Props> = ({ data, loading }) => {
                 </h3>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
                 <table className="w-full text-left text-sm">
                     <thead className="bg-slate-50 dark:bg-slate-900/80 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                         <tr>

@@ -6,6 +6,7 @@ import { Settings, Plus, Trash2, Edit3, Check, X, RefreshCw, AlertTriangle, Data
 interface Props {
     plants: Plant[];
     onSelect?: (type: ControlSampleType | null) => void;
+    focusedType?: ControlSampleType | null;
 }
 
 const INITIAL_SAMPLE_TYPES = [
@@ -17,7 +18,7 @@ const INITIAL_SAMPLE_TYPES = [
     { code: 'CL', name: 'Clay', category: 'rawmaterial' },
 ];
 
-export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
+export default function ControlSampleTypeConfig({ plants, onSelect, focusedType }: Props) {
     const [types, setTypes] = useState<ControlSampleType[]>([]);
     const [selectedPlantId, setSelectedPlantId] = useState<string>('');
     const [loading, setLoading] = useState(false);
@@ -27,10 +28,14 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
     const [showForm, setShowForm] = useState(false);
 
     useEffect(() => {
-        if (selectedPlantId) {
+        if (focusedType) {
+            setEditingType(focusedType);
+            setShowForm(true);
+            setSelectedPlantId(focusedType.plant_id);
+        } else if (selectedPlantId) {
             loadTypes();
         }
-    }, [selectedPlantId]);
+    }, [selectedPlantId, focusedType]);
 
     const loadTypes = async () => {
         if (!selectedPlantId) return;
@@ -76,6 +81,10 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
             setShowForm(false);
             setEditingType(null);
             await loadTypes();
+            if (onSelect && editingType.id) {
+                // If we were editing an existing type, notify parent to refresh
+                onSelect(editingType as ControlSampleType);
+            }
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Gagal menyimpan konfigurasi');
         } finally {
@@ -140,30 +149,32 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
 
     return (
         <div className="space-y-6">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
-                        <Settings size={20} />
+            {!focusedType && (
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+                            <Settings size={20} />
+                        </div>
+                        <div>
+                            <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight leading-none mb-1">Konfigurasi Tipe</h2>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Definisi Sampel Induk</p>
+                        </div>
                     </div>
-                    <div>
-                        <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight leading-none mb-1">Konfigurasi Tipe</h2>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Definisi Sampel Induk</p>
-                    </div>
-                </div>
 
-                <div className="flex items-center gap-3">
-                    <select
-                        value={selectedPlantId}
-                        onChange={(e) => setSelectedPlantId(e.target.value)}
-                        className="appearance-none bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-xl px-4 py-2 text-sm font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all cursor-pointer min-w-[180px]"
-                    >
-                        <option value="">Pilih Unit Pabrik</option>
-                        {plants.map(p => (
-                            <option key={p.id} value={p.id}>{p.name}</option>
-                        ))}
-                    </select>
+                    <div className="flex items-center gap-3">
+                        <select
+                            value={selectedPlantId}
+                            onChange={(e) => setSelectedPlantId(e.target.value)}
+                            className="appearance-none bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-xl px-4 py-2 text-sm font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all cursor-pointer min-w-[180px]"
+                        >
+                            <option value="">Pilih Unit Pabrik</option>
+                            {plants.map(p => (
+                                <option key={p.id} value={p.id}>{p.name}</option>
+                            ))}
+                        </select>
+                    </div>
                 </div>
-            </div>
+            )}
 
             {error && (
                 <div className="p-4 bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/20 rounded-2xl flex items-center gap-3 animate-in fade-in zoom-in">
@@ -196,6 +207,17 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
 
                     {showForm && (
                         <div className="p-8 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-800 rounded-[2rem] animate-in slide-in-from-top-4 duration-300">
+                             {focusedType && (
+                                <div className="flex items-center gap-3 mb-6">
+                                    <div className="w-10 h-10 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+                                        <Settings size={20} />
+                                    </div>
+                                    <div>
+                                        <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight leading-none mb-1">Informasi Umum</h2>
+                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{focusedType.name}</p>
+                                    </div>
+                                </div>
+                            )}
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                                 <div className="space-y-2">
                                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Kode Tipe</label>
@@ -264,7 +286,7 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
                                 <h3 className="text-slate-500 dark:text-slate-400 font-black uppercase tracking-widest text-sm mb-2">Konfigurasi Kosong</h3>
                                 <p className="text-[10px] text-slate-400 uppercase font-bold tracking-widest">Tidak ada definisi yang ditemukan untuk pabrik ini. Inisialisasi default atau tambah secara manual.</p>
                             </div>
-                        ) : (
+                        ) : !focusedType ? (
                             types.map((type) => (
                                 <div
                                     key={type.id}
@@ -333,7 +355,7 @@ export default function ControlSampleTypeConfig({ plants, onSelect }: Props) {
                                     <div className="absolute bottom-0 left-0 w-full h-1 bg-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity"></div>
                                 </div>
                             ))
-                        )}
+                        ) : null}
                     </div>
                 </div>
             ) : (

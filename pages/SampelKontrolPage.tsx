@@ -5,6 +5,7 @@ import ControlSampleTypeConfig from '../components/SampelKontrol/Configuration/C
 import ParameterConfig from '../components/SampelKontrol/Configuration/ParameterConfig';
 import TrueValueConfig from '../components/SampelKontrol/Configuration/TrueValueConfig';
 import ChartConfig from '../components/SampelKontrol/Configuration/ChartConfig';
+import ConfigTree, { ConfigCategory } from '../components/SampelKontrol/Configuration/ConfigTree';
 
 import InputDataModal from '../components/SampelKontrol/InputData/InputDataModal';
 import EntryHistory from '../components/SampelKontrol/InputData/EntryHistory';
@@ -22,6 +23,7 @@ export default function SampelKontrolPage() {
     const [selectedPlantId, setSelectedPlantId] = useState<string>('');
     const [controlSampleTypes, setControlSampleTypes] = useState<ControlSampleType[]>([]);
     const [selectedType, setSelectedType] = useState<ControlSampleType | null>(null);
+    const [activeConfigPath, setActiveConfigPath] = useState<{ typeId: string; category: ConfigCategory } | null>(null);
     const [selectedParameter, setSelectedParameter] = useState<string>('');
     const [viewMode, setViewMode] = useState<'individual' | 'all'>('individual');
     const [parameters, setParameters] = useState<ControlSampleParameter[]>([]);
@@ -106,7 +108,7 @@ export default function SampelKontrolPage() {
     }
 
     return (
-        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100 transition-colors duration-300">
+        <div className="flex-1 h-full min-h-0 overflow-y-auto bg-slate-50 dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100 transition-colors duration-300">
             {/* Header Area */}
             <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-sm">
                 <div className="max-w-7xl mx-auto px-6 py-4">
@@ -293,43 +295,101 @@ export default function SampelKontrolPage() {
                             )}
                         </div>
                     ) : activeTab === 'config' ? (
-                        <div className="space-y-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                            <div className="lg:col-span-4 space-y-6">
-                                <div className="bg-white dark:bg-slate-900 p-6 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm sticky top-32">
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start min-h-[600px]">
+                            {/* Left Sidebar: Tree Navigation */}
+                            <div className="lg:col-span-3 space-y-6">
+                                <div className="bg-white dark:bg-slate-900 p-6 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm sticky top-32">
                                     <div className="flex items-center gap-3 mb-6 px-2">
-                                        <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-600">
-                                            <flask-conical size={16} />
+                                        <div className="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-600">
+                                            <Settings size={16} />
                                         </div>
-                                        <h3 className="text-lg font-black tracking-tight">Tipe Utama</h3>
+                                        <h3 className="text-sm font-black uppercase tracking-widest">Struktur Data</h3>
                                     </div>
-                                    <ControlSampleTypeConfig
+                                    
+                                    <ConfigTree 
                                         plants={plants}
-                                        onSelect={(type) => {
-                                            setSelectedType(type);
-                                            loadControlSampleTypes();
+                                        types={controlSampleTypes}
+                                        selectedPlantId={selectedPlantId}
+                                        onPlantSelect={(id) => {
+                                            setSelectedPlantId(id);
+                                            // Reset active path if plant changes? 
+                                            // Maybe not, but let's just make sure it stays consistent
+                                        }}
+                                        activePath={activeConfigPath}
+                                        onPathSelect={(path) => {
+                                            setActiveConfigPath(path);
+                                            const type = controlSampleTypes.find(t => t.id === path.typeId);
+                                            if (type) setSelectedType(type);
                                         }}
                                     />
+                                    
+                                    <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800">
+                                        <button 
+                                            onClick={() => {
+                                                setActiveConfigPath(null);
+                                                setSelectedType(null);
+                                            }}
+                                            className="w-full flex items-center gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-slate-500 hover:text-indigo-600 transition-all text-xs font-bold uppercase tracking-tighter"
+                                        >
+                                            <Plus size={14} /> Tambah Tipe Baru
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div className="lg:col-span-8 space-y-8">
-                                {selectedType ? (
-                                    <>
-                                        <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden p-6">
-                                            <ParameterConfig selectedType={selectedType} />
+                            {/* Right Content Area: Focused Configuration */}
+                            <div className="lg:col-span-9">
+                                <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm min-h-[500px] p-8 animate-in fade-in slide-in-from-right-4 duration-500">
+                                    {!activeConfigPath && !selectedType ? (
+                                        <ControlSampleTypeConfig
+                                            plants={plants}
+                                            onSelect={(type) => {
+                                                if (type) {
+                                                    setSelectedType(type);
+                                                    setActiveConfigPath({ typeId: type.id, category: 'info' });
+                                                }
+                                                loadControlSampleTypes();
+                                            }}
+                                        />
+                                    ) : activeConfigPath && selectedType ? (
+                                        <div className="space-y-8">
+                                            {activeConfigPath.category === 'info' && (
+                                                <div className="animate-in fade-in duration-300">
+                                                    <ControlSampleTypeConfig
+                                                        plants={plants}
+                                                        onSelect={(type) => {
+                                                            if (type) setSelectedType(type);
+                                                            loadControlSampleTypes();
+                                                        }}
+                                                    />
+                                                </div>
+                                            )}
+                                            {activeConfigPath.category === 'parameters' && (
+                                                <div className="animate-in fade-in duration-300">
+                                                    <ParameterConfig selectedType={selectedType} />
+                                                </div>
+                                            )}
+                                            {activeConfigPath.category === 'targets' && (
+                                                <div className="animate-in fade-in duration-300">
+                                                    <TrueValueConfig selectedType={selectedType} />
+                                                </div>
+                                            )}
+                                            {activeConfigPath.category === 'charts' && (
+                                                <div className="animate-in fade-in duration-300">
+                                                    <ChartConfig selectedType={selectedType} />
+                                                </div>
+                                            )}
                                         </div>
-                                        <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden p-6">
-                                            <TrueValueConfig selectedType={selectedType} />
+                                    ) : (
+                                        <div className="flex flex-col items-center justify-center h-full py-20 text-center opacity-40">
+                                            <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center text-slate-300 mb-6">
+                                                <Settings size={32} />
+                                            </div>
+                                            <h4 className="text-slate-400 font-black uppercase tracking-widest text-sm mb-2">Pilih Item dari Tree</h4>
+                                            <p className="text-[10px] text-slate-400 uppercase font-bold tracking-widest max-w-[200px]">Silahkan pilih unit, tipe sampel, atau kategori konfigurasi untuk memulai</p>
                                         </div>
-                                        <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden p-6">
-                                            <ChartConfig selectedType={selectedType} />
-                                        </div>
-                                    </>
-                                ) : (
-                                    <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 p-12 text-center border-dashed">
-                                        <p className="text-slate-400 font-medium">Pilih tipe sampel untuk mengonfigurasi parameter dan batas.</p>
-                                    </div>
-                                )}
+                                    )}
+                                </div>
                             </div>
                         </div>
                     ) : null}
