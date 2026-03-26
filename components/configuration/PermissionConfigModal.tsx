@@ -49,8 +49,6 @@ const REPORT_LABELS: Record<keyof ReportPermissions, string> = {
     moisture: 'Moisture Report',
     clinker_qaf: 'QAF Clinker',
     qisi: 'QISI Dashboard',
-    executive_summary: 'Executive Summary',
-    lab_comparison: 'Komparasi QA-QC',
 };
 
 const CONFIG_LABELS: Record<keyof ConfigPermissions, string> = {
@@ -111,8 +109,6 @@ export const PermissionConfigModal: React.FC<Props> = ({
             moisture: existing.moisture ?? true,
             clinker_qaf: existing.clinker_qaf ?? true,
             qisi: existing.qisi ?? true,
-            executive_summary: existing.executive_summary ?? true,
-            lab_comparison: existing.lab_comparison ?? true,
         };
     });
     const [configTabs, setConfigTabs] = useState<ConfigPermissions>(initialPermissions.config_tabs ?? {});

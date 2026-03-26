@@ -1,14 +1,17 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord } from '../../types';
+import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord } from '../../types';
 import { TrendChart } from '../TrendChart';
 import { BoxPlotChart, BoxPlotDataPoint } from '../BoxPlotChart';
-import { Layers, FlaskConical, Calendar, Settings, X, ChevronDown, ChevronUp, Check, LineChart, BarChart3, Loader2 } from 'lucide-react';
+import { Factory, Layers, FlaskConical, Calendar, Settings, X, ChevronDown, ChevronUp, Check, LineChart, BarChart3, Loader2 } from 'lucide-react';
 import { api } from '../../services/apiProvider';
 import { useToast } from '../Toast';
+import { usePermissions } from '../../services/permissions';
+import { useAuthStore } from '../../stores/authStore';
 
 interface Props {
+    plants: Plant[];
     units: ProductionUnit[];
     subUnits: SubUnit[];
     samples: SampleDefinition[];
@@ -18,7 +21,16 @@ interface Props {
     onTrendRangeChange: (days: number) => void;
 }
 
-export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, parameters, records, trendRange, onTrendRangeChange }) => {
+export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, parameters, records, trendRange, onTrendRangeChange }) => {
+    const userProfile = useAuthStore(state => state.userProfile);
+    const permissions = usePermissions(userProfile);
+
+    // Filter plants based on user scope
+    const accessiblePlants = useMemo(() => {
+        return plants.filter(p => permissions.canAccessScope('plants', p.id));
+    }, [plants, permissions]);
+
+    const [selectedPlantId, setSelectedPlantId] = useState('');
     const [selectedUnitId, setSelectedUnitId] = useState('');
     const [selectedSubUnitId, setSelectedSubUnitId] = useState('');
     const [selectedSampleId, setSelectedSampleId] = useState('');
@@ -77,13 +89,6 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                 return;
             }
 
-            // Only fetch extended data for month or custom ranges
-            // For today/week, the props records (7 days) are sufficient
-            if (dateRange === 'today' || dateRange === 'week') {
-                setExtendedRecords([]);
-                return;
-            }
-
             let startDate = new Date();
             let endDate = new Date();
 
@@ -96,6 +101,13 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                 endDate.setHours(23, 59, 59, 999);
                 startDate.setHours(0, 0, 0, 0);
                 startDate.setDate(startDate.getDate() - 30);
+            } else if (dateRange === 'week') {
+                endDate.setHours(23, 59, 59, 999);
+                startDate.setHours(0, 0, 0, 0);
+                startDate.setDate(startDate.getDate() - 7);
+            } else if (dateRange === 'today') {
+                endDate.setHours(23, 59, 59, 999);
+                startDate.setHours(0, 0, 0, 0);
             }
 
             setIsLoadingExtended(true);
@@ -138,7 +150,7 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
 
 
 
-    const updateParameterConfig = async (paramId: string, paramCode: string, updates: { min_valid?: number | null, max_valid?: number | null }) => {
+    const updateParameterConfig = async (paramId: string, paramCode: string, updates: { min_valid?: number, max_valid?: number }) => {
         try {
             await api.parameters.update(paramId, updates);
             showToast('success', 'Parameter configuration saved');
@@ -156,7 +168,7 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
         setParamAxisConfig(prev => ({ ...prev, [param.code]: { ...currentConfig, yMode: mode } }));
 
         if (mode === 'auto') {
-            updateParameterConfig(param.id, param.code, { min_valid: null, max_valid: null });
+            updateParameterConfig(param.id, param.code, { min_valid: undefined, max_valid: undefined });
         } else {
             // When switching to manual, default to current 0-100 or existing values
             // We effectively implicitly save the current input values (or defaults) to DB
@@ -192,17 +204,33 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
     const [activeTab, setActiveTab] = useState<'global' | 'params'>('global');
     const [editingParamY, setEditingParamY] = useState<string | null>(null);
 
-    // Auto-select Unit
+    // Auto-select Plant
     useEffect(() => {
-        if (units.length > 0) {
-            const isValid = units.some(u => u.id === selectedUnitId);
+        if (accessiblePlants.length > 0) {
+            const isValid = accessiblePlants.some(p => p.id === selectedPlantId);
             if (!isValid) {
-                setSelectedUnitId(units[0].id);
+                setSelectedPlantId(accessiblePlants[0].id);
             }
-        } else if (units.length === 0) {
+        } else if (accessiblePlants.length === 0) {
+            setSelectedPlantId('');
+        }
+    }, [accessiblePlants, selectedPlantId]);
+
+    // Auto-select Unit based on Plant
+    useEffect(() => {
+        if (selectedPlantId) {
+            const availableUnits = units.filter(u => u.plant_id === selectedPlantId);
+            if (availableUnits.length > 0) {
+                if (!availableUnits.find(u => u.id === selectedUnitId)) {
+                    setSelectedUnitId(availableUnits[0].id);
+                }
+            } else {
+                setSelectedUnitId('');
+            }
+        } else {
             setSelectedUnitId('');
         }
-    }, [units, selectedUnitId]);
+    }, [selectedPlantId, units]);
 
     // Auto-select SubUnit based on Unit
     useEffect(() => {
@@ -246,16 +274,12 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
     }, [activeSample, parameters]);
 
     // Calculate filtered records based on date range - must be before conditional return
-    // Use extendedRecords for month/custom ranges (self-fetched), props records for today/week
+    // Use extendedRecords representing fetched data for all ranges
     const sampleRecords = useMemo(() => {
         if (!activeSample) return [];
 
         // Determine which data source to use
-        // For month and custom ranges, use extendedRecords (fetched specifically for this sample)
-        // For today and week, use props records (which cover 7 days)
-        const dataSource = (dateRange === 'month' || dateRange === 'custom')
-            ? extendedRecords
-            : records;
+        const dataSource = extendedRecords;
 
         // Calculate date range boundaries for filtering
         let startDate = new Date();
@@ -362,6 +386,22 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
         <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm m-6 animate-fade-in-up transition-colors">
             <div className="mb-8 flex flex-wrap items-center gap-4 p-4 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-inner transition-colors">
 
+                {/* Plant Filter */}
+                <div className="flex items-center gap-2">
+                    <div className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-400 dark:text-slate-500 shadow-sm transition-colors"><Factory size={16} /></div>
+                    <div className="flex flex-col">
+                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Plant</span>
+                        <select
+                            value={selectedPlantId}
+                            onChange={e => setSelectedPlantId(e.target.value)}
+                            className="bg-transparent font-bold text-slate-700 dark:text-slate-200 outline-none border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600 transition-colors py-1 cursor-pointer min-w-[120px]"
+                        >
+                            {accessiblePlants.map(p => <option key={p.id} value={p.id} className="dark:bg-slate-800 text-slate-200">{p.name}</option>)}
+                        </select>
+                    </div>
+                    <div className="h-8 w-px bg-slate-200 dark:bg-slate-700 mx-2" />
+                </div>
+
                 {/* Unit Filter */}
                 <div className="flex items-center gap-2">
                     <div className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-400 dark:text-slate-500 shadow-sm transition-colors"><Layers size={16} /></div>
@@ -372,7 +412,7 @@ export const TrendsView: React.FC<Props> = ({ units, subUnits, samples, paramete
                             onChange={e => setSelectedUnitId(e.target.value)}
                             className="bg-transparent font-bold text-slate-700 dark:text-slate-200 outline-none border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600 transition-colors py-1 cursor-pointer min-w-[120px]"
                         >
-                            {units.map(u => <option key={u.id} value={u.id} className="dark:bg-slate-800 text-slate-200">{u.name}</option>)}
+                            {units.filter(u => u.plant_id === selectedPlantId).map(u => <option key={u.id} value={u.id} className="dark:bg-slate-800 text-slate-200">{u.name}</option>)}
                         </select>
                     </div>
                     <div className="h-8 w-px bg-slate-200 dark:bg-slate-700 mx-2" />

@@ -1,0 +1,258 @@
+/**
+ * navigationConfig.ts — Single source of truth for all navigation items.
+ *
+ * Used by Sidebar (for menu rendering) and CommandPalette (for Ctrl+K search).
+ * Permission filtering is handled by filterNavByPermissions() at render time.
+ */
+
+import {
+    LayoutGrid, Clock, Calendar, Activity, TrendingUp, BarChart2,
+    GitCompare, ClipboardList, Search, AlertTriangle, Table as TableIcon,
+    Droplets, Package, Layers, Settings, Database, FileSpreadsheet,
+    type LucideIcon,
+} from 'lucide-react';
+import type { FeaturePermissions, ReportPermissions, AnalysisPermissions } from '../types';
+import type { PermissionService } from '../services/permissions';
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+export interface NavItemPermission {
+    feature?: keyof FeaturePermissions;
+    report?: keyof ReportPermissions;
+    analysis?: keyof AnalysisPermissions;
+}
+
+export interface NavItem {
+    id: string;
+    label: string;
+    icon: LucideIcon;
+    /** Full TanStack Router path. Used by useNavigate() and active-state detection. */
+    path: string;
+    /** Layout grouping for section headers in the Sidebar. */
+    section: 'platform' | 'reports-tools';
+    /** Permission requirements — if omitted, item is always visible. */
+    permission?: NavItemPermission;
+    /** Optional badge to display next to the label (e.g., 'New', '3') */
+    badge?: { text: string; variant?: 'new' | 'count' };
+    /** Static children (sub-menus with known paths). */
+    children?: NavItem[];
+    /**
+     * If set, the Sidebar will render a dynamic Plant→Unit→SubUnit tree
+     * for this item instead of (or in addition to) static children.
+     */
+    dynamicChildren?: 'hourly-tree' | 'daily-tree';
+}
+
+// ─── Navigation Config ────────────────────────────────────────────────────────
+
+export const NAVIGATION_CONFIG: NavItem[] = [
+    // ── PLATFORM ──────────────────────────────────────────────────────────────
+    {
+        id: 'dashboard',
+        label: 'Dashboard',
+        icon: LayoutGrid,
+        path: '/dashboard',
+        section: 'platform',
+        permission: { feature: 'dashboard' },
+    },
+    {
+        id: 'input-hourly',
+        label: 'Input Data Hourly',
+        icon: Clock,
+        path: '/dashboard/input/hourly',
+        section: 'platform',
+        permission: { feature: 'input_data_hourly' },
+        dynamicChildren: 'hourly-tree',
+    },
+    {
+        id: 'input-daily',
+        label: 'Input Data Daily',
+        icon: Calendar,
+        path: '/dashboard/input/daily',
+        section: 'platform',
+        permission: { feature: 'input_data_daily' },
+        dynamicChildren: 'daily-tree',
+    },
+    {
+        id: 'analysis',
+        label: 'Analysis',
+        icon: Activity,
+        path: '/dashboard/analysis/trends',   // default to first child
+        section: 'platform',
+        permission: { feature: 'analysis' },
+        children: [
+            {
+                id: 'analysis-trends',
+                label: 'Trends',
+                icon: TrendingUp,
+                path: '/dashboard/analysis/trends',
+                section: 'platform',
+                permission: { analysis: 'trends' },
+            },
+            {
+                id: 'analysis-histogram',
+                label: 'Histogram',
+                icon: BarChart2,
+                path: '/dashboard/analysis/histogram',
+                section: 'platform',
+                permission: { analysis: 'histogram' },
+            },
+            {
+                id: 'analysis-lab-comparison',
+                label: 'Komparasi QA-QC',
+                icon: GitCompare,
+                path: '/dashboard/analysis/lab-comparison',
+                section: 'platform',
+                permission: { analysis: 'lab_comparison' },
+            },
+            {
+                id: 'analysis-executive-summary',
+                label: 'Executive Summary',
+                icon: ClipboardList,
+                path: '/dashboard/analysis/executive-summary',
+                section: 'platform',
+                permission: { analysis: 'executive_summary' },
+            },
+            {
+                id: 'analysis-browser-sampel',
+                label: 'Browser Sampel',
+                icon: Search,
+                path: '/dashboard/analysis/browser-sampel',
+                section: 'platform',
+                permission: { analysis: 'browser_sampel' },
+            },
+            {
+                id: 'analysis-abnormality',
+                label: 'Abnormalitas',
+                icon: AlertTriangle,
+                path: '/dashboard/analysis/abnormality',
+                section: 'platform',
+                permission: { analysis: 'abnormality' },
+            },
+        ],
+    },
+
+    // ── REPORTS & TOOLS ────────────────────────────────────────────────────────
+    {
+        id: 'report',
+        label: 'Report',
+        icon: TableIcon,
+        path: '/reports',
+        section: 'reports-tools',
+        permission: { feature: 'report' },
+        children: [
+            {
+                id: 'report-tabular',
+                label: 'Tabular Data',
+                icon: TableIcon,
+                path: '/reports',
+                section: 'reports-tools',
+                permission: { report: 'tabular' },
+            },
+            {
+                id: 'report-moisture',
+                label: 'Moisture',
+                icon: Droplets,
+                path: '/reports/moisture',
+                section: 'reports-tools',
+                permission: { report: 'moisture' },
+            },
+            {
+                id: 'report-cement-quality',
+                label: 'Cement Quality',
+                icon: Package,
+                path: '/reports/cement-quality',
+                section: 'reports-tools',
+                permission: { report: 'cement_quality' },
+            },
+            {
+                id: 'report-clinker-qaf',
+                label: 'Clinker QAF',
+                icon: Layers,
+                path: '/reports/clinker-qaf',
+                section: 'reports-tools',
+                permission: { report: 'clinker_qaf' },
+            },
+            {
+                id: 'report-qisi',
+                label: 'QISI Dashboard',
+                icon: Activity,
+                path: '/reports/qisi',
+                section: 'reports-tools',
+                permission: { report: 'qisi' },
+            },
+        ],
+    },
+    {
+        id: 'configuration',
+        label: 'Configuration',
+        icon: Settings,
+        path: '/config',
+        section: 'reports-tools',
+        permission: { feature: 'configuration' },
+    },
+    {
+        id: 'data-qa',
+        label: 'Data QA',
+        icon: Database,
+        path: '/data-qa',
+        section: 'reports-tools',
+        permission: { feature: 'data_qa' },
+    },
+    {
+        id: 'offline-input',
+        label: 'Offline Input',
+        icon: FileSpreadsheet,
+        path: '/offline-entry',
+        section: 'reports-tools',
+        permission: { feature: 'offline_input' },
+    },
+    {
+        id: 'sampel-kontrol',
+        label: 'Sampel Kontrol',
+        icon: Droplets,
+        path: '/sampel-kontrol',
+        section: 'reports-tools',
+        permission: { feature: 'sampel_kontrol' },
+    },
+];
+
+// ─── Permission Filtering ─────────────────────────────────────────────────────
+
+/**
+ * Recursively filters nav items based on a user's PermissionService.
+ * Children that have no accessible items are still shown (parent menu stays visible).
+ */
+export function filterNavByPermissions(
+    items: NavItem[],
+    permissions: PermissionService,
+): NavItem[] {
+    return items.reduce<NavItem[]>((acc, item) => {
+        const { permission } = item;
+        if (permission) {
+            if (permission.feature && !permissions.canView(permission.feature)) return acc;
+            if (permission.report && !permissions.canAccessReport(permission.report)) return acc;
+            if (permission.analysis && !permissions.canAccessAnalysis(permission.analysis)) return acc;
+        }
+
+        const filtered: NavItem = { ...item };
+        if (filtered.children) {
+            filtered.children = filterNavByPermissions(filtered.children, permissions);
+        }
+        acc.push(filtered);
+        return acc;
+    }, []);
+}
+
+/**
+ * Returns a flat list of all nav items (including children) for search/command palette.
+ */
+export function flattenNavItems(items: NavItem[]): NavItem[] {
+    return items.reduce<NavItem[]>((acc, item) => {
+        acc.push(item);
+        if (item.children) {
+            acc.push(...flattenNavItems(item.children));
+        }
+        return acc;
+    }, []);
+}

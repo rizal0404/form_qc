@@ -124,15 +124,15 @@ export const ControlSampleValidation: React.FC<Props> = ({ data, loading }) => {
                                                             <div className="grid grid-cols-3 gap-4 flex-1">
                                                                 <div>
                                                                     <span className="text-slate-400 block text-[10px] uppercase">Value</span>
-                                                                    <span className="font-mono font-bold text-slate-700 dark:text-slate-200">{rec.value.toFixed(2)}</span>
+                                                                    <span className="font-mono font-bold text-slate-700 dark:text-slate-200">{Number(rec.value).toFixed(2)}</span>
                                                                 </div>
                                                                 <div>
                                                                     <span className="text-slate-400 block text-[10px] uppercase">True Value</span>
-                                                                    <span className="font-mono text-slate-500 dark:text-slate-400">{rec.trueValue.toFixed(2)}</span>
+                                                                    <span className="font-mono text-slate-500 dark:text-slate-400">{Number(rec.trueValue).toFixed(2)}</span>
                                                                 </div>
                                                                 <div>
                                                                     <span className="text-slate-400 block text-[10px] uppercase">Deviation</span>
-                                                                    <span className="font-mono font-bold text-red-500">{rec.deviation.toFixed(3)}</span>
+                                                                    <span className="font-mono font-bold text-red-500">{Number(rec.deviation).toFixed(3)}</span>
                                                                 </div>
                                                             </div>
                                                         </div>

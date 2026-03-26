@@ -1,39 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-    Chart as ChartJS,
-    CategoryScale,
-    LinearScale,
-    PointElement,
-    LineElement,
-    BarElement,
-    Title,
-    Tooltip,
-    Legend,
-    ChartArea,
-    ScriptableContext,
-    ScatterController,
-    LineController,
-    BarController
-} from 'chart.js';
-import { Chart } from 'react-chartjs-2';
+import { Chart } from '../ui/Chart';
+import type { EChartsOption } from 'echarts';
 import { api } from '../../services/apiProvider';
 import { ClinkerSampleConfig, QAFClinkerBlockData } from '../../types/qafClinker';
 import { Factory, Calendar, CheckCircle, AlertTriangle, TrendingUp, Trophy, Activity, Target, Settings, Download, MoreVertical, Search, Zap, Droplets, Truck, History, Copy, Check } from 'lucide-react';
 import html2canvas from 'html2canvas';
-
-ChartJS.register(
-    CategoryScale,
-    LinearScale,
-    PointElement,
-    LineElement,
-    BarElement,
-    Title,
-    Tooltip,
-    Legend,
-    ScatterController,
-    LineController,
-    BarController
-);
 
 const calculateQisiScore = (qisi: number | null): number => {
     if (qisi === null) return 0;
@@ -171,111 +142,68 @@ export const QISIDashboard: React.FC = () => {
     // Helpers for QAF Charts
     const getDaysLabels = () => {
         if (!selectedSampleData) return [];
-        return selectedSampleData.days.map(d => d.day);
+        return selectedSampleData.days.map(d => String(d.day));
     };
 
     // Chart: C3S (Bar)
-    const c3sChartData = {
-        labels: getDaysLabels(),
-        datasets: [{
-            label: 'QAF C3S %',
+    const c3sChartOption = useMemo<EChartsOption>(() => ({
+        tooltip: { trigger: 'axis', backgroundColor: 'rgba(15, 23, 42, 0.9)', textStyle: { color: '#f8fafc' }, borderWidth: 0 },
+        grid: { top: 20, right: 10, bottom: 20, left: 40 },
+        xAxis: { type: 'category', data: getDaysLabels(), axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+        yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(0,0,0,0.05)' } }, axisLabel: { color: '#94a3b8' } },
+        series: [{
+            name: 'QAF C3S %',
+            type: 'bar',
             data: selectedSampleData?.days.map(d => d.qafC3S || 0) || [],
-            backgroundColor: (context: ScriptableContext<'bar'>) => {
-                const ctx = context.chart.ctx;
-                const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-                gradient.addColorStop(0, '#10b981');
-                gradient.addColorStop(1, '#059669');
-                return gradient;
-            },
-            borderRadius: 4,
+            itemStyle: {
+                color: {
+                    type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+                    colorStops: [{ offset: 0, color: '#10b981' }, { offset: 1, color: '#059669' }]
+                },
+                borderRadius: [4, 4, 0, 0]
+            }
         }]
-    };
+    }), [selectedSampleData]);
 
     // Chart: FCaO (Bar)
-    const fcaoChartData = {
-        labels: getDaysLabels(),
-        datasets: [{
-            label: 'QAF FCaO %',
+    const fcaoChartOption = useMemo<EChartsOption>(() => ({
+        tooltip: { trigger: 'axis', backgroundColor: 'rgba(15, 23, 42, 0.9)', textStyle: { color: '#f8fafc' }, borderWidth: 0 },
+        grid: { top: 20, right: 10, bottom: 20, left: 40 },
+        xAxis: { type: 'category', data: getDaysLabels(), axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+        yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(0,0,0,0.05)' } }, axisLabel: { color: '#94a3b8' } },
+        series: [{
+            name: 'QAF FCaO %',
+            type: 'bar',
             data: selectedSampleData?.days.map(d => d.qafFCaO || 0) || [],
-            backgroundColor: (context: ScriptableContext<'bar'>) => {
-                const ctx = context.chart.ctx;
-                const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-                gradient.addColorStop(0, '#3b82f6');
-                gradient.addColorStop(1, '#2563eb');
-                return gradient;
-            },
-            borderRadius: 4,
+            itemStyle: {
+                color: {
+                    type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+                    colorStops: [{ offset: 0, color: '#3b82f6' }, { offset: 1, color: '#2563eb' }]
+                },
+                borderRadius: [4, 4, 0, 0]
+            }
         }]
-    };
+    }), [selectedSampleData]);
 
     // Chart: Export (Bar)
-    const exportChartData = {
-        labels: getDaysLabels(),
-        datasets: [{
-            label: 'QAF Export %',
+    const exportChartOption = useMemo<EChartsOption>(() => ({
+        tooltip: { trigger: 'axis', backgroundColor: 'rgba(15, 23, 42, 0.9)', textStyle: { color: '#f8fafc' }, borderWidth: 0 },
+        grid: { top: 20, right: 10, bottom: 20, left: 40 },
+        xAxis: { type: 'category', data: getDaysLabels(), axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+        yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(0,0,0,0.05)' } }, axisLabel: { color: '#94a3b8' } },
+        series: [{
+            name: 'QAF Export %',
+            type: 'bar',
             data: selectedSampleData?.days.map(d => d.export || 0) || [],
-            backgroundColor: (context: ScriptableContext<'bar'>) => {
-                const ctx = context.chart.ctx;
-                const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-                gradient.addColorStop(0, '#8b5cf6');
-                gradient.addColorStop(1, '#7c3aed');
-                return gradient;
-            },
-            borderRadius: 4,
-        }]
-    };
-
-    // Scatter: C3S vs FCaO
-    const scatterC3SFCaOData = {
-        datasets: [{
-            label: 'Correlation',
-            data: selectedSampleData?.days
-                .filter(d => d.avgC3S !== null && d.avgFCaO !== null)
-                .map(d => ({ x: d.avgC3S, y: d.avgFCaO })) || [],
-            backgroundColor: '#10b981',
-            pointRadius: 6,
-            pointHoverRadius: 8
-        }]
-    };
-
-    // Scatter: LSF vs FCaO
-    const scatterLSFFCaOData = {
-        datasets: [{
-            label: 'Correlation',
-            data: selectedSampleData?.days
-                .filter(d => d.avgLSF !== null && d.avgFCaO !== null)
-                .map(d => ({ x: d.avgLSF, y: d.avgFCaO })) || [],
-            backgroundColor: '#8b5cf6',
-            pointRadius: 6,
-            pointHoverRadius: 8
-        }]
-    };
-
-    const commonBarOptions = {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-            y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } },
-            x: { grid: { display: false } }
-        }
-    };
-
-    const commonScatterOptions = (xLabel: string, yLabel: string) => ({
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-            x: {
-                title: { display: true, text: xLabel },
-                grid: { display: true, color: 'rgba(0,0,0,0.05)' }
-            },
-            y: {
-                title: { display: true, text: yLabel },
-                grid: { display: true, color: 'rgba(0,0,0,0.05)' }
+            itemStyle: {
+                color: {
+                    type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+                    colorStops: [{ offset: 0, color: '#8b5cf6' }, { offset: 1, color: '#7c3aed' }]
+                },
+                borderRadius: [4, 4, 0, 0]
             }
-        }
-    });
+        }]
+    }), [selectedSampleData]);
 
     // Yesterday's Snapshot
     const snapshotData = useMemo(() => {
@@ -366,7 +294,7 @@ export const QISIDashboard: React.FC = () => {
                         </h2>
                     </div>
                     <div className="flex-grow w-full relative">
-                        <Chart type='bar' data={c3sChartData as any} options={commonBarOptions} />
+                        <Chart option={c3sChartOption} height="100%" />
                     </div>
                 </div>
 
@@ -381,7 +309,7 @@ export const QISIDashboard: React.FC = () => {
                         </h2>
                     </div>
                     <div className="flex-grow w-full relative">
-                        <Chart type='bar' data={fcaoChartData as any} options={commonBarOptions} />
+                        <Chart option={fcaoChartOption} height="100%" />
                     </div>
                 </div>
 
@@ -402,7 +330,7 @@ export const QISIDashboard: React.FC = () => {
                         </div>
                     </div>
                     <div className="flex-grow w-full relative">
-                        <Chart type='bar' data={exportChartData as any} options={commonBarOptions} />
+                        <Chart option={exportChartOption} height="100%" />
                     </div>
                 </div>
 
@@ -508,26 +436,34 @@ export const QISIDashboard: React.FC = () => {
                     <div className="flex-grow relative w-full">
                         {t4Data ? (
                             <Chart
-                                type='bar'
-                                data={{
-                                    labels: Array.from({ length: 31 }, (_, i) => i + 1),
-                                    datasets: [{
-                                        type: 'line' as const, label: 'Rating',
-                                        data: t4Data.days.map(d => calculateQisiScore(d.qisi)),
-                                        borderColor: '#10b981', yAxisID: 'y1'
-                                    }, {
-                                        type: 'bar' as const, label: 'QISI',
-                                        data: t4Data.days.map(d => d.qisi),
-                                        backgroundColor: '#3b82f6', yAxisID: 'y'
-                                    }]
-                                } as any}
-                                options={{
-                                    maintainAspectRatio: false,
-                                    scales: {
-                                        y: { beginAtZero: true, max: 100 },
-                                        y1: { beginAtZero: true, max: 30, position: 'right' }
-                                    }
+                                option={{
+                                    tooltip: { trigger: 'axis', backgroundColor: 'rgba(15, 23, 42, 0.9)', textStyle: { color: '#f8fafc' }, borderWidth: 0 },
+                                    grid: { top: 30, right: 30, bottom: 30, left: 30, containLabel: true },
+                                    xAxis: { type: 'category', data: Array.from({ length: 31 }, (_, i) => String(i + 1)), axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+                                    yAxis: [
+                                        { type: 'value', max: 100, axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: 'rgba(0,0,0,0.05)' } } },
+                                        { type: 'value', max: 30, position: 'right', axisLabel: { color: '#94a3b8' }, splitLine: { show: false } }
+                                    ],
+                                    series: [
+                                        {
+                                            name: 'QISI',
+                                            type: 'bar',
+                                            data: t4Data.days.map(d => d.qisi),
+                                            itemStyle: { color: '#3b82f6', borderRadius: [4, 4, 0, 0] },
+                                            yAxisIndex: 0
+                                        },
+                                        {
+                                            name: 'Rating',
+                                            type: 'line',
+                                            data: t4Data.days.map(d => calculateQisiScore(d.qisi)),
+                                            itemStyle: { color: '#10b981' },
+                                            lineStyle: { color: '#10b981', width: 2 },
+                                            symbolSize: 6,
+                                            yAxisIndex: 1
+                                        }
+                                    ]
                                 }}
+                                height="100%"
                             />
                         ) : <div className="text-center text-slate-400 dark:text-slate-600 mt-20 transition-colors">No Data</div>}
                     </div>
@@ -542,26 +478,34 @@ export const QISIDashboard: React.FC = () => {
                     <div className="flex-grow relative w-full">
                         {t5Data ? (
                             <Chart
-                                type='bar'
-                                data={{
-                                    labels: Array.from({ length: 31 }, (_, i) => i + 1),
-                                    datasets: [{
-                                        type: 'line' as const, label: 'Rating',
-                                        data: t5Data.days.map(d => calculateQisiScore(d.qisi)),
-                                        borderColor: '#10b981', yAxisID: 'y1'
-                                    }, {
-                                        type: 'bar' as const, label: 'QISI',
-                                        data: t5Data.days.map(d => d.qisi),
-                                        backgroundColor: '#8b5cf6', yAxisID: 'y'
-                                    }]
-                                } as any}
-                                options={{
-                                    maintainAspectRatio: false,
-                                    scales: {
-                                        y: { beginAtZero: true, max: 100 },
-                                        y1: { beginAtZero: true, max: 30, position: 'right' }
-                                    }
+                                option={{
+                                    tooltip: { trigger: 'axis', backgroundColor: 'rgba(15, 23, 42, 0.9)', textStyle: { color: '#f8fafc' }, borderWidth: 0 },
+                                    grid: { top: 30, right: 30, bottom: 30, left: 30, containLabel: true },
+                                    xAxis: { type: 'category', data: Array.from({ length: 31 }, (_, i) => String(i + 1)), axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+                                    yAxis: [
+                                        { type: 'value', max: 100, axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: 'rgba(0,0,0,0.05)' } } },
+                                        { type: 'value', max: 30, position: 'right', axisLabel: { color: '#94a3b8' }, splitLine: { show: false } }
+                                    ],
+                                    series: [
+                                        {
+                                            name: 'QISI',
+                                            type: 'bar',
+                                            data: t5Data.days.map(d => d.qisi),
+                                            itemStyle: { color: '#8b5cf6', borderRadius: [4, 4, 0, 0] },
+                                            yAxisIndex: 0
+                                        },
+                                        {
+                                            name: 'Rating',
+                                            type: 'line',
+                                            data: t5Data.days.map(d => calculateQisiScore(d.qisi)),
+                                            itemStyle: { color: '#10b981' },
+                                            lineStyle: { color: '#10b981', width: 2 },
+                                            symbolSize: 6,
+                                            yAxisIndex: 1
+                                        }
+                                    ]
                                 }}
+                                height="100%"
                             />
                         ) : <div className="text-center text-slate-400 mt-20">No Data</div>}
                     </div>
@@ -571,7 +515,7 @@ export const QISIDashboard: React.FC = () => {
     );
 
     return (
-        <div ref={dashboardRef} className="min-h-screen bg-[#f0f4f8] dark:bg-slate-950 text-slate-800 dark:text-slate-200 font-sans p-6 overflow-y-auto transition-colors">
+        <div ref={dashboardRef} className="flex-1 min-h-0 h-full bg-[#f0f4f8] dark:bg-slate-950 text-slate-800 dark:text-slate-200 font-sans p-6 overflow-y-auto transition-colors">
             {/* Header */}
             <header className="max-w-7xl mx-auto mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="flex items-center gap-4">

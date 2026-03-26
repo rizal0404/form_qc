@@ -8,7 +8,6 @@ import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { api } from '../services/apiProvider';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, TimeSettings, Shift, UserProfile, QualityTarget } from '../types';
-import { Sidebar } from '../components/Sidebar';
 import { getAggregationKey } from '../services/timeUtils';
 import { MoistureReportTab } from '../components/reports/MoistureReportTab';
 import { QAFClinkerReportTab } from '../components/reports/QAFClinkerReportTab';
@@ -41,7 +40,7 @@ const isClinkerSample = (
   const unitMatch = unit?.name?.toLowerCase().includes('kiln');
   const subUnitMatch = subUnit?.name?.toLowerCase().includes('kiln');
 
-  return categoryMatch || nameMatch || unitMatch || subUnitMatch;
+  return Boolean(categoryMatch || nameMatch || unitMatch || subUnitMatch);
 };
 
 type AggregationMode = 'none' | 'hourly' | 'daily' | 'monthly';
@@ -51,9 +50,11 @@ type ReportTab = 'tabular' | 'moisture' | 'qafClinker' | 'histogram' | 'cementQu
 
 interface ReportProps {
   userProfile: UserProfile | null;
+  /** Active tab is driven by the router (nested routes). Defaults to 'tabular'. */
+  activeTab?: ReportTab;
 }
 
-export const Report: React.FC<ReportProps> = ({ userProfile }) => {
+export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabular' }) => {
   const [loading, setLoading] = useState(false);
   const [animateIn, setAnimateIn] = useState(false);
 
@@ -80,29 +81,29 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
   const [aggregation, setAggregation] = useState<AggregationMode>('none');
   const [aggregationType, setAggregationType] = useState<AggregationType>('average');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [currentHash, setCurrentHash] = useState(window.location.hash);
+
+  // Column Filters
+  const [columnFilters, setColumnFilters] = useState({
+    quality: true,
+    production: true,
+    calculated: true
+  });
+  const [showColumnDropdown, setShowColumnDropdown] = useState(false);
+  const columnDropdownRef = React.useRef<HTMLDivElement>(null);
+  const [highlightEnabled, setHighlightEnabled] = useState(false);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (columnDropdownRef.current && !columnDropdownRef.current.contains(event.target as Node)) {
+        setShowColumnDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Session State
   const [activeSession, setActiveSession] = useState<{ operator: string, shift: string }>({ operator: '', shift: '' });
-
-  // Sync hash changes
-  useEffect(() => {
-    const handleHashChange = () => setCurrentHash(window.location.hash);
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
-
-  const activeTab: ReportTab = useMemo(() => {
-    if (currentHash.includes('moisture')) return 'moisture';
-    if (currentHash.includes('cement-quality')) return 'cementQuality';
-    if (currentHash.includes('clinker-qaf')) return 'qafClinker';
-    if (currentHash.includes('QISI')) return 'qisi';
-    if (currentHash.includes('lab-comparison')) return 'labComparison';
-    if (currentHash.includes('histogram')) return 'histogram';
-    if (currentHash.includes('executive')) return 'executive';
-    return 'tabular';
-  }, [currentHash]);
 
   // Data
   const [processedData, setProcessedData] = useState<any[]>([]);
@@ -220,8 +221,8 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
         startOfCurrentProdDay.setDate(startOfCurrentProdDay.getDate() - 1);
       }
 
-      let startDate: Date;
-      let endDate: Date;
+      let startDate: Date = new Date(startOfCurrentProdDay);
+      let endDate: Date = new Date(startOfCurrentProdDay);
 
       switch (dateRange) {
         case 'today':
@@ -274,7 +275,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
     const { startDate, endDate } = calculateBoundaries();
 
     try {
-      let data = [];
+      let data: any[] = [];
       if (aggregation === 'none') {
         const raw = await api.records.getRawByDateRange(selectedSampleId, startDate, endDate);
         data = raw.map(r => ({ ...r, _timeLabel: new Date(r.scheduled_time).toLocaleString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' }) }));
@@ -306,6 +307,16 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
       .filter(p => p.sample_definition_id === selectedSampleId)
       .sort((a, b) => a.order_index - b.order_index);
   }, [selectedSampleId, parameters]);
+
+  const visibleParameters = useMemo(() => {
+    return activeParameters.filter(p => {
+      if (p.is_calculated) return columnFilters.calculated;
+      if (p.parameter_type === 'production_input' || p.parameter_type === 'production_calculated') return columnFilters.production;
+      
+      // Treat explicitly 'quality' OR uncategorized/empty as 'quality'
+      return columnFilters.quality;
+    });
+  }, [activeParameters, columnFilters]);
 
   // Detect if current sample is clinker
   const selectedSample = samples.find(s => s.id === selectedSampleId);
@@ -516,7 +527,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
 
       // Title Row
       const sampleName = samples.find(s => s.id === selectedSampleId)?.name || 'Report';
-      const totalCols = 2 + activeParameters.length + 1; // Time, Status, Params..., Notes
+      const totalCols = 2 + visibleParameters.length + 1; // Time, Status, Params..., Notes
       sheet.mergeCells(1, 1, 1, totalCols);
       const titleCell = sheet.getCell(1, 1);
       titleCell.value = `Quality Data Report - ${sampleName}`;
@@ -532,7 +543,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
 
       // Header Row
       const headerRow = sheet.getRow(4);
-      const headers = ['Time', 'Status', ...activeParameters.map(p => p.name), 'Notes'];
+      const headers = ['Time', 'Status', ...visibleParameters.map(p => p.name), 'Notes'];
       headers.forEach((h, idx) => {
         const cell = headerRow.getCell(idx + 1);
         cell.value = h;
@@ -545,7 +556,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
       // Set column widths
       sheet.getColumn(1).width = 20; // Time
       sheet.getColumn(2).width = 12; // Status
-      activeParameters.forEach((_, idx) => {
+      visibleParameters.forEach((_, idx) => {
         sheet.getColumn(idx + 3).width = 12;
       });
       sheet.getColumn(headers.length).width = 30; // Notes
@@ -567,7 +578,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
         statusCell.alignment = { horizontal: 'center' };
 
         // Parameter Values
-        activeParameters.forEach((p, pIdx) => {
+        visibleParameters.forEach((p, pIdx) => {
           const cell = dataRow.getCell(pIdx + 3);
           const val = row.values?.[p.code] ?? row.production_values?.[p.code];
           if (typeof val === 'number') {
@@ -607,7 +618,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
         statusCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
 
         // Stats Values
-        activeParameters.forEach((p, pIdx) => {
+        visibleParameters.forEach((p, pIdx) => {
           const cell = row.getCell(pIdx + 3);
           let val: number | null | undefined;
           if (statsKeys[sIdx] === 'qaf') {
@@ -661,348 +672,412 @@ export const Report: React.FC<ReportProps> = ({ userProfile }) => {
     return rows;
   }, [isCurrentSampleClinker, clinkerExportTargets]);
 
+  // Helper to determine highlight color based on value, target, and computed standard deviation
+  const getHighlightClass = (val: number | null | undefined, paramId: string, paramCode: string) => {
+    if (!highlightEnabled || typeof val !== 'number') return '';
+    const target = qualityTargets.find(t => t.parameter_id === paramId);
+    if (!target || (target.min_value === null && target.max_value === null)) return '';
+
+    let isOut = false;
+    let diff = 0;
+
+    if (target.min_value !== null && val < target.min_value) {
+      isOut = true;
+      diff = target.min_value - val;
+    } else if (target.max_value !== null && val > target.max_value) {
+      isOut = true;
+      diff = val - target.max_value;
+    }
+
+    if (!isOut) {
+      return 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 font-bold'; // hijau muda
+    }
+
+    const std = statistics[paramCode]?.std || 0;
+
+    if (std > 0) {
+      if (diff > 2 * std) {
+        return 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 font-bold'; // merah muda (paling jauh)
+      } else if (diff > 1 * std) {
+        return 'bg-yellow-200 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300 font-bold'; // kuning muda (sedang)
+      }
+    }
+    
+    // Out of target, tapi selisih <= 1 std atau std belum ada
+    return 'bg-yellow-50 text-yellow-600 dark:bg-yellow-900/20 dark:text-yellow-400 font-semibold';
+  };
+
   return (
-    <div className="flex h-screen bg-[#F8FAFC] font-sans text-slate-800 overflow-hidden selection:bg-blue-200">
+    <main className="flex-1 flex flex-col min-w-0 min-h-0 relative h-full">
+      <div className="absolute top-0 left-0 w-full h-64 bg-gradient-to-b from-blue-50 to-transparent dark:from-blue-900/10 dark:to-transparent pointer-events-none" />
 
-      <Sidebar
-        currentHash={currentHash}
-        onNavigate={(hash) => window.location.hash = hash}
-        userProfile={userProfile}
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
-      >
-        {plants.length === 0 && !loading && (
-          <div className="text-[10px] text-slate-400 px-4 italic py-2">
-            {userProfile?.role === 'admin' ? "No plants defined." : "No plants assigned."}
+      <header className="px-8 py-6 flex items-center justify-between relative z-10">
+        <div>
+          <div className="flex items-center gap-2 text-slate-400 text-sm font-medium mb-1">
+            <span>Reports</span><ChevronRight size={14} /><span className="text-blue-600 bg-blue-50 dark:bg-blue-900/20 dark:text-blue-400 px-2 py-0.5 rounded-md">
+              {activeTab === 'tabular' && 'Tabular Data'}
+              {activeTab === 'moisture' && 'Moisture'}
+              {activeTab === 'cementQuality' && 'Cement Quality'}
+              {activeTab === 'qafClinker' && 'Clinker QAF'}
+              {activeTab === 'qisi' && 'QISI'}
+              {activeTab === 'labComparison' && 'Lab Comparison'}
+              {activeTab === 'histogram' && 'Histogram'}
+              {activeTab === 'executive' && 'Executive Summary'}
+            </span>
           </div>
-        )}
-        {plants.map(plant => {
-          // In Report view, sidebar items function as navigation back to Dashboard (Data Entry)
-          // We don't expand them here to keep it clean, or we simply act as links
-          const isPlantActive = false;
+          <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">
+            {activeTab === 'tabular' && "Quality Data Report"}
+            {activeTab === 'moisture' && "Laporan Moisture Bahan"}
+            {activeTab === 'cementQuality' && "Laporan Mutu Semen"}
+            {activeTab === 'qafClinker' && "Laporan QAF Clinker"}
+            {activeTab === 'qisi' && "QISI Dashboard"}
+            {activeTab === 'labComparison' && "Komparasi QA vs QC"}
+            {activeTab === 'histogram' && "Laporan Histogram Quality"}
+            {activeTab === 'executive' && "Daily Executive Summary"}
+          </h2>
+        </div>
 
-          return (
-            <div key={plant.id} className="mb-2">
-              <button
-                onClick={() => window.location.hash = ''}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 group text-slate-300 hover:bg-white/5 hover:text-white`}
-              >
-                <div className={`p-1.5 rounded-lg bg-white/5 text-slate-400 group-hover:text-blue-300`}>
-                  <Activity size={16} />
-                </div>
-                <span className="font-bold text-sm tracking-wide text-left">{plant.name}</span>
-                <div className="ml-auto opacity-0 group-hover:opacity-100 transition-opacity">
-                  <ChevronRight size={14} />
-                </div>
-              </button>
+
+        <div className="flex items-center gap-3">
+          <div className="hidden sm:flex bg-white rounded-xl p-1 shadow-sm border border-slate-200 mr-2 items-center px-3 gap-3">
+            <div className="flex items-center gap-2 text-sm font-medium text-slate-600 border-r border-slate-200 pr-3">
+              <User size={16} className={activeSession.operator ? 'text-emerald-500' : 'text-slate-400'} />
+              {activeSession.operator || <span className="italic text-slate-400">No Operator</span>}
             </div>
-          );
-        })}
-      </Sidebar>
-
-      <main className="flex-1 flex flex-col min-w-0 relative">
-        <div className="absolute top-0 left-0 w-full h-64 bg-gradient-to-b from-blue-50 to-transparent pointer-events-none" />
-
-        <header className="px-8 py-6 flex items-center justify-between relative z-10">
-          <div>
-            <div className="flex items-center gap-2 text-slate-400 text-sm font-medium mb-1">
-              <button
-                onClick={() => setIsSidebarOpen(true)}
-                className="md:hidden w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20 mr-4"
-              >
-                <Factory size={20} />
-              </button>
-              <span>Analysis</span><ChevronRight size={14} /><span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">Report</span>
+            <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
+              <Briefcase size={16} className={activeSession.shift ? 'text-blue-500' : 'text-slate-400'} />
+              {activeSession.shift || <span className="italic text-slate-400">No Shift</span>}
             </div>
-            <h2 className="text-2xl font-bold text-slate-800">
-              {activeTab === 'tabular' && "Quality Data Report"}
-              {activeTab === 'moisture' && "Laporan Moisture Bahan"}
-              {activeTab === 'cementQuality' && "Laporan Mutu Semen"}
-              {activeTab === 'qafClinker' && "Laporan QAF Clinker"}
-              {activeTab === 'qisi' && "QISI Dashboard"}
-              {activeTab === 'labComparison' && "Komparasi QA vs QC"}
-              {activeTab === 'histogram' && "Laporan Histogram Quality"}
-              {activeTab === 'executive' && "Daily Executive Summary"}
-            </h2>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:flex bg-white rounded-xl p-1 shadow-sm border border-slate-200 mr-2 items-center px-3 gap-3">
-              <div className="flex items-center gap-2 text-sm font-medium text-slate-600 border-r border-slate-200 pr-3">
-                <User size={16} className={activeSession.operator ? 'text-emerald-500' : 'text-slate-400'} />
-                {activeSession.operator || <span className="italic text-slate-400">No Operator</span>}
-              </div>
-              <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
-                <Briefcase size={16} className={activeSession.shift ? 'text-blue-500' : 'text-slate-400'} />
-                {activeSession.shift || <span className="italic text-slate-400">No Shift</span>}
-              </div>
-            </div>
-
-            {/* Role Badge & Logout */}
-            {userProfile && (
-              <div className="flex items-center gap-2 bg-white rounded-xl shadow-sm border border-slate-200 px-3 py-1.5">
-                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${userProfile.role === 'admin'
-                  ? 'bg-purple-100 text-purple-700'
-                  : userProfile.role === 'operator'
-                    ? 'bg-emerald-100 text-emerald-700'
-                    : 'bg-amber-100 text-amber-700'
-                  }`}>
-                  {userProfile.role.toUpperCase()}
-                </span>
-                <button
-                  onClick={async () => {
-                    try {
-                      const { supabase } = await import('../services/supabaseClient');
-                      if (supabase) {
-                        const { error } = await supabase.auth.signOut();
-                        if (error) console.warn("Logout warning:", error.message);
-                      }
-                    } catch (err) {
-                      console.error("Logout failed:", err);
-                    } finally {
-                      localStorage.clear();
-                      window.location.href = '/';
+          {/* Role Badge & Logout */}
+          {userProfile && (
+            <div className="flex items-center gap-2 bg-white rounded-xl shadow-sm border border-slate-200 px-3 py-1.5">
+              <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${userProfile.role === 'admin'
+                ? 'bg-purple-100 text-purple-700'
+                : userProfile.role === 'operator'
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-amber-100 text-amber-700'
+                }`}>
+                {userProfile.role.toUpperCase()}
+              </span>
+              <button
+                onClick={async () => {
+                  try {
+                    const { supabase } = await import('../services/supabaseClient');
+                    if (supabase) {
+                      const { error } = await supabase.auth.signOut();
+                      if (error) console.warn("Logout warning:", error.message);
                     }
-                  }}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all"
-                  title="Sign Out"
-                >
-                  <LogOut size={16} />
-                </button>
+                  } catch (err) {
+                    console.error("Logout failed:", err);
+                  } finally {
+                    localStorage.clear();
+                    window.location.href = '/';
+                  }
+                }}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all"
+                title="Sign Out"
+              >
+                <LogOut size={16} />
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <div className={`flex-1 min-h-0 overflow-hidden px-8 pb-8 flex flex-col gap-6 transition-all duration-700 ${animateIn ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
+
+        {/* Tabular Report Tab Content */}
+        {activeTab === 'tabular' && (
+          <>
+            <div className="relative z-50 bg-white/60 backdrop-blur-sm rounded-3xl border border-white/40 shadow-xl shadow-slate-200/50 p-4 flex flex-row items-center justify-between gap-4 flex-wrap">
+              <div className="flex flex-wrap gap-2 items-center">
+                <div className="flex items-center gap-1 bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm"><Factory size={14} className="text-slate-400" />
+                  {plants.length > 0 ? (
+                    <select value={selectedPlantId} onChange={e => setSelectedPlantId(e.target.value)} className="bg-transparent text-xs font-bold text-slate-700 outline-none w-28">
+                      {plants.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    </select>
+                  ) : (
+                    <span className="text-xs italic text-gray-400 px-2">No Access</span>
+                  )}
+                </div>
+                <ChevronRight size={14} className="text-slate-300" />
+                <select value={selectedUnitId} onChange={e => setSelectedUnitId(e.target.value)} className="bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm text-xs font-bold text-slate-700 outline-none w-28">{units.filter(u => u.plant_id === selectedPlantId).map(u => (<option key={u.id} value={u.id}>{u.name}</option>))}</select>
+                <ChevronRight size={14} className="text-slate-300" />
+                <select value={selectedSubUnitId} onChange={e => setSelectedSubUnitId(e.target.value)} className="bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm text-xs font-bold text-slate-700 outline-none w-28">{subUnits.filter(su => su.unit_id === selectedUnitId).map(su => (<option key={su.id} value={su.id}>{su.name}</option>))}</select>
+                <ChevronRight size={14} className="text-slate-300" />
+                <div className="flex items-center gap-1 bg-blue-50 px-2 py-1.5 rounded-lg border border-blue-100 shadow-sm"><select value={selectedSampleId} onChange={e => setSelectedSampleId(e.target.value)} className="bg-transparent text-xs font-bold text-blue-700 outline-none w-32">{samples.filter(s => s.sub_unit_id === selectedSubUnitId).map(s => (<option key={s.id} value={s.id}>{s.name}</option>))}</select></div>
               </div>
-            )}
-          </div>
-        </header>
 
-        <div className={`flex-1 overflow-hidden px-8 pb-8 flex flex-col gap-6 transition-all duration-700 ${animateIn ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
-
-          {/* Tabular Report Tab Content */}
-          {activeTab === 'tabular' && (
-            <>
-              <div className="bg-white/60 backdrop-blur-sm rounded-3xl border border-white/40 shadow-xl shadow-slate-200/50 p-4 flex flex-row items-center justify-between gap-4 flex-wrap">
-                <div className="flex flex-wrap gap-2 items-center">
-                  <div className="flex items-center gap-1 bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm"><Factory size={14} className="text-slate-400" />
-                    {plants.length > 0 ? (
-                      <select value={selectedPlantId} onChange={e => setSelectedPlantId(e.target.value)} className="bg-transparent text-xs font-bold text-slate-700 outline-none w-28">
-                        {plants.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                      </select>
-                    ) : (
-                      <span className="text-xs italic text-gray-400 px-2">No Access</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex gap-2 flex-wrap items-center">
+                  {/* Column Filters Dropdown */}
+                  <div className="relative" ref={columnDropdownRef}>
+                    <button
+                      onClick={() => setShowColumnDropdown(!showColumnDropdown)}
+                      className={`flex items-center gap-2 pl-3 pr-3 py-1.5 border rounded-lg text-xs font-medium shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${showColumnDropdown ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'}`}
+                    >
+                      <Layers size={14} className={showColumnDropdown ? 'text-blue-500' : 'text-slate-400'} />
+                      <span>Kolom</span>
+                    </button>
+                    {showColumnDropdown && (
+                      <div className="absolute top-full left-0 mt-1.5 w-48 bg-white border border-slate-200 shadow-xl rounded-xl z-50 overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2">
+                        <div className="px-3 py-2 border-b border-slate-100 bg-slate-50/50">
+                          <span className="text-xs font-bold text-slate-800">Tampilkan Kolom</span>
+                        </div>
+                        <div className="p-2 flex flex-col gap-1">
+                          <label className="flex items-center gap-2 px-2 py-1.5 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors group">
+                            <input
+                              type="checkbox"
+                              checked={columnFilters.quality}
+                              onChange={(e) => setColumnFilters(prev => ({ ...prev, quality: e.target.checked }))}
+                              className="w-3.5 h-3.5 rounded border-slate-300 text-blue-500 focus:ring-blue-500/20"
+                            />
+                            <span className="text-xs font-medium text-slate-700 group-hover:text-slate-900">Param. Kualitas</span>
+                          </label>
+                          <label className="flex items-center gap-2 px-2 py-1.5 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors group">
+                            <input
+                              type="checkbox"
+                              checked={columnFilters.production}
+                              onChange={(e) => setColumnFilters(prev => ({ ...prev, production: e.target.checked }))}
+                              className="w-3.5 h-3.5 rounded border-slate-300 text-blue-500 focus:ring-blue-500/20"
+                            />
+                            <span className="text-xs font-medium text-slate-700 group-hover:text-slate-900">Param. Produksi</span>
+                          </label>
+                          <label className="flex items-center gap-2 px-2 py-1.5 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors group">
+                            <input
+                              type="checkbox"
+                              checked={columnFilters.calculated}
+                              onChange={(e) => setColumnFilters(prev => ({ ...prev, calculated: e.target.checked }))}
+                              className="w-3.5 h-3.5 rounded border-slate-300 text-blue-500 focus:ring-blue-500/20"
+                            />
+                            <span className="text-xs font-medium text-slate-700 group-hover:text-slate-900">Param. Kalkulasi</span>
+                          </label>
+                        </div>
+                        <div className="px-3 py-2 border-t border-slate-100 bg-slate-50 flex justify-end">
+                          <button
+                            onClick={() => setColumnFilters({ quality: true, production: true, calculated: true })}
+                            className="text-[11px] font-bold text-blue-600 hover:text-blue-800 transition-colors"
+                          >
+                            Pilih Semua
+                          </button>
+                        </div>
+                      </div>
                     )}
                   </div>
-                  <ChevronRight size={14} className="text-slate-300" />
-                  <select value={selectedUnitId} onChange={e => setSelectedUnitId(e.target.value)} className="bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm text-xs font-bold text-slate-700 outline-none w-28">{units.filter(u => u.plant_id === selectedPlantId).map(u => (<option key={u.id} value={u.id}>{u.name}</option>))}</select>
-                  <ChevronRight size={14} className="text-slate-300" />
-                  <select value={selectedSubUnitId} onChange={e => setSelectedSubUnitId(e.target.value)} className="bg-white px-2 py-1.5 rounded-lg border border-slate-200 shadow-sm text-xs font-bold text-slate-700 outline-none w-28">{subUnits.filter(su => su.unit_id === selectedUnitId).map(su => (<option key={su.id} value={su.id}>{su.name}</option>))}</select>
-                  <ChevronRight size={14} className="text-slate-300" />
-                  <div className="flex items-center gap-1 bg-blue-50 px-2 py-1.5 rounded-lg border border-blue-100 shadow-sm"><select value={selectedSampleId} onChange={e => setSelectedSampleId(e.target.value)} className="bg-transparent text-xs font-bold text-blue-700 outline-none w-32">{samples.filter(s => s.sub_unit_id === selectedSubUnitId).map(s => (<option key={s.id} value={s.id}>{s.name}</option>))}</select></div>
-                </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex gap-2 flex-wrap items-center">
+                  <div className="relative group">
+                    <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
+                      <Calendar size={14} className="text-slate-400 group-focus-within:text-blue-500" />
+                    </div>
+                    <select
+                      value={dateRange}
+                      onChange={(e) => {
+                        const val = e.target.value as DateRangeOption;
+                        setDateRange(val);
+                        // Reset custom dates when switching away from custom
+                        if (val !== 'custom') {
+                          setCustomStartDate('');
+                          setCustomEndDate('');
+                        }
+                      }}
+                      className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px]"
+                    >
+                      <option value="today">Today</option>
+                      <option value="yesterday">Yesterday</option>
+                      <option value="week">Week</option>
+                      <option value="month">Month</option>
+                      <option value="custom">Custom...</option>
+                    </select>
+                  </div>
+
+                  {/* Custom Date Picker */}
+                  {dateRange === 'custom' && (
+                    <div className="flex items-center gap-1.5 bg-blue-50 px-2 py-1 rounded-lg border border-blue-100">
+                      <input
+                        type="date"
+                        value={customStartDate}
+                        onChange={(e) => setCustomStartDate(e.target.value)}
+                        className="bg-transparent text-xs font-medium text-blue-700 outline-none w-[110px] cursor-pointer"
+                        title="Start Date"
+                      />
+                      <span className="text-blue-400 text-xs">→</span>
+                      <input
+                        type="date"
+                        value={customEndDate}
+                        onChange={(e) => setCustomEndDate(e.target.value)}
+                        min={customStartDate}
+                        className="bg-transparent text-xs font-medium text-blue-700 outline-none w-[110px] cursor-pointer"
+                        title="End Date (optional, leave empty for single day)"
+                        placeholder="Same day"
+                      />
+                    </div>
+                  )}
+                  <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Briefcase size={14} className="text-slate-400 group-focus-within:text-blue-500" /></div><select value={selectedShift} onChange={(e) => setSelectedShift(e.target.value as any)} disabled={aggregation !== 'none'} className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px] disabled:opacity-50 disabled:bg-slate-50"><option value="all">All Shifts</option>{shifts.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}</select></div>
+
+                  {/* Aggregation Mode & Type - Grouped Together */}
+                  <div className="flex items-center gap-1 bg-indigo-50 px-1.5 py-0.5 rounded-lg border border-indigo-100">
                     <div className="relative group">
                       <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
-                        <Calendar size={14} className="text-slate-400 group-focus-within:text-blue-500" />
+                        <Filter size={14} className="text-indigo-400 group-focus-within:text-indigo-600" />
                       </div>
                       <select
-                        value={dateRange}
-                        onChange={(e) => {
-                          const val = e.target.value as DateRangeOption;
-                          setDateRange(val);
-                          // Reset custom dates when switching away from custom
-                          if (val !== 'custom') {
-                            setCustomStartDate('');
-                            setCustomEndDate('');
-                          }
-                        }}
-                        className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px]"
+                        value={aggregation}
+                        onChange={(e) => setAggregation(e.target.value as any)}
+                        className="pl-8 pr-2 py-1 bg-transparent text-xs font-bold text-indigo-700 outline-none appearance-none cursor-pointer min-w-[80px]"
                       >
-                        <option value="today">Today</option>
-                        <option value="yesterday">Yesterday</option>
-                        <option value="week">Week</option>
-                        <option value="month">Month</option>
-                        <option value="custom">Custom...</option>
+                        <option value="none">Raw</option>
+                        <option value="hourly">Hourly</option>
+                        <option value="daily">Daily</option>
+                        <option value="monthly">Monthly</option>
                       </select>
                     </div>
 
-                    {/* Custom Date Picker */}
-                    {dateRange === 'custom' && (
-                      <div className="flex items-center gap-1.5 bg-blue-50 px-2 py-1 rounded-lg border border-blue-100">
-                        <input
-                          type="date"
-                          value={customStartDate}
-                          onChange={(e) => setCustomStartDate(e.target.value)}
-                          className="bg-transparent text-xs font-medium text-blue-700 outline-none w-[110px] cursor-pointer"
-                          title="Start Date"
-                        />
-                        <span className="text-blue-400 text-xs">→</span>
-                        <input
-                          type="date"
-                          value={customEndDate}
-                          onChange={(e) => setCustomEndDate(e.target.value)}
-                          min={customStartDate}
-                          className="bg-transparent text-xs font-medium text-blue-700 outline-none w-[110px] cursor-pointer"
-                          title="End Date (optional, leave empty for single day)"
-                          placeholder="Same day"
-                        />
-                      </div>
-                    )}
-                    <div className="relative group"><div className="absolute inset-y-0 left-2 flex items-center pointer-events-none"><Briefcase size={14} className="text-slate-400 group-focus-within:text-blue-500" /></div><select value={selectedShift} onChange={(e) => setSelectedShift(e.target.value as any)} disabled={aggregation !== 'none'} className="pl-8 pr-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 cursor-pointer min-w-[100px] disabled:opacity-50 disabled:bg-slate-50"><option value="all">All Shifts</option>{shifts.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}</select></div>
-
-                    {/* Aggregation Mode & Type - Grouped Together */}
-                    <div className="flex items-center gap-1 bg-indigo-50 px-1.5 py-0.5 rounded-lg border border-indigo-100">
-                      <div className="relative group">
-                        <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
-                          <Filter size={14} className="text-indigo-400 group-focus-within:text-indigo-600" />
-                        </div>
-                        <select
-                          value={aggregation}
-                          onChange={(e) => setAggregation(e.target.value as any)}
-                          className="pl-8 pr-2 py-1 bg-transparent text-xs font-bold text-indigo-700 outline-none appearance-none cursor-pointer min-w-[80px]"
-                        >
-                          <option value="none">Raw</option>
-                          <option value="hourly">Hourly</option>
-                          <option value="daily">Daily</option>
-                          <option value="monthly">Monthly</option>
-                        </select>
-                      </div>
-
-                      {aggregation !== 'none' && (
-                        <>
-                          <span className="text-indigo-300 text-xs">|</span>
-                          <div className="relative group animate-in fade-in slide-in-from-left-2">
-                            <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
-                              <Calculator size={14} className="text-indigo-400 group-focus-within:text-indigo-600" />
-                            </div>
-                            <select
-                              value={aggregationType}
-                              onChange={(e) => setAggregationType(e.target.value as AggregationType)}
-                              className="pl-8 pr-2 py-1 bg-transparent text-xs font-bold text-indigo-700 outline-none appearance-none cursor-pointer min-w-[100px]"
-                            >
-                              <option value="average">Average</option>
-                              <option value="std_dev">Std Dev</option>
-                            </select>
+                    {aggregation !== 'none' && (
+                      <>
+                        <span className="text-indigo-300 text-xs">|</span>
+                        <div className="relative group animate-in fade-in slide-in-from-left-2">
+                          <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
+                            <Calculator size={14} className="text-indigo-400 group-focus-within:text-indigo-600" />
                           </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <button onClick={fetchData} disabled={loading} className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 hover:border-blue-100 transition-all shadow-sm" title="Refresh"><RefreshCw size={16} className={`${loading ? 'animate-spin' : ''}`} /></button>
-                    <button onClick={handleExport} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 hover:shadow-lg hover:shadow-slate-900/20 transition-all shadow-sm"><FileDown size={14} /><span>Export XLSX</span></button>
+                          <select
+                            value={aggregationType}
+                            onChange={(e) => setAggregationType(e.target.value as AggregationType)}
+                            className="pl-8 pr-2 py-1 bg-transparent text-xs font-bold text-indigo-700 outline-none appearance-none cursor-pointer min-w-[100px]"
+                          >
+                            <option value="average">Average</option>
+                            <option value="std_dev">Std Dev</option>
+                          </select>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
+
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setHighlightEnabled(!highlightEnabled)}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all shadow-sm ${highlightEnabled ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-white border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 hover:border-blue-100'}`}
+                    title="Toggle Data Highlight"
+                  >
+                    <Activity size={14} className={highlightEnabled ? 'text-blue-500' : ''} />
+                    <span className="hidden sm:inline">Highlight</span>
+                  </button>
+                  <button onClick={fetchData} disabled={loading} className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 hover:border-blue-100 transition-all shadow-sm" title="Refresh"><RefreshCw size={16} className={`${loading ? 'animate-spin' : ''}`} /></button>
+                  <button onClick={handleExport} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 hover:shadow-lg hover:shadow-slate-900/20 transition-all shadow-sm"><FileDown size={14} /><span>Export XLSX</span></button>
+                </div>
               </div>
+            </div>
 
-              <div className="flex-1 bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden flex flex-col relative">
-                {loading && (<div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-30 flex items-center justify-center"><div className="flex flex-col items-center gap-3"><RefreshCw size={32} className="text-blue-500 animate-spin" /><span className="text-sm font-medium text-slate-500">Loading Analysis Data...</span></div></div>)}
+            <div className="flex-1 min-h-0 bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden flex flex-col relative">
+              {loading && (<div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-30 flex items-center justify-center"><div className="flex flex-col items-center gap-3"><RefreshCw size={32} className="text-blue-500 animate-spin" /><span className="text-sm font-medium text-slate-500">Loading Analysis Data...</span></div></div>)}
 
-                <div className="overflow-auto flex-1">
-                  <table className="w-full text-left border-collapse">
-                    <thead className="bg-slate-50 sticky top-0 z-10 shadow-sm"><tr><th onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')} className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 border-b border-slate-100 cursor-pointer hover:bg-slate-100 transition-colors group flex items-center gap-1">Time <ArrowUpDown size={12} className={`transition-opacity ${sortOrder === 'desc' ? 'opacity-100 text-blue-500' : 'opacity-40 group-hover:opacity-70'}`} /></th>{activeParameters.map(p => (<th key={p.id} className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 text-right border-b border-slate-100">{p.name} <span className="text-[9px] text-slate-400">({p.unit})</span></th>))}<th className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 border-b border-slate-100">Notes</th></tr></thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {finalData.length > 0 ? finalData.map((row, idx) => (
-                        <tr key={idx} className="hover:bg-blue-50/30 transition-colors group">
-                          <td className="px-2 py-1 text-xs font-medium text-slate-700 whitespace-nowrap border-r border-slate-100">{row._timeLabel}</td>
-                          {activeParameters.map(p => {
-                            // Use std_values when aggregationType is std_dev and aggregation is not 'none'
-                            let val;
-                            if (aggregation !== 'none' && aggregationType === 'std_dev' && row.std_values) {
-                              val = row.std_values[p.code];
+              <div className="overflow-auto flex-1">
+                <table className="w-full text-left border-collapse">
+                  <thead className="bg-slate-50 sticky top-0 z-30 shadow-sm"><tr><th onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')} className="sticky left-0 z-40 px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 border-b border-r border-slate-200 cursor-pointer hover:bg-slate-100 transition-colors group flex items-center gap-1">Time <ArrowUpDown size={12} className={`transition-opacity ${sortOrder === 'desc' ? 'opacity-100 text-blue-500' : 'opacity-40 group-hover:opacity-70'}`} /></th>{visibleParameters.map(p => (<th key={p.id} className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 text-right border-b border-slate-100">{p.name} <span className="text-[9px] text-slate-400">({p.unit})</span></th>))}<th className="px-2 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap bg-slate-50 border-b border-slate-100">Notes</th></tr></thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {finalData.length > 0 ? finalData.map((row, idx) => (
+                      <tr key={idx} className="hover:bg-blue-50/30 transition-colors group">
+                        <td className="sticky left-0 z-20 px-2 py-1 text-xs font-medium text-slate-700 whitespace-nowrap border-r border-slate-200 bg-white group-hover:bg-blue-50 transition-colors">{row._timeLabel}</td>
+                        {visibleParameters.map(p => {
+                          // Use std_values when aggregationType is std_dev and aggregation is not 'none'
+                          let val;
+                          if (aggregation !== 'none' && aggregationType === 'std_dev' && row.std_values) {
+                            val = row.std_values[p.code];
+                          } else {
+                            val = row.values?.[p.code] ?? row.production_values?.[p.code];
+                          }
+                          const highlightClass = getHighlightClass(val, p.id, p.code);
+                          return (
+                            <td key={p.id} className={`px-2 py-1 text-xs font-mono text-right border-r border-slate-100 transition-colors ${highlightClass ? highlightClass : 'text-slate-600 group-hover:text-slate-900'}`}>
+                              {typeof val === 'number' ? val.toFixed(2) : <span className="text-slate-300">-</span>}
+                            </td>
+                          );
+                        })}
+                        <td className="px-2 py-1 text-xs text-slate-500 max-w-xs truncate">{row.notes}</td>
+                      </tr>
+                    )) : (
+                      <tr>
+                        <td colSpan={visibleParameters.length + 3} className="p-12 text-center">
+                          <div className="flex flex-col items-center gap-2 text-slate-400">
+                            <TableIcon size={48} className="opacity-20" />
+                            <p>No records found for this period.</p>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                  {finalData.length > 0 && (
+                    <tfoot className="bg-slate-900 border-t-2 border-slate-700 z-10 relative">
+                      <tr><td className="sticky left-0 z-30 px-2 py-2 text-xs font-bold uppercase tracking-widest text-blue-400 bg-slate-900 border-b border-slate-800 flex items-center gap-2 border-r border-slate-700"><Calculator size={14} /> Statistical Summary</td>{visibleParameters.map(p => (<td key={p.id} className="bg-slate-900 border-b border-slate-800"></td>))}<td className="bg-slate-900 border-b border-slate-800"></td></tr>
+                      {statRows.map(row => (
+                        <tr key={row.key}>
+                          <td className="sticky left-0 z-20 px-2 py-1 text-xs font-bold text-slate-400 bg-slate-900 border-b border-slate-800/50 border-r border-slate-700">{row.label}</td>
+                          {visibleParameters.map(p => {
+                            // For QAF Clinker Export, use qafClinkerExportStats
+                            // For QAF Standard, use qafStats
+                            // For other stats, use statistics
+                            let val: number | null | undefined;
+                            if (row.key === 'qaf_clinker') {
+                              val = qafClinkerExportStats[p.code];
+                            } else if (row.key === 'qaf') {
+                              val = qafStats[p.code];
                             } else {
-                              val = row.values?.[p.code] ?? row.production_values?.[p.code];
+                              val = statistics[p.code] ? statistics[p.code][row.key as keyof typeof statistics[typeof p.code]] : null;
                             }
                             return (
-                              <td key={p.id} className="px-2 py-1 text-xs font-mono text-slate-600 text-right group-hover:text-slate-900 border-r border-slate-100">
-                                {typeof val === 'number' ? val.toFixed(2) : <span className="text-slate-300">-</span>}
+                              <td key={p.id} className={`px-2 py-1 text-xs font-mono text-right bg-slate-900 border-b border-slate-800/50 border-r border-slate-800 ${row.color}`}>
+                                {val !== null && val !== undefined ? val : '-'}
                               </td>
                             );
                           })}
-                          <td className="px-2 py-1 text-xs text-slate-500 max-w-xs truncate">{row.notes}</td>
-                        </tr>
-                      )) : (
-                        <tr>
-                          <td colSpan={activeParameters.length + 3} className="p-12 text-center">
-                            <div className="flex flex-col items-center gap-2 text-slate-400">
-                              <TableIcon size={48} className="opacity-20" />
-                              <p>No records found for this period.</p>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                    {finalData.length > 0 && (
-                      <tfoot className="bg-slate-900 border-t-2 border-slate-700 z-10 relative">
-                        <tr><td className="px-2 py-2 text-xs font-bold uppercase tracking-widest text-blue-400 bg-slate-900 border-b border-slate-800 flex items-center gap-2"><Calculator size={14} /> Statistical Summary</td>{activeParameters.map(p => (<td key={p.id} className="bg-slate-900 border-b border-slate-800"></td>))}<td className="bg-slate-900 border-b border-slate-800"></td></tr>
-                        {statRows.map(row => (
-                          <tr key={row.key}>
-                            <td className="px-2 py-1 text-xs font-bold text-slate-400 bg-slate-900 border-b border-slate-800/50 border-r border-slate-800">{row.label}</td>
-                            {activeParameters.map(p => {
-                              // For QAF Clinker Export, use qafClinkerExportStats
-                              // For QAF Standard, use qafStats
-                              // For other stats, use statistics
-                              let val: number | null | undefined;
-                              if (row.key === 'qaf_clinker') {
-                                val = qafClinkerExportStats[p.code];
-                              } else if (row.key === 'qaf') {
-                                val = qafStats[p.code];
-                              } else {
-                                val = statistics[p.code] ? statistics[p.code][row.key as keyof typeof statistics[typeof p.code]] : null;
-                              }
-                              return (
-                                <td key={p.id} className={`px-2 py-1 text-xs font-mono text-right bg-slate-900 border-b border-slate-800/50 border-r border-slate-800 ${row.color}`}>
-                                  {val !== null && val !== undefined ? val : '-'}
-                                </td>
-                              );
-                            })}
-                            <td className="bg-slate-900 border-b border-slate-800/50"></td>
-                          </tr>))}
-                      </tfoot>
-                    )}
-                  </table>
-                </div>
+                          <td className="bg-slate-900 border-b border-slate-800/50"></td>
+                        </tr>))}
+                    </tfoot>
+                  )}
+                </table>
               </div>
-            </>
-          )}
+            </div>
+          </>
+        )}
 
-          {/* Moisture Report Tab Content */}
-          {activeTab === 'moisture' && (
-            <MoistureReportTab />
-          )}
+        {/* Moisture Report Tab Content */}
+        {activeTab === 'moisture' && (
+          <MoistureReportTab />
+        )}
 
-          {/* QAF Clinker Report Tab Content */}
-          {activeTab === 'qafClinker' && (
-            <QAFClinkerReportTab />
-          )}
+        {/* QAF Clinker Report Tab Content */}
+        {activeTab === 'qafClinker' && (
+          <QAFClinkerReportTab />
+        )}
 
-          {/* Histogram Report Tab Content */}
-          {activeTab === 'histogram' && (
-            <HistogramReportTab />
-          )}
+        {/* Histogram Report Tab Content */}
+        {activeTab === 'histogram' && (
+          <HistogramReportTab />
+        )}
 
-          {/* Cement Quality Report Tab Content */}
-          {activeTab === 'cementQuality' && (
-            <CementQualityReportTab userProfile={userProfile} />
-          )}
+        {/* Cement Quality Report Tab Content */}
+        {activeTab === 'cementQuality' && (
+          <CementQualityReportTab userProfile={userProfile} />
+        )}
 
-          {/* QISI Dashboard Tab Content */}
-          {activeTab === 'qisi' && (
-            <QISIDashboard />
-          )}
+        {/* QISI Dashboard Tab Content */}
+        {activeTab === 'qisi' && (
+          <QISIDashboard />
+        )}
 
-          {/* Lab Comparison Report Tab Content */}
-          {activeTab === 'labComparison' && (
-            <LabComparisonReportTab />
-          )}
+        {/* Lab Comparison Report Tab Content */}
+        {activeTab === 'labComparison' && (
+          <LabComparisonReportTab />
+        )}
 
-          {/* Executive Summary Report Tab Content */}
-          {activeTab === 'executive' && (
-            <ExecutiveSummaryReportTab userProfile={userProfile} />
-          )}
+        {/* Executive Summary Report Tab Content */}
+        {activeTab === 'executive' && (
+          <ExecutiveSummaryReportTab userProfile={userProfile} />
+        )}
 
-        </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 };

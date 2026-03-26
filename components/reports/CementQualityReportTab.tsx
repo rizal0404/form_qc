@@ -618,7 +618,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
     const rowCount = viewMode === 'hourly' ? 24 : (records.length || 31);
 
     return (
-        <div className="flex flex-col h-full space-y-4">
+        <div className="flex-1 flex flex-col min-h-0 space-y-4 w-full h-full">
             {/* Header & Controls */}
             <div className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-2xl border border-white/40 dark:border-slate-800/40 shadow-lg shadow-slate-200/50 dark:shadow-none p-4 transition-colors">
                 <div className="flex flex-wrap items-center justify-between gap-4">
@@ -725,7 +725,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
             </div>
 
             {/* Content */}
-            <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden flex flex-col relative transition-colors">
+            <div className="flex-1 min-h-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden flex flex-col relative transition-colors">
                 {error && (
                     <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm">
                         <div className="p-4 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg flex items-center gap-2 border border-red-100 dark:border-red-900/30 transition-colors">

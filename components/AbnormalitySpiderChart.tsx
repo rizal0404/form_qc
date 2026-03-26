@@ -1,14 +1,6 @@
 import React, { useMemo } from 'react';
-import {
-    Radar,
-    RadarChart,
-    PolarGrid,
-    PolarAngleAxis,
-    PolarRadiusAxis,
-    ResponsiveContainer,
-    Tooltip,
-    Legend
-} from 'recharts';
+import { Chart } from './ui/Chart';
+import type { EChartsOption } from 'echarts';
 import { SpiderChartData } from '../types/abnormality';
 
 interface Props {
@@ -25,18 +17,6 @@ export const AbnormalitySpiderChart: React.FC<Props> = ({ data, loading, onEditC
             </div>
         );
     }
-
-    // Transform data for Recharts Radar
-    // Recharts expects array of objects, each object has "subject" (axis) and values A, B, etc.
-    // Our data structure: { entityName, dataPoints: [{ axis, value, normalizedValue, displayValue }] }
-    // We need to map dataPoints to the structure
-
-    // Actually, Recharts Radar data structure:
-    // [ { subject: 'Math', A: 120, B: 110, fullMark: 150 }, ... ]
-
-    // We only have one series usually (the entity status), but we might want to compare with Target?
-    // If Target exists, we can have 2 Radars? or just use fullMark?
-    // Let's plot actual normalized value (0-100) and maybe Target (usually 100% or close).
 
     const chartData = useMemo(() => {
         return data?.dataPoints.map(dp => ({
@@ -64,35 +44,66 @@ export const AbnormalitySpiderChart: React.FC<Props> = ({ data, loading, onEditC
         );
     }
 
-    const CustomTooltip = ({ active, payload, label }: any) => {
-        if (active && payload && payload.length) {
-            const dataPoint = payload[0].payload;
-            return (
-                <div className="bg-white/95 dark:bg-slate-800/95 p-3 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg text-sm">
-                    <p className="font-bold text-slate-700 dark:text-slate-200 mb-1">{label}</p>
-                    <div className="flex flex-col gap-1">
-                        <div className="flex justify-between gap-4">
-                            <span className="text-slate-500">Value:</span>
-                            <span className="font-mono font-bold text-blue-600 dark:text-blue-400">
-                                {dataPoint.displayValue}
-                            </span>
-                        </div>
-                        <div className="flex justify-between gap-4">
-                            <span className="text-slate-500">Score:</span>
-                            <span className="font-mono text-slate-400">
-                                {dataPoint.value.toFixed(1)}/100
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            );
-        }
-        return null;
-    };
+    const option = useMemo<EChartsOption>(() => {
+        return {
+            tooltip: {
+                trigger: 'item',
+                backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                borderColor: '#e2e8f0',
+                textStyle: { color: '#334155' },
+                formatter: (params: any) => {
+                    let html = `<div style="padding: 4px; border-radius: 4px; font-family: ui-sans-serif, system-ui, sans-serif;">`;
+                    html += `<div style="font-weight: bold; margin-bottom: 8px;">${params.name}</div>`;
+                    chartData.forEach((dp, idx) => {
+                        const val = params.value[idx];
+                        html += `<div style="display: flex; justify-content: space-between; gap: 16px; margin-bottom: 4px;">
+                            <span style="color: #64748b;">${dp.subject}:</span>
+                            <div style="text-align: right;">
+                                <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: bold; color: #3b82f6; margin-right: 8px;">${dp.displayValue}</span>
+                                <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #94a3b8; font-size: 0.85em;">${val.toFixed(1)}/100</span>
+                            </div>
+                        </div>`;
+                    });
+                    html += `</div>`;
+                    return html;
+                }
+            },
+            legend: {
+                data: [data.entityName],
+                bottom: 0,
+                textStyle: { color: '#64748b' }
+            },
+            radar: {
+                indicator: chartData.map(d => ({ name: d.subject, max: 100 })),
+                radius: '65%',
+                center: ['50%', '50%'],
+                splitNumber: 4,
+                axisName: { color: '#64748b', fontSize: 12 },
+                splitLine: { lineStyle: { color: ['#e2e8f0', '#e2e8f0', '#e2e8f0', '#e2e8f0', '#cbd5e1'].reverse() } },
+                splitArea: { show: false },
+                axisLine: { lineStyle: { color: '#e2e8f0' } }
+            },
+            series: [
+                {
+                    name: 'Spider Chart Analysis',
+                    type: 'radar',
+                    data: [
+                        {
+                            value: chartData.map(d => d.value),
+                            name: data.entityName,
+                            areaStyle: { color: 'rgba(59, 130, 246, 0.3)' },
+                            lineStyle: { width: 3, color: '#3b82f6' },
+                            itemStyle: { color: '#3b82f6', borderColor: '#fff', borderWidth: 2 }
+                        }
+                    ]
+                }
+            ]
+        };
+    }, [data, chartData]);
 
     return (
         <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm h-[500px] flex flex-col relative">
-            <div className="flex items-center justify-between mb-4 px-2">
+            <div className="flex items-center justify-between mb-2 px-2">
                 <div>
                     <h3 className="font-bold text-slate-700 dark:text-slate-200">
                         Spider Chart Analysis
@@ -109,32 +120,8 @@ export const AbnormalitySpiderChart: React.FC<Props> = ({ data, loading, onEditC
                 )}
             </div>
 
-            <div className="flex-1 w-full min-h-0">
-                <ResponsiveContainer width="100%" height="100%">
-                    <RadarChart cx="50%" cy="50%" outerRadius="70%" data={chartData}>
-                        <PolarGrid stroke="#e2e8f0" />
-                        <PolarAngleAxis
-                            dataKey="subject"
-                            tick={{ fill: '#64748b', fontSize: 12 }}
-                        />
-                        <PolarRadiusAxis
-                            angle={30}
-                            domain={[0, 100]}
-                            tick={false}
-                            axisLine={false}
-                        />
-                        <Radar
-                            name={data.entityName}
-                            dataKey="value"
-                            stroke="#3b82f6"
-                            strokeWidth={3}
-                            fill="#3b82f6"
-                            fillOpacity={0.4}
-                        />
-                        <Tooltip content={<CustomTooltip />} />
-                        <Legend />
-                    </RadarChart>
-                </ResponsiveContainer>
+            <div className="flex-1 w-full relative min-h-0">
+                <Chart option={option} height="100%" />
             </div>
 
             <div className="absolute bottom-4 right-4 text-[10px] text-slate-300 dark:text-slate-600 italic">

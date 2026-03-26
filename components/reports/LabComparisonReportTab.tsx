@@ -5,17 +5,8 @@ import {
     Info, ArrowUpDown, ArrowUp, ArrowDown
 } from 'lucide-react';
 import { labComparisonService, ComparisonData, ComparisonRow } from '../../services/api/labComparison';
-import {
-    Chart as ChartJS, CategoryScale, LinearScale, PointElement,
-    LineElement, BarElement, Title, Tooltip, Legend
-} from 'chart.js';
-import { Line, Bar } from 'react-chartjs-2';
-
-// Register Chart.js components
-ChartJS.register(
-    CategoryScale, LinearScale, PointElement, LineElement,
-    BarElement, Title, Tooltip, Legend
-);
+import { Chart } from '../ui/Chart';
+import type { EChartsOption } from 'echarts';
 
 // --- Types ---
 
@@ -227,7 +218,7 @@ export const LabComparisonReportTab: React.FC = () => {
         }
     }, [comparisonData, selectedChartParam]);
 
-    const chartData = useMemo(() => {
+    const chartOption = useMemo<EChartsOption | null>(() => {
         if (!comparisonData || !selectedChartParam) return null;
 
         const rows = comparisonData.rows.filter(r => r.parameter === selectedChartParam);
@@ -245,74 +236,80 @@ export const LabComparisonReportTab: React.FC = () => {
 
         // Special check for IKest to show Prod series
         const isIKest = selectedChartParam.toLowerCase() === 'ikest';
-        const prodDataset = isIKest ? (() => {
+        const prodData = isIKest ? (() => {
             const prodRows = comparisonData.rows.filter(r => r.parameter.toLowerCase() === 'ik_feed');
-            const values = uniqueDates.map(date => {
+            return uniqueDates.map(date => {
                 const row = prodRows.find(r => r.date === date);
                 return row?.qaValue ?? null;
             });
-            return {
-                label: 'Prod (IK_feed)',
-                data: values,
-                borderColor: 'rgb(249, 115, 22)',
-                backgroundColor: 'rgba(249, 115, 22, 0.5)',
-                tension: 0.3,
-                pointRadius: 4,
-                pointHoverRadius: 6
-            };
         })() : null;
 
-        const datasets = [
+        const series: any[] = [
             {
-                label: 'QA (Lab)',
+                name: 'QA (Lab)',
+                type: chartType,
                 data: qaValues,
-                borderColor: 'rgb(59, 130, 246)',
-                backgroundColor: 'rgba(59, 130, 246, 0.5)',
-                tension: 0.3,
-                pointRadius: 4,
-                pointHoverRadius: 6
+                itemStyle: { color: 'rgb(59, 130, 246)' },
+                lineStyle: { width: 2 },
+                symbolSize: 6,
+                smooth: true,
             },
             {
-                label: 'QC (Avg)',
+                name: 'QC (Avg)',
+                type: chartType,
                 data: qcValues,
-                borderColor: 'rgb(16, 185, 129)',
-                backgroundColor: 'rgba(16, 185, 129, 0.5)',
-                tension: 0.3,
-                pointRadius: 4,
-                pointHoverRadius: 6
+                itemStyle: { color: 'rgb(16, 185, 129)' },
+                lineStyle: { width: 2 },
+                symbolSize: 6,
+                smooth: true,
             }
         ];
 
-        if (prodDataset) datasets.push(prodDataset);
+        if (prodData) {
+            series.push({
+                name: 'Prod (IK_feed)',
+                type: chartType,
+                data: prodData,
+                itemStyle: { color: 'rgb(249, 115, 22)' },
+                lineStyle: { width: 2 },
+                symbolSize: 6,
+                smooth: true,
+            });
+        }
 
         return {
-            labels: uniqueDates.map(d => d.split('-').reverse().join('/')),
-            datasets
-        };
-    }, [comparisonData, selectedChartParam]);
-
-    const chartOptions = {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-            legend: { position: 'top' as const },
             title: {
-                display: true,
-                text: `Trend ${selectedChartParam} - QA vs QC`
+                text: `Trend ${selectedChartParam} - QA vs QC`,
+                left: 'center',
+                textStyle: { fontSize: 14, color: '#334155' }
             },
             tooltip: {
-                callbacks: {
-                    label: (context: any) => {
-                        const value = context.parsed.y;
-                        return `${context.dataset.label}: ${value !== null ? value.toFixed(2) : 'N/A'}`;
-                    }
-                }
-            }
-        },
-        scales: {
-            y: { beginAtZero: false }
-        }
-    };
+                trigger: 'axis',
+                backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                textStyle: { color: '#f8fafc' },
+                borderWidth: 0,
+                valueFormatter: (value: any) => value !== null && value !== undefined ? Number(value).toFixed(2) : 'N/A'
+            },
+            legend: {
+                top: 30,
+                textStyle: { color: '#64748b' }
+            },
+            grid: { top: 70, right: 30, bottom: 30, left: 40, containLabel: true },
+            xAxis: {
+                type: 'category',
+                data: uniqueDates.map(d => d.split('-').reverse().join('/')),
+                axisLabel: { color: '#94a3b8' },
+                axisLine: { lineStyle: { color: '#e2e8f0' } }
+            },
+            yAxis: {
+                type: 'value',
+                scale: true,
+                axisLabel: { color: '#94a3b8' },
+                splitLine: { lineStyle: { color: 'rgba(0,0,0,0.05)' } }
+            },
+            series
+        };
+    }, [comparisonData, selectedChartParam, chartType]);
 
     // Chart stats
     const chartStats = useMemo(() => {
@@ -622,7 +619,7 @@ export const LabComparisonReportTab: React.FC = () => {
                 )}
 
                 {/* Chart View */}
-                {!loading && !error && viewMode === 'chart' && chartData && (
+                {!loading && !error && viewMode === 'chart' && chartOption && (
                     <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
                         <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4">
                             <div>
@@ -649,11 +646,9 @@ export const LabComparisonReportTab: React.FC = () => {
                             )}
                         </div>
                         <div className="h-[400px]">
-                            {chartType === 'line' ? (
-                                <Line data={chartData} options={chartOptions} />
-                            ) : (
-                                <Bar data={chartData} options={chartOptions} />
-                            )}
+                            {chartOption ? (
+                                <Chart option={chartOption} height="100%" />
+                            ) : null}
                         </div>
                     </div>
                 )}

@@ -3,22 +3,16 @@ import React, { useState } from 'react';
 import { api } from '../services/apiProvider';
 import { Lock, Mail, Loader2, AlertCircle, CheckCircle } from 'lucide-react';
 import { t } from '../utils/i18n';
+import { useNavigate } from '@tanstack/react-router';
+import { useAuthStore } from '../stores/authStore';
 
-// New Google Icon component
-const GoogleIcon = () => (
-  <svg className="w-5 h-5" viewBox="0 0 48 48">
-    <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12s5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24s8.955,20,20,20s20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"></path>
-    <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"></path>
-    <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.222,0-9.519-3.486-11.187-8.166l-6.554,5.043C9.507,39.556,16.227,44,24,44z"></path>
-    <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571l6.19,5.238C41.38,36.143,44,30.637,44,24C44,22.659,43.862,21.35,43.611,20.083z"></path>
-  </svg>
-);
+// Google icon removed as requested
 
 export const Login: React.FC = () => {
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [error, setError] = useState('');
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [message, setMessage] = useState('');
@@ -33,6 +27,14 @@ export const Login: React.FC = () => {
       if (mode === 'signin') {
         const result = await api.auth.signIn(email, password);
         if (result.error) throw new Error(typeof result.error === 'string' ? result.error : (result.error as any).message || 'Login failed');
+        // Seed Zustand IMMEDIATELY so beforeLoad guard sees the session
+        if (result.session) {
+          useAuthStore.getState().setSession(result.session);
+          useAuthStore.getState().setLoading(true); // Wait for profile fetch in AppLayout
+        }
+        // Redirect to dashboard
+        navigate({ to: '/dashboard' });
+        return;
       } else {
         const result = await api.auth.signUp(email, password);
         if (result.error) throw new Error(typeof result.error === 'string' ? result.error : (result.error as any).message || 'Registration failed');
@@ -45,20 +47,7 @@ export const Login: React.FC = () => {
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    if (!api.auth.signInWithGoogle) {
-      setError('Google sign-in tidak tersedia di mode VPS/REST');
-      return;
-    }
-    setIsGoogleLoading(true);
-    setError('');
-    const result = await api.auth.signInWithGoogle();
-    if (result.error) {
-      setError(typeof result.error === 'string' ? result.error : (result.error as any).message || 'Google Sign-In failed');
-      setIsGoogleLoading(false);
-    }
-    // On success, Supabase handles the redirect, so we don't need to setIsLoading(false)
-  };
+  // Google sign in removed
 
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-slate-950 flex items-center justify-center p-4 transition-colors">
@@ -120,7 +109,7 @@ export const Login: React.FC = () => {
 
             <button
               type="submit"
-              disabled={isLoading || isGoogleLoading}
+              disabled={isLoading}
               className="w-full bg-cement-800 text-white py-2 rounded hover:bg-cement-900 transition-colors font-medium flex items-center justify-center gap-2 disabled:opacity-70"
             >
               {isLoading ? (
@@ -133,24 +122,7 @@ export const Login: React.FC = () => {
             </button>
           </form>
 
-          <div className="my-6 flex items-center">
-            <div className="flex-grow border-t border-gray-300 dark:border-slate-800 transition-colors"></div>
-            <span className="flex-shrink mx-4 text-gray-400 dark:text-slate-600 text-sm transition-colors">OR</span>
-            <div className="flex-grow border-t border-gray-300 dark:border-slate-800 transition-colors"></div>
-          </div>
 
-          <button
-            onClick={handleGoogleSignIn}
-            disabled={isLoading || isGoogleLoading}
-            className="w-full bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-slate-200 py-2 rounded hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors font-medium flex items-center justify-center gap-3 disabled:opacity-70"
-          >
-            {isLoading ? (
-              <Loader2 size={20} className="animate-spin" />
-            ) : (
-              <GoogleIcon />
-            )}
-            {t('login.google')}
-          </button>
 
           <div className="mt-6 text-center text-sm text-gray-500 dark:text-slate-400 transition-colors">
             {mode === 'signin' ? (
@@ -173,8 +145,8 @@ export const Login: React.FC = () => {
 
         <div className="bg-gray-50 dark:bg-slate-900/50 p-6 border-t border-gray-100 dark:border-slate-800 text-center transition-colors">
           <div className="flex justify-center gap-6 mb-3 text-xs font-bold">
-            <a href="/privacy.html" className="text-cement-600 dark:text-cement-400 hover:text-cement-900 dark:hover:text-cement-200 transition-colors uppercase tracking-wider">{t('nav.privacy')}</a>
-            <a href="/terms.html" className="text-cement-600 dark:text-cement-400 hover:text-cement-900 dark:hover:text-cement-200 transition-colors uppercase tracking-wider">{t('nav.terms')}</a>
+            <a href="/privacy" className="text-cement-600 dark:text-cement-400 hover:text-cement-900 dark:hover:text-cement-200 transition-colors uppercase tracking-wider">{t('nav.privacy')}</a>
+            <a href="/terms" className="text-cement-600 dark:text-cement-400 hover:text-cement-900 dark:hover:text-cement-200 transition-colors uppercase tracking-wider">{t('nav.terms')}</a>
           </div>
           <div className="text-[10px] text-gray-400 dark:text-slate-500 font-medium transition-colors">
             {t('login.footer')}

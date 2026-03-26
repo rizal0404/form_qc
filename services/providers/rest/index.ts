@@ -11,7 +11,7 @@ import type {
     RecordProvider, UserProvider, ValidationProvider, SystemProvider,
     HourlyReportProvider, SiloProvider, QualityTargetsProvider,
     ExecutiveReportProvider, MoistureProvider, ControlSampleProvider,
-    AbnormalityProvider, FunctionsProvider, SampleBrowserProvider,
+    AbnormalityProvider, FunctionsProvider, SampleBrowserProvider, CementReportConfigProvider,
     AuthResult, AuthSession
 } from '../types';
 
@@ -460,6 +460,11 @@ const restSampleBrowser: SampleBrowserProvider = {
     getRecordById: (id) => http.get(`/sample-browser/records/${id}`),
 };
 
+const restCementReportConfig: CementReportConfigProvider = {
+    getConfig: (sampleId) => http.get('/reports/cement/config', { sample_id: sampleId }),
+    saveConfig: (sampleId, config) => http.put('/reports/cement/config', { sample_id: sampleId, ...config }),
+};
+
 // ============================================================================
 // EXPORT
 // ============================================================================
@@ -487,4 +492,5 @@ export const restApiProvider: ApiProvider = {
     sampleBrowser: restSampleBrowser,
     functions: restFunctions,
     qafClinker: qafClinkerService,
+    cementReportConfig: restCementReportConfig,
 };

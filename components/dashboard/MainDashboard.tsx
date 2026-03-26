@@ -1,30 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Activity, Database, Server, Calendar, TrendingUp, AlertCircle, CheckCircle2, HardDrive, Info, Clock, ArrowRight } from 'lucide-react';
 import { useTheme } from '../ThemeProvider';
-import {
-    Chart as ChartJS,
-    CategoryScale,
-    LinearScale,
-    PointElement,
-    LineElement,
-    Title,
-    Tooltip,
-    Legend,
-    Filler
-} from 'chart.js';
-import { Line } from 'react-chartjs-2';
-
-// Register ChartJS components
-ChartJS.register(
-    CategoryScale,
-    LinearScale,
-    PointElement,
-    LineElement,
-    Title,
-    Tooltip,
-    Legend,
-    Filler
-);
+import { Chart } from '../ui/Chart';
+import type { EChartsOption } from 'echarts';
 import { supabase } from '../../services/supabaseClient';
 import { qafClinkerService } from '../../services/api/qafClinker';
 
@@ -287,6 +265,142 @@ export const MainDashboard: React.FC = () => {
         return () => clearInterval(interval);
     }, []);
 
+    const chartOption = useMemo<EChartsOption>(() => {
+        if (!storageStats?.history || storageStats.history.length < 2) return {};
+
+        const historyLength = storageStats.history.length;
+        const labels = [
+            ...storageStats.history.map(h => new Date(h.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })),
+            'Besok', '+7 Hari', '+30 Hari'
+        ];
+
+        const supabaseData = [
+            ...storageStats.history.map(h => h.supabase_bytes),
+            ...[1, 7, 30].map(days => {
+                const fc = calculateForecast(storageStats.history || [], SUPABASE_LIMIT_BYTES, 'supabase');
+                if (!fc) return null;
+                return (storageStats.history![historyLength - 1].supabase_bytes + fc.growthPerDay * days);
+            })
+        ];
+
+        const neonData = [
+            ...storageStats.history.map(h => h.neon_bytes),
+            ...[1, 7, 30].map(days => {
+                const fc = calculateForecast(storageStats.history || [], NEON_LIMIT_BYTES, 'neon');
+                if (!fc) return null;
+                return (storageStats.history![historyLength - 1].neon_bytes + fc.growthPerDay * days);
+            })
+        ];
+
+        return {
+            tooltip: {
+                trigger: 'axis',
+                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                borderColor: '#e2e8f0',
+                textStyle: { color: '#f8fafc' },
+                formatter: (params: any) => {
+                    let html = `<div style="font-size: 11px; font-weight: bold; margin-bottom: 4px;">${params[0].axisValue}</div>`;
+                    params.forEach((param: any) => {
+                        if (param.value !== null && param.value !== undefined) {
+                            const mbValue = (param.value / (1024 * 1024)).toFixed(2);
+                            html += `
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px;">
+                                    <span>${param.marker} ${param.seriesName}:</span>
+                                    <span style="font-weight: bold; font-family: monospace;">${mbValue} MB</span>
+                                </div>
+                            `;
+                        }
+                    });
+                    return html;
+                }
+            },
+            legend: {
+                data: ['Supabase (Hot)', 'Neon (Archive)'],
+                top: 0,
+                textStyle: { color: isDark ? '#94a3b8' : '#64748b', fontSize: 10, fontWeight: 'bold' },
+                icon: 'circle'
+            },
+            grid: {
+                top: 30,
+                right: 20,
+                bottom: 20,
+                left: 10,
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: labels,
+                axisLine: { lineStyle: { color: isDark ? '#334155' : '#e2e8f0' } },
+                axisLabel: { color: isDark ? '#94a3b8' : '#64748b', fontSize: 10 },
+                splitLine: { show: false }
+            },
+            yAxis: {
+                type: 'value',
+                axisLine: { show: false },
+                axisLabel: {
+                    color: isDark ? '#94a3b8' : '#64748b',
+                    fontSize: 10,
+                    formatter: (value: number) => (value / (1024 * 1024)).toFixed(0) + ' MB'
+                },
+                splitLine: { lineStyle: { type: 'dashed', color: isDark ? '#1e293b' : '#f1f5f9' } }
+            },
+            series: [
+                {
+                    name: 'Supabase (Hot)',
+                    type: 'line',
+                    data: supabaseData.map((val, idx) => ({
+                        value: val,
+                        itemStyle: { opacity: idx >= historyLength ? 0 : 1 }
+                    })),
+                    itemStyle: { color: '#10b981' },
+                    lineStyle: {
+                        width: 2,
+                        color: '#10b981',
+                    },
+                    areaStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0, y: 0, x2: 0, y2: 1,
+                            colorStops: [
+                                { offset: 0, color: 'rgba(16, 185, 129, 0.2)' },
+                                { offset: 1, color: 'rgba(16, 185, 129, 0)' }
+                            ]
+                        }
+                    },
+                    symbol: 'circle',
+                    symbolSize: 6,
+                    connectNulls: true
+                },
+                {
+                    name: 'Neon (Archive)',
+                    type: 'line',
+                    data: neonData.map((val, idx) => ({
+                        value: val,
+                        itemStyle: { opacity: idx >= historyLength ? 0 : 1 }
+                    })),
+                    itemStyle: { color: '#3b82f6' },
+                    lineStyle: {
+                        width: 2,
+                        color: '#3b82f6',
+                    },
+                    areaStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0, y: 0, x2: 0, y2: 1,
+                            colorStops: [
+                                { offset: 0, color: 'rgba(59, 130, 246, 0.2)' },
+                                { offset: 1, color: 'rgba(59, 130, 246, 0)' }
+                            ]
+                        }
+                    },
+                    symbol: 'circle',
+                    symbolSize: 6,
+                    connectNulls: true
+                }
+            ]
+        };
+    }, [storageStats, isDark]);
+
     return (
         <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
             {/* Header Section */}
@@ -370,110 +484,11 @@ export const MainDashboard: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="h-72 w-full">
+                    <div className="h-72 w-full relative">
                         {storageStats?.history && storageStats.history.length > 1 ? (
-                            <Line
-                                options={{
-                                    responsive: true,
-                                    maintainAspectRatio: false,
-                                    interaction: {
-                                        mode: 'index',
-                                        intersect: false,
-                                    },
-                                    plugins: {
-                                        legend: {
-                                            position: 'top',
-                                            labels: {
-                                                usePointStyle: true,
-                                                pointStyle: 'circle',
-                                                font: { size: 10, weight: 600 }
-                                            }
-                                        },
-                                        tooltip: {
-                                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
-                                            padding: 12,
-                                            titleFont: { size: 12 },
-                                            bodyFont: { size: 11 },
-                                            callbacks: {
-                                                label: (context) => {
-                                                    let label = context.dataset.label || '';
-                                                    if (label) label += ': ';
-                                                    if (context.parsed.y !== null) {
-                                                        label += (context.parsed.y / (1024 * 1024)).toFixed(2) + ' MB';
-                                                    }
-                                                    return label;
-                                                }
-                                            }
-                                        }
-                                    },
-                                    scales: {
-                                        x: {
-                                            grid: { display: false },
-                                            ticks: { font: { size: 10 } }
-                                        },
-                                        y: {
-                                            beginAtZero: true,
-                                            grid: { color: isDark ? '#1e293b' : '#f1f5f9' },
-                                            ticks: {
-                                                color: isDark ? '#94a3b8' : '#64748b',
-                                                font: { size: 10 },
-                                                callback: (value) => (Number(value) / (1024 * 1024)).toFixed(0) + ' MB'
-                                            }
-                                        }
-                                    }
-                                }}
-                                data={{
-                                    labels: [
-                                        ...storageStats.history.map(h => new Date(h.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })),
-                                        // Add 3 forecast labels
-                                        'Besok', '+7 Hari', '+30 Hari'
-                                    ],
-                                    datasets: [
-                                        {
-                                            label: 'Supabase (Hot)',
-                                            data: [
-                                                ...storageStats.history.map(h => h.supabase_bytes),
-                                                // Forecast points
-                                                ...[1, 7, 30].map(days => {
-                                                    const fc = calculateForecast(storageStats.history || [], SUPABASE_LIMIT_BYTES, 'supabase');
-                                                    if (!fc) return null;
-                                                    return (storageStats.history![storageStats.history!.length - 1].supabase_bytes + fc.growthPerDay * days);
-                                                })
-                                            ],
-                                            borderColor: '#10b981',
-                                            backgroundColor: '#10b98120',
-                                            fill: true,
-                                            tension: 0.4,
-                                            pointRadius: (context) => context.dataIndex >= storageStats.history!.length ? 0 : 3,
-                                            segment: {
-                                                borderDash: (context) => context.p0DataIndex >= storageStats.history!.length - 1 ? [5, 5] : undefined
-                                            }
-                                        },
-                                        {
-                                            label: 'Neon (Archive)',
-                                            data: [
-                                                ...storageStats.history.map(h => h.neon_bytes),
-                                                // Forecast points
-                                                ...[1, 7, 30].map(days => {
-                                                    const fc = calculateForecast(storageStats.history || [], NEON_LIMIT_BYTES, 'neon');
-                                                    if (!fc) return null;
-                                                    return (storageStats.history![storageStats.history!.length - 1].neon_bytes + fc.growthPerDay * days);
-                                                })
-                                            ],
-                                            borderColor: '#3b82f6',
-                                            backgroundColor: '#3b82f620',
-                                            fill: true,
-                                            tension: 0.4,
-                                            pointRadius: (context) => context.dataIndex >= storageStats.history!.length ? 0 : 3,
-                                            segment: {
-                                                borderDash: (context) => context.p0DataIndex >= storageStats.history!.length - 1 ? [5, 5] : undefined
-                                            }
-                                        }
-                                    ]
-                                }}
-                            />
+                            <Chart option={chartOption} height="100%" />
                         ) : (
-                            <div className="h-72 flex items-center justify-center text-slate-400 dark:text-slate-500 italic bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 transition-colors">
+                            <div className="h-full flex items-center justify-center text-slate-400 dark:text-slate-500 italic bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 transition-colors">
                                 <div className="text-center">
                                     <Clock size={24} className="mx-auto mb-2 opacity-20" />
                                     <p>Menunggu data historis untuk forecast...</p>

@@ -5,10 +5,15 @@ import { api } from '../../services/apiProvider';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter } from '../../types';
 import { HistogramChart } from '../HistogramChart';
 import { MultiSelect } from '../ui/MultiSelect';
+import { usePermissions } from '../../services/permissions';
+import { useAuthStore } from '../../stores/authStore';
 
 export const HistogramReportTab: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [dataLoading, setDataLoading] = useState(false);
+
+    const userProfile = useAuthStore(state => state.userProfile);
+    const permissions = usePermissions(userProfile);
 
     // Metadata
     const [plants, setPlants] = useState<Plant[]>([]);
@@ -68,8 +73,9 @@ export const HistogramReportTab: React.FC = () => {
         ]);
 
         if (p) {
-            setPlants(p);
-            if (p.length > 0) setSelectedPlantId(p[0].id);
+            const accessiblePlants = p.filter(plant => permissions.canAccessScope('plants', plant.id));
+            setPlants(accessiblePlants);
+            if (accessiblePlants.length > 0) setSelectedPlantId(accessiblePlants[0].id);
         }
         if (u) setUnits(u);
         if (su) setSubUnits(su);
@@ -218,9 +224,7 @@ export const HistogramReportTab: React.FC = () => {
                 const sampleData: Record<string, number[]> = {};
 
                 sampleParams.forEach(p => {
-                    const values = raw
-                        .map(r => r.values?.[p.code] ?? r.production_values?.[p.code])
-                        .filter(v => typeof v === 'number' && !isNaN(v));
+                    const values = raw.map(r => r.values?.[p.code] !== undefined ? r.values[p.code] : r.production_values?.[p.code]).filter(v => v !== null && v !== undefined) as number[];
                     sampleData[p.code] = values;
                 });
 
@@ -259,7 +263,7 @@ export const HistogramReportTab: React.FC = () => {
                             // Merge strategy: Last one wins or smart merge? 
                             // Using Spread: subsequent samples overwrite previous ones.
                             // This ensures at least we have *some* config.
-                            mergedConfigs[code] = { ...(mergedConfigs[code] || {}), ...cfg };
+                            mergedConfigs[code] = { ...(mergedConfigs[code] || {}), ...(cfg || {}) };
                         });
                     }
                 });

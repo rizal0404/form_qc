@@ -1,4 +1,4 @@
-/* Import Manrope Font */
+/* Import Fonts */
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap');
 
 @tailwind base;
@@ -6,6 +6,12 @@
 @tailwind utilities;
 
 @layer base {
+   :root {
+      --color-primary: #2f9b9d;
+      --color-primary-light: #e0f2f2;
+      --color-primary-dark: #1e7a7c;
+   }
+
    body {
       @apply font-sans text-slate-800 dark:text-slate-100 bg-background-light dark:bg-background-dark;
    }
@@ -35,6 +41,18 @@
 }
 
 @layer utilities {
+
+   /* Scrollbar hide utility */
+   .scrollbar-hide::-webkit-scrollbar {
+      display: none;
+   }
+
+   .scrollbar-hide {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+   }
+
+   /* WhatsApp pattern background */
    .whatsapp-pattern {
       background-image: url(https://lh3.googleusercontent.com/aida-public/AB6AXuDjRqKjYTXfbS1JhaEwjW3abWauhDWnk_6leo2t6aSDlJBN0esg9xtOyPTDD2GtYaYVHlwHISobGGoxB2E_kT_c2sANwypTlRDjol_WCMKvThM76ceCz0JVp-c3xClwnG1qW8OXPVGtRyBk7tTqPEXGlrcoQIhceliSqaebSnYRZr5AJlTtaaVrNEkif2yU4Ew1Z1q0UK2rPCF9W7rAsTwUP-0Ck9yDARB5bfOFUKThLyQwhc1DorWRstABZjHvv_9dK68xKRFJ1Es);
       background-repeat: repeat;
@@ -45,5 +63,22 @@
    .dark .whatsapp-pattern {
       opacity: 0.03;
       filter: invert(1);
+   }
+
+   /* Page Transition Animation */
+   @keyframes pageEnter {
+      from {
+         opacity: 0;
+         transform: translateY(8px);
+      }
+
+      to {
+         opacity: 1;
+         transform: translateY(0);
+      }
+   }
+
+   .page-transition {
+      animation: pageEnter 300ms ease-out forwards;
    }
 }

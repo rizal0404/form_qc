@@ -1,0 +1,449 @@
+import React, { Suspense, lazy } from 'react';
+import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router';
+import { PageSkeleton } from './components/ui';
+import { useAuthStore } from './stores/authStore';
+import { AppLayout } from './components/layout/AppLayout';
+import { PermissionService } from './services/permissions';
+
+// ─── Lazy Page Imports ─────────────────────────────────────────────────────────
+const LandingPage = lazy(() => import('./pages/LandingPage').then(m => ({ default: m.LandingPage })));
+const Login = lazy(() => import('./pages/Login').then(m => ({ default: m.Login })));
+const Legal = lazy(() => import('./pages/Legal').then(m => ({ default: m.Legal })));
+const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })));
+const Report = lazy(() => import('./pages/Report').then(m => ({ default: m.Report })));
+const Configuration = lazy(() => import('./pages/Configuration').then(m => ({ default: m.Configuration })));
+const DataQA = lazy(() => import('./pages/DataQA').then(m => ({ default: m.DataQA })));
+const OfflineData = lazy(() => import('./pages/OfflineData').then(m => ({ default: m.OfflineData })));
+const SampelKontrolPage = lazy(() => import('./pages/SampelKontrolPage'));
+const MobileDashboard = lazy(() => import('./pages/mobile/MobileDashboard').then(m => ({ default: m.MobileDashboard })));
+const MobileLogin = lazy(() => import('./pages/mobile/MobileLogin').then(m => ({ default: m.MobileLogin })));
+
+// Dashboard child views
+const MainDashboard = lazy(() => import('./components/dashboard/MainDashboard').then(m => ({ default: m.MainDashboard })));
+const InputData = lazy(() => import('./components/dashboard/InputData').then(m => ({ default: m.InputData })));
+const Analysis = lazy(() => import('./components/dashboard/Analysis').then(m => ({ default: m.Analysis })));
+const SampleBrowserView = lazy(() => import('./components/dashboard/SampleBrowserView').then(m => ({ default: m.SampleBrowserView })));
+const SampelKontrolViewDash = lazy(() => import('./components/dashboard/SampelKontrolView').then(m => ({ default: m.SampelKontrolView })));
+
+// Report tab views — no longer needed as router routes directly to Report with activeTab
+// const ReportView = lazy(() => import('./components/dashboard/ReportView').then(m => ({ default: m.ReportView })));
+
+// ─── Auth Helpers ──────────────────────────────────────────────────────────────
+
+/** Access auth state outside of React hooks (for route loaders / beforeLoad). */
+const getAuth = () => useAuthStore.getState();
+
+/** Returns a PermissionService for the current user in a loader context. */
+const getPermissions = () => new PermissionService(getAuth().userProfile);
+
+// ─── Wrapper helpers ─────────────────────────────────────────────────────────
+
+const Wrap: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+    <Suspense fallback={<PageSkeleton />}>
+        {children}
+    </Suspense>
+);
+
+// ─── Root Route ────────────────────────────────────────────────────────────────
+
+const rootRoute = createRootRoute();
+
+// ─── Public Routes ─────────────────────────────────────────────────────────────
+
+const indexRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/',
+    component: () => <Wrap><LandingPage /></Wrap>,
+    beforeLoad: () => {
+        const { session } = getAuth();
+        if (session) throw redirect({ to: '/dashboard' });
+    },
+});
+
+const loginRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/login',
+    component: () => <Wrap><Login /></Wrap>,
+    beforeLoad: () => {
+        const { session } = getAuth();
+        if (session) throw redirect({ to: '/dashboard' });
+    },
+});
+
+const privacyRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/privacy',
+    component: () => <Wrap><Legal type="privacy" onBack={() => window.history.back()} /></Wrap>,
+});
+
+const termsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/terms',
+    component: () => <Wrap><Legal type="terms" onBack={() => window.history.back()} /></Wrap>,
+});
+
+// ─── Mobile Routes ─────────────────────────────────────────────────────────────
+
+const mobileLoginRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/mobile/login',
+    component: () => <Wrap><MobileLogin /></Wrap>,
+});
+
+const mobileRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/mobile',
+    component: function MobileDashboardWrapper() {
+        const userProfile = useAuthStore(s => s.userProfile);
+        return <Wrap><MobileDashboard userProfile={userProfile} /></Wrap>;
+    },
+    beforeLoad: () => {
+        const { session } = getAuth();
+        if (!session) throw redirect({ to: '/mobile/login' });
+    },
+});
+
+// ─── Protected Layout Route ────────────────────────────────────────────────────
+
+const appLayoutRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    id: '_app',
+    component: AppLayout,
+    beforeLoad: () => {
+        const { session } = getAuth();
+        if (!session) throw redirect({ to: '/login' });
+    },
+});
+
+// ─── Dashboard Routes (Nested) ─────────────────────────────────────────────────
+
+/**
+ * Dashboard layout route — renders the Dashboard shell (header + plant selector + <Outlet />).
+ * All data-entry and analysis sub-views are nested under this.
+ */
+const dashboardRoute = createRoute({
+    getParentRoute: () => appLayoutRoute,
+    path: '/dashboard',
+    component: function DashboardWrapper() {
+        const userProfile = useAuthStore(s => s.userProfile);
+        return (
+            <Wrap>
+                <Dashboard userProfile={userProfile} />
+            </Wrap>
+        );
+    },
+});
+
+/** Dashboard index — MainDashboard overview. */
+const dashboardIndexRoute = createRoute({
+    getParentRoute: () => dashboardRoute,
+    path: '/',
+    component: () => (
+        <Wrap>
+            <MainDashboard />
+        </Wrap>
+    ),
+});
+
+/** Input Data — Hourly (operator role). */
+const inputHourlyRoute = createRoute({
+    getParentRoute: () => dashboardRoute,
+    path: '/input/hourly',
+    component: () => (
+        <Wrap>
+            <InputData sampleTypeFilter="hourly" />
+        </Wrap>
+    ),
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('input_data_hourly')) throw redirect({ to: '/dashboard' });
+    },
+});
+
+/** Input Data — Daily / Composite (analyst role). */
+const inputDailyRoute = createRoute({
+    getParentRoute: () => dashboardRoute,
+    path: '/input/daily',
+    component: () => (
+        <Wrap>
+            <InputData sampleTypeFilter="composite" />
+        </Wrap>
+    ),
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('input_data_daily')) throw redirect({ to: '/dashboard' });
+    },
+});
+
+/** Analysis — Trends. */
+const analysisTrendsRoute = createRoute({
+    getParentRoute: () => dashboardRoute,
+    path: '/analysis/trends',
+    component: () => <Wrap><Analysis activeTab="trends" /></Wrap>,
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('analysis')) throw redirect({ to: '/dashboard' });
+        if (!perms.canAccessAnalysis('trends')) throw redirect({ to: '/dashboard' });
+    },
+});
+
+/** Analysis — Histogram. */
+const analysisHistogramRoute = createRoute({
+    getParentRoute: () => dashboardRoute,
+    path: '/analysis/histogram',
+    component: () => <Wrap><Analysis activeTab="histogram" /></Wrap>,
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('analysis')) throw redirect({ to: '/dashboard' });
+        if (!perms.canAccessAnalysis('histogram')) throw redirect({ to: '/dashboard' });
+    },
+});
+
+/** Analysis — Lab Comparison. */
+const analysisLabComparisonRoute = createRoute({
+    getParentRoute: () => dashboardRoute,
+    path: '/analysis/lab-comparison',
+    component: () => <Wrap><Analysis activeTab="lab-comparison" /></Wrap>,
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('analysis')) throw redirect({ to: '/dashboard' });
+        if (!perms.canAccessAnalysis('lab_comparison')) throw redirect({ to: '/dashboard' });
+    },
+});
+
+/** Analysis — Executive Summary. */
+const analysisExecutiveSummaryRoute = createRoute({
+    getParentRoute: () => dashboardRoute,
+    path: '/analysis/executive-summary',
+    component: () => <Wrap><Analysis activeTab="executive-summary" /></Wrap>,
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('analysis')) throw redirect({ to: '/dashboard' });
+        if (!perms.canAccessAnalysis('executive_summary')) throw redirect({ to: '/dashboard' });
+    },
+});
+
+/** Analysis — Browser Sampel. */
+const analysisBrowserSampelRoute = createRoute({
+    getParentRoute: () => dashboardRoute,
+    path: '/analysis/browser-sampel',
+    component: () => <Wrap><SampleBrowserView /></Wrap>,
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('analysis')) throw redirect({ to: '/dashboard' });
+        if (!perms.canAccessAnalysis('browser_sampel')) throw redirect({ to: '/dashboard' });
+    },
+});
+
+/** Analysis — Abnormality. */
+const analysisAbnormalityRoute = createRoute({
+    getParentRoute: () => dashboardRoute,
+    path: '/analysis/abnormality',
+    component: () => <Wrap><Analysis activeTab="abnormality" /></Wrap>,
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('analysis')) throw redirect({ to: '/dashboard' });
+        if (!perms.canAccessAnalysis('abnormality')) throw redirect({ to: '/dashboard' });
+    },
+});
+
+// ─── Report Routes (Nested) ────────────────────────────────────────────────────
+
+/**
+ * Report layout — each sub-route renders Report with the appropriate activeTab.
+ * Report.tsx self-fetches all needed data via useQueryMetadata.
+ */
+const reportsRoute = createRoute({
+    getParentRoute: () => appLayoutRoute,
+    path: '/reports',
+    component: function ReportWrapper() {
+        const userProfile = useAuthStore(s => s.userProfile);
+        return <Wrap><Report userProfile={userProfile} activeTab="tabular" /></Wrap>;
+    },
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('report')) throw redirect({ to: '/dashboard' });
+        if (!perms.canAccessReport('tabular')) throw redirect({ to: '/dashboard' });
+    },
+});
+
+const reportsMoistureRoute = createRoute({
+    getParentRoute: () => appLayoutRoute,
+    path: '/reports/moisture',
+    component: function ReportMoistureWrapper() {
+        const userProfile = useAuthStore(s => s.userProfile);
+        return <Wrap><Report userProfile={userProfile} activeTab="moisture" /></Wrap>;
+    },
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('report')) throw redirect({ to: '/dashboard' });
+        if (!perms.canAccessReport('moisture')) throw redirect({ to: '/reports' });
+    },
+});
+
+const reportsCementQualityRoute = createRoute({
+    getParentRoute: () => appLayoutRoute,
+    path: '/reports/cement-quality',
+    component: function ReportCementWrapper() {
+        const userProfile = useAuthStore(s => s.userProfile);
+        return <Wrap><Report userProfile={userProfile} activeTab="cementQuality" /></Wrap>;
+    },
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('report')) throw redirect({ to: '/dashboard' });
+        if (!perms.canAccessReport('cement_quality')) throw redirect({ to: '/reports' });
+    },
+});
+
+const reportsClinkerQafRoute = createRoute({
+    getParentRoute: () => appLayoutRoute,
+    path: '/reports/clinker-qaf',
+    component: function ReportClinkerWrapper() {
+        const userProfile = useAuthStore(s => s.userProfile);
+        return <Wrap><Report userProfile={userProfile} activeTab="qafClinker" /></Wrap>;
+    },
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('report')) throw redirect({ to: '/dashboard' });
+        if (!perms.canAccessReport('clinker_qaf')) throw redirect({ to: '/reports' });
+    },
+});
+
+const reportsQisiRoute = createRoute({
+    getParentRoute: () => appLayoutRoute,
+    path: '/reports/qisi',
+    component: function ReportQisiWrapper() {
+        const userProfile = useAuthStore(s => s.userProfile);
+        return <Wrap><Report userProfile={userProfile} activeTab="qisi" /></Wrap>;
+    },
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('report')) throw redirect({ to: '/dashboard' });
+        if (!perms.canAccessReport('qisi')) throw redirect({ to: '/reports' });
+    },
+});
+
+// ─── Other Protected Routes ────────────────────────────────────────────────────
+
+const configRoute = createRoute({
+    getParentRoute: () => appLayoutRoute,
+    path: '/config',
+    component: function ConfigurationWrapper() {
+        const userProfile = useAuthStore(s => s.userProfile);
+        return (
+            <Wrap>
+                <Configuration
+                    onBack={() => window.history.back()}
+                    userProfile={userProfile ? { id: userProfile.id } : undefined}
+                    onRefreshUserProfile={async () => {
+                        // Handled by AppLayout auth listener
+                    }}
+                />
+            </Wrap>
+        );
+    },
+    beforeLoad: () => {
+        const { userProfile } = getAuth();
+        if (!userProfile || (userProfile.role !== 'admin' && userProfile.role !== 'manager')) {
+            throw redirect({ to: '/dashboard' });
+        }
+    },
+});
+
+const dataQaRoute = createRoute({
+    getParentRoute: () => appLayoutRoute,
+    path: '/data-qa',
+    component: function DataQAWrapper() {
+        const userProfile = useAuthStore(s => s.userProfile);
+        return <Wrap><DataQA userProfile={userProfile} /></Wrap>;
+    },
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('data_qa')) throw redirect({ to: '/dashboard' });
+    },
+});
+
+const offlineEntryRoute = createRoute({
+    getParentRoute: () => appLayoutRoute,
+    path: '/offline-entry',
+    component: () => <Wrap><OfflineData /></Wrap>,
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('offline_input')) throw redirect({ to: '/dashboard' });
+    },
+});
+
+const sampelKontrolRoute = createRoute({
+    getParentRoute: () => appLayoutRoute,
+    path: '/sampel-kontrol',
+    component: () => <Wrap><SampelKontrolPage /></Wrap>,
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('sampel_kontrol')) throw redirect({ to: '/dashboard' });
+    },
+});
+
+// ─── 404 Route ─────────────────────────────────────────────────────────────────
+
+const notFoundRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '*',
+    component: () => (
+        <div className="h-screen flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 gap-4">
+            <div className="text-6xl font-black text-slate-200 dark:text-slate-700">404</div>
+            <p className="text-lg font-semibold">Page not found</p>
+            <a href="/dashboard" className="text-blue-600 dark:text-blue-400 text-sm hover:underline">
+                ← Go to Dashboard
+            </a>
+        </div>
+    ),
+});
+
+// ─── Router Tree ───────────────────────────────────────────────────────────────
+
+const routeTree = rootRoute.addChildren([
+    indexRoute,
+    loginRoute,
+    privacyRoute,
+    termsRoute,
+    mobileLoginRoute,
+    mobileRoute,
+    appLayoutRoute.addChildren([
+        // Dashboard with nested child routes
+        dashboardRoute.addChildren([
+            dashboardIndexRoute,
+            inputHourlyRoute,
+            inputDailyRoute,
+            analysisTrendsRoute,
+            analysisHistogramRoute,
+            analysisLabComparisonRoute,
+            analysisExecutiveSummaryRoute,
+            analysisBrowserSampelRoute,
+            analysisAbnormalityRoute,
+        ]),
+        // Reports — flat routes under appLayoutRoute (each renders Report with activeTab directly)
+        reportsRoute,
+        reportsMoistureRoute,
+        reportsCementQualityRoute,
+        reportsClinkerQafRoute,
+        reportsQisiRoute,
+        configRoute,
+        dataQaRoute,
+        offlineEntryRoute,
+        sampelKontrolRoute,
+    ]),
+    notFoundRoute,
+]);
+
+export const router = createRouter({
+    routeTree,
+    defaultPreload: 'intent',
+    scrollRestoration: true,
+});
+
+// Type augmentation for full type safety
+declare module '@tanstack/react-router' {
+    interface Register {
+        router: typeof router;
+    }
+}

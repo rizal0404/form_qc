@@ -286,7 +286,7 @@ export const QAFClinkerReportTab: React.FC = () => {
     };
 
     return (
-        <div className="flex flex-col h-full">
+        <div className="flex-1 flex flex-col min-h-0 w-full h-full">
             {/* Header & Filters */}
             <div className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-2xl border border-white/40 dark:border-slate-800/40 shadow-lg shadow-slate-200/50 dark:shadow-none p-4 mb-6 transition-colors">
                 <div className="flex flex-wrap items-center justify-between gap-4">

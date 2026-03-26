@@ -18,8 +18,13 @@ import {
 } from '../../types/abnormality';
 import { Plant, ProductionUnit as Unit, SampleDefinition } from '../../types';
 import { RefreshCcw, Settings, AlertCircle, Search, Database } from 'lucide-react';
+import { usePermissions } from '../../services/permissions';
+import { useAuthStore } from '../../stores/authStore';
 
 export const AbnormalityView: React.FC = () => {
+    const userProfile = useAuthStore(state => state.userProfile);
+    const permissions = usePermissions(userProfile);
+
     // Filter State
     const [dateRange, setDateRange] = useState({
         startDate: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // Yesterday
@@ -58,7 +63,8 @@ export const AbnormalityView: React.FC = () => {
     const loadMasterData = async () => {
         try {
             const plantsData = await api.plants.getAll();
-            setPlants(plantsData);
+            const accessiblePlants = plantsData.filter(plant => permissions.canAccessScope('plants', plant.id));
+            setPlants(accessiblePlants);
             // Do NOT auto-select plant
         } catch (error) {
             console.error('Error loading master data:', error);
@@ -72,7 +78,10 @@ export const AbnormalityView: React.FC = () => {
             setSelectedUnit('');
             return;
         }
-        api.units.getByPlant(selectedPlant).then(setUnits);
+        api.units.getByPlant(selectedPlant).then(data => {
+            const accessibleUnits = data.filter(u => permissions.canAccessScope('units', u.id));
+            setUnits(accessibleUnits);
+        });
         setSelectedUnit('');
         setDataFetched(false);
     }, [selectedPlant]);

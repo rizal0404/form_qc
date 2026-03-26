@@ -4,13 +4,13 @@ import {
   Shift, Operator, SubUnit, SampleCategoryDefinition, ProductType, GoogleSettings, ExportLog, TimeSettings
 } from '../types';
 import { api } from '../services/apiProvider';
-import { Sidebar } from '../components/Sidebar';
 import { ConfigHeader } from '../components/configuration/redesign/ConfigHeader';
 import { ConfigStats } from '../components/configuration/redesign/ConfigStats';
 import { ConfigTree } from '../components/configuration/redesign/ConfigTree';
 import { ConfigDetail } from '../components/configuration/redesign/ConfigDetail';
 import { ConfigNavigation } from '../components/configuration/redesign/ConfigNavigation';
 import { useToast } from '../components/Toast';
+import { Breadcrumb } from '../components/layout/Breadcrumb';
 
 // Legacy Module Imports
 import { Organization } from '../components/configuration/Organization';
@@ -139,29 +139,25 @@ export const Configuration: React.FC<{
   // Helper for message compatibility
   const showMessage = (type: 'success' | 'error', text: string) => showToast(type, text);
 
+  const breadcrumbItems = [
+    { label: 'Configuration', href: '#/config' },
+    { label: activeTab.charAt(0).toUpperCase() + activeTab.slice(1) }
+  ];
+
   return (
-    <div className="flex h-screen bg-background-light dark:bg-background-dark font-display overflow-hidden transition-colors duration-300">
-      {/* Global Sidebar */}
-      <Sidebar
-        currentHash={currentHash}
-        onNavigate={handleNavigate}
-        userProfile={{ role: 'admin', full_name: 'Admin', id: 'admin' } as any}
-        isOpen={false}
-        plants={plants}
-        units={units}
-        subUnits={subUnits}
-      />
+    <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+      <ConfigHeader onSearch={(q) => console.log(q)} title={activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} />
 
-      {/* Main Content Area */}
-      <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        <ConfigHeader onSearch={(q) => console.log(q)} title={activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} />
+      <div className="flex h-full overflow-hidden">
+        {/* Configuration Navigation */}
+        <ConfigNavigation activeTab={activeTab} onTabChange={setActiveTab} />
 
-        <div className="flex h-full overflow-hidden">
-          {/* Configuration Navigation */}
-          <ConfigNavigation activeTab={activeTab} onTabChange={setActiveTab} />
-
-          {/* Content */}
-          <div className="flex-1 overflow-y-auto p-6 scroll-smooth bg-[#F8FAFC] dark:bg-background-dark">
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-6 scroll-smooth bg-[#F8FAFC] dark:bg-background-dark">
+          <div className="mb-4">
+            <Breadcrumb items={breadcrumbItems} />
+          </div>
+          <div className="page-transition" key={activeTab}>
             {activeTab === 'structure' ? (
               <div className="max-w-[1600px] mx-auto flex flex-col h-full gap-6">
                 <ConfigStats plantsCount={plants.length} activeDefinitions={samples.length} />
@@ -312,7 +308,7 @@ export const Configuration: React.FC<{
             )}
           </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 };

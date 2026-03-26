@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine } from 'recharts';
+import { Chart } from '../../ui/Chart';
+import type { EChartsOption } from 'echarts';
 import { controlSampleApi } from '../../../services/api/controlSample';
 import type {
     ControlSampleType,
@@ -9,7 +10,7 @@ import type {
     ControlSampleParameter,
     ControlChartDataPoint
 } from '../../../types';
-import { Calendar, ChevronRight, Activity, AlertCircle, Info } from 'lucide-react';
+import { Calendar, ChevronRight, Activity, AlertCircle } from 'lucide-react';
 
 interface Props {
     selectedType: ControlSampleType | null;
@@ -84,14 +85,15 @@ export default function ControlChart({ selectedType, selectedParameter, isCompac
     const chartData = useMemo((): ControlChartDataPoint[] => {
         if (records.length === 0 || !selectedParameter) return [];
 
-        const target = config?.target_value ?? trueValue?.values[selectedParameter] ?? 0;
-        let lowerLimit = config?.lower_limit;
-        let upperLimit = config?.upper_limit;
+        const target = Number(config?.target_value ?? trueValue?.values[selectedParameter] ?? 0);
+        let lowerLimit = config?.lower_limit != null ? Number(config.lower_limit) : undefined;
+        let upperLimit = config?.upper_limit != null ? Number(config.upper_limit) : undefined;
 
         if (lowerLimit === undefined || upperLimit === undefined) {
             const values = records
                 .map(r => r.values[selectedParameter])
-                .filter((v): v is number => v !== null && v !== undefined);
+                .filter((v) => v !== null && v !== undefined)
+                .map(Number);
 
             if (values.length > 1) {
                 const avg = values.reduce((a, b) => a + b, 0) / values.length;
@@ -115,18 +117,19 @@ export default function ControlChart({ selectedType, selectedParameter, isCompac
                 value = calculateFormulaValue(parameter.formula, record.values);
             }
 
-            const isOutOfSpec = value !== null && (value < lowerLimit! || value > upperLimit!);
+            const numValue = value !== null ? Number(value) : null;
+            const isOutOfSpec = numValue !== null && (numValue < lowerLimit! || numValue > upperLimit!);
 
             return {
                 date: record.analysis_date,
-                value,
+                value: numValue,
                 target,
                 lowerLimit: lowerLimit!,
                 upperLimit: upperLimit!,
                 isOutOfSpec,
             };
         });
-    }, [records, selectedParameter, config, trueValue]);
+    }, [records, selectedParameter, config, trueValue, parameter]);
 
     const yDomain = useMemo(() => {
         if (chartData.length === 0) return [0, 100];
@@ -137,6 +140,122 @@ export default function ControlChart({ selectedType, selectedParameter, isCompac
         const padding = (max - min) * 0.2;
         return [config?.chart_min ?? (min - padding), config?.chart_max ?? (max + padding)];
     }, [chartData, config]);
+
+    const option = useMemo<EChartsOption>(() => {
+        if (chartData.length === 0) return {};
+
+        const target = chartData[0]?.target;
+        const lowerLimit = chartData[0]?.lowerLimit;
+        const upperLimit = chartData[0]?.upperLimit;
+
+        return {
+            tooltip: {
+                trigger: 'axis',
+                backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                borderColor: '#e2e8f0',
+                textStyle: { color: '#334155' },
+                formatter: (params: any) => {
+                    if (!params || !params.length) return '';
+                    const dataPoint = chartData[params[0].dataIndex];
+                    const dateStr = new Date(dataPoint.date).toLocaleDateString(undefined, { dateStyle: 'long' });
+
+                    return `
+                        <div style="padding: 4px;">
+                            <div style="font-size: 10px; font-weight: 900; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; border-bottom: 1px solid #f8fafc; padding-bottom: 4px;">
+                                ${dateStr}
+                            </div>
+                            <div style="display: flex; justify-content: space-between; gap: 32px; align-items: center; margin-bottom: 4px;">
+                                <span style="font-size: 10px; font-weight: bold; color: #64748b; text-transform: uppercase;">Aktual</span>
+                                <span style="font-size: 14px; font-family: monospace; font-weight: 900; color: #2563eb;">${dataPoint.value?.toFixed(2) ?? 'N/A'}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; gap: 32px; align-items: center; opacity: 0.5;">
+                                <span style="font-size: 10px; font-weight: bold; color: #64748b; text-transform: uppercase;">Target</span>
+                                <span style="font-size: 12px; font-family: monospace; font-weight: bold;">${dataPoint.target?.toFixed(2)}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            },
+            legend: {
+                data: ['Hasil Analisis', 'Target', 'Batas Bawah', 'Batas Atas'],
+                top: 0,
+                right: 0,
+                icon: 'circle',
+                textStyle: { fontSize: 10, fontWeight: 'bold', color: '#64748b' }
+            },
+            grid: {
+                top: 40,
+                right: 20,
+                bottom: 20,
+                left: 10,
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: chartData.map(d => new Date(d.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })),
+                axisLine: { lineStyle: { color: '#cbd5e1' } },
+                axisLabel: { color: '#64748b', fontSize: 10, fontFamily: 'monospace', margin: 12 },
+                splitLine: { show: false }
+            },
+            yAxis: {
+                type: 'value',
+                min: yDomain[0],
+                max: yDomain[1],
+                axisLine: { show: false },
+                axisLabel: { color: '#64748b', fontSize: 10, fontFamily: 'monospace', formatter: (val: number) => val.toFixed(2) },
+                splitLine: { lineStyle: { type: 'dashed', color: '#e2e8f0' } }
+            },
+            series: [
+                {
+                    name: 'Hasil Analisis',
+                    type: 'line',
+                    data: chartData.map(d => ({
+                        value: d.value,
+                        itemStyle: {
+                            color: d.isOutOfSpec ? '#ef4444' : '#3b82f6',
+                            borderColor: d.isOutOfSpec ? '#fee2e2' : '#dbeafe',
+                            borderWidth: d.isOutOfSpec ? 3 : 2
+                        },
+                        symbolSize: d.isOutOfSpec ? 12 : 8
+                    })),
+                    itemStyle: { color: '#3b82f6' },
+                    lineStyle: { width: 3, color: '#3b82f6' },
+                    symbol: 'circle',
+                    connectNulls: true,
+                    markLine: {
+                        symbol: ['none', 'none'],
+                        label: { show: false },
+                        data: [
+                            target != null && !isNaN(target) ? { yAxis: target, name: 'Target', lineStyle: { color: '#10b981', width: 2, type: 'dashed' } } : null,
+                            lowerLimit != null && !isNaN(lowerLimit) ? { yAxis: lowerLimit, name: 'Batas Bawah', lineStyle: { color: '#3b82f6', width: 1, type: [8, 4] } } : null,
+                            upperLimit != null && !isNaN(upperLimit) ? { yAxis: upperLimit, name: 'Batas Atas', lineStyle: { color: '#ef4444', width: 1, type: [8, 4] } } : null
+                        ].filter(Boolean)
+                    }
+                },
+                {
+                    name: 'Target',
+                    type: 'line',
+                    data: [],
+                    itemStyle: { color: '#10b981' },
+                    lineStyle: { color: '#10b981', width: 2, type: 'dashed' }
+                },
+                {
+                    name: 'Batas Bawah',
+                    type: 'line',
+                    data: [],
+                    itemStyle: { color: '#3b82f6' },
+                    lineStyle: { color: '#3b82f6', width: 1, type: [8, 4] }
+                },
+                {
+                    name: 'Batas Atas',
+                    type: 'line',
+                    data: [],
+                    itemStyle: { color: '#ef4444' },
+                    lineStyle: { color: '#ef4444', width: 1, type: [8, 4] }
+                }
+            ]
+        };
+    }, [chartData, yDomain]);
 
     if (!selectedType || !selectedParameter) {
         return (
@@ -222,92 +341,9 @@ export default function ControlChart({ selectedType, selectedParameter, isCompac
                         <p className="text-[10px] text-slate-400 uppercase tracking-widest italic">Coba pilih periode tanggal yang berbeda</p>
                     </div>
                 ) : (
-                    <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={chartData} margin={{ top: 20, right: 40, left: 10, bottom: 20 }}>
-                            <defs>
-                                <linearGradient id="lineGradient" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-                                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                                </linearGradient>
-                            </defs>
-                            <CartesianGrid strokeDasharray="4 4" stroke="currentColor" className="text-slate-200 dark:text-slate-800" vertical={false} />
-                            <XAxis
-                                dataKey="date"
-                                stroke="currentColor"
-                                className="text-slate-400 dark:text-slate-600 font-mono"
-                                fontSize={10}
-                                tickFormatter={(val) => new Date(val).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
-                                dy={10}
-                            />
-                            <YAxis
-                                domain={yDomain as [number, number]}
-                                stroke="currentColor"
-                                className="text-slate-400 dark:text-slate-600 font-mono"
-                                fontSize={10}
-                                tickFormatter={(val) => val.toFixed(2)}
-                                dx={-10}
-                            />
-                            <Tooltip
-                                content={({ active, payload, label }) => {
-                                    if (active && payload && payload.length) {
-                                        return (
-                                            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl shadow-2xl">
-                                                <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 border-b border-slate-50 dark:border-slate-800 pb-1">
-                                                    {new Date(label).toLocaleDateString(undefined, { dateStyle: 'long' })}
-                                                </div>
-                                                <div className="space-y-1.5">
-                                                    <div className="flex items-center justify-between gap-8">
-                                                        <span className="text-[10px] font-bold text-slate-500 uppercase">Aktual</span>
-                                                        <span className="text-sm font-mono font-black text-blue-600">{payload[0].value?.toFixed(2)}</span>
-                                                    </div>
-                                                    <div className="flex items-center justify-between gap-8 opacity-50">
-                                                        <span className="text-[10px] font-bold text-slate-500 uppercase">Target</span>
-                                                        <span className="text-xs font-mono font-bold">{chartData[0]?.target?.toFixed(2)}</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        );
-                                    }
-                                    return null;
-                                }}
-                            />
-                            <Legend
-                                verticalAlign="top"
-                                align="right"
-                                iconType="circle"
-                                wrapperStyle={{ paddingBottom: '20px', fontSize: '10px', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.1em' }}
-                            />
-
-                            <ReferenceLine y={chartData[0]?.target} stroke="#10b981" strokeWidth={2} strokeDasharray="3 3" />
-                            <ReferenceLine y={chartData[0]?.lowerLimit} stroke="#3b82f6" strokeWidth={1} strokeDasharray="8 4" />
-                            <ReferenceLine y={chartData[0]?.upperLimit} stroke="#ef4444" strokeWidth={1} strokeDasharray="8 4" />
-
-                            <Line
-                                type="monotone"
-                                dataKey="value"
-                                name="Hasil Analisis"
-                                stroke="#3b82f6"
-                                strokeWidth={3}
-                                dot={(props) => {
-                                    const { cx, cy, payload } = props;
-                                    const isOut = payload.isOutOfSpec;
-                                    return (
-                                        <circle
-                                            key={`dot-${payload.date}`}
-                                            cx={cx} cy={cy} r={isOut ? 6 : 4}
-                                            fill={isOut ? '#ef4444' : '#3b82f6'}
-                                            stroke={isOut ? '#fee2e2' : '#dbeafe'}
-                                            strokeWidth={isOut ? 3 : 2}
-                                        />
-                                    );
-                                }}
-                                activeDot={{ r: 8, strokeWidth: 0 }}
-                                connectNulls
-                                animationDuration={1500}
-                                animationEasing="ease-in-out"
-                            />
-                        </LineChart>
-                    </ResponsiveContainer>
+                    <div className="w-full h-full relative">
+                        <Chart option={option} height="100%" />
+                    </div>
                 )}
             </div>
 

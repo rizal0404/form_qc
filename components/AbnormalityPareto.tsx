@@ -1,16 +1,6 @@
-import React from 'react';
-import {
-    ComposedChart,
-    Bar,
-    Line,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    Legend,
-    ResponsiveContainer,
-    Cell
-} from 'recharts';
+import React, { useMemo } from 'react';
+import { Chart } from './ui/Chart';
+import type { EChartsOption } from 'echarts';
 import { ParetoDataPoint } from '../types/abnormality';
 
 interface Props {
@@ -27,7 +17,7 @@ export const AbnormalityPareto: React.FC<Props> = ({ data, loading }) => {
         );
     }
 
-    if (data.length === 0) {
+    if (!data || data.length === 0) {
         return (
             <div className="h-[400px] flex items-center justify-center bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
                 <div className="text-slate-400">No data available for Pareto Logic</div>
@@ -35,62 +25,84 @@ export const AbnormalityPareto: React.FC<Props> = ({ data, loading }) => {
         );
     }
 
+    const option = useMemo<EChartsOption>(() => {
+        return {
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: { type: 'cross' }
+            },
+            legend: {
+                data: ['Frequency', 'Cumulative %'],
+                bottom: 0
+            },
+            grid: {
+                top: 30,
+                right: 50,
+                bottom: 40,
+                left: 50,
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: data.map(d => d.category),
+                axisLabel: { color: '#64748b', fontSize: 12 },
+                axisLine: { lineStyle: { color: '#cbd5e1' } }
+            },
+            yAxis: [
+                {
+                    type: 'value',
+                    name: 'Count',
+                    position: 'left',
+                    axisLine: { show: true, lineStyle: { color: '#64748b' } },
+                    axisLabel: { color: '#64748b' },
+                    splitLine: { lineStyle: { type: 'dashed', color: '#e2e8f0' } }
+                },
+                {
+                    type: 'value',
+                    name: 'Cumulative %',
+                    position: 'right',
+                    min: 0,
+                    max: 100,
+                    axisLine: { show: true, lineStyle: { color: '#8b5cf6' } },
+                    axisLabel: { formatter: '{value} %', color: '#8b5cf6' },
+                    splitLine: { show: false }
+                }
+            ],
+            series: [
+                {
+                    name: 'Frequency',
+                    type: 'bar',
+                    yAxisIndex: 0,
+                    barMaxWidth: 40,
+                    itemStyle: {
+                        borderRadius: [4, 4, 0, 0]
+                    },
+                    data: data.map(d => ({
+                        value: d.count,
+                        itemStyle: { color: d.color || '#3b82f6' }
+                    }))
+                },
+                {
+                    name: 'Cumulative %',
+                    type: 'line',
+                    yAxisIndex: 1,
+                    data: data.map(d => d.cumulativePercentage),
+                    itemStyle: { color: '#8b5cf6' },
+                    lineStyle: { width: 3, color: '#8b5cf6' },
+                    symbol: 'circle',
+                    symbolSize: 8
+                }
+            ]
+        };
+    }, [data]);
+
     return (
         <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm h-[500px] flex flex-col">
-            <h3 className="font-bold text-slate-700 dark:text-slate-200 mb-4 px-2">
+            <h3 className="font-bold text-slate-700 dark:text-slate-200 mb-2 px-2">
                 Pareto Chart Abnormalitas
             </h3>
-            <div className="flex-1 w-full min-h-0">
-                <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart
-                        data={data}
-                        margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-                    >
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                        <XAxis
-                            dataKey="category"
-                            scale="band"
-                            tick={{ fontSize: 12, fill: '#64748b' }}
-                            stroke="#cbd5e1"
-                        />
-                        <YAxis
-                            yAxisId="left"
-                            orientation="left"
-                            stroke="#64748b"
-                            label={{ value: 'Count', angle: -90, position: 'insideLeft' }}
-                        />
-                        <YAxis
-                            yAxisId="right"
-                            orientation="right"
-                            stroke="#8b5cf6"
-                            unit="%"
-                            domain={[0, 100]}
-                        />
-                        <Tooltip
-                            contentStyle={{
-                                backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                                borderRadius: '8px',
-                                border: '1px solid #e2e8f0',
-                                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-                            }}
-                        />
-                        <Legend />
-                        <Bar yAxisId="left" dataKey="count" name="Frequency" barSize={40} radius={[4, 4, 0, 0]}>
-                            {data.map((entry, index) => (
-                                <Cell key={`cell-${index}`} fill={entry.color || '#3b82f6'} />
-                            ))}
-                        </Bar>
-                        <Line
-                            yAxisId="right"
-                            type="monotone"
-                            dataKey="cumulativePercentage"
-                            name="Cumulative %"
-                            stroke="#8b5cf6"
-                            strokeWidth={3}
-                            dot={{ fill: '#8b5cf6', r: 4 }}
-                        />
-                    </ComposedChart>
-                </ResponsiveContainer>
+            <div className="flex-1 w-full relative min-h-0">
+                <Chart option={option} height="100%" />
             </div>
         </div>
     );

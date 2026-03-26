@@ -1,135 +1,124 @@
 import React, { useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import { TrendsView } from './TrendsView';
 import { HistogramReportTab } from '../reports/HistogramReportTab';
 import { LabComparisonReportTab } from '../reports/LabComparisonReportTab';
 import { ExecutiveSummaryReportTab } from '../reports/ExecutiveSummaryReportTab';
-import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, UserProfile } from '../../types';
+import { useQueryMetadata } from '../../hooks';
+import { useAuthStore } from '../../stores/authStore';
+import { useAppStore } from '../../stores/appStore';
+import { UserProfile } from '../../types';
 import { TrendingUp, BarChart2, GitCompare, ClipboardList, AlertTriangle } from 'lucide-react';
 import { AbnormalityView } from './AbnormalityView';
 
 interface AnalysisProps {
+    /** Controlled by parent route — determines which tab is shown. */
+    activeTab?: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary' | 'abnormality';
+    /** Optional: pass userProfile from parent to avoid reading from store */
     userProfile?: UserProfile | null;
-    units: ProductionUnit[];
-    subUnits: SubUnit[];
-    samples: SampleDefinition[];
-    parameters: AnalysisParameter[];
-    records: AnalysisRecord[];
-    activeTab?: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary' | 'abnormality'; // Controlled by parent
 }
 
 export const Analysis: React.FC<AnalysisProps> = ({
-    userProfile,
-    units,
-    subUnits,
-    samples,
-    parameters,
-    records,
-    activeTab = 'trends'
+    activeTab = 'trends',
+    userProfile: userProfileProp,
 }) => {
+    const navigate = useNavigate();
     const [trendRange, setTrendRange] = useState<number>(1);
 
-    // If we want internal navigation within Analysis without changing URL, we can use local state.
-    // But the request implies the Sidebar (URL) drives this.
-    // So we just use the prop. But what if user clicks the button?
-    // We should probably update the URL hash.
+    // Self-fetch metadata instead of relying on prop drilling from Dashboard
+    const { plants, units, subUnits, samples, parameters } = useQueryMetadata();
+    const storeProfile = useAuthStore((s) => s.userProfile);
+    const userProfile = userProfileProp ?? storeProfile;
+    const { selectedPlantId } = useAppStore();
 
+    // Navigate to a tab using the router — updates URL + triggers RBAC guard
     const handleTabChange = (tab: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary' | 'abnormality') => {
-        window.location.hash = `#analysis/${tab}`;
+        navigate({ to: `/dashboard/analysis/${tab}` });
     };
 
     return (
-        <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Analysis</h2>
-                    <p className="text-slate-500 dark:text-slate-400 text-sm">Visualize trends and distribution of quality data.</p>
-                </div>
-
-                <div className="bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center transition-colors">
+        <div className="flex flex-col gap-2 h-full">
+            {/* Tab Navigator — compact, no title header */}
+            <div className="flex items-center">
+                <div className="bg-white dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center gap-0.5 transition-colors">
                     <button
                         onClick={() => handleTabChange('trends')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'trends'
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'trends'
                             ? 'bg-blue-600 text-white shadow-md'
                             : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
                             }`}
                     >
-                        <TrendingUp size={16} />
+                        <TrendingUp size={14} />
                         Trends
                     </button>
                     <button
                         onClick={() => handleTabChange('histogram')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'histogram'
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'histogram'
                             ? 'bg-blue-600 text-white shadow-md'
                             : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
                             }`}
                     >
-                        <BarChart2 size={16} />
+                        <BarChart2 size={14} />
                         Histogram
                     </button>
                     <button
                         onClick={() => handleTabChange('lab-comparison')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'lab-comparison'
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'lab-comparison'
                             ? 'bg-blue-600 text-white shadow-md'
                             : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
                             }`}
                     >
-                        <GitCompare size={16} />
+                        <GitCompare size={14} />
                         Komparasi
                     </button>
                     <button
                         onClick={() => handleTabChange('executive-summary')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'executive-summary'
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'executive-summary'
                             ? 'bg-blue-600 text-white shadow-md'
                             : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
                             }`}
                     >
-                        <ClipboardList size={16} />
+                        <ClipboardList size={14} />
                         Executive
                     </button>
                     <button
                         onClick={() => handleTabChange('abnormality')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'abnormality'
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'abnormality'
                             ? 'bg-blue-600 text-white shadow-md'
                             : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
                             }`}
                     >
-                        <AlertTriangle size={16} />
+                        <AlertTriangle size={14} />
                         Abnormalitas
                     </button>
                 </div>
             </div>
 
-            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+            {/* Tab Content — no extra wrapper padding, components manage their own layout */}
+            <div className="flex-1 min-h-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
                 {activeTab === 'trends' && (
                     <TrendsView
+                        plants={plants}
                         units={units}
                         subUnits={subUnits}
                         samples={samples}
                         parameters={parameters}
-                        records={records}
+                        records={[]}
                         trendRange={trendRange}
                         onTrendRangeChange={setTrendRange}
                     />
                 )}
                 {activeTab === 'histogram' && (
-                    <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/60 dark:border-slate-700/60 shadow-sm p-6 transition-colors">
-                        <HistogramReportTab />
-                    </div>
+                    <HistogramReportTab />
                 )}
                 {activeTab === 'lab-comparison' && (
-                    <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/60 dark:border-slate-700/60 shadow-sm p-6 transition-colors">
-                        <LabComparisonReportTab />
-                    </div>
+                    <LabComparisonReportTab />
                 )}
                 {activeTab === 'executive-summary' && (
-                    <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/60 dark:border-slate-700/60 shadow-sm p-6 overflow-hidden transition-colors">
-                        <ExecutiveSummaryReportTab userProfile={userProfile || null} />
-                    </div>
+                    <ExecutiveSummaryReportTab userProfile={userProfile || null} />
                 )}
                 {activeTab === 'abnormality' && (
-                    <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/60 dark:border-slate-700/60 shadow-sm transition-colors">
-                        <AbnormalityView />
-                    </div>
+                    <AbnormalityView />
                 )}
             </div>
         </div>

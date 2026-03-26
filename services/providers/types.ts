@@ -30,6 +30,8 @@ import type {
   ControlSampleRecordInput, ControlSampleDateRange,
 } from '../../types/controlSample';
 
+import type { CementReportConfig, FeederConfigItem } from '../api/cementReportConfig';
+
 // ============================================================================
 // GENERIC TYPES
 // ============================================================================
@@ -339,6 +341,16 @@ export interface AbnormalityProvider {
   update(id: string, data: any): Promise<any>;
   delete(id: string): Promise<void>;
   getCategories(): Promise<any[]>;
+  getKategoriList(sampleCategory: string): Promise<string[]>;
+  getAbnormalDescList(sampleCategory: string, kategori: string): Promise<any[]>;
+  getAnalysisAbnormalities(analysisRecordId: string): Promise<any[]>;
+  saveAnalysisAbnormalities(analysisRecordId: string, abnormalityRecordIds: string[]): Promise<void>;
+  createAbnormalityRecord(record: any): Promise<any>;
+}
+
+export interface CementReportConfigProvider {
+  getConfig(sampleId: string): Promise<CementReportConfig | null>;
+  saveConfig(sampleId: string, config: { hidden_param_codes: string[], moisture_sample_ids: string[], feeder_config?: FeederConfigItem[], chart_configs?: Record<string, any>, parameter_selected?: string[] }): Promise<CementReportConfig>;
 }
 
 /** Functions provider — replaces supabase.functions.invoke() */
@@ -377,4 +389,5 @@ export interface ApiProvider {
   sampleBrowser: SampleBrowserProvider;
   functions: FunctionsProvider;
   qafClinker?: any; // To support legacy/static service without circular dependency issues right away
+  cementReportConfig: CementReportConfigProvider;
 }

@@ -41,13 +41,32 @@ export const authService = {
 
         console.log(`📋 Fetching profile from database for user: ${userId}`);
 
+        // Ensure supabase auth session is ready before querying (RLS needs auth.uid())
+        try {
+            const { data: sessionData } = await supabase.auth.getSession();
+            console.log(`🔑 Auth session status: ${sessionData?.session ? 'active' : 'none'}, uid: ${sessionData?.session?.user?.id || 'null'}`);
+
+            if (!sessionData?.session) {
+                console.warn('⚠️ No active Supabase session — RLS will block profile query');
+                // Return a fallback immediately instead of making a doomed query
+                const fallback: UserProfile = {
+                    id: userId,
+                    role: 'guest',
+                    full_name: 'Unknown User',
+                };
+                return fallback;
+            }
+        } catch (sessionErr) {
+            console.warn('⚠️ Could not verify session:', sessionErr);
+        }
+
         // Create a timeout promise (15 seconds - more realistic for slow networks/VPN)
         const timeoutPromise = new Promise<never>((_, reject) =>
             setTimeout(() => reject(new Error('Profile fetch timeout after 15 seconds')), 15000)
         );
 
-        // Create the actual fetch promise
-        const fetchPromise = supabase.from('user_profiles').select('*').eq('id', userId).single();
+        // Use .maybeSingle() instead of .single() to avoid 406 when user has no profile row
+        const fetchPromise = supabase.from('user_profiles').select('*').eq('id', userId).maybeSingle();
 
         try {
             // Race between fetch and timeout
@@ -55,16 +74,24 @@ export const authService = {
 
             if (error) {
                 console.warn("⚠️ Profile fetch error:", error.message);
-                // Throw error instead of returning guest - let caller decide fallback
                 throw new Error(`Profile fetch failed: ${error.message}`);
+            }
+
+            // maybeSingle() returns null data when no row found — create a guest fallback
+            if (!data) {
+                console.warn(`⚠️ No profile found for user ${userId}, using guest fallback`);
+                const fallback: UserProfile = {
+                    id: userId,
+                    role: 'guest',
+                    full_name: 'Unknown User',
+                };
+                return fallback;
             }
 
             // Cache the profile on success
             try {
                 sessionStorage.setItem(cacheKey, JSON.stringify(data));
-            } catch (e) {
-                // Cache write error, continue without caching
-            }
+            } catch (e) { }
 
             console.log(`✅ Profile loaded: ${data.full_name} (${data.role})`);
             return data as UserProfile;

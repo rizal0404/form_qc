@@ -30,6 +30,7 @@ import {
 import { supabase } from '../../supabaseClient';
 import { qafClinkerService } from '../../api/qafClinker';
 import { sampleBrowserService } from '../../api/sampleBrowser';
+import { cementReportConfig } from '../../api/cementReportConfig';
 
 /**
  * Supabase provider — wraps existing services.
@@ -100,4 +101,5 @@ export const supabaseApiProvider: ApiProvider = {
     },
 
     qafClinker: qafClinkerService,
+    cementReportConfig: cementReportConfig,
 };

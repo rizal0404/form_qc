@@ -2,10 +2,12 @@
 import React from 'react';
 import { Activity, Shield, FileText, CheckCircle, BarChart3, Sheet, ArrowRight } from 'lucide-react';
 import { t } from '../utils/i18n';
+import { useNavigate } from '@tanstack/react-router';
 
 export const LandingPage: React.FC = () => {
+    const navigate = useNavigate();
     const handleLoginClick = () => {
-        window.location.hash = '#login';
+        navigate({ to: '/login' });
     };
 
     return (
@@ -20,8 +22,8 @@ export const LandingPage: React.FC = () => {
                         <span className="text-2xl font-bold tracking-tight">CemLab<span className="text-blue-600">QC</span></span>
                     </div>
                     <div className="flex items-center gap-8">
-                        <a href="/privacy.html" className="text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-colors">{t('nav.privacy')}</a>
-                        <a href="/terms.html" className="text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-colors">{t('nav.terms')}</a>
+                        <a href="/privacy" className="text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-colors">{t('nav.privacy')}</a>
+                        <a href="/terms" className="text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-colors">{t('nav.terms')}</a>
                         <button
                             onClick={handleLoginClick}
                             className="bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-6 py-2.5 rounded-xl font-bold hover:bg-slate-800 dark:hover:bg-white transition-all shadow-lg shadow-slate-900/10 active:scale-95"
@@ -97,10 +99,10 @@ export const LandingPage: React.FC = () => {
                     </div>
 
                     <div className="flex flex-wrap justify-center gap-x-12 gap-y-4 mb-12">
-                        <a href="/privacy.html" className="text-sm font-bold text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-2">
+                        <a href="/privacy" className="text-sm font-bold text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-2">
                             <Shield size={16} /> {t('nav.privacy')}
                         </a>
-                        <a href="/terms.html" className="text-sm font-bold text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-2">
+                        <a href="/terms" className="text-sm font-bold text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-2">
                             <FileText size={16} /> {t('nav.terms')}
                         </a>
                     </div>

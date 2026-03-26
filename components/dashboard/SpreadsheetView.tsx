@@ -1,18 +1,10 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { HotTable } from '@handsontable/react';
-import { textRenderer } from 'handsontable/renderers/textRenderer';
-import { registerAllModules } from 'handsontable/registry';
-import 'handsontable/dist/handsontable.full.css';
-import { Save, Lock, Unlock, Calendar, Clock, Search, Filter, AlertCircle, ShieldCheck } from 'lucide-react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { Save, Lock, Unlock, Calendar, Clock, Filter, AlertCircle, ShieldCheck } from 'lucide-react';
 import { AnalysisRecord, SampleDefinition, AnalysisParameter, ProductionUnit, SubUnit, Shift } from '../../types';
 import { api } from '../../services/apiProvider';
 import { calculateValues } from '../../services/formulaEngine';
 import { getShiftNameForTime } from '../../services/timeUtils';
 import { useToast } from '../Toast';
-import { AnalysisAbnormality } from '../../types/abnormality';
-
-// Register Handsontable modules
-registerAllModules();
 
 interface Props {
     units: ProductionUnit[];
@@ -33,7 +25,8 @@ export const SpreadsheetView: React.FC<Props> = ({
     isDataEntryActive = true,
     defaultToDaily = false
 }) => {
-    const hotRef = useRef<any>(null);
+    // gridData stored as mutable ref for inline editing to avoid full re-renders
+    const [editedData, setEditedData] = useState<Record<string, Record<string, string>>>({});
 
     // Helper function to get local YYYY-MM-DD string (avoids UTC timezone shift)
     const getLocalDateStr = (date: Date): string => {
@@ -422,75 +415,42 @@ export const SpreadsheetView: React.FC<Props> = ({
 
     }, [selectedSubUnit, filterShift, filterDate, samples, parameters, records, shifts, filterProductType, filterSample, defaultToDaily, abnormalityDescsByRecordId]);
 
-    // Handle Changes for Calculation
-    const handleAfterChange = (changes: any[], source: string) => {
-        if (!changes || source === 'loadData' || source === 'calculation') return;
+    // Handle cell value change + trigger formula recalculation for the row
+    const handleCellChange = useCallback((rowKey: string, fieldKey: string, rawValue: string, sampleId: string) => {
+        setEditedData(prev => {
+            const rowEdits = { ...(prev[rowKey] || {}), [fieldKey]: rawValue };
 
-        const hot = hotRef.current?.hotInstance;
-        if (!hot) return;
-
-        const changedRows = new Set<number>();
-        changes.forEach(([row]) => changedRows.add(row));
-
-        const updates: [number, string, number | string][] = [];
-
-        changedRows.forEach(rowIndex => {
-            const rowSource = hot.getSourceDataAtRow(rowIndex);
-
-            // Logic must respect filters to know WHICH samples are calculated
+            // Recalculate in the same sample
             let subunitSamples = samples.filter(s => s.sub_unit_id === selectedSubUnit && s.is_active !== false);
             if (filterProductType !== 'All') subunitSamples = subunitSamples.filter(s => s.product_type === filterProductType);
             if (filterSample !== 'All') subunitSamples = subunitSamples.filter(s => s.id === filterSample);
 
-            subunitSamples.forEach(sample => {
+            const sample = subunitSamples.find(s => s.id === sampleId);
+            if (sample) {
                 const sampleParams = parameters.filter(p => p.sample_definition_id === sample.id);
                 const calculatedParams = sampleParams.filter(p => p.is_calculated);
-
-                if (calculatedParams.length === 0) return;
-
-                const context: Record<string, number> = {};
-                sampleParams.forEach(p => {
-                    const val = rowSource[`${sample.id}_${p.code}`];
-                    if (val !== undefined && val !== null && val !== '') {
+                if (calculatedParams.length > 0) {
+                    const context: Record<string, number> = {};
+                    sampleParams.forEach(p => {
+                        const val = rowEdits[`${sample.id}_${p.code}`] ?? '';
                         const num = parseFloat(val);
                         if (!isNaN(num)) context[p.code] = num;
-                    }
-                });
+                    });
+                    const results = calculateValues(context, sampleParams);
+                    calculatedParams.forEach(p => {
+                        const newVal = results[p.code];
+                        rowEdits[`${sample.id}_${p.code}`] = newVal !== undefined && newVal !== null ? newVal.toFixed(2) : '';
+                    });
+                }
+            }
 
-                const results = calculateValues(context, sampleParams);
-
-                calculatedParams.forEach(p => {
-                    const newValue = results[p.code];
-                    const currentVal = rowSource[`${sample.id}_${p.code}`];
-                    const cellKey = `${sample.id}_${p.code}`;
-
-                    if (newValue !== undefined && newValue !== null) {
-                        // Valid calculated value - update if different
-                        if (parseFloat(currentVal) !== newValue) {
-                            updates.push([rowIndex, cellKey, newValue]);
-                        }
-                    } else {
-                        // Calculation returned null (input missing) - clear the cell if it has a value
-                        if (currentVal !== undefined && currentVal !== null && currentVal !== '') {
-                            updates.push([rowIndex, cellKey, '']);
-                        }
-                    }
-                });
-            });
+            return { ...prev, [rowKey]: rowEdits };
         });
-
-        if (updates.length > 0) {
-            hot.setDataAtRowProp(updates, 'calculation');
-        }
-    };
+    }, [samples, parameters, selectedSubUnit, filterProductType, filterSample]);
 
     const handleSave = async () => {
         setIsSaving(true);
         try {
-            const hot = hotRef.current?.hotInstance;
-            if (!hot) return;
-
-            const data = hot.getSourceData();
             const activeShift = shifts.find(s => s.id === filterShift);
             const shiftName = activeShift?.name || 'Morning';
 
@@ -504,11 +464,13 @@ export const SpreadsheetView: React.FC<Props> = ({
             // Strict Mode Validation Check
             if (isStrictMode) {
                 const invalidCells: string[] = [];
-                data.forEach((row: any) => {
+                gridData.forEach((row: any) => {
+                    const rowEdits = editedData[row.timeObj.toISOString()] || {};
                     subunitSamples.forEach(sample => {
                         const sampleParams = parameters.filter(p => p.sample_definition_id === sample.id);
                         sampleParams.forEach(p => {
-                            const val = row[`${sample.id}_${p.code}`];
+                            const key = `${sample.id}_${p.code}`;
+                            const val = rowEdits[key] ?? row[key];
                             if (val !== undefined && val !== null && val !== '') {
                                 const num = parseFloat(val);
                                 if (!isNaN(num)) {
@@ -523,11 +485,9 @@ export const SpreadsheetView: React.FC<Props> = ({
                 });
 
                 if (invalidCells.length > 0) {
-                    // Limit error message length
                     const displayedErrors = invalidCells.slice(0, 5);
                     const moreCount = invalidCells.length - 5;
                     const errorMsg = `Strict Mode: Found ${invalidCells.length} invalid values:\n${displayedErrors.join('\n')}${moreCount > 0 ? `\n...and ${moreCount} more` : ''}`;
-
                     showToast('error', 'Validation failed. Please correct red cells.');
                     alert(errorMsg);
                     setIsSaving(false);
@@ -536,32 +496,36 @@ export const SpreadsheetView: React.FC<Props> = ({
             }
 
             // Iterate rows and samples to extract data
-            data.forEach((row: any) => {
+            gridData.forEach((row: any) => {
+                const rowEdits = editedData[row.timeObj.toISOString()] || {};
                 const timeObj = row.timeObj as Date;
 
                 subunitSamples.forEach(sample => {
                     const sampleParams = parameters.filter(p => p.sample_definition_id === sample.id);
 
-                    // Collect values
+                    // Collect values — merge original row data with user edits
                     const values: Record<string, number> = {};
                     const productionValues: Record<string, number> = {};
                     let hasValues = false;
 
                     sampleParams.forEach(p => {
-                        const val = row[`${sample.id}_${p.code}`];
+                        const key = `${sample.id}_${p.code}`;
+                        const val = rowEdits[key] !== undefined ? rowEdits[key] : row[key];
                         if (val !== undefined && val !== null && val !== '') {
                             const parsedVal = parseFloat(val);
-
-                            if (p.parameter_type === 'production_input' || p.parameter_type === 'production_calculated') {
-                                productionValues[p.code] = parsedVal;
-                            } else {
-                                values[p.code] = parsedVal; // Default to quality
+                            if (!isNaN(parsedVal)) {
+                                if (p.parameter_type === 'production_input' || p.parameter_type === 'production_calculated') {
+                                    productionValues[p.code] = parsedVal;
+                                } else {
+                                    values[p.code] = parsedVal;
+                                }
+                                hasValues = true;
                             }
-                            hasValues = true;
                         }
                     });
 
-                    const notes = row[`${sample.id}_NOTES`] || '';
+                    const notesKey = `${sample.id}_NOTES`;
+                    const notes = rowEdits[notesKey] ?? row[notesKey] ?? '';
                     const existingId = row[`${sample.id}_RECORD_ID`];
                     const existingStatus = row[`${sample.id}_STATUS`];
                     const existingRecord = row[`${sample.id}_EXISTING_RECORD`] as AnalysisRecord | undefined;
@@ -571,18 +535,15 @@ export const SpreadsheetView: React.FC<Props> = ({
                         if (existingStatus === 'validated') status = 'validated';
                         else if (existingStatus === 'revision') status = 'revision';
 
-                        // Build payload preserving existing record fields
                         const recordPayload: any = {
                             sample_definition_id: sample.id,
                             scheduled_time: timeObj.toISOString(),
                             status: status,
-                            // Auto-calculate shift from scheduled_time for consistency
                             shift: getShiftNameForTime(timeObj, shifts) || shiftName,
                             values: values,
                             production_values: productionValues,
                             notes: notes,
                             collected_time: new Date().toISOString(),
-                            // Preserve fields from existing record that SpreadsheetView doesn't edit
                             ...(existingRecord && {
                                 direction_values: existingRecord.direction_values,
                                 operator: existingRecord.operator,
@@ -594,18 +555,15 @@ export const SpreadsheetView: React.FC<Props> = ({
                             })
                         };
 
-                        if (existingId) {
-                            recordPayload.id = existingId;
-                        }
+                        if (existingId) recordPayload.id = existingId;
                         updates.push(api.records.save(recordPayload));
                     }
                 });
             });
 
             await Promise.all(updates);
-
+            setEditedData({});
             onRecordsChange([]); // Signal parent to refetch
-
             setIsEditMode(false);
             showToast('success', `${updates.length} records saved successfully!`);
 
@@ -769,127 +727,92 @@ export const SpreadsheetView: React.FC<Props> = ({
                         <p>No data available for the selected configuration.</p>
                     </div>
                 ) : (
-                    <div className="w-full overflow-hidden">
-                        <HotTable
-                            ref={hotRef}
-                            data={gridData}
-                            colHeaders={colHeaders}
-                            columns={colConfig}
-                            rowHeaders={true}
-                            height="auto"
-                            licenseKey="non-commercial-and-evaluation"
-                            stretchH="all"
-                            className="htCustomTheme"
-                            autoWrapRow={true}
-                            autoWrapCol={true}
-                            minSpareRows={0}
-                            manualColumnResize={true}
-                            afterChange={handleAfterChange}
-                            cells={(row, col, prop) => {
-                                const cellProperties: any = {};
-                                const rowData = gridData[row];
+                    <div className="overflow-x-auto">
+                        <table className="w-full border-collapse text-xs">
+                            <thead className="bg-slate-50 dark:bg-slate-800 sticky top-0 z-10">
+                                <tr>
+                                    <th className="px-2 py-2 text-center text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-r border-slate-200 dark:border-slate-700 w-6">#</th>
+                                    {colHeaders.map((header, i) => (
+                                        <th key={i} className="px-2 py-2 text-center text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-r border-slate-200 dark:border-slate-700 min-w-[80px] whitespace-pre-line">
+                                            {header}
+                                        </th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                {gridData.map((row: any, rowIdx: number) => {
+                                    const rowKey = row.timeObj.toISOString();
+                                    const rowEdits = editedData[rowKey] || {};
+                                    const hasExistingData = Object.keys(row).some(k => k.endsWith('_RECORD_ID') && row[k]);
+                                    const isRowEditable = isEditMode || !hasExistingData;
 
-                                if (!rowData) return cellProperties;
+                                    return (
+                                        <tr key={rowIdx} className={`${rowIdx % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/50 dark:bg-slate-800/30'} hover:bg-blue-50/30 dark:hover:bg-blue-900/10 transition-colors`}>
+                                            <td className="px-2 py-1.5 text-center text-slate-400 dark:text-slate-600 border-r border-slate-100 dark:border-slate-800 font-mono">{rowIdx + 1}</td>
+                                            {colConfig.map((col: any, colIdx: number) => {
+                                                const isCalc = col.readOnly === true;
+                                                const rawVal = rowEdits[col.data] !== undefined ? rowEdits[col.data] : (row[col.data] ?? '');
+                                                const numVal = typeof rawVal === 'number' ? rawVal : parseFloat(rawVal);
 
-                                // Time column is always read-only
-                                if (col === 0) {
-                                    cellProperties.readOnly = true;
-                                    return cellProperties;
-                                }
+                                                // Determine cell validity color
+                                                const paramCode = col.data?.split('_').slice(1).join('_');
+                                                const sampleId = col.data?.split('_')[0];
+                                                const param = parameters.find(p => p.sample_definition_id === sampleId && p.code === paramCode);
+                                                const isInvalid = param && !isNaN(numVal) && rawVal !== '' &&
+                                                    ((param.min_valid !== undefined && numVal < param.min_valid) ||
+                                                        (param.max_valid !== undefined && numVal > param.max_valid));
 
-                                // Check if this column is a calculated parameter (from colConfig)
-                                const colDef = colConfig[col];
-                                if (colDef?.readOnly) {
-                                    cellProperties.readOnly = true;
-                                    return cellProperties;
-                                }
+                                                const cellBg = isCalc
+                                                    ? 'bg-amber-50 dark:bg-amber-900/15'
+                                                    : isInvalid
+                                                        ? 'bg-red-50 dark:bg-red-900/20'
+                                                        : '';
+                                                const cellText = isCalc
+                                                    ? 'text-slate-500 dark:text-slate-400'
+                                                    : isInvalid
+                                                        ? 'text-red-600 dark:text-red-400 font-bold'
+                                                        : 'text-slate-700 dark:text-slate-200';
 
-                                // Check if this row has existing data (already saved to DB)
-                                // ONLY check for RECORD_ID - this indicates data saved in database
-                                const hasExistingData = Object.keys(rowData).some(key => {
-                                    if (key.endsWith('_RECORD_ID') && rowData[key]) {
-                                        return true;
-                                    }
-                                    return false;
-                                });
+                                                const isEditable = isRowEditable && !isCalc && col.data !== 'time' && col.data !== 'dateFormatted';
+                                                const isTimeCol = col.data === 'time' || col.data === 'dateFormatted';
 
-                                // If row has existing data AND not in edit mode → read-only
-                                if (hasExistingData && !isEditMode) {
-                                    cellProperties.readOnly = true;
-                                }
-
-                                return cellProperties;
-                            }}
-                        />
+                                                return (
+                                                    <td key={colIdx} className={`border-r border-slate-100 dark:border-slate-800 ${cellBg} transition-colors`}>
+                                                        {isTimeCol ? (
+                                                            <span className="block px-2 py-1.5 font-mono font-bold text-slate-600 dark:text-slate-300 text-center">{rawVal || '-'}</span>
+                                                        ) : isEditable ? (
+                                                            <input
+                                                                type="number"
+                                                                step="any"
+                                                                value={rawVal}
+                                                                onChange={e => handleCellChange(rowKey, col.data, e.target.value, sampleId)}
+                                                                className={`w-full min-w-[72px] px-2 py-1.5 bg-transparent outline-none text-center font-mono ${cellText} placeholder-slate-300 focus:bg-blue-50 dark:focus:bg-blue-900/20 transition-colors`}
+                                                                placeholder="-"
+                                                            />
+                                                        ) : col.data?.endsWith('_NOTES') && isRowEditable ? (
+                                                            <input
+                                                                type="text"
+                                                                value={rowEdits[col.data] ?? (row[col.data] ?? '')}
+                                                                onChange={e => setEditedData(prev => ({ ...prev, [rowKey]: { ...(prev[rowKey] || {}), [col.data]: e.target.value } }))}
+                                                                className="w-full min-w-[120px] px-2 py-1.5 bg-transparent outline-none text-slate-600 dark:text-slate-300 focus:bg-blue-50 dark:focus:bg-blue-900/20 transition-colors"
+                                                                placeholder="notes..."
+                                                            />
+                                                        ) : (
+                                                            <span className={`block px-2 py-1.5 text-center font-mono ${cellText}`}>
+                                                                {rawVal !== '' && rawVal !== undefined && rawVal !== null ? (typeof rawVal === 'number' ? rawVal.toFixed(2) : rawVal) : <span className="text-slate-200 dark:text-slate-700">-</span>}
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                );
+                                            })}
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
                     </div>
                 )}
             </div>
-
-            <style>{`
-             .htCustomTheme .handsontable th {
-                 background-color: #f8fafc;
-                 color: #475569;
-                 font-weight: 700;
-                 font-size: 11px;
-                 text-transform: uppercase;
-                 padding: 8px;
-                 vertical-align: middle;
-                 border-right: 1px solid #e2e8f0;
-                 border-bottom: 1px solid #e2e8f0;
-             }
-             .dark .htCustomTheme .handsontable th {
-                 background-color: #0f172a;
-                 color: #94a3b8;
-                 border-right: 1px solid #1e293b;
-                 border-bottom: 1px solid #1e293b;
-             }
-             .htCustomTheme .handsontable td {
-                 border-right: 1px solid #f1f5f9;
-                 border-bottom: 1px solid #f1f5f9;
-                 vertical-align: middle;
-                 padding: 4px 8px;
-                 font-size: 13px;
-                 color: #334155;
-             }
-             .dark .htCustomTheme .handsontable td {
-                 background-color: #1e293b;
-                 color: #cbd5e1;
-                 border-right: 1px solid #0f172a;
-                 border-bottom: 1px solid #0f172a;
-             }
-             .htCustomTheme .handsontable tr:nth-child(even) td {
-                 background-color: #fcfdfe;
-             }
-             .dark .htCustomTheme .handsontable tr:nth-child(even) td {
-                 background-color: #1e293b;
-                 opacity: 0.9;
-             }
-             /* Handsontable selection & focus */
-             .dark .handsontable .ht_master tr td.area {
-                 background-color: rgba(30, 64, 175, 0.2) !important;
-             }
-             .dark .handsontable .ht_master tr td.current {
-                 background-color: rgba(30, 64, 175, 0.4) !important;
-             }
-             .handsontable .wtHider {
-                 margin-bottom: 0 !important;
-             }
-             /* Custom Scrollbar for dark mode */
-             .dark .handsontable .wtHolder::-webkit-scrollbar {
-                 width: 10px;
-                 height: 10px;
-             }
-             .dark .handsontable .wtHolder::-webkit-scrollbar-track {
-                 background: #0f172a;
-             }
-             .dark .handsontable .wtHolder::-webkit-scrollbar-thumb {
-                 background: #334155;
-                 border-radius: 5px;
-             }
-             .dark .handsontable .wtHolder::-webkit-scrollbar-thumb:hover {
-                 background: #475569;
-             }
-       `}</style>
         </div>
     );
 };

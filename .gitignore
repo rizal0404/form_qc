@@ -29,4 +29,10 @@ dist-ssr
 
 # Custom
 **/export_data/
+*.tar
+tsc_output.txt
+tsc_errors.txt
+build_output.log
+build_output.txt
+formqc-web.tar
 

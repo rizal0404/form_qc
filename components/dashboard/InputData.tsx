@@ -1,110 +1,143 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { DataEntryView } from './DataEntryView';
 import { SpreadsheetView } from './SpreadsheetView';
 import { HourlyReportModal } from '../HourlyReportModal';
 import { ShiftReportModal } from '../ShiftReportModal';
+import { AnalysisModal } from '../AnalysisModal';
 import { Settings, RefreshCw, FileText, Clock, Calendar } from 'lucide-react';
 import { t } from '../../utils/i18n';
 import { api } from '../../services/apiProvider';
-import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, Shift } from '../../types';
+import { AnalysisRecord, SampleDefinition } from '../../types';
+import { useQueryMetadata } from '../../hooks';
+import { useAppStore } from '../../stores/appStore';
+import { useAuthStore } from '../../stores/authStore';
 
 interface InputDataProps {
-    units: ProductionUnit[];
-    subUnits: SubUnit[]; // All subunits
-    samples: SampleDefinition[];
-    parameters: AnalysisParameter[];
-    records: AnalysisRecord[];
-    currentUnits: ProductionUnit[]; // Filtered units for the current plant
-    currentSubUnits: SubUnit[]; // Filtered subunits for the current plant/units
-    onSlotClick: (record: AnalysisRecord, sample: SampleDefinition) => void;
-    getCurrentShiftName: () => string;
-    shifts: Shift[];
-    onRefresh: () => void;
-    userRole?: string;
-    targetSubUnitId?: string | null; // New prop for external navigation
-    plantId?: string; // For report modals
-    sampleTypeFilter?: 'hourly' | 'composite'; // NEW: Filter samples by type
+    sampleTypeFilter?: 'hourly' | 'composite';
 }
 
-export const InputData: React.FC<InputDataProps> = ({
-    units,
-    subUnits,
-    samples,
-    parameters,
-    records,
-    currentUnits,
-    currentSubUnits,
-    onSlotClick,
-    getCurrentShiftName,
-    shifts,
-    onRefresh,
-    userRole,
-    targetSubUnitId,
-    plantId,
-    sampleTypeFilter
-}) => {
+export const InputData: React.FC<InputDataProps> = ({ sampleTypeFilter }) => {
     const [dataEntryMode, setDataEntryMode] = useState<'entry' | 'spreadsheet'>('entry');
-
     const [selectedSubUnitId, setSelectedSubUnitId] = useState<string>('');
     const [isHourlyReportOpen, setIsHourlyReportOpen] = useState(false);
     const [isShiftReportOpen, setIsShiftReportOpen] = useState(false);
     const [isDataEntryActive, setIsDataEntryActive] = useState(true);
+    const [records, setRecords] = useState<AnalysisRecord[]>([]);
+    const [refreshKey, setRefreshKey] = useState(0);
+
+    // Modal state
+    const [editingRecord, setEditingRecord] = useState<AnalysisRecord | null>(null);
+    const [editingSample, setEditingSample] = useState<SampleDefinition | null>(null);
+
+    // Auth/selection state
+    const userProfile = useAuthStore((s) => s.userProfile);
+    const { selectedPlantId, selectedSubUnitId: globalSubUnitId } = useAppStore();
+
+    // Self-fetch all metadata
+    const { units, subUnits, samples, parameters, shifts, plants } = useQueryMetadata();
 
     useEffect(() => {
         api.system.getDataEntryStatus().then(setIsDataEntryActive);
     }, []);
 
-    // Filter samples by sample_type if filter is applied
-    const filteredSamples = sampleTypeFilter
-        ? samples.filter(s => {
-            const sampleType = s.sample_type || 'hourly'; // Default to 'hourly' if not specified
-            return sampleType === sampleTypeFilter;
-        })
-        : samples;
+    // Filtered units/subUnits for the selected plant
+    const currentUnits = useMemo(
+        () => units.filter((u) => u.plant_id === selectedPlantId),
+        [units, selectedPlantId],
+    );
+    const currentSubUnits = useMemo(
+        () => subUnits.filter((su) => currentUnits.some((u) => u.id === su.unit_id)),
+        [subUnits, currentUnits],
+    );
 
-    // Determine page title based on filter
-    const pageTitle = sampleTypeFilter === 'hourly'
-        ? 'Input Data Hourly'
-        : sampleTypeFilter === 'composite'
-            ? 'Input Data Daily'
-            : 'Input Data';
+    // Filter samples by type
+    const filteredSamples = useMemo(
+        () =>
+            sampleTypeFilter
+                ? samples.filter((s: SampleDefinition) => {
+                    const sampleType = s.sample_type || 'hourly';
+                    return sampleType === sampleTypeFilter;
+                })
+                : samples,
+        [samples, sampleTypeFilter],
+    );
 
-    // Handle scroll to subunit for Card View
-    const handleSubUnitSelect = (subUnitId: string) => {
-        setSelectedSubUnitId(subUnitId);
+    // Fetch records based on filtered samples
+    useEffect(() => {
+        const sampleIds = filteredSamples.map((s: SampleDefinition) => s.id);
+        if (sampleIds.length > 0) {
+            // Fetch records for the last 7 days for hourly (recent history)
+            // For composite (Daily), fetch 35 days to cover the entire month view in Spreadsheet
+            const fetchDays = sampleTypeFilter === 'composite' ? 35 : 7;
+            api.records.getRecent(sampleIds, fetchDays).then(setRecords).catch(console.error);
+        } else {
+            setRecords([]);
+        }
+    }, [filteredSamples, refreshKey, sampleTypeFilter]);
 
-        if (dataEntryMode === 'entry') {
-            const element = document.getElementById(`subunit-${subUnitId}`);
-            if (element) {
-                const headerOffset = 180;
-                const elementPosition = element.getBoundingClientRect().top;
-                const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+    // Determine shift name (simplified — based on system time)
+    const getCurrentShiftName = useCallback(() => {
+        const hour = new Date().getHours();
+        if (hour >= 7 && hour < 15) return 'Shift 1';
+        if (hour >= 15 && hour < 23) return 'Shift 2';
+        return 'Shift 3';
+    }, []);
 
-                const container = document.querySelector('main > div.overflow-y-auto'); // Adjust selector as needed based on Dashboard layout
-                if (container) {
-                    // Calculate relative position top of the element inside the container
-                    // This can be tricky with offsets. simple scrollIntoView is easiest.
-                    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                } else {
-                    // Fallback
-                    window.scrollTo({
-                        top: offsetPosition,
-                        behavior: "smooth"
-                    });
-                }
-            }
+    // Handle slot click — open a modal
+    const handleSlotClick = useCallback(
+        (record: AnalysisRecord, sample: SampleDefinition) => {
+            setEditingRecord(record);
+            setEditingSample(sample);
+        },
+        [],
+    );
+
+    const handleSaveRecord = async (updatedRecord: AnalysisRecord) => {
+        try {
+            await api.records.save(updatedRecord);
+            setEditingRecord(null);
+            setEditingSample(null);
+            handleRefresh();
+        } catch (error) {
+            console.error('Failed to save record:', error);
+            alert('Gagal menyimpan data');
         }
     };
 
-    // Watch for targetSubUnitId prop changes
+    // Handle refresh — re-fetch records
+    const handleRefresh = useCallback(() => {
+        setRefreshKey((k) => k + 1);
+    }, []);
+
+    // Scroll to subunit
+    const handleSubUnitSelect = useCallback(
+        (subUnitId: string) => {
+            setSelectedSubUnitId(subUnitId);
+            if (dataEntryMode === 'entry') {
+                setTimeout(() => {
+                    const element = document.getElementById(`subunit-${subUnitId}`);
+                    if (element) {
+                        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }, 150);
+            }
+        },
+        [dataEntryMode],
+    );
+
+    // Respond to global subunit selection from Sidebar plant tree
     useEffect(() => {
-        if (targetSubUnitId) {
-            // Need a slight delay to ensure DOM is rendered if we just switched views
-            setTimeout(() => {
-                handleSubUnitSelect(targetSubUnitId);
-            }, 300);
+        if (globalSubUnitId) {
+            handleSubUnitSelect(globalSubUnitId);
         }
-    }, [targetSubUnitId, dataEntryMode]);
+    }, [globalSubUnitId]);
+
+    const pageTitle =
+        sampleTypeFilter === 'hourly'
+            ? 'Input Data Hourly'
+            : sampleTypeFilter === 'composite'
+                ? 'Input Data Daily'
+                : 'Input Data';
 
     return (
         <div className="space-y-6">
@@ -120,7 +153,7 @@ export const InputData: React.FC<InputDataProps> = ({
                 <div className="flex items-center gap-3">
                     <div className="flex bg-white dark:bg-slate-800 rounded-xl p-1 shadow-sm border border-slate-200 dark:border-slate-700 transition-colors">
                         <button
-                            onClick={() => setDataEntryMode(prev => prev === 'entry' ? 'spreadsheet' : 'entry')}
+                            onClick={() => setDataEntryMode((prev) => (prev === 'entry' ? 'spreadsheet' : 'entry'))}
                             className="px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-slate-900 dark:bg-slate-700 text-white shadow-md hover:bg-slate-800 dark:hover:bg-slate-600"
                         >
                             {dataEntryMode === 'entry' ? (
@@ -137,7 +170,10 @@ export const InputData: React.FC<InputDataProps> = ({
                         </button>
                     </div>
 
-                    <button onClick={onRefresh} className="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600 transition-all">
+                    <button
+                        onClick={handleRefresh}
+                        className="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600 transition-all"
+                    >
                         <RefreshCw size={18} />
                     </button>
                 </div>
@@ -153,7 +189,7 @@ export const InputData: React.FC<InputDataProps> = ({
                         records={records}
                         shifts={shifts}
                         getCurrentShiftName={getCurrentShiftName}
-                        onRecordsChange={onRefresh}
+                        onRecordsChange={handleRefresh}
                         externalSubUnitId={selectedSubUnitId}
                         isDataEntryActive={sampleTypeFilter === 'composite' ? true : isDataEntryActive}
                         defaultToDaily={sampleTypeFilter === 'composite'}
@@ -165,15 +201,13 @@ export const InputData: React.FC<InputDataProps> = ({
                         samples={filteredSamples}
                         parameters={parameters}
                         records={records}
-                        onSlotClick={onSlotClick}
+                        onSlotClick={handleSlotClick}
                         getCurrentShiftName={getCurrentShiftName}
                         shifts={shifts}
                         defaultToDaily={sampleTypeFilter === 'composite'}
                     />
                 )}
             </div>
-
-
 
             {/* Floating Action Buttons for Reports */}
             <div className="fixed bottom-8 right-8 z-50 flex flex-col gap-3">
@@ -197,14 +231,39 @@ export const InputData: React.FC<InputDataProps> = ({
             <HourlyReportModal
                 isOpen={isHourlyReportOpen}
                 onClose={() => setIsHourlyReportOpen(false)}
-                plantId={plantId || ''}
+                plantId={selectedPlantId || ''}
             />
             <ShiftReportModal
                 isOpen={isShiftReportOpen}
                 onClose={() => setIsShiftReportOpen(false)}
-                plantId={plantId || ''}
+                plantId={selectedPlantId || ''}
                 shifts={shifts || []}
             />
+
+            {/* Analysis Data Entry Modal */}
+            {editingSample && editingRecord && (
+                <AnalysisModal
+                    isOpen={true}
+                    onClose={() => {
+                        setEditingRecord(null);
+                        setEditingSample(null);
+                    }}
+                    record={editingRecord}
+                    sampleDef={editingSample}
+                    parameters={parameters.filter((p: any) => p.sample_definition_id === editingSample.id)}
+                    onSave={handleSaveRecord}
+                    defaultOperator={localStorage.getItem('cemlab_operator') || ''}
+                    defaultShift={localStorage.getItem('cemlab_shift') || ''}
+                    onSessionUpdate={(operator, shift) => {
+                        localStorage.setItem('cemlab_operator', operator);
+                        localStorage.setItem('cemlab_shift', shift);
+                    }}
+                    userRole={userProfile?.role}
+                    userFullName={userProfile?.full_name}
+                    userId={userProfile?.id}
+                    userAccessRules={userProfile?.access_rules}
+                />
+            )}
         </div>
     );
 };

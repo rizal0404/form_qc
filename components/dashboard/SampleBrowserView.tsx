@@ -2,29 +2,22 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Search, Edit2, Trash2, X, Save, ChevronLeft, ChevronRight, Loader2, RefreshCw, Calendar, Clock, Database, Filter } from 'lucide-react';
 import { api } from '../../services/apiProvider';
 import { SampleSearchFilters, SearchResult, ComparisonOperator, ParameterCondition } from '../../services/api/sampleBrowser';
-import { AnalysisRecord, Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, Shift, UserProfile } from '../../types';
+import { AnalysisRecord } from '../../types';
 import { useToast } from '../Toast';
+import { useQueryMetadata } from '../../hooks';
+import { useAuthStore } from '../../stores/authStore';
+import { usePermissions } from '../../services/permissions';
 
-interface SampleBrowserViewProps {
-    plants: Plant[];
-    units: ProductionUnit[];
-    subUnits: SubUnit[];
-    samples: SampleDefinition[];
-    parameters: AnalysisParameter[];
-    shifts: Shift[];
-    userProfile?: UserProfile | null;
-}
-
-export const SampleBrowserView: React.FC<SampleBrowserViewProps> = ({
-    plants,
-    units,
-    subUnits,
-    samples,
-    parameters,
-    shifts,
-    userProfile
-}) => {
+// No props — all data is self-fetched via hooks.
+export const SampleBrowserView: React.FC = () => {
     const { showToast } = useToast();
+    const userProfile = useAuthStore((s) => s.userProfile);
+    const permissions = usePermissions(userProfile);
+    const { plants: allPlants, units, subUnits, samples, parameters, shifts } = useQueryMetadata();
+
+    const plants = useMemo(() => {
+        return allPlants.filter(p => permissions.canAccessScope('plants', p.id));
+    }, [allPlants, permissions]);
 
     // Filter state
     const [startDate, setStartDate] = useState<string>(() => {

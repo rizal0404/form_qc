@@ -1,5 +1,5 @@
-
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Save, Activity, CheckCircle2, Clock, FlaskConical, AlertCircle, BarChart3, Lock, ShieldCheck, FileEdit, AlertTriangle, Plus, Trash2 } from 'lucide-react';
 import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator, UserRole, AccessRules, ParameterCategory, DirectionValues, SiloDestination, DustDestination } from '../types';
 import { AbnormalityRecord, AnalysisAbnormality } from '../types/abnormality';
@@ -653,7 +653,10 @@ export const AnalysisModal: React.FC<Props> = ({
         </button>
     );
 
-    return (
+    const portalTarget = document.getElementById('root') || document.body;
+    if (!portalTarget) return null;
+
+    return createPortal(
         <div className={`fixed inset-0 z-50 flex items-center justify-center p-0 md:p-4 transition-colors duration-500 font-sans ${animate ? 'bg-slate-900/60 backdrop-blur-sm' : 'bg-transparent pointer-events-none'}`}>
 
             <div className={`relative bg-white dark:bg-slate-900 w-full max-w-6xl h-full md:h-[85vh] rounded-none md:rounded-[2rem] shadow-2xl flex flex-col md:flex-row overflow-y-auto md:overflow-hidden transform transition-all duration-500 ${animate ? 'scale-100 opacity-100 translate-y-0' : 'scale-95 opacity-0 translate-y-8'}`}>
@@ -987,6 +990,7 @@ export const AnalysisModal: React.FC<Props> = ({
                 </div>
 
             </div>
-        </div >
+        </div >,
+        portalTarget
     );
 };
