@@ -9,6 +9,7 @@ import { api } from '../../services/apiProvider';
 import { useToast } from '../Toast';
 import { usePermissions } from '../../services/permissions';
 import { useAuthStore } from '../../stores/authStore';
+import { MultiSelect, Option } from '../ui/MultiSelect';
 
 interface Props {
     plants: Plant[];
@@ -42,6 +43,9 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
     });
     // Initialize from props
     const [paramAxisConfig, setParamAxisConfig] = useState<Record<string, { yMode: 'auto' | 'manual', yMin: number, yMax: number }>>({});
+    
+    // Quality targets for chart limits
+    const [qualityTargets, setQualityTargets] = useState<Record<string, { min: number | null, max: number | null }>>({});
 
     // Date range state - like HistogramReportTab
     const [dateRange, setDateRange] = useState<'today' | 'week' | 'month' | 'custom'>('week');
@@ -273,6 +277,37 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
             .sort((a, b) => a.order_index - b.order_index);
     }, [activeSample, parameters]);
 
+    useEffect(() => {
+        let isMounted = true;
+        const fetchTargets = async () => {
+            if (sampleParams.length === 0) {
+                if (isMounted) setQualityTargets({});
+                return;
+            }
+            try {
+                const paramIds = sampleParams.map(p => p.id);
+                const targets = await api.qualityTargets.getByParameterIds(paramIds, 'standard');
+                if (!isMounted) return;
+                
+                const targetMap: Record<string, { min: number | null, max: number | null }> = {};
+                targets.forEach((t: any) => {
+                    const p = sampleParams.find(sp => sp.id === t.parameter_id);
+                    if (p) {
+                        targetMap[p.code] = {
+                            min: t.min_value,
+                            max: t.max_value
+                        };
+                    }
+                });
+                setQualityTargets(targetMap);
+            } catch (error) {
+                console.error('Failed to fetch quality targets:', error);
+            }
+        };
+        fetchTargets();
+        return () => { isMounted = false; };
+    }, [sampleParams]);
+
     // Calculate filtered records based on date range - must be before conditional return
     // Use extendedRecords representing fetched data for all ranges
     const sampleRecords = useMemo(() => {
@@ -384,140 +419,159 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
 
     return (
         <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm m-6 animate-fade-in-up transition-colors">
-            <div className="mb-8 flex flex-wrap items-center gap-4 p-4 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-inner transition-colors">
-
-                {/* Plant Filter */}
-                <div className="flex items-center gap-2">
-                    <div className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-400 dark:text-slate-500 shadow-sm transition-colors"><Factory size={16} /></div>
-                    <div className="flex flex-col">
+            <div className="mb-8 flex items-center gap-3 p-4 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-inner transition-colors overflow-x-auto no-scrollbar">
+                {/* Location Filters */}
+                <div className="flex items-center gap-3">
+                    <div className="flex flex-col min-w-[120px]">
                         <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Plant</span>
-                        <select
-                            value={selectedPlantId}
-                            onChange={e => setSelectedPlantId(e.target.value)}
-                            className="bg-transparent font-bold text-slate-700 dark:text-slate-200 outline-none border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600 transition-colors py-1 cursor-pointer min-w-[120px]"
-                        >
-                            {accessiblePlants.map(p => <option key={p.id} value={p.id} className="dark:bg-slate-800 text-slate-200">{p.name}</option>)}
-                        </select>
-                    </div>
-                    <div className="h-8 w-px bg-slate-200 dark:bg-slate-700 mx-2" />
-                </div>
-
-                {/* Unit Filter */}
-                <div className="flex items-center gap-2">
-                    <div className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-400 dark:text-slate-500 shadow-sm transition-colors"><Layers size={16} /></div>
-                    <div className="flex flex-col">
-                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Unit</span>
-                        <select
-                            value={selectedUnitId}
-                            onChange={e => setSelectedUnitId(e.target.value)}
-                            className="bg-transparent font-bold text-slate-700 dark:text-slate-200 outline-none border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600 transition-colors py-1 cursor-pointer min-w-[120px]"
-                        >
-                            {units.filter(u => u.plant_id === selectedPlantId).map(u => <option key={u.id} value={u.id} className="dark:bg-slate-800 text-slate-200">{u.name}</option>)}
-                        </select>
-                    </div>
-                    <div className="h-8 w-px bg-slate-200 dark:bg-slate-700 mx-2" />
-                </div>
-
-                {/* SubUnit Filter */}
-                <div className="flex items-center gap-2">
-                    <div className="flex flex-col">
-                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Sub-Unit</span>
-                        <select
-                            value={selectedSubUnitId}
-                            onChange={e => setSelectedSubUnitId(e.target.value)}
-                            className="bg-transparent font-bold text-slate-700 dark:text-slate-200 outline-none border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600 transition-colors py-1 cursor-pointer min-w-[140px]"
-                        >
-                            {subUnits.filter(su => su.unit_id === selectedUnitId).map(su => <option key={su.id} value={su.id} className="dark:bg-slate-800 text-slate-200">{su.name}</option>)}
-                        </select>
-                    </div>
-                    <div className="h-8 w-px bg-slate-200 dark:bg-slate-700 mx-2" />
-                </div>
-
-                {/* Sample Filter */}
-                <div className="flex items-center gap-2 flex-1">
-                    <div className="p-2 bg-blue-100 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-900/50 rounded-lg text-blue-600 dark:text-blue-400 shadow-sm transition-colors"><FlaskConical size={16} /></div>
-                    <div className="flex flex-col w-full">
-                        <span className="text-[10px] font-bold text-blue-400 dark:text-blue-500 uppercase tracking-wider ml-1">Sample Stream</span>
-                        <select
-                            value={selectedSampleId}
-                            onChange={e => setSelectedSampleId(e.target.value)}
-                            className="bg-transparent font-bold text-blue-700 dark:text-blue-400 outline-none border-b border-transparent hover:border-blue-300 dark:hover:border-blue-700 transition-colors py-1 cursor-pointer w-full"
-                        >
-                            {samples.filter(s => s.sub_unit_id === selectedSubUnitId).map(s => <option key={s.id} value={s.id} className="dark:bg-slate-800 text-blue-400">{s.name}</option>)}
-                        </select>
-                    </div>
-                </div>
-
-                {/* Date Range Filter - Dropdown Style */}
-                <div className="flex items-center gap-3 ml-auto pl-4 border-l border-slate-200 dark:border-slate-800 transition-colors">
-                    <div className="flex items-center gap-2">
-                        <div className="relative group flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 shadow-sm transition-colors">
-                            <Calendar size={14} className="text-slate-400 dark:text-slate-500" />
+                        <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 shadow-sm">
+                            <Factory size={14} className="text-slate-400 dark:text-slate-500 shrink-0" />
                             <select
-                                value={dateRange}
-                                onChange={(e) => setDateRange(e.target.value as 'today' | 'week' | 'month' | 'custom')}
-                                className="bg-transparent text-xs font-medium text-slate-700 dark:text-slate-200 outline-none cursor-pointer min-w-[120px]"
+                                value={selectedPlantId}
+                                onChange={e => setSelectedPlantId(e.target.value)}
+                                className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer w-full"
                             >
-                                <option value="today" className="dark:bg-slate-800">Hari Ini</option>
-                                <option value="week" className="dark:bg-slate-800">7 Hari Terakhir</option>
-                                <option value="month" className="dark:bg-slate-800">30 Hari Terakhir</option>
-                                <option value="custom" className="dark:bg-slate-800">Rentang Kustom</option>
+                                {accessiblePlants.map(p => <option key={p.id} value={p.id} className="dark:bg-slate-800">{p.name}</option>)}
                             </select>
                         </div>
-
-                        {dateRange === 'custom' && (
-                            <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 shadow-sm animate-in fade-in slide-in-from-right-4 duration-300 transition-colors">
-                                <input
-                                    type="date"
-                                    value={customStartDate}
-                                    onChange={e => setCustomStartDate(e.target.value)}
-                                    className="text-xs text-slate-600 dark:text-slate-300 bg-transparent outline-none"
-                                />
-                                <span className="text-slate-300 dark:text-slate-600">-</span>
-                                <input
-                                    type="date"
-                                    value={customEndDate}
-                                    onChange={e => setCustomEndDate(e.target.value)}
-                                    className="text-xs text-slate-600 dark:text-slate-300 bg-transparent outline-none"
-                                />
-                            </div>
-                        )}
                     </div>
 
-                    <div className="h-8 w-px bg-slate-200 dark:bg-slate-800 mx-1" />
-
-                    <div className="flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-colors">
-                        <button
-                            onClick={() => setChartType('line')}
-                            className={`p-1.5 rounded-lg transition-all ${chartType === 'line'
-                                ? 'bg-blue-600 text-white shadow-md'
-                                : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700'
-                                }`}
-                            title="Line Chart"
-                        >
-                            <LineChart size={16} />
-                        </button>
-                        <button
-                            onClick={() => setChartType('boxplot')}
-                            className={`p-1.5 rounded-lg transition-all ${chartType === 'boxplot'
-                                ? 'bg-blue-600 text-white shadow-md'
-                                : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700'
-                                }`}
-                            title="Boxplot"
-                        >
-                            <BarChart3 size={16} />
-                        </button>
+                    <div className="flex flex-col min-w-[120px]">
+                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Unit</span>
+                        <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 shadow-sm">
+                            <Layers size={14} className="text-slate-400 dark:text-slate-500 shrink-0" />
+                            <select
+                                value={selectedUnitId}
+                                onChange={e => setSelectedUnitId(e.target.value)}
+                                className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer w-full"
+                            >
+                                {units.filter(u => u.plant_id === selectedPlantId).map(u => <option key={u.id} value={u.id} className="dark:bg-slate-800">{u.name}</option>)}
+                            </select>
+                        </div>
                     </div>
 
-                    <button
-                        onClick={() => setConfigOpen(true)}
-                        className="p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-200 dark:hover:border-blue-900/50 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all shadow-sm"
-                        title="Configuration"
-                    >
-                        <Settings size={18} />
-                    </button>
+                    <div className="flex flex-col min-w-[120px]">
+                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Sub-Unit</span>
+                        <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 shadow-sm">
+                            <select
+                                value={selectedSubUnitId}
+                                onChange={e => setSelectedSubUnitId(e.target.value)}
+                                className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer w-full"
+                            >
+                                {subUnits.filter(su => su.unit_id === selectedUnitId).map(su => <option key={su.id} value={su.id} className="dark:bg-slate-800">{su.name}</option>)}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div className="flex flex-col min-w-[160px]">
+                        <span className="text-[10px] font-bold text-blue-400 dark:text-blue-500 uppercase tracking-wider ml-1">Sample Stream</span>
+                        <div className="flex items-center gap-2 bg-blue-50/50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-900/30 rounded-lg px-2 py-1.5 shadow-sm">
+                            <FlaskConical size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                            <select
+                                value={selectedSampleId}
+                                onChange={e => setSelectedSampleId(e.target.value)}
+                                className="bg-transparent text-xs font-bold text-blue-700 dark:text-blue-400 outline-none cursor-pointer w-full"
+                            >
+                                {samples.filter(s => s.sub_unit_id === selectedSubUnitId).map(s => <option key={s.id} value={s.id} className="dark:bg-slate-800 text-blue-400">{s.name}</option>)}
+                            </select>
+                        </div>
+                    </div>
                 </div>
 
+                <div className="h-10 w-px bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
+
+                {/* Parameter Filter */}
+                <div className="flex flex-col flex-1 min-w-[200px]">
+                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Parameters</span>
+                    <MultiSelect
+                        options={sampleParams.map(p => ({ value: p.code, label: p.name }))}
+                        value={currentVisibleParams}
+                        onChange={(selected) => setVisibleParams(prev => ({ ...prev, [activeSample.id]: selected }))}
+                        placeholder="Select parameters..."
+                        className="w-full"
+                    />
+                </div>
+
+                <div className="h-10 w-px bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
+
+                {/* Date Range & Chart Type Filters */}
+                <div className="flex items-center gap-3 shrink-0 ml-auto pl-2">
+                    <div className="flex flex-col">
+                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Horizon</span>
+                        <div className="flex items-center gap-2">
+                            <div className="relative group flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 shadow-sm transition-colors h-[38px]">
+                                <Calendar size={14} className="text-slate-400 dark:text-slate-500" />
+                                <select
+                                    value={dateRange}
+                                    onChange={(e) => setDateRange(e.target.value as 'today' | 'week' | 'month' | 'custom')}
+                                    className="bg-transparent text-xs font-medium text-slate-700 dark:text-slate-200 outline-none cursor-pointer min-w-[120px]"
+                                >
+                                    <option value="today" className="dark:bg-slate-800">Hari Ini</option>
+                                    <option value="week" className="dark:bg-slate-800">7 Hari Terakhir</option>
+                                    <option value="month" className="dark:bg-slate-800">30 Hari Terakhir</option>
+                                    <option value="custom" className="dark:bg-slate-800">Rentang Kustom</option>
+                                </select>
+                            </div>
+
+                            {dateRange === 'custom' && (
+                                <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 shadow-sm animate-in fade-in slide-in-from-right-4 duration-300 transition-colors h-[38px]">
+                                    <input
+                                        type="date"
+                                        value={customStartDate}
+                                        onChange={e => setCustomStartDate(e.target.value)}
+                                        className="text-xs text-slate-600 dark:text-slate-300 bg-transparent outline-none"
+                                    />
+                                    <span className="text-slate-300 dark:text-slate-600">-</span>
+                                    <input
+                                        type="date"
+                                        value={customEndDate}
+                                        onChange={e => setCustomEndDate(e.target.value)}
+                                        className="text-xs text-slate-600 dark:text-slate-300 bg-transparent outline-none"
+                                    />
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="h-10 w-px bg-slate-200 dark:bg-slate-800 mx-1" />
+
+                    <div className="flex flex-col">
+                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Type</span>
+                        <div className="flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-colors h-[38px]">
+                            <button
+                                onClick={() => setChartType('line')}
+                                className={`p-1.5 rounded-lg transition-all ${chartType === 'line'
+                                    ? 'bg-blue-600 text-white shadow-md'
+                                    : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700'
+                                    }`}
+                                title="Line Chart"
+                            >
+                                <LineChart size={16} />
+                            </button>
+                            <button
+                                onClick={() => setChartType('boxplot')}
+                                className={`p-1.5 rounded-lg transition-all ${chartType === 'boxplot'
+                                    ? 'bg-blue-600 text-white shadow-md'
+                                    : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700'
+                                    }`}
+                                title="Boxplot"
+                            >
+                                <BarChart3 size={16} />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="flex flex-col">
+                        <span className="text-[10px] font-bold text-transparent select-none uppercase tracking-wider">.</span>
+                        <button
+                            onClick={() => setConfigOpen(true)}
+                            className="p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-200 dark:hover:border-blue-900/50 hover:bg-blue-50 dark:hover:bg-blue-900/20 shadow-sm transition-all h-[38px]"
+                            title="Configuration"
+                        >
+                            <Settings size={18} />
+                        </button>
+                    </div>
+                </div>
             </div>
 
             {configOpen && createPortal(
@@ -593,14 +647,13 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                                                 <div key={param.id} className={`rounded-2xl border transition-all ${isVisible ? 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 shadow-sm' : 'bg-slate-50 dark:bg-slate-900/30 border-slate-100 dark:border-slate-800 opacity-60'}`}>
                                                     <div className="flex items-center justify-between p-3">
                                                         <div className="flex items-center gap-3">
-                                                            <button
-                                                                onClick={() => toggleParamVisibility(param.code)}
-                                                                className={`w-5 h-5 rounded-md flex items-center justify-center transition-all ${isVisible ? 'bg-blue-600 dark:bg-blue-700 text-white' : 'bg-slate-200 dark:bg-slate-700 text-transparent'}`}
-                                                            >
-                                                                <Check size={12} strokeWidth={4} />
-                                                            </button>
-                                                            <div className="flex flex-col">
-                                                                <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{param.name}</span>
+                                                            <div className="flex flex-col pl-2">
+                                                                <div className="flex items-center gap-2">
+                                                                    <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{param.name}</span>
+                                                                    {!isVisible && (
+                                                                        <span className="text-[8px] font-black bg-slate-100 dark:bg-slate-900 text-slate-400 px-1 rounded uppercase">Hidden</span>
+                                                                    )}
+                                                                </div>
                                                                 <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">{param.code}</span>
                                                             </div>
                                                         </div>
@@ -784,6 +837,8 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                             data={chartData}
                             minValid={param.min_valid}
                             maxValid={param.max_valid}
+                            targetMin={qualityTargets[param.code]?.min}
+                            targetMax={qualityTargets[param.code]?.max}
                             color="#2563eb"
                             yMode={paramAxisConfig[param.code]?.yMode || 'auto'}
                             yMin={paramAxisConfig[param.code]?.yMin || 0}

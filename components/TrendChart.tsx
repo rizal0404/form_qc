@@ -21,11 +21,13 @@ interface Props {
   yMin?: number;
   yMax?: number;
   xMode?: 'auto' | 'detail';
+  targetMin?: number | null;
+  targetMax?: number | null;
 }
 
 export const TrendChart: React.FC<Props> = ({
   title, data, minValid, maxValid, unit, color = '#64748b',
-  yMode = 'auto', yMin = 0, yMax = 100
+  yMode = 'auto', yMin = 0, yMax = 100, targetMin, targetMax
 }) => {
   // Find last valid value for "Latest" display
   const lastValidPoint = [...data].reverse().find(d => d.value !== null && !d.isGapMarker);
@@ -43,10 +45,18 @@ export const TrendChart: React.FC<Props> = ({
     // Mark line config for limit lines
     const markLines: any[] = [];
     if (maxValid !== undefined && maxValid !== null) {
-      markLines.push({ yAxis: maxValid, label: { formatter: `Max: ${maxValid}`, position: 'insideEndTop', fontSize: 10 }, lineStyle: { color: '#ef4444', width: 1, type: 'dashed', opacity: 0.6 } });
+      markLines.push({ yAxis: maxValid, label: { show: false }, lineStyle: { color: '#ef4444', width: 1, type: 'dashed', opacity: 0.6 } });
     }
     if (minValid !== undefined && minValid !== null) {
-      markLines.push({ yAxis: minValid, label: { formatter: `Min: ${minValid}`, position: 'insideEndBottom', fontSize: 10 }, lineStyle: { color: '#ef4444', width: 1, type: 'dashed', opacity: 0.6 } });
+      markLines.push({ yAxis: minValid, label: { show: false }, lineStyle: { color: '#ef4444', width: 1, type: 'dashed', opacity: 0.6 } });
+    }
+
+    // Quality Target lines
+    if (targetMax !== undefined && targetMax !== null) {
+      markLines.push({ yAxis: targetMax, label: { formatter: `Target Max: ${targetMax}`, position: 'insideStartTop', fontSize: 10 }, lineStyle: { color: '#4ade80', width: 1.5, type: 'dashed', opacity: 0.8 } });
+    }
+    if (targetMin !== undefined && targetMin !== null) {
+      markLines.push({ yAxis: targetMin, label: { formatter: `Target Min: ${targetMin}`, position: 'insideStartBottom', fontSize: 10 }, lineStyle: { color: '#4ade80', width: 1.5, type: 'dashed', opacity: 0.8 } });
     }
 
     // Mark areas for gap zones
@@ -102,7 +112,31 @@ export const TrendChart: React.FC<Props> = ({
           return `<div style="font-weight:600">${p.axisValue}</div><div>${p.value?.toFixed(2)} ${unit}</div>`;
         }
       },
-      grid: { top: 16, right: 16, bottom: 32, left: 48, containLabel: false },
+      toolbox: {
+        show: true,
+        feature: {
+          dataZoom: {
+            title: { zoom: 'Area Zoom', back: 'Undo Zoom' }
+          },
+          restore: { title: 'Reset Zoom' }
+        },
+        iconStyle: { borderColor: '#94a3b8' },
+        right: 0,
+        top: -5
+      },
+      dataZoom: [
+        {
+          type: 'inside',
+          xAxisIndex: 0,
+          filterMode: 'filter'
+        },
+        {
+          type: 'inside',
+          yAxisIndex: 0,
+          filterMode: 'empty'
+        }
+      ],
+      grid: { top: 32, right: 32, bottom: 32, left: 48, containLabel: false },
       xAxis: {
         type: 'category',
         data: labels,
@@ -135,7 +169,7 @@ export const TrendChart: React.FC<Props> = ({
         } : undefined
       }]
     };
-  }, [data, color, minValid, maxValid, yMode, yMin, yMax, unit]);
+  }, [data, color, minValid, maxValid, yMode, yMin, yMax, unit, targetMin, targetMax]);
 
   if (data.length === 0) {
     return (
