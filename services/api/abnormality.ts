@@ -704,6 +704,51 @@ export const abnormalityService = {
     },
 
     /**
+     * Get abnormality descriptions for multiple analysis records in batches.
+     * Returns a map keyed by analysis_record_id with joined abnormal_desc text.
+     */
+    getAnalysisAbnormalityDescriptionsMap: async (analysisRecordIds: string[]): Promise<Record<string, string>> => {
+        const uniqueIds = Array.from(new Set(analysisRecordIds.filter(Boolean)));
+        if (uniqueIds.length === 0) return {};
+
+        const chunkSize = 200;
+        const result: Record<string, string[]> = {};
+
+        for (let i = 0; i < uniqueIds.length; i += chunkSize) {
+            const chunk = uniqueIds.slice(i, i + chunkSize);
+
+            const { data, error } = await supabase
+                .from('analysis_abnormalities')
+                .select(`
+                    analysis_record_id,
+                    abnormality:abnormality_records(
+                        abnormal_desc
+                    )
+                `)
+                .in('analysis_record_id', chunk);
+
+            if (error) throw error;
+
+            (data || []).forEach((row: any) => {
+                const recordId = row.analysis_record_id;
+                const desc = row.abnormality?.abnormal_desc;
+
+                if (!recordId || !desc) return;
+
+                if (!result[recordId]) {
+                    result[recordId] = [];
+                }
+
+                result[recordId].push(desc);
+            });
+        }
+
+        return Object.fromEntries(
+            Object.entries(result).map(([recordId, descs]) => [recordId, descs.join('; ')])
+        );
+    },
+
+    /**
      * Get abnormality counts by kategori for Pareto chart
      * Fetches analysis_abnormalities linked to analysis_records filtered by sample and date range
      */

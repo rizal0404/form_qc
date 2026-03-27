@@ -26,7 +26,7 @@ export const SidebarNavSection: React.FC<SidebarNavSectionProps> = ({
     const navigate = useNavigate();
     const routerState = useRouterState();
     const currentPath = routerState.location.pathname;
-    const { expandedMenus, toggleExpandedMenu } = useAppStore();
+    const { expandedMenus, setExpandedMenus } = useAppStore();
 
     /** Check if a given path matches the current route (exact or prefix match) */
     const isActive = (path: string) => {
@@ -34,13 +34,18 @@ export const SidebarNavSection: React.FC<SidebarNavSectionProps> = ({
         return currentPath.startsWith(path);
     };
 
-    const handleItemClick = (item: NavItem) => {
+    const handleItemClick = (item: NavItem, expanded: boolean) => {
         if (item.children || item.dynamicChildren) {
-            // Toggle expansion without navigating
-            toggleExpandedMenu(item.id);
+            setExpandedMenus(expanded ? {} : { [item.id]: true });
         } else {
+            setExpandedMenus({});
             navigate({ to: item.path });
         }
+    };
+
+    const handleChildClick = (parentId: string, path: string) => {
+        setExpandedMenus({ [parentId]: true });
+        navigate({ to: path });
     };
 
     return (
@@ -58,9 +63,9 @@ export const SidebarNavSection: React.FC<SidebarNavSectionProps> = ({
                     const hasExpansion = !!(item.children?.length || item.dynamicChildren);
                     const isExpanded = expandedMenus[item.id] ?? false;
                     // Auto-expand parent when a child route is active
-                    const shouldAutoExpand = hasExpansion && (
-                        (item.children?.some(child => isActive(child.path))) ||
-                        (item.dynamicChildren && currentPath.startsWith(item.path.split('/').slice(0, -1).join('/')))
+                    const shouldAutoExpand = hasExpansion && Boolean(
+                        item.children?.some((child) => isActive(child.path)) ||
+                        (item.dynamicChildren && isActive(item.path))
                     );
                     const expanded = isExpanded || shouldAutoExpand;
 
@@ -72,7 +77,7 @@ export const SidebarNavSection: React.FC<SidebarNavSectionProps> = ({
                                 icon={item.icon}
                                 badge={item.badge}
                                 active={isItemActive}
-                                onClick={() => handleItemClick(item)}
+                                onClick={() => handleItemClick(item, expanded)}
                                 hasSubMenu={hasExpansion}
                                 isExpanded={expanded}
                                 isCollapsed={isCollapsed}
@@ -89,7 +94,7 @@ export const SidebarNavSection: React.FC<SidebarNavSectionProps> = ({
                                             icon={child.icon}
                                             badge={child.badge}
                                             active={isActive(child.path)}
-                                            onClick={() => navigate({ to: child.path })}
+                                            onClick={() => handleChildClick(item.id, child.path)}
                                             isSubItem
                                             isCollapsed={isCollapsed}
                                         />
@@ -101,6 +106,7 @@ export const SidebarNavSection: React.FC<SidebarNavSectionProps> = ({
                             {expanded && !isCollapsed && item.dynamicChildren && (
                                 <SidebarPlantTree
                                     basePath={item.path}
+                                    parentMenuId={item.id}
                                     sampleTypeFilter={
                                         item.dynamicChildren === 'hourly-tree' ? 'hourly' : 'composite'
                                     }

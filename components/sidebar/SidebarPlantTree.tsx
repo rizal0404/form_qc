@@ -8,7 +8,7 @@
 
 import React from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { ChevronRight, Factory, Layers, Circle } from 'lucide-react';
+import { ChevronRight, Layers, Circle } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
 import { useQueryMetadata } from '../../hooks';
 import { useAuthStore } from '../../stores/authStore';
@@ -17,6 +17,8 @@ import type { Plant, ProductionUnit, SubUnit } from '../../types';
 interface SidebarPlantTreeProps {
     /** The base path to navigate to when a subunit is selected */
     basePath: string;
+    /** Top-level menu id that owns this tree */
+    parentMenuId: string;
     /** Filter: 'hourly' = hide composite-only, 'composite' = hide hourly-only */
     sampleTypeFilter: 'hourly' | 'composite';
     isCollapsed?: boolean;
@@ -24,12 +26,12 @@ interface SidebarPlantTreeProps {
 
 export const SidebarPlantTree: React.FC<SidebarPlantTreeProps> = ({
     basePath,
-    sampleTypeFilter,
+    parentMenuId,
     isCollapsed = false,
 }) => {
     const navigate = useNavigate();
     const { selectedPlantId, selectedSubUnitId, setSelectedSubUnitId } = useAppStore();
-    const { expandedMenus, setExpandedMenu } = useAppStore();
+    const { expandedMenus, setExpandedMenus } = useAppStore();
     const { plants: allPlants, units: allUnits, subUnits: allSubUnits } = useQueryMetadata();
     const userProfile = useAuthStore((s) => s.userProfile);
 
@@ -56,11 +58,13 @@ export const SidebarPlantTree: React.FC<SidebarPlantTreeProps> = ({
 
     const toggleUnit = (unitId: string) => {
         const key = `tree-unit-${unitId}`;
-        setExpandedMenu(key, !expandedMenus[key]);
+        const isExpanded = expandedMenus[key] ?? false;
+        setExpandedMenus(isExpanded ? { [parentMenuId]: true } : { [parentMenuId]: true, [key]: true });
     };
 
-    const handleSubUnitClick = (subUnitId: string) => {
+    const handleSubUnitClick = (unitId: string, subUnitId: string) => {
         setSelectedSubUnitId(subUnitId);
+        setExpandedMenus({ [parentMenuId]: true, [`tree-unit-${unitId}`]: true });
         navigate({ to: basePath });
     };
 
@@ -92,7 +96,7 @@ export const SidebarPlantTree: React.FC<SidebarPlantTreeProps> = ({
                                     return (
                                         <button
                                             key={su.id}
-                                            onClick={() => handleSubUnitClick(su.id)}
+                                            onClick={() => handleSubUnitClick(unit.id, su.id)}
                                             className={[
                                                 'w-full flex items-center gap-2 px-2 py-1.5 rounded-lg transition-all text-xs group',
                                                 isActive

@@ -1,10 +1,22 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import DataEditor, {
+    GridCellKind,
+    GridColumnIcon,
+    getDefaultTheme,
+    type EditableGridCell,
+    type GridCell,
+    type GridColumn,
+    type Item,
+    type Theme
+} from '@glideapps/glide-data-grid';
 import { Save, Lock, Unlock, Calendar, Clock, Filter, AlertCircle, ShieldCheck } from 'lucide-react';
 import { AnalysisRecord, SampleDefinition, AnalysisParameter, ProductionUnit, SubUnit, Shift } from '../../types';
 import { api } from '../../services/apiProvider';
 import { calculateValues } from '../../services/formulaEngine';
 import { getShiftNameForTime } from '../../services/timeUtils';
 import { useToast } from '../Toast';
+import '@glideapps/glide-data-grid/dist/index.css';
+import 'react-responsive-carousel/lib/styles/carousel.min.css';
 
 interface Props {
     units: ProductionUnit[];
@@ -18,6 +30,32 @@ interface Props {
     externalSubUnitId?: string; // New prop
     isDataEntryActive?: boolean;
     defaultToDaily?: boolean; // NEW: For composite/daily samples
+}
+
+interface SpreadsheetColumnConfig {
+    data: string;
+    readOnly?: boolean;
+    width?: number;
+    className?: string;
+    type?: string;
+    numericFormat?: { pattern: string };
+    allowInvalid?: boolean;
+    validator?: (value: any, callback: any) => void;
+    renderer?: (...args: any[]) => any;
+}
+
+interface CellMeta {
+    col: SpreadsheetColumnConfig;
+    row: any;
+    rowKey: string;
+    rawValue: string | number;
+    displayValue: string;
+    isCalc: boolean;
+    isInvalid: boolean;
+    isEditable: boolean;
+    isTimeCol: boolean;
+    isNotesCol: boolean;
+    sampleId?: string;
 }
 
 export const SpreadsheetView: React.FC<Props> = ({
@@ -100,6 +138,8 @@ export const SpreadsheetView: React.FC<Props> = ({
 
     // Fetch abnormality descriptions for all records
     useEffect(() => {
+        let cancelled = false;
+
         const fetchAbnormalityDescs = async () => {
             const recordsWithIds = records.filter(r => r.id);
             if (recordsWithIds.length === 0) {
@@ -107,33 +147,27 @@ export const SpreadsheetView: React.FC<Props> = ({
                 return;
             }
 
-            const descMap: Record<string, string> = {};
+            try {
+                const descMap = await api.abnormality.getAnalysisAbnormalityDescriptionsMap(
+                    recordsWithIds.map(record => record.id)
+                );
 
-            // Fetch abnormalities for each record
-            await Promise.all(
-                recordsWithIds.map(async (record) => {
-                    try {
-                        const abnormalities = await api.abnormality.getAnalysisAbnormalities(record.id);
-                        if (abnormalities.length > 0) {
-                            // Combine all abnormal_desc values, separated by '; '
-                            const descs = abnormalities
-                                .map(a => a.abnormality?.abnormal_desc)
-                                .filter(Boolean)
-                                .join('; ');
-                            if (descs) {
-                                descMap[record.id] = descs;
-                            }
-                        }
-                    } catch (error) {
-                        console.error(`Failed to fetch abnormalities for record ${record.id}:`, error);
-                    }
-                })
-            );
-
-            setAbnormalityDescsByRecordId(descMap);
+                if (!cancelled) {
+                    setAbnormalityDescsByRecordId(descMap);
+                }
+            } catch (error) {
+                console.error('Failed to fetch abnormality descriptions for spreadsheet view:', error);
+                if (!cancelled) {
+                    setAbnormalityDescsByRecordId({});
+                }
+            }
         };
 
         fetchAbnormalityDescs();
+
+        return () => {
+            cancelled = true;
+        };
     }, [records]);
 
     // Force exit edit mode if data entry is disabled
@@ -253,7 +287,7 @@ export const SpreadsheetView: React.FC<Props> = ({
         // 3. Build Columns Configuration
         // 3. Build Columns Configuration
         const headers = defaultToDaily ? ['Date', 'Time'] : ['Time'];
-        const columns: any[] = [];
+        const columns: SpreadsheetColumnConfig[] = [];
 
         if (defaultToDaily) {
             columns.push({
@@ -303,65 +337,15 @@ export const SpreadsheetView: React.FC<Props> = ({
 
                 columns.push({
                     data: `${sample.id}_${param.code}`,
-                    type: 'numeric',
-                    numericFormat: { pattern: '0.00' },
-                    allowInvalid: true,
                     readOnly: isCalculated, // Read-only if calculated
-                    className: isCalculated ? 'htCenter htMiddle font-bold bg-amber-50 dark:bg-amber-900/20 text-slate-600 dark:text-slate-400' : undefined,
-                    validator: (value: any, callback: any) => {
-                        if (value === null || value === '' || value === undefined) {
-                            callback(true);
-                            return;
-                        }
-                        const num = parseFloat(value);
-                        if (isNaN(num)) {
-                            callback(false);
-                            return;
-                        }
-                        const minOk = param.min_valid === undefined || num >= param.min_valid;
-                        const maxOk = param.max_valid === undefined || num <= param.max_valid;
-                        callback(minOk && maxOk);
-                    },
-                    renderer: function (instance: any, td: any, row: any, col: any, prop: any, value: any, cellProperties: any) {
-                        textRenderer.apply(this, arguments as any);
-
-                        if (value !== null && value !== undefined && value !== '') {
-                            const num = parseFloat(value);
-                            if (!isNaN(num)) {
-                                const minOk = param.min_valid === undefined || num >= param.min_valid;
-                                const maxOk = param.max_valid === undefined || num <= param.max_valid;
-                                if (!minOk || !maxOk) {
-                                    td.style.color = 'red';
-                                    td.style.fontWeight = 'bold';
-                                    td.style.backgroundColor = '#FEF2F2';
-                                    if (document.documentElement.classList.contains('dark')) {
-                                        td.style.backgroundColor = '#450a0a';
-                                        td.style.color = '#f87171';
-                                    }
-                                } else if (isCalculated) {
-                                    td.style.backgroundColor = '#FFFBEB';
-                                    td.style.color = '#475569';
-                                    if (document.documentElement.classList.contains('dark')) {
-                                        td.style.backgroundColor = 'rgba(120, 53, 15, 0.2)';
-                                        td.style.color = '#94a3b8';
-                                    }
-                                }
-                            }
-                        } else if (isCalculated) {
-                            td.style.backgroundColor = '#FFFBEB';
-                            if (document.documentElement.classList.contains('dark')) {
-                                td.style.backgroundColor = 'rgba(120, 53, 15, 0.2)';
-                            }
-                        }
-                        return td;
-                    }
+                    width: 92,
                 });
             });
 
             headers.push(filterSample !== 'All' ? 'Notes' : `${sample.name}\nNotes`);
             columns.push({
                 data: `${sample.id}_NOTES`,
-                width: 150
+                width: 180
             });
         });
 
@@ -419,6 +403,7 @@ export const SpreadsheetView: React.FC<Props> = ({
     const handleCellChange = useCallback((rowKey: string, fieldKey: string, rawValue: string, sampleId: string) => {
         setEditedData(prev => {
             const rowEdits = { ...(prev[rowKey] || {}), [fieldKey]: rawValue };
+            const currentRow = gridData.find(row => row.timeObj.toISOString() === rowKey);
 
             // Recalculate in the same sample
             let subunitSamples = samples.filter(s => s.sub_unit_id === selectedSubUnit && s.is_active !== false);
@@ -432,7 +417,8 @@ export const SpreadsheetView: React.FC<Props> = ({
                 if (calculatedParams.length > 0) {
                     const context: Record<string, number> = {};
                     sampleParams.forEach(p => {
-                        const val = rowEdits[`${sample.id}_${p.code}`] ?? '';
+                        const key = `${sample.id}_${p.code}`;
+                        const val = rowEdits[key] !== undefined ? rowEdits[key] : (currentRow?.[key] ?? '');
                         const num = parseFloat(val);
                         if (!isNaN(num)) context[p.code] = num;
                     });
@@ -446,7 +432,7 @@ export const SpreadsheetView: React.FC<Props> = ({
 
             return { ...prev, [rowKey]: rowEdits };
         });
-    }, [samples, parameters, selectedSubUnit, filterProductType, filterSample]);
+    }, [gridData, samples, parameters, selectedSubUnit, filterProductType, filterSample]);
 
     const handleSave = async () => {
         setIsSaving(true);
@@ -454,7 +440,9 @@ export const SpreadsheetView: React.FC<Props> = ({
             const activeShift = shifts.find(s => s.id === filterShift);
             const shiftName = activeShift?.name || 'Morning';
 
-            const updates: Promise<any>[] = [];
+            const operations: Promise<any>[] = [];
+            let savedCount = 0;
+            let clearedCount = 0;
 
             // Identical strict filtering for saving to ensure consistency
             let subunitSamples = samples.filter(s => s.sub_unit_id === selectedSubUnit && s.is_active !== false);
@@ -526,11 +514,54 @@ export const SpreadsheetView: React.FC<Props> = ({
 
                     const notesKey = `${sample.id}_NOTES`;
                     const notes = rowEdits[notesKey] ?? row[notesKey] ?? '';
+                    const trimmedNotes = typeof notes === 'string' ? notes.trim() : String(notes ?? '').trim();
                     const existingId = row[`${sample.id}_RECORD_ID`];
                     const existingStatus = row[`${sample.id}_STATUS`];
                     const existingRecord = row[`${sample.id}_EXISTING_RECORD`] as AnalysisRecord | undefined;
+                    const sampleFieldPrefix = `${sample.id}_`;
+                    const sampleHasEdits = Object.keys(rowEdits).some(key => key === notesKey || key.startsWith(sampleFieldPrefix));
+                    const hasPersistableContent = hasValues || trimmedNotes !== '';
 
-                    if (hasValues || (existingId && (hasValues || notes))) {
+                    if (!existingId && !hasPersistableContent) {
+                        return;
+                    }
+
+                    if (existingId && !sampleHasEdits) {
+                        return;
+                    }
+
+                    if (existingId && sampleHasEdits && !hasPersistableContent) {
+                        let status = 'completed';
+                        if (existingStatus === 'validated') status = 'validated';
+                        else if (existingStatus === 'revision') status = 'revision';
+
+                        const clearedPayload: any = {
+                            id: existingId,
+                            sample_definition_id: sample.id,
+                            scheduled_time: timeObj.toISOString(),
+                            status,
+                            shift: getShiftNameForTime(timeObj, shifts) || shiftName,
+                            values: {},
+                            production_values: {},
+                            notes: '',
+                            collected_time: new Date().toISOString(),
+                            ...(existingRecord && {
+                                direction_values: existingRecord.direction_values,
+                                operator: existingRecord.operator,
+                                entered_by: existingRecord.entered_by,
+                                validated_by: existingRecord.validated_by,
+                                validation_status: existingRecord.validation_status,
+                                validation_notes: existingRecord.validation_notes,
+                                validated_at: existingRecord.validated_at
+                            })
+                        };
+
+                        operations.push(api.records.save(clearedPayload));
+                        clearedCount++;
+                        return;
+                    }
+
+                    if (hasPersistableContent) {
                         let status = 'completed';
                         if (existingStatus === 'validated') status = 'validated';
                         else if (existingStatus === 'revision') status = 'revision';
@@ -542,7 +573,7 @@ export const SpreadsheetView: React.FC<Props> = ({
                             shift: getShiftNameForTime(timeObj, shifts) || shiftName,
                             values: values,
                             production_values: productionValues,
-                            notes: notes,
+                            notes: trimmedNotes,
                             collected_time: new Date().toISOString(),
                             ...(existingRecord && {
                                 direction_values: existingRecord.direction_values,
@@ -556,16 +587,30 @@ export const SpreadsheetView: React.FC<Props> = ({
                         };
 
                         if (existingId) recordPayload.id = existingId;
-                        updates.push(api.records.save(recordPayload));
+                        operations.push(api.records.save(recordPayload));
+                        savedCount++;
                     }
                 });
             });
 
-            await Promise.all(updates);
+            if (operations.length === 0) {
+                showToast('info', 'No changes to save.');
+                setIsSaving(false);
+                return;
+            }
+
+            await Promise.all(operations);
             setEditedData({});
             onRecordsChange([]); // Signal parent to refetch
             setIsEditMode(false);
-            showToast('success', `${updates.length} records saved successfully!`);
+
+            if (savedCount > 0 && clearedCount > 0) {
+                showToast('success', `${savedCount} records saved, ${clearedCount} records cleared.`);
+            } else if (savedCount > 0) {
+                showToast('success', `${savedCount} records saved successfully!`);
+            } else {
+                showToast('success', `${clearedCount} records cleared successfully!`);
+            }
 
         } catch (error) {
             console.error("Save failed", error);
@@ -574,6 +619,250 @@ export const SpreadsheetView: React.FC<Props> = ({
             setIsSaving(false);
         }
     };
+
+    const parameterLookup = useMemo(() => {
+        const lookup = new Map<string, AnalysisParameter>();
+        parameters.forEach(param => {
+            lookup.set(`${param.sample_definition_id}:${param.code}`, param);
+        });
+        return lookup;
+    }, [parameters]);
+
+    const [isDarkMode, setIsDarkMode] = useState<boolean>(() =>
+        typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+    );
+
+    useEffect(() => {
+        if (typeof document === 'undefined') return;
+
+        const root = document.documentElement;
+        const syncTheme = () => setIsDarkMode(root.classList.contains('dark'));
+
+        syncTheme();
+
+        const observer = new MutationObserver(syncTheme);
+        observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+
+        return () => observer.disconnect();
+    }, []);
+
+    const glideTheme = useMemo<Theme>(() => {
+        const base = getDefaultTheme();
+
+        if (isDarkMode) {
+            return {
+                ...base,
+                fontFamily: 'Inter, sans-serif',
+                bgHeader: '#0f172a',
+                bgHeaderHasFocus: '#111c34',
+                bgHeaderHovered: '#172554',
+                textHeader: '#cbd5e1',
+                textHeaderSelected: '#f8fafc',
+                bgCell: '#020617',
+                bgCellMedium: '#0f172a',
+                textDark: '#e2e8f0',
+                textMedium: '#94a3b8',
+                textLight: '#64748b',
+                borderColor: '#1e293b',
+                horizontalBorderColor: '#0f172a',
+                headerBottomBorderColor: '#1e293b',
+                accentColor: '#3b82f6',
+                accentLight: 'rgba(59, 130, 246, 0.18)',
+                linkColor: '#60a5fa'
+            };
+        }
+
+        return {
+            ...base,
+            fontFamily: 'Inter, sans-serif',
+            bgHeader: '#f8fafc',
+            bgHeaderHasFocus: '#eff6ff',
+            bgHeaderHovered: '#f1f5f9',
+            textHeader: '#64748b',
+            textHeaderSelected: '#0f172a',
+            bgCell: '#ffffff',
+            bgCellMedium: '#f8fafc',
+            textDark: '#334155',
+            textMedium: '#64748b',
+            textLight: '#94a3b8',
+            borderColor: '#e2e8f0',
+            horizontalBorderColor: '#f1f5f9',
+            headerBottomBorderColor: '#e2e8f0',
+            accentColor: '#2563eb',
+            accentLight: 'rgba(37, 99, 235, 0.14)',
+            linkColor: '#2563eb'
+        };
+    }, [isDarkMode]);
+
+    const glideColumns = useMemo<readonly GridColumn[]>(() => {
+        return colConfig.map((col, index) => {
+            const rawHeader = colHeaders[index] ?? col.data;
+            const headerParts = rawHeader.split('\n');
+            const hasGroup = headerParts.length > 1;
+            const isNotesCol = col.data.endsWith('_NOTES');
+            const isDateCol = col.data === 'dateFormatted';
+            const isTimeCol = col.data === 'time';
+
+            return {
+                id: col.data,
+                title: hasGroup ? headerParts.slice(1).join(' / ') : rawHeader,
+                group: hasGroup ? headerParts[0] : undefined,
+                width: col.width ?? (isNotesCol ? 180 : isDateCol ? 110 : isTimeCol ? 90 : 92),
+                icon: isDateCol
+                    ? GridColumnIcon.HeaderDate
+                    : isTimeCol
+                        ? GridColumnIcon.HeaderTime
+                        : isNotesCol
+                            ? GridColumnIcon.HeaderString
+                            : GridColumnIcon.HeaderNumber
+            };
+        });
+    }, [colConfig, colHeaders]);
+
+    const hasGroupedHeaders = useMemo(() => glideColumns.some(col => col.group !== undefined), [glideColumns]);
+
+    const getCellMeta = useCallback((colIndex: number, rowIndex: number): CellMeta | undefined => {
+        const row = gridData[rowIndex];
+        const col = colConfig[colIndex];
+
+        if (!row || !col) return undefined;
+
+        const rowKey = row.timeObj.toISOString();
+        const rowEdits = editedData[rowKey] || {};
+        const rawValue = rowEdits[col.data] !== undefined ? rowEdits[col.data] : (row[col.data] ?? '');
+        const displayValue = rawValue === '' || rawValue === undefined || rawValue === null
+            ? ''
+            : typeof rawValue === 'number'
+                ? rawValue.toFixed(2)
+                : String(rawValue);
+        const isCalc = col.readOnly === true;
+        const isTimeCol = col.data === 'time' || col.data === 'dateFormatted';
+        const isNotesCol = col.data.endsWith('_NOTES');
+        const hasExistingData = Object.keys(row).some(key => key.endsWith('_RECORD_ID') && row[key]);
+        const isRowEditable = isEditMode || !hasExistingData;
+        const sampleId = col.data.includes('_') ? col.data.split('_')[0] : undefined;
+        const paramCode = col.data.includes('_') ? col.data.split('_').slice(1).join('_') : undefined;
+        const param = sampleId && paramCode ? parameterLookup.get(`${sampleId}:${paramCode}`) : undefined;
+        const numericValue = typeof rawValue === 'number' ? rawValue : parseFloat(String(rawValue));
+        const isInvalid = !isNotesCol && !isTimeCol && param !== undefined && rawValue !== '' && !isNaN(numericValue) &&
+            ((param.min_valid !== undefined && numericValue < param.min_valid) ||
+                (param.max_valid !== undefined && numericValue > param.max_valid));
+
+        return {
+            col,
+            row,
+            rowKey,
+            rawValue,
+            displayValue,
+            isCalc,
+            isInvalid,
+            isEditable: isRowEditable && !isCalc && !isTimeCol,
+            isTimeCol,
+            isNotesCol,
+            sampleId
+        };
+    }, [colConfig, editedData, gridData, isEditMode, parameterLookup]);
+
+    const getCellThemeOverride = useCallback((meta: CellMeta): Partial<Theme> | undefined => {
+        if (meta.isInvalid) {
+            return isDarkMode
+                ? { bgCell: 'rgba(127, 29, 29, 0.28)', textDark: '#fca5a5' }
+                : { bgCell: '#fef2f2', textDark: '#dc2626' };
+        }
+
+        if (meta.isCalc) {
+            return isDarkMode
+                ? { bgCell: 'rgba(120, 53, 15, 0.22)', textDark: '#cbd5e1' }
+                : { bgCell: '#fffbeb', textDark: '#64748b' };
+        }
+
+        if (meta.isTimeCol) {
+            return isDarkMode
+                ? { bgCell: '#0f172a', textDark: '#cbd5e1' }
+                : { bgCell: '#f8fafc', textDark: '#475569' };
+        }
+
+        return undefined;
+    }, [isDarkMode]);
+
+    const getCellContent = useCallback((cell: Item): GridCell => {
+        const [colIndex, rowIndex] = cell;
+        const meta = getCellMeta(colIndex, rowIndex);
+
+        if (!meta) {
+            return {
+                kind: GridCellKind.Loading,
+                allowOverlay: false
+            };
+        }
+
+        const themeOverride = getCellThemeOverride(meta);
+
+        if (meta.isTimeCol || meta.isNotesCol) {
+            return {
+                kind: GridCellKind.Text,
+                allowOverlay: true,
+                readonly: !meta.isEditable,
+                data: meta.displayValue,
+                displayData: meta.displayValue || (meta.isTimeCol ? '-' : ''),
+                contentAlign: meta.isTimeCol ? 'center' : 'left',
+                themeOverride
+            };
+        }
+
+        const numericValue = meta.rawValue === '' || meta.rawValue === undefined || meta.rawValue === null
+            ? undefined
+            : Number(meta.rawValue);
+
+        return {
+            kind: GridCellKind.Number,
+            allowOverlay: true,
+            readonly: !meta.isEditable,
+            data: Number.isFinite(numericValue) ? numericValue : undefined,
+            displayData: meta.displayValue,
+            fixedDecimals: 2,
+            allowNegative: true,
+            thousandSeparator: false,
+            contentAlign: 'center',
+            themeOverride
+        };
+    }, [getCellMeta, getCellThemeOverride]);
+
+    const handleGridCellEdited = useCallback((cell: Item, newValue: EditableGridCell) => {
+        const meta = getCellMeta(cell[0], cell[1]);
+        if (!meta || !meta.isEditable) return;
+
+        if (meta.isNotesCol) {
+            const nextValue =
+                newValue.kind === GridCellKind.Text ||
+                    newValue.kind === GridCellKind.Markdown ||
+                    newValue.kind === GridCellKind.Uri
+                    ? newValue.data
+                    : newValue.kind === GridCellKind.Number
+                        ? (newValue.data?.toString() ?? '')
+                        : '';
+
+            setEditedData(prev => ({
+                ...prev,
+                [meta.rowKey]: {
+                    ...(prev[meta.rowKey] || {}),
+                    [meta.col.data]: nextValue
+                }
+            }));
+            return;
+        }
+
+        if (meta.sampleId === undefined) return;
+
+        const nextNumericValue =
+            newValue.kind === GridCellKind.Number
+                ? (newValue.data?.toString() ?? '')
+                : newValue.kind === GridCellKind.Text
+                    ? newValue.data
+                    : '';
+
+        handleCellChange(meta.rowKey, meta.col.data, nextNumericValue, meta.sampleId);
+    }, [getCellMeta, handleCellChange]);
 
     return (
         <div className="space-y-4 animate-fade-in-up">
@@ -727,89 +1016,29 @@ export const SpreadsheetView: React.FC<Props> = ({
                         <p>No data available for the selected configuration.</p>
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full border-collapse text-xs">
-                            <thead className="bg-slate-50 dark:bg-slate-800 sticky top-0 z-10">
-                                <tr>
-                                    <th className="px-2 py-2 text-center text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-r border-slate-200 dark:border-slate-700 w-6">#</th>
-                                    {colHeaders.map((header, i) => (
-                                        <th key={i} className="px-2 py-2 text-center text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-r border-slate-200 dark:border-slate-700 min-w-[80px] whitespace-pre-line">
-                                            {header}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                {gridData.map((row: any, rowIdx: number) => {
-                                    const rowKey = row.timeObj.toISOString();
-                                    const rowEdits = editedData[rowKey] || {};
-                                    const hasExistingData = Object.keys(row).some(k => k.endsWith('_RECORD_ID') && row[k]);
-                                    const isRowEditable = isEditMode || !hasExistingData;
-
-                                    return (
-                                        <tr key={rowIdx} className={`${rowIdx % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/50 dark:bg-slate-800/30'} hover:bg-blue-50/30 dark:hover:bg-blue-900/10 transition-colors`}>
-                                            <td className="px-2 py-1.5 text-center text-slate-400 dark:text-slate-600 border-r border-slate-100 dark:border-slate-800 font-mono">{rowIdx + 1}</td>
-                                            {colConfig.map((col: any, colIdx: number) => {
-                                                const isCalc = col.readOnly === true;
-                                                const rawVal = rowEdits[col.data] !== undefined ? rowEdits[col.data] : (row[col.data] ?? '');
-                                                const numVal = typeof rawVal === 'number' ? rawVal : parseFloat(rawVal);
-
-                                                // Determine cell validity color
-                                                const paramCode = col.data?.split('_').slice(1).join('_');
-                                                const sampleId = col.data?.split('_')[0];
-                                                const param = parameters.find(p => p.sample_definition_id === sampleId && p.code === paramCode);
-                                                const isInvalid = param && !isNaN(numVal) && rawVal !== '' &&
-                                                    ((param.min_valid !== undefined && numVal < param.min_valid) ||
-                                                        (param.max_valid !== undefined && numVal > param.max_valid));
-
-                                                const cellBg = isCalc
-                                                    ? 'bg-amber-50 dark:bg-amber-900/15'
-                                                    : isInvalid
-                                                        ? 'bg-red-50 dark:bg-red-900/20'
-                                                        : '';
-                                                const cellText = isCalc
-                                                    ? 'text-slate-500 dark:text-slate-400'
-                                                    : isInvalid
-                                                        ? 'text-red-600 dark:text-red-400 font-bold'
-                                                        : 'text-slate-700 dark:text-slate-200';
-
-                                                const isEditable = isRowEditable && !isCalc && col.data !== 'time' && col.data !== 'dateFormatted';
-                                                const isTimeCol = col.data === 'time' || col.data === 'dateFormatted';
-
-                                                return (
-                                                    <td key={colIdx} className={`border-r border-slate-100 dark:border-slate-800 ${cellBg} transition-colors`}>
-                                                        {isTimeCol ? (
-                                                            <span className="block px-2 py-1.5 font-mono font-bold text-slate-600 dark:text-slate-300 text-center">{rawVal || '-'}</span>
-                                                        ) : isEditable ? (
-                                                            <input
-                                                                type="number"
-                                                                step="any"
-                                                                value={rawVal}
-                                                                onChange={e => handleCellChange(rowKey, col.data, e.target.value, sampleId)}
-                                                                className={`w-full min-w-[72px] px-2 py-1.5 bg-transparent outline-none text-center font-mono ${cellText} placeholder-slate-300 focus:bg-blue-50 dark:focus:bg-blue-900/20 transition-colors`}
-                                                                placeholder="-"
-                                                            />
-                                                        ) : col.data?.endsWith('_NOTES') && isRowEditable ? (
-                                                            <input
-                                                                type="text"
-                                                                value={rowEdits[col.data] ?? (row[col.data] ?? '')}
-                                                                onChange={e => setEditedData(prev => ({ ...prev, [rowKey]: { ...(prev[rowKey] || {}), [col.data]: e.target.value } }))}
-                                                                className="w-full min-w-[120px] px-2 py-1.5 bg-transparent outline-none text-slate-600 dark:text-slate-300 focus:bg-blue-50 dark:focus:bg-blue-900/20 transition-colors"
-                                                                placeholder="notes..."
-                                                            />
-                                                        ) : (
-                                                            <span className={`block px-2 py-1.5 text-center font-mono ${cellText}`}>
-                                                                {rawVal !== '' && rawVal !== undefined && rawVal !== null ? (typeof rawVal === 'number' ? rawVal.toFixed(2) : rawVal) : <span className="text-slate-200 dark:text-slate-700">-</span>}
-                                                            </span>
-                                                        )}
-                                                    </td>
-                                                );
-                                            })}
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
+                    <div className="h-[68vh] min-h-[520px]">
+                        <DataEditor
+                            width="100%"
+                            height="100%"
+                            theme={glideTheme}
+                            columns={glideColumns}
+                            rows={gridData.length}
+                            getCellContent={getCellContent}
+                            getCellsForSelection={true}
+                            onCellEdited={handleGridCellEdited}
+                            onPaste={true}
+                            rowMarkers="number"
+                            rowMarkerStartIndex={1}
+                            rangeSelect="multi-rect"
+                            columnSelect="multi"
+                            rowSelect="single"
+                            freezeColumns={defaultToDaily ? 2 : 1}
+                            headerHeight={38}
+                            groupHeaderHeight={hasGroupedHeaders ? 30 : undefined}
+                            rowHeight={36}
+                            smoothScrollX
+                            smoothScrollY
+                        />
                     </div>
                 )}
             </div>

@@ -425,6 +425,12 @@ const restAbnormality: AbnormalityProvider = {
     update: (id, data) => http.patch(`/abnormality/${id}`, data),
     delete: (id) => http.delete(`/abnormality/${id}`),
     getCategories: () => http.get('/abnormality/categories'),
+    getKategoriList: async () => [],
+    getAbnormalDescList: async () => [],
+    getAnalysisAbnormalities: async () => [],
+    getAnalysisAbnormalityDescriptionsMap: async () => ({}),
+    saveAnalysisAbnormalities: async () => { },
+    createAbnormalityRecord: async (record) => record,
 };
 
 const restFunctions: FunctionsProvider = {

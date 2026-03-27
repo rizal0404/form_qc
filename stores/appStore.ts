@@ -15,6 +15,7 @@ interface AppState {
 
     // ── Menu expansion state (replaces local useState in Sidebar) ───────────
     expandedMenus: Record<string, boolean>;
+    setExpandedMenus: (expandedMenus: Record<string, boolean>) => void;
     setExpandedMenu: (menuId: string, expanded: boolean) => void;
     toggleExpandedMenu: (menuId: string) => void;
 }
@@ -33,6 +34,7 @@ export const useAppStore = create<AppState>()(
             setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
             setSelectedPlantId: (id) => set({ selectedPlantId: id }),
             setSelectedSubUnitId: (id) => set({ selectedSubUnitId: id }),
+            setExpandedMenus: (expandedMenus) => set({ expandedMenus }),
             setExpandedMenu: (menuId, expanded) =>
                 set((state) => ({
                     expandedMenus: { ...state.expandedMenus, [menuId]: expanded },

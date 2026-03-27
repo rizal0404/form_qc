@@ -344,6 +344,7 @@ export interface AbnormalityProvider {
   getKategoriList(sampleCategory: string): Promise<string[]>;
   getAbnormalDescList(sampleCategory: string, kategori: string): Promise<any[]>;
   getAnalysisAbnormalities(analysisRecordId: string): Promise<any[]>;
+  getAnalysisAbnormalityDescriptionsMap(analysisRecordIds: string[]): Promise<Record<string, string>>;
   saveAnalysisAbnormalities(analysisRecordId: string, abnormalityRecordIds: string[]): Promise<void>;
   createAbnormalityRecord(record: any): Promise<any>;
 }
