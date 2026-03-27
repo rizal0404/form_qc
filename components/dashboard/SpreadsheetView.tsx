@@ -399,40 +399,92 @@ export const SpreadsheetView: React.FC<Props> = ({
 
     }, [selectedSubUnit, filterShift, filterDate, samples, parameters, records, shifts, filterProductType, filterSample, defaultToDaily, abnormalityDescsByRecordId]);
 
+    const normalizeNumericInputValue = useCallback((value: string): string => {
+        const trimmedValue = value.trim();
+        if (trimmedValue === '') return '';
+
+        const compactValue = trimmedValue.replace(/\s+/g, '');
+        const hasDot = compactValue.includes('.');
+        const hasComma = compactValue.includes(',');
+
+        if (hasDot && hasComma) {
+            return compactValue.lastIndexOf(',') > compactValue.lastIndexOf('.')
+                ? compactValue.replace(/\./g, '').replace(',', '.')
+                : compactValue.replace(/,/g, '');
+        }
+
+        if (hasComma) {
+            return compactValue.indexOf(',') === compactValue.lastIndexOf(',')
+                ? compactValue.replace(',', '.')
+                : compactValue.replace(/,/g, '');
+        }
+
+        return compactValue;
+    }, []);
+
+    const recalculateSampleEdits = useCallback((
+        rowEdits: Record<string, string>,
+        currentRow: Record<string, any> | undefined,
+        sampleId: string
+    ) => {
+        const sample = samples.find(item => item.id === sampleId);
+        if (!sample) return rowEdits;
+
+        const sampleParams = parameters.filter(p => p.sample_definition_id === sample.id);
+        const calculatedParams = sampleParams.filter(p => p.is_calculated);
+        if (calculatedParams.length === 0) return rowEdits;
+
+        const nextRowEdits = { ...rowEdits };
+        const context: Record<string, number> = {};
+
+        sampleParams.forEach(param => {
+            const key = `${sample.id}_${param.code}`;
+            const value = nextRowEdits[key] !== undefined ? nextRowEdits[key] : (currentRow?.[key] ?? '');
+            const numericValue = typeof value === 'number'
+                ? value
+                : parseFloat(normalizeNumericInputValue(String(value)));
+
+            if (!Number.isNaN(numericValue)) {
+                context[param.code] = numericValue;
+            }
+        });
+
+        const results = calculateValues(context, sampleParams);
+        calculatedParams.forEach(param => {
+            const newValue = results[param.code];
+            nextRowEdits[`${sample.id}_${param.code}`] =
+                newValue !== undefined && newValue !== null ? newValue.toFixed(2) : '';
+        });
+
+        return nextRowEdits;
+    }, [normalizeNumericInputValue, parameters, samples]);
+
+    const applyValueToRowEdits = useCallback((
+        rowEdits: Record<string, string>,
+        currentRow: Record<string, any> | undefined,
+        fieldKey: string,
+        rawValue: string,
+        sampleId?: string,
+        isNotesCol = false
+    ) => {
+        const normalizedValue = isNotesCol ? rawValue : normalizeNumericInputValue(rawValue);
+        const nextRowEdits = { ...rowEdits, [fieldKey]: normalizedValue };
+
+        if (!isNotesCol && sampleId) {
+            return recalculateSampleEdits(nextRowEdits, currentRow, sampleId);
+        }
+
+        return nextRowEdits;
+    }, [normalizeNumericInputValue, recalculateSampleEdits]);
+
     // Handle cell value change + trigger formula recalculation for the row
     const handleCellChange = useCallback((rowKey: string, fieldKey: string, rawValue: string, sampleId: string) => {
         setEditedData(prev => {
-            const rowEdits = { ...(prev[rowKey] || {}), [fieldKey]: rawValue };
             const currentRow = gridData.find(row => row.timeObj.toISOString() === rowKey);
-
-            // Recalculate in the same sample
-            let subunitSamples = samples.filter(s => s.sub_unit_id === selectedSubUnit && s.is_active !== false);
-            if (filterProductType !== 'All') subunitSamples = subunitSamples.filter(s => s.product_type === filterProductType);
-            if (filterSample !== 'All') subunitSamples = subunitSamples.filter(s => s.id === filterSample);
-
-            const sample = subunitSamples.find(s => s.id === sampleId);
-            if (sample) {
-                const sampleParams = parameters.filter(p => p.sample_definition_id === sample.id);
-                const calculatedParams = sampleParams.filter(p => p.is_calculated);
-                if (calculatedParams.length > 0) {
-                    const context: Record<string, number> = {};
-                    sampleParams.forEach(p => {
-                        const key = `${sample.id}_${p.code}`;
-                        const val = rowEdits[key] !== undefined ? rowEdits[key] : (currentRow?.[key] ?? '');
-                        const num = parseFloat(val);
-                        if (!isNaN(num)) context[p.code] = num;
-                    });
-                    const results = calculateValues(context, sampleParams);
-                    calculatedParams.forEach(p => {
-                        const newVal = results[p.code];
-                        rowEdits[`${sample.id}_${p.code}`] = newVal !== undefined && newVal !== null ? newVal.toFixed(2) : '';
-                    });
-                }
-            }
-
+            const rowEdits = applyValueToRowEdits(prev[rowKey] || {}, currentRow, fieldKey, rawValue, sampleId);
             return { ...prev, [rowKey]: rowEdits };
         });
-    }, [gridData, samples, parameters, selectedSubUnit, filterProductType, filterSample]);
+    }, [applyValueToRowEdits, gridData]);
 
     const handleSave = async () => {
         setIsSaving(true);
@@ -721,14 +773,18 @@ export const SpreadsheetView: React.FC<Props> = ({
 
     const hasGroupedHeaders = useMemo(() => glideColumns.some(col => col.group !== undefined), [glideColumns]);
 
-    const getCellMeta = useCallback((colIndex: number, rowIndex: number): CellMeta | undefined => {
+    const getCellMeta = useCallback((
+        colIndex: number,
+        rowIndex: number,
+        editedRowsSource: Record<string, Record<string, string>> = editedData
+    ): CellMeta | undefined => {
         const row = gridData[rowIndex];
         const col = colConfig[colIndex];
 
         if (!row || !col) return undefined;
 
         const rowKey = row.timeObj.toISOString();
-        const rowEdits = editedData[rowKey] || {};
+        const rowEdits = editedRowsSource[rowKey] || {};
         const rawValue = rowEdits[col.data] !== undefined ? rowEdits[col.data] : (row[col.data] ?? '');
         const displayValue = rawValue === '' || rawValue === undefined || rawValue === null
             ? ''
@@ -762,6 +818,67 @@ export const SpreadsheetView: React.FC<Props> = ({
             sampleId
         };
     }, [colConfig, editedData, gridData, isEditMode, parameterLookup]);
+
+    const handleGridPaste = useCallback((target: Item, values: readonly (readonly string[])[]) => {
+        if (values.length === 0) return false;
+
+        setEditedData(prev => {
+            const nextEditedData = { ...prev };
+            let didApplyPaste = false;
+            let targetRowIndex = target[1];
+
+            for (const sourceRowRaw of values) {
+                const sourceRow = Array.from(sourceRowRaw);
+                let destinationRowIndex = targetRowIndex;
+                let editableTargets: CellMeta[] = [];
+
+                while (destinationRowIndex < gridData.length) {
+                    editableTargets = [];
+
+                    for (
+                        let colIndex = target[0];
+                        colIndex < colConfig.length && editableTargets.length < sourceRow.length;
+                        colIndex++
+                    ) {
+                        const meta = getCellMeta(colIndex, destinationRowIndex, nextEditedData);
+                        if (meta?.isEditable) {
+                            editableTargets.push(meta);
+                        }
+                    }
+
+                    if (editableTargets.length > 0) break;
+                    destinationRowIndex++;
+                }
+
+                if (destinationRowIndex >= gridData.length || editableTargets.length === 0) {
+                    break;
+                }
+
+                const currentRow = gridData[destinationRowIndex];
+                const rowKey = currentRow.timeObj.toISOString();
+                let rowEdits = { ...(nextEditedData[rowKey] || {}) };
+
+                editableTargets.slice(0, sourceRow.length).forEach((meta, index) => {
+                    rowEdits = applyValueToRowEdits(
+                        rowEdits,
+                        currentRow,
+                        meta.col.data,
+                        sourceRow[index] ?? '',
+                        meta.sampleId,
+                        meta.isNotesCol
+                    );
+                });
+
+                nextEditedData[rowKey] = rowEdits;
+                didApplyPaste = true;
+                targetRowIndex = destinationRowIndex + 1;
+            }
+
+            return didApplyPaste ? nextEditedData : prev;
+        });
+
+        return false;
+    }, [applyValueToRowEdits, colConfig.length, getCellMeta, gridData]);
 
     const getCellThemeOverride = useCallback((meta: CellMeta): Partial<Theme> | undefined => {
         if (meta.isInvalid) {
@@ -1026,7 +1143,7 @@ export const SpreadsheetView: React.FC<Props> = ({
                             getCellContent={getCellContent}
                             getCellsForSelection={true}
                             onCellEdited={handleGridCellEdited}
-                            onPaste={true}
+                            onPaste={handleGridPaste}
                             rowMarkers="number"
                             rowMarkerStartIndex={1}
                             rangeSelect="multi-rect"
