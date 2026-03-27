@@ -4,12 +4,14 @@ import { createPortal } from 'react-dom';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord } from '../../types';
 import { TrendChart } from '../TrendChart';
 import { BoxPlotChart, BoxPlotDataPoint } from '../BoxPlotChart';
-import { Factory, Layers, FlaskConical, Calendar, Settings, X, ChevronDown, ChevronUp, Check, LineChart, BarChart3, Loader2 } from 'lucide-react';
+import { ComparisonTrendChart, ComparisonTrendSeries } from '../ComparisonTrendChart';
+import { Factory, Layers, FlaskConical, Calendar, Settings, X, ChevronDown, ChevronUp, LineChart, BarChart3, Loader2, GitCompare, Plus, Trash2 } from 'lucide-react';
 import { api } from '../../services/apiProvider';
 import { useToast } from '../Toast';
 import { usePermissions } from '../../services/permissions';
 import { useAuthStore } from '../../stores/authStore';
-import { MultiSelect, Option } from '../ui/MultiSelect';
+import { MultiSelect } from '../ui/MultiSelect';
+import { SearchableSelect, SearchableSelectOption } from '../ui/SearchableSelect';
 
 interface Props {
     plants: Plant[];
@@ -21,6 +23,88 @@ interface Props {
     trendRange: number;
     onTrendRangeChange: (days: number) => void;
 }
+
+type TrendsSubTab = 'trend' | 'comparison';
+type ComparisonMode = 'same-sample' | 'cross-sample';
+type ComparisonAxis = 'primary' | 'secondary';
+type ComparisonScope = 'unit' | 'plant' | 'all';
+
+interface ComparisonSeriesConfig {
+    id: string;
+    sampleId: string;
+    parameterCode: string;
+    axis: ComparisonAxis;
+    color: string;
+}
+
+const COMPARISON_SERIES_COLORS = ['#2563eb', '#f97316', '#10b981', '#8b5cf6', '#ec4899', '#14b8a6', '#f59e0b', '#ef4444'];
+
+let comparisonSeriesCounter = 0;
+
+const createComparisonSeriesId = () => {
+    comparisonSeriesCounter += 1;
+    return `comparison-series-${comparisonSeriesCounter}`;
+};
+
+const getDateRangeBounds = (dateRange: 'today' | 'week' | 'month' | 'custom', customStartDate: string, customEndDate: string) => {
+    let startDate = new Date();
+    let endDate = new Date();
+
+    if (dateRange === 'custom') {
+        startDate = new Date(customStartDate);
+        startDate.setHours(0, 0, 0, 0);
+        endDate = new Date(customEndDate);
+        endDate.setHours(23, 59, 59, 999);
+        return { startDate, endDate };
+    }
+
+    endDate.setHours(23, 59, 59, 999);
+    startDate.setHours(0, 0, 0, 0);
+
+    if (dateRange === 'week') {
+        startDate.setDate(startDate.getDate() - 7);
+    } else if (dateRange === 'month') {
+        startDate.setDate(startDate.getDate() - 30);
+    }
+
+    return { startDate, endDate };
+};
+
+const getRecordValue = (record: AnalysisRecord, parameterCode: string) => {
+    const qualityValue = record.values?.[parameterCode];
+    if (qualityValue !== undefined && qualityValue !== null) return qualityValue;
+
+    const productionValue = record.production_values?.[parameterCode];
+    if (productionValue !== undefined && productionValue !== null) return productionValue;
+
+    return null;
+};
+
+const formatTrendTimestamp = (scheduledTime: string, dateRange: 'today' | 'week' | 'month' | 'custom') => {
+    const date = new Date(scheduledTime);
+
+    if (dateRange === 'today') {
+        return date.toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+            timeZone: 'Asia/Makassar'
+        });
+    }
+
+    return date.toLocaleString('id-ID', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        timeZone: 'Asia/Makassar'
+    });
+};
+
+const formatHierarchyLabel = (parts: Array<string | undefined>) => {
+    return parts.filter(Boolean).join(' / ');
+};
 
 export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, parameters, records, trendRange, onTrendRangeChange }) => {
     const userProfile = useAuthStore(state => state.userProfile);
@@ -35,6 +119,9 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
     const [selectedUnitId, setSelectedUnitId] = useState('');
     const [selectedSubUnitId, setSelectedSubUnitId] = useState('');
     const [selectedSampleId, setSelectedSampleId] = useState('');
+    const [activeView, setActiveView] = useState<TrendsSubTab>('trend');
+    const [comparisonMode, setComparisonMode] = useState<ComparisonMode>('same-sample');
+    const [comparisonScope, setComparisonScope] = useState<ComparisonScope>('unit');
     const [chartType, setChartType] = useState<'line' | 'boxplot'>('line');
     const [dayChangeover, setDayChangeover] = useState('00:00');
     const [configOpen, setConfigOpen] = useState(false);
@@ -52,9 +139,11 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
     const [customStartDate, setCustomStartDate] = useState<string>(new Date().toISOString().split('T')[0]);
     const [customEndDate, setCustomEndDate] = useState<string>(new Date().toISOString().split('T')[0]);
 
-    // Extended date range: fetch records independently when range > 7 days
-    const [extendedRecords, setExtendedRecords] = useState<AnalysisRecord[]>([]);
+    const [recordsBySampleId, setRecordsBySampleId] = useState<Record<string, AnalysisRecord[]>>({});
     const [isLoadingExtended, setIsLoadingExtended] = useState(false);
+    const [sameSampleSelectedParams, setSameSampleSelectedParams] = useState<string[]>([]);
+    const [sameSampleAxisMap, setSameSampleAxisMap] = useState<Record<string, ComparisonAxis>>({});
+    const [crossSampleSeries, setCrossSampleSeries] = useState<ComparisonSeriesConfig[]>([]);
 
     const { showToast } = useToast();
 
@@ -85,50 +174,65 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
         // For 'custom', we don't change trendRange as the parent may not support custom dates
     }, [dateRange]);
 
-    // Fetch extended records when date range requires more data than props provide
+    const comparisonSampleIds = useMemo(() => {
+        if (activeView !== 'comparison' || comparisonMode !== 'cross-sample') return [];
+        return Array.from(new Set(crossSampleSeries.map(series => series.sampleId).filter(Boolean)));
+    }, [activeView, comparisonMode, crossSampleSeries]);
+
+    const trackedSampleIds = useMemo(() => {
+        const ids = new Set<string>();
+        if (selectedSampleId) ids.add(selectedSampleId);
+        comparisonSampleIds.forEach(id => ids.add(id));
+        return Array.from(ids);
+    }, [selectedSampleId, comparisonSampleIds]);
+
+    // Fetch records for all samples currently involved in trend / comparison view
     useEffect(() => {
-        const fetchExtendedRecords = async () => {
-            if (!selectedSampleId) {
-                setExtendedRecords([]);
+        const fetchTrackedRecords = async () => {
+            if (trackedSampleIds.length === 0) {
+                setRecordsBySampleId({});
                 return;
             }
 
-            let startDate = new Date();
-            let endDate = new Date();
-
-            if (dateRange === 'custom') {
-                startDate = new Date(customStartDate);
-                startDate.setHours(0, 0, 0, 0);
-                endDate = new Date(customEndDate);
-                endDate.setHours(23, 59, 59, 999);
-            } else if (dateRange === 'month') {
-                endDate.setHours(23, 59, 59, 999);
-                startDate.setHours(0, 0, 0, 0);
-                startDate.setDate(startDate.getDate() - 30);
-            } else if (dateRange === 'week') {
-                endDate.setHours(23, 59, 59, 999);
-                startDate.setHours(0, 0, 0, 0);
-                startDate.setDate(startDate.getDate() - 7);
-            } else if (dateRange === 'today') {
-                endDate.setHours(23, 59, 59, 999);
-                startDate.setHours(0, 0, 0, 0);
-            }
+            const { startDate, endDate } = getDateRangeBounds(dateRange, customStartDate, customEndDate);
 
             setIsLoadingExtended(true);
             try {
-                const data = await api.records.getRawByDateRange(selectedSampleId, startDate, endDate);
-                setExtendedRecords(data || []);
+                const results = await Promise.allSettled(
+                    trackedSampleIds.map(async sampleId => ({
+                        sampleId,
+                        data: await api.records.getRawByDateRange(sampleId, startDate, endDate)
+                    }))
+                );
+
+                const nextRecordsBySampleId: Record<string, AnalysisRecord[]> = {};
+                let hasError = false;
+
+                results.forEach(result => {
+                    if (result.status === 'fulfilled') {
+                        nextRecordsBySampleId[result.value.sampleId] = (result.value.data || []).sort(
+                            (a, b) => new Date(a.scheduled_time).getTime() - new Date(b.scheduled_time).getTime()
+                        );
+                    } else {
+                        hasError = true;
+                    }
+                });
+
+                setRecordsBySampleId(nextRecordsBySampleId);
+                if (hasError) {
+                    showToast('error', 'Some comparison records failed to load');
+                }
             } catch (error) {
                 console.error('Error fetching extended records:', error);
                 showToast('error', 'Failed to load extended date range data');
-                setExtendedRecords([]);
+                setRecordsBySampleId({});
             } finally {
                 setIsLoadingExtended(false);
             }
         };
 
-        fetchExtendedRecords();
-    }, [selectedSampleId, dateRange, customStartDate, customEndDate]);
+        fetchTrackedRecords();
+    }, [trackedSampleIds, dateRange, customStartDate, customEndDate, showToast]);
 
     // Sync paramAxisConfig with parameters prop (DB source of truth)
     // Reset fully when sample changes to avoid stale config from previous sample
@@ -208,6 +312,12 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
     const [activeTab, setActiveTab] = useState<'global' | 'params'>('global');
     const [editingParamY, setEditingParamY] = useState<string | null>(null);
 
+    useEffect(() => {
+        if (activeView === 'comparison' && activeTab === 'params') {
+            setActiveTab('global');
+        }
+    }, [activeView, activeTab]);
+
     // Auto-select Plant
     useEffect(() => {
         if (accessiblePlants.length > 0) {
@@ -278,6 +388,49 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
     }, [activeSample, parameters]);
 
     useEffect(() => {
+        const validParamCodes = new Set(sampleParams.map(param => param.code));
+
+        setSameSampleSelectedParams(prev => {
+            const filtered = prev.filter(code => validParamCodes.has(code));
+            if (filtered.length > 0) return filtered;
+            return sampleParams.slice(0, Math.min(3, sampleParams.length)).map(param => param.code);
+        });
+
+        setSameSampleAxisMap(prev => {
+            const next = { ...prev };
+            Object.keys(next).forEach(code => {
+                if (!validParamCodes.has(code)) {
+                    delete next[code];
+                }
+            });
+
+            sampleParams.forEach((param, index) => {
+                if (!next[param.code]) {
+                    next[param.code] = index === 0 ? 'primary' : 'secondary';
+                }
+            });
+
+            return next;
+        });
+    }, [sampleParams]);
+
+    useEffect(() => {
+        if (comparisonMode !== 'cross-sample') return;
+        if (crossSampleSeries.length > 0) return;
+        if (!selectedSampleId || sampleParams.length === 0) return;
+
+        setCrossSampleSeries([
+            {
+                id: createComparisonSeriesId(),
+                sampleId: selectedSampleId,
+                parameterCode: sampleParams[0].code,
+                axis: 'primary',
+                color: COMPARISON_SERIES_COLORS[0]
+            }
+        ]);
+    }, [comparisonMode, crossSampleSeries.length, selectedSampleId, sampleParams]);
+
+    useEffect(() => {
         let isMounted = true;
         const fetchTargets = async () => {
             if (sampleParams.length === 0) {
@@ -313,42 +466,8 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
     const sampleRecords = useMemo(() => {
         if (!activeSample) return [];
 
-        // Determine which data source to use
-        const dataSource = extendedRecords;
-
-        // Calculate date range boundaries for filtering
-        let startDate = new Date();
-        let endDate = new Date();
-
-        if (dateRange === 'custom') {
-            startDate = new Date(customStartDate);
-            startDate.setHours(0, 0, 0, 0);
-
-            endDate = new Date(customEndDate);
-            endDate.setHours(23, 59, 59, 999);
-        } else {
-            endDate.setHours(23, 59, 59, 999);
-            startDate.setHours(0, 0, 0, 0);
-
-            if (dateRange === 'today') {
-                // Today only
-            } else if (dateRange === 'week') {
-                startDate.setDate(startDate.getDate() - 7);
-            } else if (dateRange === 'month') {
-                startDate.setDate(startDate.getDate() - 30);
-            }
-        }
-
-        return dataSource
-            .filter(r => {
-                // For extendedRecords, we already fetched by sample_definition_id, 
-                // but still filter for safety and date range
-                if (r.sample_definition_id !== activeSample.id) return false;
-                const recordTime = new Date(r.scheduled_time).getTime();
-                return recordTime >= startDate.getTime() && recordTime <= endDate.getTime();
-            })
-            .sort((a, b) => new Date(a.scheduled_time).getTime() - new Date(b.scheduled_time).getTime());
-    }, [records, extendedRecords, activeSample?.id, dateRange, customStartDate, customEndDate]);
+        return (recordsBySampleId[activeSample.id] || []).filter(r => r.sample_definition_id === activeSample.id);
+    }, [recordsBySampleId, activeSample?.id]);
 
     // Calculate boxplot data - must be before conditional return
     const boxPlotData = useMemo(() => {
@@ -403,6 +522,154 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
         return dataByParam;
     }, [sampleRecords, activeSample, chartType, dayChangeover]);
 
+    const parametersBySampleId = useMemo(() => {
+        return parameters.reduce<Record<string, AnalysisParameter[]>>((acc, parameter) => {
+            if (!acc[parameter.sample_definition_id]) acc[parameter.sample_definition_id] = [];
+            acc[parameter.sample_definition_id].push(parameter);
+            return acc;
+        }, {});
+    }, [parameters]);
+
+    const sampleNameById = useMemo(() => {
+        return samples.reduce<Record<string, string>>((acc, sample) => {
+            acc[sample.id] = sample.name;
+            return acc;
+        }, {});
+    }, [samples]);
+
+    const unitById = useMemo(() => {
+        return units.reduce<Record<string, ProductionUnit>>((acc, unit) => {
+            acc[unit.id] = unit;
+            return acc;
+        }, {});
+    }, [units]);
+
+    const subUnitById = useMemo(() => {
+        return subUnits.reduce<Record<string, SubUnit>>((acc, subUnit) => {
+            acc[subUnit.id] = subUnit;
+            return acc;
+        }, {});
+    }, [subUnits]);
+
+    const plantById = useMemo(() => {
+        return plants.reduce<Record<string, Plant>>((acc, plant) => {
+            acc[plant.id] = plant;
+            return acc;
+        }, {});
+    }, [plants]);
+
+    const parameterLookup = useMemo(() => {
+        const lookup: Record<string, AnalysisParameter> = {};
+        parameters.forEach(parameter => {
+            lookup[`${parameter.sample_definition_id}:${parameter.code}`] = parameter;
+        });
+        return lookup;
+    }, [parameters]);
+
+    const accessibleUnitIds = useMemo(() => {
+        return new Set(
+            units
+                .filter(unit => permissions.canAccessScope('units', unit.id))
+                .map(unit => unit.id)
+        );
+    }, [units, permissions]);
+
+    const accessibleSubUnitIds = useMemo(() => {
+        return new Set(
+            subUnits
+                .filter(subUnit =>
+                    permissions.canAccessScope('sub_units', subUnit.id) &&
+                    accessibleUnitIds.has(subUnit.unit_id)
+                )
+                .map(subUnit => subUnit.id)
+        );
+    }, [subUnits, accessibleUnitIds, permissions]);
+
+    const allAccessibleComparisonSamples = useMemo(() => {
+        return samples
+            .filter(sample => sample.is_active !== false && accessibleSubUnitIds.has(sample.sub_unit_id))
+            .sort((a, b) => {
+                const orderA = a.display_order ?? Number.MAX_SAFE_INTEGER;
+                const orderB = b.display_order ?? Number.MAX_SAFE_INTEGER;
+                if (orderA !== orderB) return orderA - orderB;
+                return a.name.localeCompare(b.name);
+            });
+    }, [samples, accessibleSubUnitIds]);
+
+    const comparisonSampleOptions = useMemo(() => {
+        return allAccessibleComparisonSamples.filter(sample => {
+            const subUnit = subUnitById[sample.sub_unit_id];
+            const unit = subUnit ? unitById[subUnit.unit_id] : undefined;
+            const plantId = unit?.plant_id;
+
+            if (comparisonScope === 'unit') {
+                return !selectedUnitId || unit?.id === selectedUnitId;
+            }
+
+            if (comparisonScope === 'plant') {
+                return !selectedPlantId || plantId === selectedPlantId;
+            }
+
+            return true;
+        });
+    }, [allAccessibleComparisonSamples, comparisonScope, selectedPlantId, selectedUnitId, subUnitById, unitById]);
+
+    const comparisonSampleSelectOptions = useMemo<SearchableSelectOption[]>(() => {
+        return comparisonSampleOptions.map(sample => {
+            const subUnit = subUnitById[sample.sub_unit_id];
+            const unit = subUnit ? unitById[subUnit.unit_id] : undefined;
+            const plant = unit ? plantById[unit.plant_id] : undefined;
+
+            return {
+                value: sample.id,
+                label: sample.name,
+                description: formatHierarchyLabel([plant?.name, unit?.name, subUnit?.name]),
+                searchText: formatHierarchyLabel([sample.name, plant?.name, unit?.name, subUnit?.name])
+            };
+        });
+    }, [comparisonSampleOptions, subUnitById, unitById, plantById]);
+
+    useEffect(() => {
+        if (comparisonMode !== 'cross-sample') return;
+        if (comparisonSampleOptions.length === 0) {
+            setCrossSampleSeries(prev => (prev.length === 0 ? prev : []));
+            return;
+        }
+
+        setCrossSampleSeries(prev => {
+            const next = prev
+                .map((series, index) => {
+                    const resolvedSampleId = comparisonSampleOptions.some(sample => sample.id === series.sampleId)
+                        ? series.sampleId
+                        : comparisonSampleOptions[0].id;
+                    const resolvedParams = parametersBySampleId[resolvedSampleId] || [];
+                    const resolvedParameterCode = resolvedParams.some(param => param.code === series.parameterCode)
+                        ? series.parameterCode
+                        : (resolvedParams[0]?.code || '');
+
+                    return {
+                        ...series,
+                        sampleId: resolvedSampleId,
+                        parameterCode: resolvedParameterCode,
+                        color: series.color || COMPARISON_SERIES_COLORS[index % COMPARISON_SERIES_COLORS.length]
+                    };
+                })
+                .filter(series => Boolean(series.sampleId) && Boolean(series.parameterCode));
+
+            const isSame =
+                next.length === prev.length &&
+                next.every((series, index) =>
+                    series.id === prev[index]?.id &&
+                    series.sampleId === prev[index]?.sampleId &&
+                    series.parameterCode === prev[index]?.parameterCode &&
+                    series.axis === prev[index]?.axis &&
+                    series.color === prev[index]?.color
+                );
+
+            return isSame ? prev : next;
+        });
+    }, [comparisonMode, comparisonSampleOptions, parametersBySampleId]);
+
     if (!activeSample) return <div className="p-8 text-gray-500 dark:text-slate-400 text-center bg-white dark:bg-slate-900/50 rounded-3xl m-6 border border-slate-200 dark:border-slate-800 transition-colors">Please select a sample stream to view trends.</div>;
 
     const currentVisibleParams = visibleParams[activeSample.id] || sampleParams.map(p => p.code);
@@ -417,11 +684,129 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
         });
     };
 
+    const addCrossSampleSeries = () => {
+        const fallbackSampleId = comparisonSampleOptions[0]?.id || selectedSampleId;
+        const fallbackParams = parametersBySampleId[fallbackSampleId] || [];
+
+        if (!fallbackSampleId || fallbackParams.length === 0) return;
+
+        setCrossSampleSeries(prev => [
+            ...prev,
+            {
+                id: createComparisonSeriesId(),
+                sampleId: fallbackSampleId,
+                parameterCode: fallbackParams[0].code,
+                axis: prev.some(series => series.axis === 'primary') ? 'secondary' : 'primary',
+                color: COMPARISON_SERIES_COLORS[prev.length % COMPARISON_SERIES_COLORS.length]
+            }
+        ]);
+    };
+
+    const updateCrossSampleSeries = (seriesId: string, updates: Partial<ComparisonSeriesConfig>) => {
+        setCrossSampleSeries(prev => prev.map(series => {
+            if (series.id !== seriesId) return series;
+
+            const nextSeries = { ...series, ...updates };
+            if (updates.sampleId && !updates.parameterCode) {
+                const nextParams = parametersBySampleId[updates.sampleId] || [];
+                nextSeries.parameterCode = nextParams[0]?.code || '';
+            }
+            return nextSeries;
+        }));
+    };
+
+    const removeCrossSampleSeries = (seriesId: string) => {
+        setCrossSampleSeries(prev => prev.filter(series => series.id !== seriesId));
+    };
+
+    const comparisonSeries: ComparisonTrendSeries[] = (() => {
+        if (activeView !== 'comparison') return [];
+
+        if (comparisonMode === 'same-sample') {
+            return sameSampleSelectedParams
+                .map((parameterCode, index) => {
+                    const parameter = sampleParams.find(item => item.code === parameterCode);
+                    if (!parameter) return null;
+
+                    return {
+                        id: `${activeSample.id}:${parameter.code}`,
+                        name: `${activeSample.name} - ${parameter.code}`,
+                        unit: parameter.unit,
+                        color: COMPARISON_SERIES_COLORS[index % COMPARISON_SERIES_COLORS.length],
+                        axis: sameSampleAxisMap[parameter.code] || 'primary',
+                        data: sampleRecords
+                            .map(record => ({
+                                timestamp: new Date(record.scheduled_time).getTime(),
+                                value: getRecordValue(record, parameter.code)
+                            }))
+                            .filter(point => point.value !== null)
+                    };
+                })
+                .filter((series): series is ComparisonTrendSeries => Boolean(series));
+        }
+
+        return crossSampleSeries
+            .map(series => {
+                if (!series.sampleId || !series.parameterCode) return null;
+
+                const parameter = parameterLookup[`${series.sampleId}:${series.parameterCode}`];
+                if (!parameter) return null;
+
+                const seriesRecords = recordsBySampleId[series.sampleId] || [];
+                const sample = samples.find(item => item.id === series.sampleId);
+                const subUnit = sample ? subUnitById[sample.sub_unit_id] : undefined;
+                const unit = subUnit ? unitById[subUnit.unit_id] : undefined;
+                const plant = unit ? plantById[unit.plant_id] : undefined;
+                const sampleLabel = sample
+                    ? formatHierarchyLabel([plant?.name, unit?.name, subUnit?.name, sample.name])
+                    : (sampleNameById[series.sampleId] || 'Unknown Sample');
+
+                return {
+                    id: series.id,
+                    name: `${sampleLabel} - ${parameter.code}`,
+                    unit: parameter.unit,
+                    color: series.color,
+                    axis: series.axis,
+                    data: seriesRecords
+                        .map(record => ({
+                            timestamp: new Date(record.scheduled_time).getTime(),
+                            value: getRecordValue(record, parameter.code)
+                        }))
+                        .filter(point => point.value !== null)
+                };
+            })
+            .filter((series): series is ComparisonTrendSeries => Boolean(series));
+    })();
+
     return (
         <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm m-6 animate-fade-in-up transition-colors">
-            <div className="mb-8 flex items-center gap-3 p-4 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-inner transition-colors overflow-x-auto no-scrollbar">
+            <div className="mb-4 flex items-center">
+                <div className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center gap-1 transition-colors">
+                    <button
+                        onClick={() => setActiveView('trend')}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeView === 'trend'
+                            ? 'bg-blue-600 text-white shadow-md'
+                            : 'text-slate-500 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-700'
+                            }`}
+                    >
+                        <LineChart size={14} />
+                        Trend
+                    </button>
+                    <button
+                        onClick={() => setActiveView('comparison')}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeView === 'comparison'
+                            ? 'bg-blue-600 text-white shadow-md'
+                            : 'text-slate-500 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-700'
+                            }`}
+                    >
+                        <GitCompare size={14} />
+                        Komparasi Trend
+                    </button>
+                </div>
+            </div>
+            <div className="mb-8 p-4 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-inner transition-colors">
                 {/* Location Filters */}
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-start gap-3">
                     <div className="flex flex-col min-w-[120px]">
                         <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Plant</span>
                         <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 shadow-sm">
@@ -478,24 +863,215 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                     </div>
                 </div>
 
-                <div className="h-10 w-px bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
+                <div className="flex-1 min-w-[280px]">
+                    {activeView === 'trend' ? (
+                        <div className="flex flex-col">
+                            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Parameters</span>
+                            <MultiSelect
+                                options={sampleParams.map(p => ({ value: p.code, label: p.name }))}
+                                value={currentVisibleParams}
+                                onChange={(selected) => setVisibleParams(prev => ({ ...prev, [activeSample.id]: selected }))}
+                                placeholder="Select parameters..."
+                                className="w-full"
+                            />
+                        </div>
+                    ) : (
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between gap-3 flex-wrap">
+                                <div className="flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-colors">
+                                    <button
+                                        onClick={() => setComparisonMode('same-sample')}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${comparisonMode === 'same-sample'
+                                            ? 'bg-blue-600 text-white shadow-sm'
+                                            : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
+                                            }`}
+                                    >
+                                        Dalam Sampel Sama
+                                    </button>
+                                    <button
+                                        onClick={() => setComparisonMode('cross-sample')}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${comparisonMode === 'cross-sample'
+                                            ? 'bg-blue-600 text-white shadow-sm'
+                                            : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
+                                            }`}
+                                    >
+                                        Antar Sampel
+                                    </button>
+                                </div>
+                                {comparisonMode === 'cross-sample' && (
+                                    <button
+                                        onClick={addCrossSampleSeries}
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold shadow-sm hover:bg-blue-700 transition-colors"
+                                    >
+                                        <Plus size={14} />
+                                        Tambah Seri
+                                    </button>
+                                )}
+                            </div>
 
-                {/* Parameter Filter */}
-                <div className="flex flex-col flex-1 min-w-[200px]">
-                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Parameters</span>
-                    <MultiSelect
-                        options={sampleParams.map(p => ({ value: p.code, label: p.name }))}
-                        value={currentVisibleParams}
-                        onChange={(selected) => setVisibleParams(prev => ({ ...prev, [activeSample.id]: selected }))}
-                        placeholder="Select parameters..."
-                        className="w-full"
-                    />
+                            {comparisonMode === 'same-sample' ? (
+                                <div className="space-y-2">
+                                    <MultiSelect
+                                        options={sampleParams.map(p => ({ value: p.code, label: `${p.name} (${p.code})` }))}
+                                        value={sameSampleSelectedParams}
+                                        onChange={setSameSampleSelectedParams}
+                                        placeholder="Pilih parameter untuk dikomparasikan..."
+                                        className="w-full"
+                                    />
+                                    {sameSampleSelectedParams.length > 0 && (
+                                        <div className="flex flex-wrap gap-2">
+                                            {sameSampleSelectedParams.map((parameterCode, index) => {
+                                                const parameter = sampleParams.find(item => item.code === parameterCode);
+                                                if (!parameter) return null;
+
+                                                const axis = sameSampleAxisMap[parameterCode] || 'primary';
+                                                return (
+                                                    <div
+                                                        key={parameterCode}
+                                                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm"
+                                                    >
+                                                        <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: COMPARISON_SERIES_COLORS[index % COMPARISON_SERIES_COLORS.length] }} />
+                                                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{parameter.code}</span>
+                                                        <div className="flex bg-slate-100 dark:bg-slate-900 p-0.5 rounded-md">
+                                                            <button
+                                                                onClick={() => setSameSampleAxisMap(prev => ({ ...prev, [parameterCode]: 'primary' }))}
+                                                                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors ${axis === 'primary' ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`}
+                                                            >
+                                                                Y1
+                                                            </button>
+                                                            <button
+                                                                onClick={() => setSameSampleAxisMap(prev => ({ ...prev, [parameterCode]: 'secondary' }))}
+                                                                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors ${axis === 'secondary' ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`}
+                                                            >
+                                                                Y2
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="grid gap-2">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Scope</span>
+                                        <div className="flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-colors">
+                                            <button
+                                                onClick={() => setComparisonScope('unit')}
+                                                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${comparisonScope === 'unit'
+                                                    ? 'bg-blue-600 text-white shadow-sm'
+                                                    : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
+                                                    }`}
+                                            >
+                                                Unit Ini
+                                            </button>
+                                            <button
+                                                onClick={() => setComparisonScope('plant')}
+                                                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${comparisonScope === 'plant'
+                                                    ? 'bg-blue-600 text-white shadow-sm'
+                                                    : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
+                                                    }`}
+                                            >
+                                                Plant Ini
+                                            </button>
+                                            <button
+                                                onClick={() => setComparisonScope('all')}
+                                                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${comparisonScope === 'all'
+                                                    ? 'bg-blue-600 text-white shadow-sm'
+                                                    : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
+                                                    }`}
+                                            >
+                                                Semua Akses
+                                            </button>
+                                        </div>
+                                        <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                                            {comparisonScope === 'unit'
+                                                ? 'Pilihan sample dibatasi ke unit aktif.'
+                                                : comparisonScope === 'plant'
+                                                    ? 'Pilihan sample dibatasi ke plant aktif.'
+                                                    : 'Pilihan sample mencakup seluruh plant/unit yang bisa diakses.'}
+                                        </span>
+                                    </div>
+
+                                    {crossSampleSeries.map((series, index) => {
+                                        const seriesParams = (parametersBySampleId[series.sampleId] || []).sort((a, b) => a.order_index - b.order_index);
+                                        return (
+                                            <div
+                                                key={series.id}
+                                                className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1.15fr)_120px_44px] gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm"
+                                            >
+                                                <div className="flex flex-col">
+                                                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Sample</span>
+                                                    <SearchableSelect
+                                                        options={comparisonSampleSelectOptions}
+                                                        value={series.sampleId}
+                                                        onChange={value => updateCrossSampleSeries(series.id, { sampleId: value })}
+                                                        placeholder="Pilih sample..."
+                                                        searchPlaceholder="Cari sample, unit, sub-unit, atau plant..."
+                                                        emptyLabel="Tidak ada sample dalam scope ini"
+                                                    />
+                                                </div>
+
+                                                <div className="flex flex-col">
+                                                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Parameter</span>
+                                                    <select
+                                                        value={series.parameterCode}
+                                                        onChange={e => updateCrossSampleSeries(series.id, { parameterCode: e.target.value })}
+                                                        className="bg-transparent border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none"
+                                                    >
+                                                        {seriesParams.map(param => (
+                                                            <option key={param.id} value={param.code} className="dark:bg-slate-800">
+                                                                {param.name} ({param.code})
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+
+                                                <div className="flex flex-col">
+                                                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Axis</span>
+                                                    <div className="flex bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg">
+                                                        <button
+                                                            onClick={() => updateCrossSampleSeries(series.id, { axis: 'primary' })}
+                                                            className={`flex-1 px-2 py-1 rounded text-[10px] font-bold transition-colors ${series.axis === 'primary' ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`}
+                                                        >
+                                                            Y1
+                                                        </button>
+                                                        <button
+                                                            onClick={() => updateCrossSampleSeries(series.id, { axis: 'secondary' })}
+                                                            className={`flex-1 px-2 py-1 rounded text-[10px] font-bold transition-colors ${series.axis === 'secondary' ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`}
+                                                        >
+                                                            Y2
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex items-end justify-end gap-2">
+                                                    <span className="w-3 h-3 rounded-full self-center" style={{ backgroundColor: series.color || COMPARISON_SERIES_COLORS[index % COMPARISON_SERIES_COLORS.length] }} />
+                                                    <button
+                                                        onClick={() => removeCrossSampleSeries(series.id)}
+                                                        className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                                                        title="Hapus seri"
+                                                    >
+                                                        <Trash2 size={14} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                    {crossSampleSeries.length === 0 && (
+                                        <div className="px-4 py-5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-sm text-slate-400 dark:text-slate-500 text-center">
+                                            Tambahkan seri untuk mulai membandingkan trend antar sampel.
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
 
-                <div className="h-10 w-px bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
-
                 {/* Date Range & Chart Type Filters */}
-                <div className="flex items-center gap-3 shrink-0 ml-auto pl-2">
+                <div className="flex items-start gap-3 shrink-0 ml-auto">
                     <div className="flex flex-col">
                         <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Horizon</span>
                         <div className="flex items-center gap-2">
@@ -533,33 +1109,33 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                         </div>
                     </div>
 
-                    <div className="h-10 w-px bg-slate-200 dark:bg-slate-800 mx-1" />
-
-                    <div className="flex flex-col">
-                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Type</span>
-                        <div className="flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-colors h-[38px]">
-                            <button
-                                onClick={() => setChartType('line')}
-                                className={`p-1.5 rounded-lg transition-all ${chartType === 'line'
-                                    ? 'bg-blue-600 text-white shadow-md'
-                                    : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700'
-                                    }`}
-                                title="Line Chart"
-                            >
-                                <LineChart size={16} />
-                            </button>
-                            <button
-                                onClick={() => setChartType('boxplot')}
-                                className={`p-1.5 rounded-lg transition-all ${chartType === 'boxplot'
-                                    ? 'bg-blue-600 text-white shadow-md'
-                                    : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700'
-                                    }`}
-                                title="Boxplot"
-                            >
-                                <BarChart3 size={16} />
-                            </button>
+                    {activeView === 'trend' && (
+                        <div className="flex flex-col">
+                            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Type</span>
+                            <div className="flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-colors h-[38px]">
+                                <button
+                                    onClick={() => setChartType('line')}
+                                    className={`p-1.5 rounded-lg transition-all ${chartType === 'line'
+                                        ? 'bg-blue-600 text-white shadow-md'
+                                        : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700'
+                                        }`}
+                                    title="Line Chart"
+                                >
+                                    <LineChart size={16} />
+                                </button>
+                                <button
+                                    onClick={() => setChartType('boxplot')}
+                                    className={`p-1.5 rounded-lg transition-all ${chartType === 'boxplot'
+                                        ? 'bg-blue-600 text-white shadow-md'
+                                        : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700'
+                                        }`}
+                                    title="Boxplot"
+                                >
+                                    <BarChart3 size={16} />
+                                </button>
+                            </div>
                         </div>
-                    </div>
+                    )}
 
                     <div className="flex flex-col">
                         <span className="text-[10px] font-bold text-transparent select-none uppercase tracking-wider">.</span>
@@ -592,16 +1168,18 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                         <div className="flex border-b border-slate-100 dark:border-slate-700 transition-colors">
                             <button
                                 onClick={() => setActiveTab('global')}
-                                className={`flex-1 py-3 text-sm font-bold transition-all border-b-2 ${activeTab === 'global' ? 'border-blue-600 dark:border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-50/30 dark:bg-blue-900/10' : 'border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'}`}
+                                className={`py-3 text-sm font-bold transition-all border-b-2 ${activeView === 'trend' ? 'flex-1' : 'w-full'} ${activeTab === 'global' ? 'border-blue-600 dark:border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-50/30 dark:bg-blue-900/10' : 'border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'}`}
                             >
                                 Global
                             </button>
-                            <button
-                                onClick={() => setActiveTab('params')}
-                                className={`flex-1 py-3 text-sm font-bold transition-all border-b-2 ${activeTab === 'params' ? 'border-blue-600 dark:border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-50/30 dark:bg-blue-900/10' : 'border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'}`}
-                            >
-                                Parameters
-                            </button>
+                            {activeView === 'trend' && (
+                                <button
+                                    onClick={() => setActiveTab('params')}
+                                    className={`flex-1 py-3 text-sm font-bold transition-all border-b-2 ${activeTab === 'params' ? 'border-blue-600 dark:border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-50/30 dark:bg-blue-900/10' : 'border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'}`}
+                                >
+                                    Parameters
+                                </button>
+                            )}
                         </div>
 
                         <div className="p-6 max-h-[70vh] overflow-y-auto">
@@ -734,7 +1312,7 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                 document.body
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative">
+            <div className={`${activeView === 'trend' ? 'grid grid-cols-1 md:grid-cols-2' : 'block'} gap-6 relative`}>
                 {/* Loading overlay for extended date range fetch */}
                 {isLoadingExtended && (
                     <div className="absolute inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-10 flex items-center justify-center rounded-2xl">
@@ -744,110 +1322,119 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                         </div>
                     </div>
                 )}
-                {sampleParams.filter(p => currentVisibleParams.includes(p.code)).map(param => {
-                    if (chartType === 'boxplot') {
-                        const bpData = boxPlotData[param.code] || [];
-                        return (
-                            <BoxPlotChart
-                                key={param.id}
-                                title={`${param.name} (${param.code})`}
-                                data={bpData}
-                                unit={param.unit}
-                                minValid={param.min_valid ?? undefined}
-                                maxValid={param.max_valid ?? undefined}
-                                color="#2563eb"
-                            />
-                        );
-                    }
-                    // Generate chart data with gap detection
-                    const rawDataPoints = sampleRecords.map(r => {
-                        const hasQualityValue = r.values?.[param.code] !== undefined && r.values?.[param.code] !== null;
-                        const hasProductionValue = r.production_values?.[param.code] !== undefined && r.production_values?.[param.code] !== null;
-                        const value = hasQualityValue
-                            ? r.values?.[param.code]
-                            : (hasProductionValue ? r.production_values?.[param.code] : null);
-
-                        return {
-                            label: dateRange !== 'today'
-                                ? new Date(r.scheduled_time).toLocaleString('id-ID', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' })
-                                : new Date(r.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' }),
-                            value: value as number | null,
-                            timestamp: new Date(r.scheduled_time).getTime(),
-                            hasValue: hasQualityValue || hasProductionValue
-                        };
-                    });
-
-                    // Calculate gap threshold based on median interval between data points
-                    const intervalsMs: number[] = [];
-                    for (let i = 1; i < rawDataPoints.length; i++) {
-                        intervalsMs.push(rawDataPoints[i].timestamp - rawDataPoints[i - 1].timestamp);
-                    }
-                    const medianInterval = intervalsMs.length > 0
-                        ? intervalsMs.sort((a, b) => a - b)[Math.floor(intervalsMs.length / 2)]
-                        : 2 * 60 * 60 * 1000; // Default 2 hours
-                    const gapThreshold = medianInterval * 2.5; // 2.5x median interval
-
-                    // Format duration for display
-                    const formatDuration = (ms: number): string => {
-                        const hours = Math.floor(ms / (1000 * 60 * 60));
-                        const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
-                        if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`;
-                        if (hours > 0) return `${hours}h`;
-                        return `${minutes}m`;
-                    };
-
-                    // Build chart data with gap markers
-                    const chartData: { label: string; value: number | null; timestamp: number; isGapMarker?: boolean; gapDuration?: string }[] = [];
-
-                    for (let i = 0; i < rawDataPoints.length; i++) {
-                        const current = rawDataPoints[i];
-
-                        // Check for gap before this point
-                        if (i > 0) {
-                            const prev = rawDataPoints[i - 1];
-                            const timeDiff = current.timestamp - prev.timestamp;
-
-                            // Insert gap marker if time difference exceeds threshold
-                            if (timeDiff > gapThreshold) {
-                                chartData.push({
-                                    label: '',
-                                    value: null,
-                                    timestamp: prev.timestamp + (timeDiff / 2),
-                                    isGapMarker: true,
-                                    gapDuration: formatDuration(timeDiff)
-                                });
-                            }
-                        }
-
-                        // Only add points with values
-                        if (current.hasValue && current.value !== null) {
-                            chartData.push({
-                                label: current.label,
-                                value: current.value,
-                                timestamp: current.timestamp
-                            });
-                        }
-                    }
-
-                    return (
-                        <TrendChart
-                            key={param.id}
-                            title={`${param.name} (${param.code})`}
-                            unit={param.unit}
-                            data={chartData}
-                            minValid={param.min_valid}
-                            maxValid={param.max_valid}
-                            targetMin={qualityTargets[param.code]?.min}
-                            targetMax={qualityTargets[param.code]?.max}
-                            color="#2563eb"
-                            yMode={paramAxisConfig[param.code]?.yMode || 'auto'}
-                            yMin={paramAxisConfig[param.code]?.yMin || 0}
-                            yMax={paramAxisConfig[param.code]?.yMax || 100}
+                {activeView === 'comparison' ? (
+                    comparisonSeries.length > 0 ? (
+                        <ComparisonTrendChart
+                            title={comparisonMode === 'same-sample'
+                                ? `Komparasi Parameter - ${activeSample.name}`
+                                : comparisonScope === 'unit'
+                                    ? `Komparasi Antar Sampel - ${selectedUnitId ? units.find(unit => unit.id === selectedUnitId)?.name || 'Unit Aktif' : 'Unit Aktif'}`
+                                    : comparisonScope === 'plant'
+                                        ? `Komparasi Antar Sampel - ${selectedPlantId ? plants.find(plant => plant.id === selectedPlantId)?.name || 'Plant Aktif' : 'Plant Aktif'}`
+                                        : 'Komparasi Antar Sampel - Semua Akses'}
+                            series={comparisonSeries}
                             xMode={globalConfig.xMode}
+                            height={420}
                         />
-                    );
-                })}
-                {sampleParams.length === 0 && <div className="col-span-full text-center py-12 text-slate-400 dark:text-slate-500 italic">No parameters defined for this sample.</div>}
+                    ) : (
+                        <div className="text-center py-14 text-slate-400 dark:text-slate-500 italic border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
+                            Pilih parameter atau tambahkan seri untuk menampilkan komparasi trend.
+                        </div>
+                    )
+                ) : (
+                    <>
+                        {sampleParams.filter(p => currentVisibleParams.includes(p.code)).map(param => {
+                            if (chartType === 'boxplot') {
+                                const bpData = boxPlotData[param.code] || [];
+                                return (
+                                    <BoxPlotChart
+                                        key={param.id}
+                                        title={`${param.name} (${param.code})`}
+                                        data={bpData}
+                                        unit={param.unit}
+                                        minValid={param.min_valid ?? undefined}
+                                        maxValid={param.max_valid ?? undefined}
+                                        color="#2563eb"
+                                    />
+                                );
+                            }
+
+                            const rawDataPoints = sampleRecords.map(record => {
+                                const value = getRecordValue(record, param.code);
+                                return {
+                                    label: formatTrendTimestamp(record.scheduled_time, dateRange),
+                                    value,
+                                    timestamp: new Date(record.scheduled_time).getTime(),
+                                    hasValue: value !== null
+                                };
+                            });
+
+                            const intervalsMs: number[] = [];
+                            for (let i = 1; i < rawDataPoints.length; i++) {
+                                intervalsMs.push(rawDataPoints[i].timestamp - rawDataPoints[i - 1].timestamp);
+                            }
+                            const medianInterval = intervalsMs.length > 0
+                                ? intervalsMs.sort((a, b) => a - b)[Math.floor(intervalsMs.length / 2)]
+                                : 2 * 60 * 60 * 1000;
+                            const gapThreshold = medianInterval * 2.5;
+
+                            const formatDuration = (ms: number): string => {
+                                const hours = Math.floor(ms / (1000 * 60 * 60));
+                                const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+                                if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`;
+                                if (hours > 0) return `${hours}h`;
+                                return `${minutes}m`;
+                            };
+
+                            const chartData: { label: string; value: number | null; timestamp: number; isGapMarker?: boolean; gapDuration?: string }[] = [];
+
+                            for (let i = 0; i < rawDataPoints.length; i++) {
+                                const current = rawDataPoints[i];
+
+                                if (i > 0) {
+                                    const prev = rawDataPoints[i - 1];
+                                    const timeDiff = current.timestamp - prev.timestamp;
+                                    if (timeDiff > gapThreshold) {
+                                        chartData.push({
+                                            label: '',
+                                            value: null,
+                                            timestamp: prev.timestamp + (timeDiff / 2),
+                                            isGapMarker: true,
+                                            gapDuration: formatDuration(timeDiff)
+                                        });
+                                    }
+                                }
+
+                                if (current.hasValue && current.value !== null) {
+                                    chartData.push({
+                                        label: current.label,
+                                        value: current.value,
+                                        timestamp: current.timestamp
+                                    });
+                                }
+                            }
+
+                            return (
+                                <TrendChart
+                                    key={param.id}
+                                    title={`${param.name} (${param.code})`}
+                                    unit={param.unit}
+                                    data={chartData}
+                                    minValid={param.min_valid}
+                                    maxValid={param.max_valid}
+                                    targetMin={qualityTargets[param.code]?.min}
+                                    targetMax={qualityTargets[param.code]?.max}
+                                    color="#2563eb"
+                                    yMode={paramAxisConfig[param.code]?.yMode || 'auto'}
+                                    yMin={paramAxisConfig[param.code]?.yMin || 0}
+                                    yMax={paramAxisConfig[param.code]?.yMax || 100}
+                                    xMode={globalConfig.xMode}
+                                />
+                            );
+                        })}
+                        {sampleParams.length === 0 && <div className="col-span-full text-center py-12 text-slate-400 dark:text-slate-500 italic">No parameters defined for this sample.</div>}
+                    </>
+                )}
             </div>
         </div>
     );
