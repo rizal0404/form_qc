@@ -29,6 +29,7 @@ interface Props {
     externalSubUnitId?: string; // New prop
     isDataEntryActive?: boolean;
     defaultToDaily?: boolean; // NEW: For composite/daily samples
+    headerControls?: React.ReactNode;
 }
 
 interface SpreadsheetColumnConfig {
@@ -60,7 +61,8 @@ interface CellMeta {
 export const SpreadsheetView: React.FC<Props> = ({
     units, subUnits, samples, parameters, records, shifts, getCurrentShiftName, onRecordsChange, externalSubUnitId,
     isDataEntryActive = true,
-    defaultToDaily = false
+    defaultToDaily = false,
+    headerControls
 }) => {
     // gridData stored as mutable ref for inline editing to avoid full re-renders
     const [editedData, setEditedData] = useState<Record<string, Record<string, string>>>({});
@@ -1064,7 +1066,8 @@ export const SpreadsheetView: React.FC<Props> = ({
 
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-end">
+                    {headerControls}
                     {!isDataEntryActive ? (
                         <div className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 rounded-xl font-semibold border border-red-200 cursor-not-allowed items-center">
                             <Lock size={16} />

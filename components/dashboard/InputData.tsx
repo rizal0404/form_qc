@@ -139,6 +139,55 @@ export const InputData: React.FC<InputDataProps> = ({ sampleTypeFilter }) => {
                 ? 'Input Data Daily'
                 : 'Input Data';
 
+    const headerControls = (
+        <div className="flex flex-wrap items-center gap-2">
+            <div className="flex bg-slate-50 dark:bg-slate-900/50 rounded-xl p-1 border border-slate-200 dark:border-slate-700 transition-colors">
+                <button
+                    onClick={() => setDataEntryMode((prev) => (prev === 'entry' ? 'spreadsheet' : 'entry'))}
+                    className="px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide transition-all flex items-center gap-2 bg-slate-800 dark:bg-slate-700 text-white shadow-sm hover:bg-slate-700 dark:hover:bg-slate-600"
+                >
+                    {dataEntryMode === 'entry' ? (
+                        <>
+                            <Settings size={14} className="text-blue-400" />
+                            <span>Card View</span>
+                        </>
+                    ) : (
+                        <>
+                            <FileText size={14} className="text-emerald-400" />
+                            <span>Spreadsheet</span>
+                        </>
+                    )}
+                </button>
+            </div>
+
+            <button
+                onClick={handleRefresh}
+                className="w-8 h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600 transition-all"
+                title="Refresh"
+            >
+                <RefreshCw size={14} />
+            </button>
+            
+            <div className="h-5 w-px bg-slate-200 dark:bg-slate-700 opacity-80 mx-1 hidden sm:block" />
+            
+            <button
+                onClick={() => setIsHourlyReportOpen(true)}
+                className="w-8 h-8 rounded-xl border border-blue-200 dark:border-blue-900/50 bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-all"
+                title="Hourly Report"
+            >
+                <Clock size={14} />
+            </button>
+            
+            <button
+                onClick={() => setIsShiftReportOpen(true)}
+                className="w-8 h-8 rounded-xl border border-purple-200 dark:border-purple-900/50 bg-purple-50 dark:bg-purple-900/20 flex items-center justify-center text-purple-600 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-900/40 transition-all"
+                title="Shift Report"
+            >
+                <Calendar size={14} />
+            </button>
+        </div>
+    );
+
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
@@ -150,33 +199,7 @@ export const InputData: React.FC<InputDataProps> = ({ sampleTypeFilter }) => {
                         {!sampleTypeFilter && 'Manage and record quality analysis data.'}
                     </p>
                 </div>
-                <div className="flex items-center gap-3">
-                    <div className="flex bg-white dark:bg-slate-800 rounded-xl p-1 shadow-sm border border-slate-200 dark:border-slate-700 transition-colors">
-                        <button
-                            onClick={() => setDataEntryMode((prev) => (prev === 'entry' ? 'spreadsheet' : 'entry'))}
-                            className="px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-slate-900 dark:bg-slate-700 text-white shadow-md hover:bg-slate-800 dark:hover:bg-slate-600"
-                        >
-                            {dataEntryMode === 'entry' ? (
-                                <>
-                                    <Settings size={14} className="text-blue-400" />
-                                    <span>Card View</span>
-                                </>
-                            ) : (
-                                <>
-                                    <FileText size={14} className="text-emerald-400" />
-                                    <span>Spreadsheet</span>
-                                </>
-                            )}
-                        </button>
-                    </div>
-
-                    <button
-                        onClick={handleRefresh}
-                        className="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600 transition-all"
-                    >
-                        <RefreshCw size={18} />
-                    </button>
-                </div>
+                {/* Controls moved to inner view 'filter bar' */}
             </div>
 
             <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -193,6 +216,7 @@ export const InputData: React.FC<InputDataProps> = ({ sampleTypeFilter }) => {
                         externalSubUnitId={selectedSubUnitId}
                         isDataEntryActive={sampleTypeFilter === 'composite' ? true : isDataEntryActive}
                         defaultToDaily={sampleTypeFilter === 'composite'}
+                        headerControls={headerControls}
                     />
                 ) : (
                     <DataEntryView
@@ -205,28 +229,12 @@ export const InputData: React.FC<InputDataProps> = ({ sampleTypeFilter }) => {
                         getCurrentShiftName={getCurrentShiftName}
                         shifts={shifts}
                         defaultToDaily={sampleTypeFilter === 'composite'}
+                        headerControls={headerControls}
                     />
                 )}
             </div>
 
-            {/* Floating Action Buttons for Reports */}
-            <div className="fixed bottom-8 right-8 z-50 flex flex-col gap-3">
-                <button
-                    onClick={() => setIsHourlyReportOpen(true)}
-                    className="group w-14 h-14 rounded-full bg-blue-600 text-white shadow-lg shadow-blue-600/30 flex items-center justify-center hover:bg-blue-700 hover:shadow-xl hover:shadow-blue-600/40 transition-all hover:scale-105"
-                    title="Hourly Report"
-                >
-                    <Clock size={24} />
-                </button>
-                <button
-                    onClick={() => setIsShiftReportOpen(true)}
-                    className="group w-14 h-14 rounded-full bg-purple-600 text-white shadow-lg shadow-purple-600/30 flex items-center justify-center hover:bg-purple-700 hover:shadow-xl hover:shadow-purple-600/40 transition-all hover:scale-105"
-                    title="Shift Report"
-                >
-                    <Calendar size={24} />
-                </button>
-            </div>
-
+            {/* Floating Action Buttons for Reports completely moved to filter bar */}
             {/* Report Modals */}
             <HourlyReportModal
                 isOpen={isHourlyReportOpen}

@@ -15,9 +15,10 @@ interface Props {
     getCurrentShiftName: () => string;
     shifts: Shift[];
     defaultToDaily?: boolean; // NEW: For composite samples, adjust display mode
+    headerControls?: React.ReactNode;
 }
 
-export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, parameters, records, onSlotClick, getCurrentShiftName, shifts, defaultToDaily }) => {
+export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, parameters, records, onSlotClick, getCurrentShiftName, shifts, defaultToDaily, headerControls }) => {
     // Helper function to get local YYYY-MM-DD string (avoids UTC timezone shift)
     const getLocalDateStr = (date: Date): string => {
         const year = date.getFullYear();
@@ -228,15 +229,18 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
                     </div>
                 </div>
 
-                <div className="relative w-full md:w-64">
-                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
-                    <input
-                        type="text"
-                        placeholder={t('entry.searchPlaceholder')}
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
-                    />
+                <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-end">
+                    {headerControls}
+                    <div className="relative w-full sm:w-64">
+                        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+                        <input
+                            type="text"
+                            placeholder={t('entry.searchPlaceholder')}
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
+                        />
+                    </div>
                 </div>
             </div>
 
