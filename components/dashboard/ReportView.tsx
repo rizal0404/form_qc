@@ -1,7 +1,15 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import DataEditor, {
+    GridCellKind,
+    getDefaultTheme,
+    type GridCell,
+    type GridColumn,
+    type Item,
+    type Theme
+} from '@glideapps/glide-data-grid';
 import {
     FileDown, RefreshCw, Filter, Calendar,
-    ChevronRight, Factory, Calculator, Table as TableIcon, Briefcase, ArrowUpDown
+    ChevronRight, Factory, Calculator, Table as TableIcon, Briefcase
 } from 'lucide-react';
 import { api } from '../../services/apiProvider';
 import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, Shift, UserProfile, QualityTarget, TimeSettings } from '../../types';
@@ -10,6 +18,7 @@ import { QAFClinkerReportTab } from '../reports/QAFClinkerReportTab';
 import { HistogramReportTab } from '../reports/HistogramReportTab'; // Still accessible here if needed for legacy routes, though moved to Analysis
 import { CementQualityReportTab } from '../reports/CementQualityReportTab';
 import { QISIDashboard } from '../reports/QISIDashboard';
+import '@glideapps/glide-data-grid/dist/index.css';
 
 // Clinker Export only tracks these parameters (uppercase for matching)
 const CLINKER_EXPORT_PARAMS = ['C3S', 'FCAO'];
@@ -32,6 +41,10 @@ type AggregationMode = 'none' | 'hourly' | 'daily' | 'monthly';
 type AggregationType = 'average' | 'std_dev';
 type DateRangeOption = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
 type ReportTab = 'tabular' | 'moisture' | 'qafClinker' | 'histogram' | 'cementQuality' | 'qisi';
+type ReportGridRow =
+    | { kind: 'data'; record: any }
+    | { kind: 'summary-title' }
+    | { kind: 'summary-stat'; label: string; key: string; color: string; isClinkerExport?: boolean };
 
 interface ReportViewProps {
     userProfile: UserProfile | null;
@@ -77,12 +90,29 @@ export const ReportView: React.FC<ReportViewProps> = ({
     const [aggregation, setAggregation] = useState<AggregationMode>('none');
     const [aggregationType, setAggregationType] = useState<AggregationType>('average');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+    const [isDarkMode, setIsDarkMode] = useState<boolean>(() =>
+        typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+    );
 
 
     // Data
     const [processedData, setProcessedData] = useState<any[]>([]);
     const [qualityTargets, setQualityTargets] = useState<QualityTarget[]>([]);
     const [clinkerExportTargets, setClinkerExportTargets] = useState<QualityTarget[]>([]);
+
+    useEffect(() => {
+        if (typeof document === 'undefined') return;
+
+        const root = document.documentElement;
+        const syncTheme = () => setIsDarkMode(root.classList.contains('dark'));
+
+        syncTheme();
+
+        const observer = new MutationObserver(syncTheme);
+        observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+
+        return () => observer.disconnect();
+    }, []);
 
     useEffect(() => {
         // Fetch time settings if needed
@@ -430,6 +460,250 @@ export const ReportView: React.FC<ReportViewProps> = ({
         return rows;
     }, [isCurrentSampleClinker, clinkerExportTargets]);
 
+    const getDisplayedParameterValue = useCallback((row: any, param: AnalysisParameter) => {
+        if (aggregation !== 'none' && aggregationType === 'std_dev') {
+            if (row.std_values) {
+                return row.std_values[param.code];
+            }
+            return row.values?.[param.code] ?? row.production_values?.[param.code];
+        }
+
+        return row.values?.[param.code] ?? row.production_values?.[param.code];
+    }, [aggregation, aggregationType]);
+
+    const reportTheme = useMemo<Theme>(() => {
+        const base = getDefaultTheme();
+
+        if (isDarkMode) {
+            return {
+                ...base,
+                fontFamily: 'Inter, sans-serif',
+                bgHeader: '#0f172a',
+                bgHeaderHasFocus: '#111c34',
+                bgHeaderHovered: '#172554',
+                textHeader: '#cbd5e1',
+                textHeaderSelected: '#f8fafc',
+                bgCell: '#020617',
+                bgCellMedium: '#0f172a',
+                textDark: '#e2e8f0',
+                textMedium: '#94a3b8',
+                textLight: '#64748b',
+                borderColor: '#1e293b',
+                horizontalBorderColor: '#0f172a',
+                headerBottomBorderColor: '#1e293b',
+                accentColor: '#3b82f6',
+                accentLight: 'rgba(59, 130, 246, 0.18)',
+                linkColor: '#60a5fa'
+            };
+        }
+
+        return {
+            ...base,
+            fontFamily: 'Inter, sans-serif',
+            bgHeader: '#f8fafc',
+            bgHeaderHasFocus: '#eff6ff',
+            bgHeaderHovered: '#f1f5f9',
+            textHeader: '#64748b',
+            textHeaderSelected: '#0f172a',
+            bgCell: '#ffffff',
+            bgCellMedium: '#f8fafc',
+            textDark: '#334155',
+            textMedium: '#64748b',
+            textLight: '#94a3b8',
+            borderColor: '#e2e8f0',
+            horizontalBorderColor: '#f1f5f9',
+            headerBottomBorderColor: '#e2e8f0',
+            accentColor: '#2563eb',
+            accentLight: 'rgba(37, 99, 235, 0.14)',
+            linkColor: '#2563eb'
+        };
+    }, [isDarkMode]);
+
+    const reportColumns = useMemo<readonly GridColumn[]>(() => {
+        const timeTitle = sortOrder === 'desc' ? 'Time ↓' : 'Time ↑';
+
+        return [
+            { id: 'time', title: timeTitle, width: 170 },
+            ...activeParameters.map(param => ({
+                id: param.code,
+                title: param.unit ? `${param.name} (${param.unit})` : param.name,
+                width: 112
+            })),
+            { id: 'notes', title: 'Notes', width: 260 }
+        ];
+    }, [activeParameters, sortOrder]);
+
+    const reportRows = useMemo<ReportGridRow[]>(() => {
+        if (finalData.length === 0) return [];
+
+        return [
+            ...finalData.map(record => ({ kind: 'data', record }) as ReportGridRow),
+            { kind: 'summary-title' },
+            ...statRows.map(row => ({ kind: 'summary-stat', ...row }) as ReportGridRow)
+        ];
+    }, [finalData, statRows]);
+
+    const frozenSummaryRows = finalData.length > 0 ? statRows.length + 1 : 0;
+
+    const getSummaryValue = useCallback((row: Extract<ReportGridRow, { kind: 'summary-stat' }>, param: AnalysisParameter) => {
+        if (row.key === 'qaf_clinker') {
+            return qafClinkerExportStats[param.code];
+        }
+
+        if (row.key === 'qaf') {
+            return qafStats[param.code];
+        }
+
+        return statistics[param.code]
+            ? statistics[param.code][row.key as keyof typeof statistics[typeof param.code]]
+            : null;
+    }, [qafClinkerExportStats, qafStats, statistics]);
+
+    const getSummaryTextColor = useCallback((colorClass: string) => {
+        if (colorClass.includes('emerald')) return isDarkMode ? '#34d399' : '#059669';
+        if (colorClass.includes('blue')) return isDarkMode ? '#60a5fa' : '#2563eb';
+        if (colorClass.includes('amber')) return isDarkMode ? '#fbbf24' : '#d97706';
+        if (colorClass.includes('orange')) return isDarkMode ? '#fb923c' : '#ea580c';
+        return isDarkMode ? '#cbd5e1' : '#475569';
+    }, [isDarkMode]);
+
+    const reportRowHeight = useCallback((rowIndex: number) => {
+        const row = reportRows[rowIndex];
+        if (row?.kind === 'summary-title') return 38;
+        if (row?.kind === 'summary-stat') return 34;
+        return 34;
+    }, [reportRows]);
+
+    const getReportCellContent = useCallback((cell: Item): GridCell => {
+        const [colIndex, rowIndex] = cell;
+        const row = reportRows[rowIndex];
+        const column = reportColumns[colIndex];
+
+        if (!row || !column) {
+            return {
+                kind: GridCellKind.Loading,
+                allowOverlay: false
+            };
+        }
+
+        const summaryBg = isDarkMode ? '#020617' : '#0f172a';
+        const summaryBorder = isDarkMode ? '#1e293b' : '#0f172a';
+        const summaryText = isDarkMode ? '#94a3b8' : '#cbd5e1';
+
+        if (row.kind === 'summary-title') {
+            return {
+                kind: GridCellKind.Text,
+                allowOverlay: false,
+                readonly: true,
+                data: colIndex === 0 ? 'Statistical Summary' : '',
+                displayData: colIndex === 0 ? 'Statistical Summary' : '',
+                contentAlign: 'left',
+                themeOverride: {
+                    bgCell: summaryBg,
+                    textDark: colIndex === 0 ? '#60a5fa' : summaryText,
+                    borderColor: summaryBorder,
+                    horizontalBorderColor: summaryBorder
+                }
+            };
+        }
+
+        if (row.kind === 'summary-stat') {
+            if (colIndex === 0) {
+                return {
+                    kind: GridCellKind.Text,
+                    allowOverlay: false,
+                    readonly: true,
+                    data: row.label,
+                    displayData: row.label,
+                    contentAlign: 'left',
+                    themeOverride: {
+                        bgCell: summaryBg,
+                        textDark: summaryText,
+                        borderColor: summaryBorder,
+                        horizontalBorderColor: summaryBorder
+                    }
+                };
+            }
+
+            if (colIndex === reportColumns.length - 1) {
+                return {
+                    kind: GridCellKind.Text,
+                    allowOverlay: false,
+                    readonly: true,
+                    data: '',
+                    displayData: '',
+                    contentAlign: 'left',
+                    themeOverride: {
+                        bgCell: summaryBg,
+                        textDark: summaryText,
+                        borderColor: summaryBorder,
+                        horizontalBorderColor: summaryBorder
+                    }
+                };
+            }
+
+            const param = activeParameters[colIndex - 1];
+            const value = param ? getSummaryValue(row, param) : null;
+            const displayValue = value !== null && value !== undefined ? String(value) : '-';
+
+            return {
+                kind: GridCellKind.Text,
+                allowOverlay: false,
+                readonly: true,
+                data: displayValue,
+                displayData: displayValue,
+                contentAlign: 'right',
+                themeOverride: {
+                    bgCell: summaryBg,
+                    textDark: getSummaryTextColor(row.color),
+                    borderColor: summaryBorder,
+                    horizontalBorderColor: summaryBorder
+                }
+            };
+        }
+
+        if (colIndex === 0) {
+            return {
+                kind: GridCellKind.Text,
+                allowOverlay: false,
+                readonly: true,
+                data: row.record._timeLabel,
+                displayData: row.record._timeLabel,
+                contentAlign: 'left',
+                themeOverride: isDarkMode
+                    ? { bgCell: '#0f172a', textDark: '#cbd5e1' }
+                    : { bgCell: '#f8fafc', textDark: '#475569' }
+            };
+        }
+
+        if (colIndex === reportColumns.length - 1) {
+            const noteValue = row.record.notes ?? '';
+            return {
+                kind: GridCellKind.Text,
+                allowOverlay: false,
+                readonly: true,
+                data: noteValue,
+                displayData: noteValue,
+                contentAlign: 'left'
+            };
+        }
+
+        const param = activeParameters[colIndex - 1];
+        const value = param ? getDisplayedParameterValue(row.record, param) : undefined;
+
+        return {
+            kind: GridCellKind.Number,
+            allowOverlay: false,
+            readonly: true,
+            data: typeof value === 'number' ? value : undefined,
+            displayData: typeof value === 'number' ? value.toFixed(2) : '-',
+            fixedDecimals: 2,
+            allowNegative: true,
+            thousandSeparator: false,
+            contentAlign: 'right'
+        };
+    }, [activeParameters, getDisplayedParameterValue, getSummaryTextColor, getSummaryValue, isDarkMode, reportColumns, reportRows]);
+
     // Tab Content Renderer
     const renderContent = () => {
         switch (activeTab) {
@@ -557,99 +831,38 @@ export const ReportView: React.FC<ReportViewProps> = ({
                         <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden flex flex-col relative mt-4 transition-colors">
                             {loading && (<div className="absolute inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-30 flex items-center justify-center transition-colors"><div className="flex flex-col items-center gap-3"><RefreshCw size={32} className="text-blue-500 animate-spin" /><span className="text-sm font-medium text-slate-500 dark:text-slate-400">Loading Analysis Data...</span></div></div>)}
 
-                            <div className="overflow-auto flex-1">
-                                <table className="w-full text-left border-collapse">
-                                    <thead className="bg-slate-50 dark:bg-slate-800/50 sticky top-0 z-10 shadow-sm transition-colors">
-                                        <tr>
-                                            <th onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')} className="px-2 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap bg-slate-50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors group flex items-center gap-1">
-                                                Time <ArrowUpDown size={12} className={`transition-opacity ${sortOrder === 'desc' ? 'opacity-100 text-blue-500' : 'opacity-40 group-hover:opacity-70'}`} />
-                                            </th>
-                                            {activeParameters.map(p => (
-                                                <th key={p.id} className="px-2 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap bg-slate-50 dark:bg-slate-800 text-right border-b border-slate-100 dark:border-slate-700">
-                                                    {p.name} <span className="text-[9px] text-slate-400 dark:text-slate-500">({p.unit})</span>
-                                                </th>
-                                            ))}
-                                            <th className="px-2 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap bg-slate-50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700">Notes</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                        {finalData.length > 0 ? finalData.map((row, idx) => (
-                                            <tr key={idx} className="hover:bg-blue-50/30 dark:hover:bg-blue-900/10 transition-colors group">
-                                                <td className="px-2 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap border-r border-slate-100 dark:border-slate-800">
-                                                    {row._timeLabel}
-                                                </td>
-                                                {activeParameters.map(p => {
-                                                    let val;
-                                                    if (aggregation !== 'none' && aggregationType === 'std_dev') {
-                                                        val = row.std_values?.[p.code] ?? row.values?.[p.code] ?? row.production_values?.[p.code];
-                                                        // std_values might be in 'values' if logic wasn't updated to separate, but based on API, it is separate.
-                                                        // But wait, getAggregatedReport returns { values: avg, std_values: std }.
-                                                        // Fallback to row.values (avg) might be confusing if std is expected but missing.
-                                                        // Let's strictly check:
-                                                        if (aggregationType === 'std_dev' && row.std_values) {
-                                                            val = row.std_values[p.code];
-                                                        } else {
-                                                            val = row.values[p.code] ?? row.production_values?.[p.code];
-                                                        }
-                                                    } else {
-                                                        val = row.values[p.code] ?? row.production_values?.[p.code];
-                                                    }
-
-                                                    return (
-                                                        <td key={p.id} className="px-2 py-1 text-xs font-mono text-slate-600 dark:text-slate-400 text-right group-hover:text-slate-900 dark:group-hover:text-slate-100 border-r border-slate-100 dark:border-slate-800">
-                                                            {typeof val === 'number' ? val.toFixed(2) : <span className="text-slate-300 dark:text-slate-700">-</span>}
-                                                        </td>
-                                                    );
-                                                })}
-                                                <td className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 max-w-xs truncate">{row.notes}</td>
-                                            </tr>
-                                        )) : (
-                                            <tr>
-                                                <td colSpan={activeParameters.length + 3} className="p-12 text-center">
-                                                    <div className="flex flex-col items-center gap-2 text-slate-400 dark:text-slate-600">
-                                                        <TableIcon size={48} className="opacity-20" />
-                                                        <p>No records found for this period.</p>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                    {finalData.length > 0 && (
-                                        <tfoot className="bg-slate-900 dark:bg-black/40 border-t-2 border-slate-700 dark:border-slate-800 z-10 relative transition-colors">
-                                            <tr>
-                                                <td className="px-2 py-2 text-xs font-bold uppercase tracking-widest text-blue-400 dark:text-blue-500 bg-slate-900 dark:bg-black/20 border-b border-slate-800 flex items-center gap-2">
-                                                    <Calculator size={14} /> Statistical Summary
-                                                </td>
-                                                {activeParameters.map(p => (<td key={p.id} className="bg-slate-900 dark:bg-black/20 border-b border-slate-800"></td>))}
-                                                <td className="bg-slate-900 dark:bg-black/20 border-b border-slate-800"></td>
-                                            </tr>
-                                            {statRows.map(row => (
-                                                <tr key={row.key}>
-                                                    <td className="px-2 py-1 text-xs font-bold text-slate-400 dark:text-slate-500 bg-slate-900 dark:bg-black/20 border-b border-slate-800/50 border-r border-slate-800 dark:border-slate-800">
-                                                        {row.label}
-                                                    </td>
-                                                    {activeParameters.map(p => {
-                                                        let val: number | null | undefined;
-                                                        if (row.key === 'qaf_clinker') {
-                                                            val = qafClinkerExportStats[p.code];
-                                                        } else if (row.key === 'qaf') {
-                                                            val = qafStats[p.code];
-                                                        } else {
-                                                            val = statistics[p.code] ? statistics[p.code][row.key as keyof typeof statistics[typeof p.code]] : null;
-                                                        }
-                                                        return (
-                                                            <td key={p.id} className={`px-2 py-1 text-xs font-mono text-right bg-slate-900 dark:bg-black/20 border-b border-slate-800/50 border-r border-slate-800 dark:border-slate-800 ${row.color}`}>
-                                                                {val !== null && val !== undefined ? val : '-'}
-                                                            </td>
-                                                        );
-                                                    })}
-                                                    <td className="bg-slate-900 dark:bg-black/20 border-b border-slate-800/50"></td>
-                                                </tr>
-                                            ))}
-                                        </tfoot>
-                                    )}
-                                </table>
-                            </div>
+                            {finalData.length > 0 ? (
+                                <div className="flex-1 min-h-[520px]">
+                                    <DataEditor
+                                        width="100%"
+                                        height="100%"
+                                        theme={reportTheme}
+                                        columns={reportColumns}
+                                        rows={reportRows.length}
+                                        getCellContent={getReportCellContent}
+                                        getCellsForSelection={true}
+                                        rowMarkers="none"
+                                        freezeColumns={1}
+                                        freezeTrailingRows={frozenSummaryRows}
+                                        headerHeight={38}
+                                        rowHeight={reportRowHeight}
+                                        smoothScrollX
+                                        smoothScrollY
+                                        onHeaderClicked={(colIndex) => {
+                                            if (colIndex === 0) {
+                                                setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
+                                            }
+                                        }}
+                                    />
+                                </div>
+                            ) : (
+                                <div className="p-12 text-center flex-1 flex items-center justify-center">
+                                    <div className="flex flex-col items-center gap-2 text-slate-400 dark:text-slate-600">
+                                        <TableIcon size={48} className="opacity-20" />
+                                        <p>No records found for this period.</p>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </>
                 );

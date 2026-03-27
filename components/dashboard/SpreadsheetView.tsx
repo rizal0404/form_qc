@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import DataEditor, {
     GridCellKind,
-    GridColumnIcon,
     getDefaultTheme,
     type EditableGridCell,
     type GridCell,
@@ -751,22 +750,12 @@ export const SpreadsheetView: React.FC<Props> = ({
             const rawHeader = colHeaders[index] ?? col.data;
             const headerParts = rawHeader.split('\n');
             const hasGroup = headerParts.length > 1;
-            const isNotesCol = col.data.endsWith('_NOTES');
-            const isDateCol = col.data === 'dateFormatted';
-            const isTimeCol = col.data === 'time';
 
             return {
                 id: col.data,
                 title: hasGroup ? headerParts.slice(1).join(' / ') : rawHeader,
                 group: hasGroup ? headerParts[0] : undefined,
-                width: col.width ?? (isNotesCol ? 180 : isDateCol ? 110 : isTimeCol ? 90 : 92),
-                icon: isDateCol
-                    ? GridColumnIcon.HeaderDate
-                    : isTimeCol
-                        ? GridColumnIcon.HeaderTime
-                        : isNotesCol
-                            ? GridColumnIcon.HeaderString
-                            : GridColumnIcon.HeaderNumber
+                width: col.width ?? (col.data.endsWith('_NOTES') ? 180 : col.data === 'dateFormatted' ? 110 : col.data === 'time' ? 90 : 92)
             };
         });
     }, [colConfig, colHeaders]);
