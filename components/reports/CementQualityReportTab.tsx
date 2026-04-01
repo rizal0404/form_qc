@@ -27,6 +27,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
 
     // Filter State
     const [viewMode, setViewMode] = useState<'hourly' | 'daily'>('hourly');
+    const [showAllHourlyData, setShowAllHourlyData] = useState(false);
     const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]); // YYYY-MM-DD
     const [selectedMonth, setSelectedMonth] = useState<string>(new Date().toISOString().slice(0, 7)); // YYYY-MM
     const [activeSampleId, setActiveSampleId] = useState<string>('');
@@ -51,6 +52,37 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
 
     // Timezone 
     const TIMEZONE = 'Asia/Makassar';
+    const isMonthlyHourlyView = viewMode === 'hourly' && showAllHourlyData;
+
+    const getReportDateParts = (dateInput: string | Date) => {
+        const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
+        const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: TIMEZONE,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            hourCycle: 'h23'
+        }).formatToParts(date);
+
+        const mappedParts = parts.reduce<Record<string, string>>((acc, part) => {
+            if (part.type !== 'literal') {
+                acc[part.type] = part.value;
+            }
+            return acc;
+        }, {});
+
+        return {
+            year: Number(mappedParts.year),
+            month: Number(mappedParts.month),
+            day: Number(mappedParts.day),
+            hour: Number(mappedParts.hour)
+        };
+    };
+
+    const formatShortDateLabel = (year: number, month: number, day: number) => {
+        return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${String(year).slice(-2)}`;
+    };
 
     // Fetch initial metadata (Samples)
     useEffect(() => {
@@ -156,7 +188,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
         // Debounce slightly or just run
         fetchReportData();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [activeSampleId, selectedDate, selectedMonth, viewMode, JSON.stringify(config.feederConfig)]);
+    }, [activeSampleId, selectedDate, selectedMonth, viewMode, showAllHourlyData, JSON.stringify(config.feederConfig)]);
 
 
     const processHourlyData = (data: any[]) => {
@@ -165,14 +197,8 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
         data.forEach(record => {
             const timeStr = record.scheduled_time || record.id;
             try {
-                const recordDate = new Date(timeStr);
-                const hourStr = recordDate.toLocaleString('en-US', {
-                    hour: 'numeric',
-                    hour12: false,
-                    timeZone: TIMEZONE
-                });
-                const hourInt = parseInt(hourStr);
-                const hourKey = hourInt === 24 ? 0 : hourInt;
+                const { hour } = getReportDateParts(timeStr);
+                const hourKey = hour;
                 hourlyMap[hourKey] = record;
             } catch (e) {
                 console.warn(`Invalid date format for record ${record.id}`);
@@ -180,6 +206,28 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
         });
 
         return Array.from({ length: 24 }, (_, i) => hourlyMap[i] || null);
+    };
+
+    const processMonthlyHourlyData = (data: any[], year: number, month: number) => {
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const hourlyMap: Record<string, any> = {};
+
+        data.forEach(record => {
+            const timeStr = record.scheduled_time || record.id;
+            try {
+                const recordParts = getReportDateParts(timeStr);
+                if (recordParts.year !== year || recordParts.month !== month) return;
+                hourlyMap[`${recordParts.day}-${recordParts.hour}`] = record;
+            } catch (e) {
+                console.warn(`Invalid date format for record ${record.id}`);
+            }
+        });
+
+        return Array.from({ length: daysInMonth * 24 }, (_, index) => {
+            const day = Math.floor(index / 24) + 1;
+            const hour = index % 24;
+            return hourlyMap[`${day}-${hour}`] || null;
+        });
     };
 
     const processDailyData = (data: any[], year: number, month: number) => {
@@ -280,8 +328,16 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
             let targetMonth = 0; // 1-12
 
             if (viewMode === 'hourly') {
-                startDateTime = new Date(`${selectedDate}T00:00:00`);
-                endDateTime = new Date(`${selectedDate}T23:59:59`);
+                if (isMonthlyHourlyView) {
+                    const [y, m] = selectedDate.split('-').map(Number);
+                    targetYear = y;
+                    targetMonth = m;
+                    startDateTime = new Date(y, m - 1, 1, 0, 0, 0);
+                    endDateTime = new Date(y, m, 0, 23, 59, 59);
+                } else {
+                    startDateTime = new Date(`${selectedDate}T00:00:00`);
+                    endDateTime = new Date(`${selectedDate}T23:59:59`);
+                }
             } else {
                 // Daily
                 const [y, m] = selectedMonth.split('-').map(Number);
@@ -299,7 +355,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
             const data = await api.records.getRawByDateRange(activeSampleId, startDateTime, endDateTime);
 
             if (viewMode === 'hourly') {
-                setRecords(processHourlyData(data));
+                setRecords(isMonthlyHourlyView ? processMonthlyHourlyData(data, targetYear, targetMonth) : processHourlyData(data));
             } else {
                 setRecords(processDailyData(data, targetYear, targetMonth));
             }
@@ -312,7 +368,9 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
             await Promise.all(uniqueFeederIds.map(async (moisId) => {
                 const moisData = await api.records.getRawByDateRange(moisId, startDateTime, endDateTime);
                 if (viewMode === 'hourly') {
-                    moistureDataMap[moisId] = processHourlyData(moisData);
+                    moistureDataMap[moisId] = isMonthlyHourlyView
+                        ? processMonthlyHourlyData(moisData, targetYear, targetMonth)
+                        : processHourlyData(moisData);
                 } else {
                     moistureDataMap[moisId] = processDailyData(moisData, targetYear, targetMonth);
                 }
@@ -422,11 +480,21 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                 let targetYear = 0;
                 let targetMonth = 0;
                 let daysInLoop = 24;
+                const fixedColumnCount = viewMode === 'hourly' && isMonthlyHourlyView ? 2 : 1;
 
                 if (viewMode === 'hourly') {
-                    startDateTime = new Date(`${selectedDate}T00:00:00`);
-                    endDateTime = new Date(`${selectedDate}T23:59:59`);
-                    daysInLoop = 24;
+                    if (isMonthlyHourlyView) {
+                        const [y, m] = selectedDate.split('-').map(Number);
+                        targetYear = y;
+                        targetMonth = m;
+                        startDateTime = new Date(y, m - 1, 1, 0, 0, 0);
+                        endDateTime = new Date(y, m, 0, 23, 59, 59);
+                        daysInLoop = endDateTime.getDate() * 24;
+                    } else {
+                        startDateTime = new Date(`${selectedDate}T00:00:00`);
+                        endDateTime = new Date(`${selectedDate}T23:59:59`);
+                        daysInLoop = 24;
+                    }
                 } else {
                     const [y, m] = selectedMonth.split('-').map(Number);
                     targetYear = y;
@@ -440,7 +508,9 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                 const rawData = await api.records.getRawByDateRange(sample.id, startDateTime, endDateTime);
                 let sampleRows: any[] = [];
                 if (viewMode === 'hourly') {
-                    sampleRows = processHourlyData(rawData);
+                    sampleRows = isMonthlyHourlyView
+                        ? processMonthlyHourlyData(rawData, targetYear, targetMonth)
+                        : processHourlyData(rawData);
                 } else {
                     sampleRows = processDailyData(rawData, targetYear, targetMonth);
                 }
@@ -455,7 +525,9 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                         const mData = await api.records.getRawByDateRange(feeder.sampleId, startDateTime, endDateTime);
                         let processedRows: any[] = [];
                         if (viewMode === 'hourly') {
-                            processedRows = processHourlyData(mData);
+                            processedRows = isMonthlyHourlyView
+                                ? processMonthlyHourlyData(mData, targetYear, targetMonth)
+                                : processHourlyData(mData);
                         } else {
                             processedRows = processDailyData(mData, targetYear, targetMonth);
                         }
@@ -482,7 +554,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                 const dataFont = { name: 'Calibri', size: 11 };
 
                 // Titles
-                const totalCols = 1 + visibleParams.length + moistureCols.length;
+                const totalCols = fixedColumnCount + visibleParams.length + moistureCols.length;
                 sheet.mergeCells(1, 1, 1, totalCols);
                 const titleCell = sheet.getCell(1, 1);
                 titleCell.value = `Laporan Mutu Semen - ${sample.name} (${viewMode === 'daily' ? 'Daily Average' : 'Hourly'})`;
@@ -491,17 +563,33 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
 
                 sheet.mergeCells(2, 1, 2, totalCols);
                 const dateCell = sheet.getCell(2, 1);
-                dateCell.value = viewMode === 'hourly' ? `Tanggal: ${selectedDate}` : `Bulan: ${selectedMonth}`;
+                dateCell.value = viewMode === 'hourly'
+                    ? (isMonthlyHourlyView ? `Bulan: ${String(targetMonth).padStart(2, '0')}/${targetYear}` : `Tanggal: ${selectedDate}`)
+                    : `Bulan: ${selectedMonth}`;
                 dateCell.font = headerFont;
                 dateCell.alignment = { horizontal: 'center' };
 
                 // Header Row
                 const headerRow = sheet.getRow(4);
-                headerRow.getCell(1).value = viewMode === 'hourly' ? 'Jam' : 'Tanggal'; // CHANGE
+                if (viewMode === 'hourly' && isMonthlyHourlyView) {
+                    headerRow.getCell(1).value = 'Tgl';
+                    headerRow.getCell(2).value = 'Jam';
+                    sheet.getColumn(1).width = 12;
+                    sheet.getColumn(2).width = 10;
+                } else {
+                    headerRow.getCell(1).value = viewMode === 'hourly' ? 'Jam' : 'Tanggal';
+                    sheet.getColumn(1).width = 10;
+                }
                 headerRow.getCell(1).border = borderStyle;
                 headerRow.getCell(1).font = headerFont;
+                headerRow.getCell(1).alignment = { horizontal: 'center' };
+                if (viewMode === 'hourly' && isMonthlyHourlyView) {
+                    headerRow.getCell(2).border = borderStyle;
+                    headerRow.getCell(2).font = headerFont;
+                    headerRow.getCell(2).alignment = { horizontal: 'center' };
+                }
 
-                let colIdx = 2;
+                let colIdx = fixedColumnCount + 1;
                 visibleParams.forEach(p => {
                     const cell = headerRow.getCell(colIdx++);
                     cell.value = p.name;
@@ -525,17 +613,31 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                     const row = sheet.getRow(rIdx);
 
                     // Time/Date Label
-                    const timeCell = row.getCell(1);
+                    const dateValueCell = row.getCell(1);
+                    const timeCell = row.getCell(fixedColumnCount === 2 ? 2 : 1);
                     if (viewMode === 'hourly') {
-                        timeCell.value = `${String(i).padStart(2, '0')}:00`;
+                        if (isMonthlyHourlyView) {
+                            const day = Math.floor(i / 24) + 1;
+                            const hour = i % 24;
+                            dateValueCell.value = formatShortDateLabel(targetYear, targetMonth, day);
+                            timeCell.value = `${String(hour).padStart(2, '0')}:00`;
+                        } else {
+                            timeCell.value = `${String(i).padStart(2, '0')}:00`;
+                        }
                     } else {
                         // For daily, i=0 corresponds to Day 1
                         timeCell.value = String(i + 1); // 1, 2, 3...
                     }
-                    timeCell.border = borderStyle;
-                    timeCell.alignment = { horizontal: 'center' };
+                    dateValueCell.border = borderStyle;
+                    dateValueCell.alignment = { horizontal: 'center' };
+                    dateValueCell.font = dataFont;
+                    if (fixedColumnCount === 2) {
+                        timeCell.border = borderStyle;
+                        timeCell.alignment = { horizontal: 'center' };
+                        timeCell.font = dataFont;
+                    }
 
-                    colIdx = 2;
+                    colIdx = fixedColumnCount + 1;
                     const record = sampleRows[i];
 
                     // Quality
@@ -579,8 +681,12 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                     row.getCell(1).value = label;
                     row.getCell(1).border = borderStyle;
                     row.getCell(1).font = { ...headerFont, italic: true };
+                    row.getCell(1).alignment = { horizontal: 'center' };
+                    if (fixedColumnCount === 2) {
+                        row.getCell(2).border = borderStyle;
+                    }
 
-                    colIdx = 2;
+                    colIdx = fixedColumnCount + 1;
                     visibleParams.forEach(p => {
                         const vals = sampleRows.filter(r => r).map(r => r?.values[p.code] ?? r?.production_values?.[p.code]).filter(v => typeof v === 'number');
                         const stats = vals.length > 0 ? calcStats(vals) : { min: null, max: null, avg: null, std: null };
@@ -605,7 +711,10 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
 
             const buf = await workbook.xlsx.writeBuffer();
             const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-            saveAs(blob, `Laporan_Mutu_Semen_${viewMode}_${viewMode === 'hourly' ? selectedDate : selectedMonth}.xlsx`);
+            const exportDateLabel = viewMode === 'hourly'
+                ? (isMonthlyHourlyView ? selectedDate.slice(0, 7) : selectedDate)
+                : selectedMonth;
+            saveAs(blob, `Laporan_Mutu_Semen_${viewMode}_${exportDateLabel}.xlsx`);
 
         } catch (err) {
             console.error("Export failed:", err);
@@ -615,7 +724,44 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
         }
     };
 
-    const rowCount = viewMode === 'hourly' ? 24 : (records.length || 31);
+    const tableRows = useMemo(() => {
+        if (viewMode === 'hourly') {
+            const [selectedYear, selectedMonthNumber, selectedDay] = selectedDate.split('-').map(Number);
+
+            if (isMonthlyHourlyView) {
+                const daysInMonth = new Date(selectedYear, selectedMonthNumber, 0).getDate();
+                return Array.from({ length: daysInMonth * 24 }, (_, index) => {
+                    const day = Math.floor(index / 24) + 1;
+                    const hour = index % 24;
+
+                    return {
+                        key: `${selectedYear}-${selectedMonthNumber}-${day}-${hour}`,
+                        rowIndex: index,
+                        dateLabel: formatShortDateLabel(selectedYear, selectedMonthNumber, day),
+                        timeLabel: `${String(hour).padStart(2, '0')}:00`,
+                        rowData: records[index]
+                    };
+                });
+            }
+
+            const singleDateLabel = formatShortDateLabel(selectedYear, selectedMonthNumber, selectedDay);
+            return Array.from({ length: 24 }, (_, index) => ({
+                key: `${singleDateLabel}-${index}`,
+                rowIndex: index,
+                dateLabel: singleDateLabel,
+                timeLabel: `${String(index).padStart(2, '0')}:00`,
+                rowData: records[index]
+            }));
+        }
+
+        return Array.from({ length: records.length || 31 }, (_, index) => ({
+            key: `daily-${index + 1}`,
+            rowIndex: index,
+            dateLabel: '',
+            timeLabel: String(index + 1),
+            rowData: records[index]
+        }));
+    }, [records, selectedDate, showAllHourlyData, viewMode]);
 
     return (
         <div className="flex-1 flex flex-col min-h-0 space-y-4 w-full h-full">
@@ -629,12 +775,27 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                         <div>
                             <h3 className="font-bold text-slate-800 dark:text-slate-100 transition-colors">Laporan Mutu Semen</h3>
                             <p className="text-xs text-slate-500 dark:text-slate-400 transition-colors">
-                                {viewMode === 'hourly' ? 'Hourly Quality Report (00:00 - 23:00)' : 'Daily Average Quality Report'}
+                                {viewMode === 'hourly'
+                                    ? (isMonthlyHourlyView ? 'Hourly Quality Report (Semua data bulan terpilih)' : 'Hourly Quality Report (00:00 - 23:00)')
+                                    : 'Daily Average Quality Report'}
                             </p>
                         </div>
                     </div>
 
                     <div className="flex items-center gap-3">
+                        {viewMode === 'hourly' && (
+                            <label className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm transition-colors cursor-pointer select-none">
+                                <input
+                                    type="checkbox"
+                                    checked={showAllHourlyData}
+                                    onChange={(e) => setShowAllHourlyData(e.target.checked)}
+                                    className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500/20"
+                                />
+                                <span className="text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                                    Tampilkan semua data
+                                </span>
+                            </label>
+                        )}
 
                         {/* Toggle Mode */}
                         <div className="flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-1 mr-2 shadow-sm transition-colors">
@@ -785,24 +946,17 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800 transition-colors">
-                            {Array.from({ length: rowCount }).map((_, idx) => {
-                                let timeLabel = '';
-                                if (viewMode === 'hourly') {
-                                    timeLabel = `${String(idx).padStart(2, '0')}:00`;
-                                } else {
-                                    timeLabel = String(idx + 1); // 1, 2, ...
-                                }
-
-                                const rowData = records[idx];
+                            {tableRows.map((row) => {
+                                const rowData = row.rowData;
                                 return (
-                                    <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                                    <tr key={row.key} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                                         {viewMode === 'hourly' && (
                                             <td className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 text-center border-r border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 transition-colors">
-                                                {selectedDate.split('-').reverse().map((p, i) => i === 2 ? p.slice(2) : p).join('/')}
+                                                {row.dateLabel}
                                             </td>
                                         )}
                                         <td className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 text-center border-r border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 transition-colors">
-                                            {timeLabel}
+                                            {row.timeLabel}
                                         </td>
 
                                         {/* Quality Values */}
@@ -818,7 +972,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
 
                                         {/* Feeder Values */}
                                         {config.feederConfig?.map(feeder => {
-                                            const mRow = moistureRecords[feeder.sampleId]?.[idx];
+                                            const mRow = moistureRecords[feeder.sampleId]?.[row.rowIndex];
                                             return feeder.paramCodes.map(pCode => (
                                                 <td key={`${feeder.sampleId}_${pCode}`} className="px-4 py-2 text-xs font-mono text-blue-600 dark:text-blue-400 bg-blue-50/10 dark:bg-blue-900/10 text-center border-r border-blue-50 dark:border-blue-900/20 transition-colors">
                                                     {typeof mRow?.values?.[pCode] === 'number' ? mRow.values[pCode].toFixed(2) : '-'}
