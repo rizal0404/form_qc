@@ -401,7 +401,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
             const values = records
                 .filter(r => r !== null)
                 .map(r => {
-                    const val = r.values[param.code] ?? r.production_values?.[param.code];
+                    const val = r.values?.[param.code] ?? r.production_values?.[param.code];
                     return typeof val === 'number' ? val : null;
                 })
                 .filter((v): v is number => v !== null && !isNaN(v));
@@ -646,7 +646,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                         cell.border = borderStyle;
                         cell.alignment = { horizontal: 'center' };
                         if (record) {
-                            const val = record.values[p.code] ?? record.production_values?.[p.code];
+                            const val = record.values?.[p.code] ?? record.production_values?.[p.code];
                             if (typeof val === 'number') {
                                 cell.value = val;
                                 cell.numFmt = '0.00';
@@ -688,7 +688,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
 
                     colIdx = fixedColumnCount + 1;
                     visibleParams.forEach(p => {
-                        const vals = sampleRows.filter(r => r).map(r => r?.values[p.code] ?? r?.production_values?.[p.code]).filter(v => typeof v === 'number');
+                        const vals = sampleRows.filter(r => r).map(r => r?.values?.[p.code] ?? r?.production_values?.[p.code]).filter(v => typeof v === 'number');
                         const stats = vals.length > 0 ? calcStats(vals) : { min: null, max: null, avg: null, std: null };
                         const cell = row.getCell(colIdx++);
                         cell.border = borderStyle;
@@ -962,7 +962,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                                         {/* Quality Values */}
                                         {parameters.map(p => {
                                             if (config.hiddenParamCodes.includes(p.code)) return null;
-                                            const val = rowData?.values[p.code] ?? rowData?.production_values?.[p.code];
+                                            const val = rowData?.values?.[p.code] ?? rowData?.production_values?.[p.code];
                                             return (
                                                 <td key={p.id} className="px-4 py-2 text-xs font-mono text-slate-600 dark:text-slate-400 text-center border-r border-slate-100 dark:border-slate-800 transition-colors">
                                                     {typeof val === 'number' ? val.toFixed(2) : '-'}
