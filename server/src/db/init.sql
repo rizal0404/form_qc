@@ -272,6 +272,9 @@ CREATE TABLE IF NOT EXISTS hourly_report_items (
     show_setpoint BOOLEAN DEFAULT false,
     setpoint_parameters TEXT[],
     setpoint_labels TEXT,
+    show_stddev BOOLEAN DEFAULT false,
+    stddev_parameters TEXT[],
+    stddev_labels TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

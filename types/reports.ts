@@ -20,4 +20,8 @@ export type HourlyReportItem = {
     show_setpoint?: boolean;
     setpoint_parameters?: string[]; // production parameter codes
     setpoint_labels?: string; // custom header labels for setpoint
+    // Standard deviation display
+    show_stddev?: boolean;
+    stddev_parameters?: string[]; // parameter codes to compute std dev for
+    stddev_labels?: string; // custom labels override (auto-generated from codes if empty)
 };

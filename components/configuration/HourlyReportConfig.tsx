@@ -24,6 +24,7 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
     const [parameters, setParameters] = useState<AnalysisParameter[]>([]);
     const [isParamModalOpen, setIsParamModalOpen] = useState(false);
     const [isSetpointModalOpen, setIsSetpointModalOpen] = useState(false);
+    const [isStddevModalOpen, setIsStddevModalOpen] = useState(false);
     const [currentEditingItemIndex, setCurrentEditingItemIndex] = useState<number | null>(null);
     const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
 
@@ -209,7 +210,11 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
                 // Setpoint fields
                 show_setpoint: item.show_setpoint || false,
                 setpoint_parameters: item.setpoint_parameters || [],
-                setpoint_labels: item.setpoint_labels || null
+                setpoint_labels: item.setpoint_labels || null,
+                // Stddev fields
+                show_stddev: item.show_stddev || false,
+                stddev_parameters: item.stddev_parameters || [],
+                stddev_labels: item.stddev_labels || null
             }));
 
             await api.reports.saveTemplateItems(selectedTemplate.id, cleanItems);
@@ -287,6 +292,28 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
         }
 
         handleUpdateItem(currentEditingItemIndex, { setpoint_parameters: newParams });
+    };
+
+    // --- STDDEV PARAMETER SELECTION ---
+    const openStddevModal = (index: number) => {
+        setCurrentEditingItemIndex(index);
+        setIsStddevModalOpen(true);
+    };
+
+    const toggleStddevParameter = (code: string) => {
+        if (currentEditingItemIndex === null) return;
+
+        const item = templateItems[currentEditingItemIndex];
+        const currentParams = item.stddev_parameters || [];
+        let newParams;
+
+        if (currentParams.includes(code)) {
+            newParams = currentParams.filter(c => c !== code);
+        } else {
+            newParams = [...currentParams, code];
+        }
+
+        handleUpdateItem(currentEditingItemIndex, { stddev_parameters: newParams });
     };
 
     // Toggle category collapse state
@@ -556,6 +583,70 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
                                             </div>
                                         )}
 
+                                        {/* Std. Deviasi Section - Available for all items */}
+                                        <div className="mt-4 pt-4 border-t border-dashed border-teal-200 dark:border-teal-900/50 bg-teal-50/50 dark:bg-teal-900/10 -mx-4 -mb-4 px-4 pb-4 rounded-b-lg transition-colors">
+                                            <div className="flex items-center justify-between mb-3">
+                                                <label className="flex items-center gap-2 cursor-pointer transition-colors group">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={item.show_stddev || false}
+                                                        onChange={(e) => handleUpdateItem(idx, { show_stddev: e.target.checked })}
+                                                        className="rounded text-teal-500 focus:ring-teal-500 bg-white dark:bg-slate-800 border-gray-300 dark:border-slate-700 transition-colors"
+                                                    />
+                                                    <span className="text-xs font-bold text-teal-700 dark:text-teal-400 group-hover:text-teal-500 transition-colors">Show Std. Deviasi</span>
+                                                </label>
+                                                <span className="text-[9px] text-teal-400 dark:text-teal-600 uppercase transition-colors">Statistik</span>
+                                            </div>
+
+                                            {item.show_stddev && (
+                                                <div className="grid grid-cols-12 gap-4 items-end transition-colors">
+                                                    <div className="col-span-5">
+                                                        <label className="block text-[10px] uppercase font-bold text-teal-600 dark:text-teal-500 mb-1 transition-colors">Stddev Parameters</label>
+                                                        <button
+                                                            onClick={() => openStddevModal(idx)}
+                                                            className="w-full text-left text-xs bg-white dark:bg-slate-800 border border-teal-200 dark:border-teal-900/50 rounded p-1.5 flex justify-between items-center hover:border-teal-400 dark:hover:border-teal-500/50 transition-colors"
+                                                        >
+                                                            <span className="truncate dark:text-teal-200">
+                                                                {item.stddev_parameters?.length ? `${item.stddev_parameters.length} selected` : 'Select...'}
+                                                            </span>
+                                                            <Settings size={12} className="text-teal-400 dark:text-teal-600" />
+                                                        </button>
+                                                    </div>
+                                                    <div className="col-span-5">
+                                                        <label className="block text-[10px] uppercase font-bold text-teal-600 dark:text-teal-500 mb-1 transition-colors">Stddev Labels (Optional)</label>
+                                                        <input
+                                                            type="text"
+                                                            value={item.stddev_labels || ''}
+                                                            onChange={(e) => handleUpdateItem(idx, { stddev_labels: e.target.value })}
+                                                            placeholder="e.g. LSF/SM/AM"
+                                                            className="w-full text-xs border border-teal-200 dark:border-teal-900/50 rounded p-1.5 bg-white dark:bg-slate-800 text-gray-700 dark:text-teal-200 focus:border-teal-500 dark:focus:border-teal-400 outline-none transition-colors"
+                                                        />
+                                                        <p className="text-[9px] text-teal-400 dark:text-teal-600 mt-0.5 transition-colors">Auto: codes joined by /</p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Preview stddev params */}
+                                            {item.show_stddev && item.stddev_parameters && item.stddev_parameters.length > 0 && (
+                                                <div className="mt-2 p-2 bg-teal-50/50 dark:bg-teal-900/20 rounded-lg border border-teal-100 dark:border-teal-900/30 transition-colors">
+                                                    <div className="flex items-center justify-between mb-2">
+                                                        <span className="text-[10px] uppercase font-bold text-teal-400 dark:text-teal-500 transition-colors">Stddev Params</span>
+                                                        <span className="text-[10px] text-teal-400 dark:text-teal-500 transition-colors">{item.stddev_parameters.length} params</span>
+                                                    </div>
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {item.stddev_parameters.map((code) => (
+                                                            <span key={code} className="text-[10px] px-2 py-0.5 bg-white dark:bg-slate-800 border border-teal-200 dark:border-teal-900/50 rounded text-teal-700 dark:text-teal-300 font-medium transition-colors">
+                                                                {code}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                    <div className="mt-1.5 text-[9px] text-teal-500 dark:text-teal-600 font-mono transition-colors">
+                                                        Preview: {item.stddev_labels || item.stddev_parameters.join('/')} : x.xx/{new Array(item.stddev_parameters.length - 1).fill('x.xx').join('/')}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+
                                         {/* Setpoint Section - Only for Cement samples */}
                                         {isCementSample(item.sample_id) && (
                                             <div className="mt-4 pt-4 border-t border-dashed border-orange-200 dark:border-orange-900/50 bg-orange-50/50 dark:bg-orange-900/10 -mx-4 -mb-4 px-4 pb-4 rounded-b-lg transition-colors">
@@ -819,6 +910,62 @@ export const HourlyReportConfig: React.FC<HourlyReportConfigProps> = ({
                         </div>
                         <div className="p-4 border-t dark:border-slate-800 bg-orange-50 dark:bg-orange-900/10 rounded-b-xl flex justify-end transition-colors">
                             <button onClick={() => setIsSetpointModalOpen(false)} className="px-5 py-2 bg-orange-500 dark:bg-orange-600 text-white rounded-lg text-sm font-medium hover:bg-orange-600 dark:hover:bg-orange-500 transition-colors shadow-sm">Done</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Stddev Parameter Selection Modal */}
+            {isStddevModalOpen && currentEditingItemIndex !== null && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-all" onClick={() => setIsStddevModalOpen(false)}>
+                    <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl w-full max-w-[400px] max-h-[85vh] flex flex-col border dark:border-slate-800 transition-all overflow-hidden" onClick={e => e.stopPropagation()}>
+                        <div className="p-4 border-b dark:border-slate-800 flex justify-between items-center bg-teal-50 dark:bg-teal-900/20 rounded-t-xl transition-colors">
+                            <div>
+                                <h3 className="font-bold text-teal-700 dark:text-teal-400 transition-colors">Select Stddev Parameters</h3>
+                                <p className="text-xs text-teal-500 dark:text-teal-600 mt-0.5 transition-colors">
+                                    Choose from selected main parameters
+                                </p>
+                            </div>
+                            <button onClick={() => setIsStddevModalOpen(false)} className="p-2 hover:bg-teal-100 dark:hover:bg-teal-900/30 rounded-full transition-colors"><X size={18} className="text-teal-400 dark:text-teal-500 transition-colors" /></button>
+                        </div>
+                        <div className="p-4 overflow-y-auto flex-1 transition-colors">
+                            {(templateItems[currentEditingItemIndex]?.parameters?.length || 0) > 0 ? (
+                                <div className="space-y-1">
+                                    {templateItems[currentEditingItemIndex].parameters.map(code => {
+                                        const isSelected = templateItems[currentEditingItemIndex].stddev_parameters?.includes(code);
+                                        const paramDef = parameters.find(p => p.code === code && p.sample_definition_id === templateItems[currentEditingItemIndex].sample_id);
+                                        return (
+                                            <label
+                                                key={code}
+                                                className="flex items-center gap-3 p-2.5 hover:bg-teal-50 dark:hover:bg-teal-900/20 rounded-lg cursor-pointer border border-transparent hover:border-teal-100 dark:hover:border-teal-900/50 transition-colors group"
+                                                onClick={() => toggleStddevParameter(code)}
+                                            >
+                                                <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${isSelected ? 'bg-teal-500 border-teal-500' : 'border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800'}`}>
+                                                    {isSelected && <Check size={10} className="text-white" />}
+                                                </div>
+                                                <div className="flex-1">
+                                                    <div className="text-sm font-medium text-gray-700 dark:text-slate-200 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
+                                                        {paramDef ? `${paramDef.name} (${code})` : code}
+                                                    </div>
+                                                    {paramDef?.unit && (
+                                                        <div className="text-[10px] text-teal-400 dark:text-teal-600 transition-colors">{paramDef.unit}</div>
+                                                    )}
+                                                </div>
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="text-center py-8 text-gray-400 dark:text-slate-600 transition-colors">
+                                    No main parameters selected yet. Select parameters first.
+                                </div>
+                            )}
+                        </div>
+                        <div className="p-4 border-t dark:border-slate-800 bg-teal-50 dark:bg-teal-900/10 rounded-b-xl flex justify-between items-center transition-colors">
+                            <span className="text-xs text-teal-500 dark:text-teal-600">
+                                {templateItems[currentEditingItemIndex]?.stddev_parameters?.length || 0} selected
+                            </span>
+                            <button onClick={() => setIsStddevModalOpen(false)} className="px-5 py-2 bg-teal-500 dark:bg-teal-600 text-white rounded-lg text-sm font-medium hover:bg-teal-600 dark:hover:bg-teal-500 transition-colors shadow-sm">Done</button>
                         </div>
                     </div>
                 </div>

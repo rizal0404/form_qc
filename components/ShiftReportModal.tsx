@@ -159,6 +159,31 @@ export const ShiftReportModal: React.FC<ShiftReportModalProps> = ({
                     if (hasData) {
                         reportLines.push(`${item.display_name} : ${paramLabels} :`);
                         reportLines.push(`${item.display_name} : ${avgValues.join(' | ')}`);
+
+                        // Standard deviation
+                        if (item.show_stddev && item.stddev_parameters && item.stddev_parameters.length > 0) {
+                            const stddevValues = item.stddev_parameters.map(code => {
+                                const values = records
+                                    .map(r => {
+                                        let val = r.values?.[code];
+                                        if (val === undefined) {
+                                            val = r.production_values?.[code];
+                                        }
+                                        return val;
+                                    })
+                                    .filter(v => typeof v === 'number') as number[];
+
+                                if (values.length <= 1) return '0.00';
+                                const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
+                                const variance = values.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / (values.length - 1);
+                                return Math.sqrt(variance).toFixed(2);
+                            });
+
+                            const stddevLabels = item.stddev_labels || item.stddev_parameters.join('/');
+                            reportLines.push(`Std. deviasi : `);
+                            reportLines.push(`${stddevLabels} : ${stddevValues.join('/')}`);
+                        }
+
                         reportLines.push(`(n=${records.length} data)`);
 
                         // Direction values based on sample category (use last record with direction)
