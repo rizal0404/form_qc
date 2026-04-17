@@ -37,6 +37,7 @@ export type ReportPermissions = {
     moisture?: boolean;
     clinker_qaf?: boolean;
     qisi?: boolean;
+    qaf_report?: boolean;
 };
 
 export type ConfigPermissions = {

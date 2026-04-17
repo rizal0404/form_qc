@@ -181,6 +181,14 @@ export const NAVIGATION_CONFIG: NavItem[] = [
                 section: 'reports-tools',
                 permission: { report: 'qisi' },
             },
+            {
+                id: 'report-qaf',
+                label: 'QAF Report',
+                icon: BarChart2,
+                path: '/reports/qaf',
+                section: 'reports-tools',
+                permission: { report: 'qaf_report' },
+            },
         ],
     },
     {

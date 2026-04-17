@@ -323,6 +323,20 @@ const reportsQisiRoute = createRoute({
     },
 });
 
+const reportsQafRoute = createRoute({
+    getParentRoute: () => appLayoutRoute,
+    path: '/reports/qaf',
+    component: function ReportQafWrapper() {
+        const userProfile = useAuthStore(s => s.userProfile);
+        return <Wrap><Report userProfile={userProfile} activeTab="qafReport" /></Wrap>;
+    },
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('report')) throw redirect({ to: '/dashboard' });
+        if (!perms.canAccessReport('qaf_report')) throw redirect({ to: '/reports' });
+    },
+});
+
 // ─── Other Protected Routes ────────────────────────────────────────────────────
 
 const configRoute = createRoute({
@@ -427,6 +441,7 @@ const routeTree = rootRoute.addChildren([
         reportsCementQualityRoute,
         reportsClinkerQafRoute,
         reportsQisiRoute,
+        reportsQafRoute,
         configRoute,
         dataQaRoute,
         offlineEntryRoute,

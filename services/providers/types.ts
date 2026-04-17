@@ -391,4 +391,5 @@ export interface ApiProvider {
   functions: FunctionsProvider;
   qafClinker?: any; // To support legacy/static service without circular dependency issues right away
   cementReportConfig: CementReportConfigProvider;
+  qafReport?: any; // QAF Report service
 }

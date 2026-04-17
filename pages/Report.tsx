@@ -25,6 +25,7 @@ import { CementQualityReportTab } from '../components/reports/CementQualityRepor
 import { QISIDashboard } from '../components/reports/QISIDashboard';
 import { LabComparisonReportTab } from '../components/reports/LabComparisonReportTab';
 import { ExecutiveSummaryReportTab } from '../components/reports/ExecutiveSummaryReportTab';
+import { QAFReportTab } from '../components/reports/QAFReportTab';
 import '@glideapps/glide-data-grid/dist/index.css';
 
 // Clinker Export only tracks these parameters (uppercase for matching)
@@ -55,7 +56,7 @@ const isClinkerSample = (
 type AggregationMode = 'none' | 'hourly' | 'daily' | 'monthly';
 type AggregationType = 'average' | 'std_dev';
 type DateRangeOption = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
-type ReportTab = 'tabular' | 'moisture' | 'qafClinker' | 'histogram' | 'cementQuality' | 'qisi' | 'labComparison' | 'executive';
+type ReportTab = 'tabular' | 'moisture' | 'qafClinker' | 'histogram' | 'cementQuality' | 'qisi' | 'labComparison' | 'executive' | 'qafReport';
 type ReportGridRow =
   | { kind: 'data'; record: any }
   | { kind: 'summary-title' }
@@ -1081,6 +1082,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
               {activeTab === 'cementQuality' && 'Cement Quality'}
               {activeTab === 'qafClinker' && 'Clinker QAF'}
               {activeTab === 'qisi' && 'QISI'}
+              {activeTab === 'qafReport' && 'QAF Report'}
               {activeTab === 'labComparison' && 'Lab Comparison'}
               {activeTab === 'histogram' && 'Histogram'}
               {activeTab === 'executive' && 'Executive Summary'}
@@ -1092,6 +1094,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
             {activeTab === 'cementQuality' && "Laporan Mutu Semen"}
             {activeTab === 'qafClinker' && "Laporan QAF Clinker"}
             {activeTab === 'qisi' && "QISI Dashboard"}
+            {activeTab === 'qafReport' && "QAF Report"}
             {activeTab === 'labComparison' && "Komparasi QA vs QC"}
             {activeTab === 'histogram' && "Laporan Histogram Quality"}
             {activeTab === 'executive' && "Daily Executive Summary"}
@@ -1368,6 +1371,11 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
         {/* Executive Summary Report Tab Content */}
         {activeTab === 'executive' && (
           <ExecutiveSummaryReportTab userProfile={userProfile} />
+        )}
+
+        {/* QAF Report Tab Content */}
+        {activeTab === 'qafReport' && (
+          <QAFReportTab />
         )}
 
       </div>

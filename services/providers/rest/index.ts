@@ -471,6 +471,31 @@ const restCementReportConfig: CementReportConfigProvider = {
     saveConfig: (sampleId, config) => http.put('/reports/cement/config', { sample_id: sampleId, ...config }),
 };
 
+const restQafReport = {
+    businessUnits: {
+        getAll: (plantId?: string) => http.get('/qaf-report/business-units', plantId ? { plant_id: plantId } : {}),
+        create: (data: any) => http.post('/qaf-report/business-units', data),
+        update: (id: string, data: any) => http.patch(`/qaf-report/business-units/${id}`, data),
+        delete: (id: string) => http.delete(`/qaf-report/business-units/${id}`),
+    },
+    unitSamples: {
+        getByUnit: (unitId: string) => http.get(`/qaf-report/unit-samples/${unitId}`),
+        saveMappings: (unitId: string, sampleIds: string[]) => http.post(`/qaf-report/unit-samples/${unitId}`, { sample_ids: sampleIds }),
+    },
+    attributeTargets: {
+        getBySample: (sampleId: string) => http.get(`/qaf-report/attribute-targets/${sampleId}`),
+        getAll: () => http.get('/qaf-report/attribute-targets'),
+        upsert: (data: any) => http.post('/qaf-report/attribute-targets', data),
+        delete: (id: string) => http.delete(`/qaf-report/attribute-targets/${id}`),
+    },
+    tonnage: {
+        getByYear: (year: number) => http.get('/qaf-report/tonnage', { year }),
+        upsert: (data: any) => http.post('/qaf-report/tonnage', data),
+        bulkUpsert: (items: any[]) => http.post('/qaf-report/tonnage/bulk', { items }),
+    },
+    calculate: (year: number, plantId: string) => http.get('/qaf-report/calculate', { year, plant_id: plantId }),
+};
+
 // ============================================================================
 // EXPORT
 // ============================================================================
@@ -499,4 +524,5 @@ export const restApiProvider: ApiProvider = {
     functions: restFunctions,
     qafClinker: qafClinkerService,
     cementReportConfig: restCementReportConfig,
+    qafReport: restQafReport,
 };

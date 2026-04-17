@@ -536,4 +536,329 @@ router.post('/functions/:name', requireAuth, asyncHandler(async (req, res) => {
     }
 }));
 
+// ====================================================================
+// QAF REPORT — Business Units, Unit Samples, Attribute Targets, Tonnage
+// ====================================================================
+
+// --- Business Units ---
+router.get('/qaf-report/business-units', requireAuth, asyncHandler(async (req, res) => {
+    const { plant_id } = req.query;
+    let sql = 'SELECT * FROM qaf_business_units WHERE is_active = true';
+    const params: any[] = [];
+    if (plant_id) { sql += ' AND plant_id = $1'; params.push(plant_id); }
+    sql += ' ORDER BY display_order, name';
+    res.json(await queryAll(sql, params));
+}));
+
+router.post('/qaf-report/business-units', requireAuth, asyncHandler(async (req, res) => {
+    const b = req.body;
+    const r = await insertReturning(
+        `INSERT INTO qaf_business_units (plant_id, name, target_qaf, display_order, is_active)
+         VALUES ($1,$2,$3,$4,$5) RETURNING *`,
+        [b.plant_id, b.name, b.target_qaf ?? 90, b.display_order ?? 0, b.is_active !== false]
+    );
+    res.status(201).json(r);
+}));
+
+router.patch('/qaf-report/business-units/:id', requireAuth, asyncHandler(async (req, res) => {
+    const { name, target_qaf, display_order, is_active } = req.body;
+    const r = await insertReturning(
+        `UPDATE qaf_business_units SET name=COALESCE($1,name), target_qaf=COALESCE($2,target_qaf),
+         display_order=COALESCE($3,display_order), is_active=COALESCE($4,is_active), updated_at=NOW()
+         WHERE id=$5 RETURNING *`,
+        [name, target_qaf, display_order, is_active, req.params.id]
+    );
+    res.json(r);
+}));
+
+router.delete('/qaf-report/business-units/:id', requireAuth, asyncHandler(async (req, res) => {
+    await query('DELETE FROM qaf_business_units WHERE id = $1', [req.params.id]);
+    res.json({ success: true });
+}));
+
+// --- Unit Samples (mapping) ---
+router.get('/qaf-report/unit-samples/:unitId', requireAuth, asyncHandler(async (req, res) => {
+    res.json(await queryAll(
+        `SELECT us.*, sd.name as sample_name FROM qaf_unit_samples us
+         JOIN sample_definitions sd ON us.sample_definition_id = sd.id
+         WHERE us.business_unit_id = $1 ORDER BY us.display_order`,
+        [req.params.unitId]
+    ));
+}));
+
+router.post('/qaf-report/unit-samples/:unitId', requireAuth, asyncHandler(async (req, res) => {
+    const { sample_ids } = req.body;
+    const unitId = req.params.unitId;
+    // Delete existing mappings
+    await query('DELETE FROM qaf_unit_samples WHERE business_unit_id = $1', [unitId]);
+    // Insert new mappings
+    for (let i = 0; i < (sample_ids || []).length; i++) {
+        await query(
+            `INSERT INTO qaf_unit_samples (business_unit_id, sample_definition_id, display_order)
+             VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+            [unitId, sample_ids[i], i]
+        );
+    }
+    res.json({ success: true });
+}));
+
+// --- Attribute Targets ---
+router.get('/qaf-report/attribute-targets/:sampleId', requireAuth, asyncHandler(async (req, res) => {
+    res.json(await queryAll(
+        `SELECT * FROM qaf_attribute_targets WHERE sample_definition_id = $1 AND is_active = true ORDER BY display_order`,
+        [req.params.sampleId]
+    ));
+}));
+
+router.get('/qaf-report/attribute-targets', requireAuth, asyncHandler(async (req, res) => {
+    const { plant_id } = req.query;
+    let sql = `SELECT at.* FROM qaf_attribute_targets at
+               JOIN sample_definitions sd ON at.sample_definition_id = sd.id
+               WHERE at.is_active = true`;
+    const params: any[] = [];
+    // Optionally filter by plant through business-unit hierarchy if needed
+    sql += ' ORDER BY at.display_order';
+    res.json(await queryAll(sql, params));
+}));
+
+router.post('/qaf-report/attribute-targets', requireAuth, asyncHandler(async (req, res) => {
+    const t = req.body;
+    const r = await insertReturning(
+        `INSERT INTO qaf_attribute_targets (sample_definition_id, parameter_code, parameter_name, min_value, max_value, target_description, display_order, is_active)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+         ON CONFLICT (sample_definition_id, parameter_code) DO UPDATE SET
+           parameter_name=$3, min_value=$4, max_value=$5, target_description=$6, display_order=$7, is_active=$8, updated_at=NOW()
+         RETURNING *`,
+        [t.sample_definition_id, t.parameter_code, t.parameter_name, t.min_value, t.max_value, t.target_description, t.display_order ?? 0, t.is_active !== false]
+    );
+    res.json(r);
+}));
+
+router.delete('/qaf-report/attribute-targets/:id', requireAuth, asyncHandler(async (req, res) => {
+    await query('DELETE FROM qaf_attribute_targets WHERE id = $1', [req.params.id]);
+    res.json({ success: true });
+}));
+
+// --- Production Tonnage ---
+router.get('/qaf-report/tonnage', requireAuth, asyncHandler(async (req, res) => {
+    const { year, month, plant_id } = req.query;
+    let sql = `SELECT pt.*, sd.name as sample_name FROM qaf_production_tonnage pt
+               JOIN sample_definitions sd ON pt.sample_definition_id = sd.id
+               WHERE pt.year = $1`;
+    const params: any[] = [year];
+    if (month) { sql += ` AND pt.month = $${params.length + 1}`; params.push(month); }
+    sql += ' ORDER BY pt.month, sd.name';
+    res.json(await queryAll(sql, params));
+}));
+
+router.post('/qaf-report/tonnage', requireAuth, asyncHandler(async (req, res) => {
+    const t = req.body;
+    const r = await insertReturning(
+        `INSERT INTO qaf_production_tonnage (sample_definition_id, year, month, tonnage, entered_by)
+         VALUES ($1,$2,$3,$4,$5)
+         ON CONFLICT (sample_definition_id, year, month) DO UPDATE SET tonnage=$4, entered_by=$5, updated_at=NOW()
+         RETURNING *`,
+        [t.sample_definition_id, t.year, t.month, t.tonnage, t.entered_by]
+    );
+    res.json(r);
+}));
+
+router.post('/qaf-report/tonnage/bulk', requireAuth, asyncHandler(async (req, res) => {
+    const { items } = req.body;
+    const results = [];
+    for (const t of items || []) {
+        const r = await insertReturning(
+            `INSERT INTO qaf_production_tonnage (sample_definition_id, year, month, tonnage, entered_by)
+             VALUES ($1,$2,$3,$4,$5)
+             ON CONFLICT (sample_definition_id, year, month) DO UPDATE SET tonnage=$4, entered_by=$5, updated_at=NOW()
+             RETURNING *`,
+            [t.sample_definition_id, t.year, t.month, t.tonnage, t.entered_by]
+        );
+        results.push(r);
+    }
+    res.json(results);
+}));
+
+// --- QAF Calculation endpoint ---
+router.get('/qaf-report/calculate', requireAuth, asyncHandler(async (req, res) => {
+    const { year, plant_id } = req.query;
+    if (!year || !plant_id) throw new ApiError('year and plant_id required', 400);
+
+    // 1) Get business units for plant
+    const businessUnits = await queryAll(
+        `SELECT * FROM qaf_business_units WHERE plant_id = $1 AND is_active = true ORDER BY display_order`,
+        [plant_id]
+    );
+
+    const results: any[] = [];
+
+    for (const bu of businessUnits) {
+        // 2) Get samples mapped to this business unit
+        const unitSamples = await queryAll(
+            `SELECT us.*, sd.name as sample_name FROM qaf_unit_samples us
+             JOIN sample_definitions sd ON us.sample_definition_id = sd.id
+             WHERE us.business_unit_id = $1 ORDER BY us.display_order`,
+            [bu.id]
+        );
+
+        // 3) Get tonnage for the year
+        const sampleIds = unitSamples.map((us: any) => us.sample_definition_id);
+        let tonnageData: any[] = [];
+        if (sampleIds.length > 0) {
+            const ph = sampleIds.map((_: any, i: number) => `$${i + 2}`).join(',');
+            tonnageData = await queryAll(
+                `SELECT * FROM qaf_production_tonnage WHERE year = $1 AND sample_definition_id IN (${ph})`,
+                [year, ...sampleIds]
+            );
+        }
+
+        // 4) Get attribute targets for all samples in this unit
+        const sampleResults: any[] = [];
+        for (const us of unitSamples) {
+            const targets = await queryAll(
+                `SELECT * FROM qaf_attribute_targets WHERE sample_definition_id = $1 AND is_active = true ORDER BY display_order`,
+                [us.sample_definition_id]
+            );
+
+            // 5) For each target/param, calculate monthly QAF
+            const attrResults: any[] = [];
+            for (const target of targets) {
+                const monthlyValues: (number | null)[] = [];
+                let ytdMeet = 0, ytdTotal = 0;
+
+                for (let m = 1; m <= 12; m++) {
+                    const startDate = new Date(Number(year), m - 1, 1);
+                    const endDate = new Date(Number(year), m, 0, 23, 59, 59, 999);
+
+                    const records = await queryAll(
+                        `SELECT values FROM analysis_records
+                         WHERE sample_definition_id = $1
+                         AND scheduled_time >= $2 AND scheduled_time <= $3`,
+                        [us.sample_definition_id, startDate.toISOString(), endDate.toISOString()]
+                    );
+
+                    if (records.length === 0) {
+                        monthlyValues.push(null);
+                        continue;
+                    }
+
+                    let meetCount = 0;
+                    let totalCount = 0;
+
+                    for (const rec of records) {
+                        const vals = typeof rec.values === 'string' ? JSON.parse(rec.values) : rec.values;
+                        const val = vals?.[target.parameter_code];
+                        if (val === null || val === undefined || isNaN(Number(val))) continue;
+                        totalCount++;
+                        const numVal = Number(val);
+                        let meets = true;
+                        if (target.min_value !== null && numVal < Number(target.min_value)) meets = false;
+                        if (target.max_value !== null && numVal > Number(target.max_value)) meets = false;
+                        if (meets) meetCount++;
+                    }
+
+                    if (totalCount === 0) {
+                        monthlyValues.push(null);
+                    } else {
+                        monthlyValues.push(Number(((meetCount / totalCount) * 100).toFixed(2)));
+                        ytdMeet += meetCount;
+                        ytdTotal += totalCount;
+                    }
+                }
+
+                attrResults.push({
+                    parameter_code: target.parameter_code,
+                    parameter_name: target.parameter_name || target.parameter_code,
+                    target_description: target.target_description || '',
+                    monthly_values: monthlyValues,
+                    ytd_value: ytdTotal > 0 ? Number(((ytdMeet / ytdTotal) * 100).toFixed(2)) : null,
+                });
+            }
+
+            // 6) Sub-total QAF per sample = average of all attribute QAFs
+            const monthlySubtotal: (number | null)[] = [];
+            for (let m = 0; m < 12; m++) {
+                const vals = attrResults.map(a => a.monthly_values[m]).filter((v): v is number => v !== null);
+                monthlySubtotal.push(vals.length > 0 ? Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2)) : null);
+            }
+            const ytdVals = attrResults.map(a => a.ytd_value).filter((v): v is number => v !== null);
+            const ytdSubtotal = ytdVals.length > 0 ? Number((ytdVals.reduce((a, b) => a + b, 0) / ytdVals.length).toFixed(2)) : null;
+
+            sampleResults.push({
+                sample_id: us.sample_definition_id,
+                sample_name: us.sample_name,
+                attributes: attrResults,
+                monthly_subtotal: monthlySubtotal,
+                ytd_subtotal: ytdSubtotal,
+            });
+        }
+
+        // 7) Build tonnage rows
+        const tonnageRows = unitSamples.map((us: any) => {
+            const monthlyTonnage = Array(12).fill(0);
+            for (const td of tonnageData) {
+                if (td.sample_definition_id === us.sample_definition_id) {
+                    monthlyTonnage[td.month - 1] = Number(td.tonnage) || 0;
+                }
+            }
+            return {
+                sample_id: us.sample_definition_id,
+                sample_name: us.sample_name,
+                monthly_tonnage: monthlyTonnage,
+                total_tonnage: monthlyTonnage.reduce((a: number, b: number) => a + b, 0),
+            };
+        });
+
+        // 8) Calculate QAFprop per month
+        const monthlyQafProp: (number | null)[] = [];
+        for (let m = 0; m < 12; m++) {
+            let weightedSum = 0;
+            let totalTon = 0;
+            for (const sr of sampleResults) {
+                const ton = tonnageRows.find((t: any) => t.sample_id === sr.sample_id)?.monthly_tonnage[m] || 0;
+                const qaf = sr.monthly_subtotal[m];
+                if (qaf !== null && ton > 0) {
+                    weightedSum += qaf * ton;
+                    totalTon += ton;
+                }
+            }
+            monthlyQafProp.push(totalTon > 0 ? Number((weightedSum / totalTon).toFixed(2)) : null);
+        }
+
+        // YTD QAFprop
+        let ytdWeightedSum = 0, ytdTotalTon = 0;
+        for (const sr of sampleResults) {
+            const totalTon = tonnageRows.find((t: any) => t.sample_id === sr.sample_id)?.total_tonnage || 0;
+            if (sr.ytd_subtotal !== null && totalTon > 0) {
+                ytdWeightedSum += sr.ytd_subtotal * totalTon;
+                ytdTotalTon += totalTon;
+            }
+        }
+        const ytdQafProp = ytdTotalTon > 0 ? Number((ytdWeightedSum / ytdTotalTon).toFixed(2)) : null;
+
+        // 9) Fulfillment
+        const targetQaf = Number(bu.target_qaf) || 90;
+        const monthlyFulfillment = monthlyQafProp.map(q => q !== null ? Number(((q / targetQaf) * 100).toFixed(2)) : null);
+        const ytdFulfillment = ytdQafProp !== null ? Number(((ytdQafProp / targetQaf) * 100).toFixed(2)) : null;
+
+        results.push({
+            business_unit_id: bu.id,
+            business_unit_name: bu.name,
+            target_qaf: targetQaf,
+            samples: sampleResults,
+            tonnage: tonnageRows,
+            monthly_qaf_prop: monthlyQafProp,
+            ytd_qaf_prop: ytdQafProp,
+            monthly_fulfillment: monthlyFulfillment,
+            ytd_fulfillment: ytdFulfillment,
+        });
+    }
+
+    res.json({
+        plant_id,
+        year: Number(year),
+        business_units: results,
+    });
+}));
+
 export default router;

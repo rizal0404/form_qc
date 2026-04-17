@@ -96,7 +96,7 @@ export class PermissionService {
     // Get list of accessible reports
     getAccessibleReports(): (keyof ReportPermissions)[] {
         const allReports: (keyof ReportPermissions)[] = [
-            'tabular', 'cement_quality', 'moisture', 'clinker_qaf', 'qisi'
+            'tabular', 'cement_quality', 'moisture', 'clinker_qaf', 'qisi', 'qaf_report'
         ];
 
         if (this.isAdmin()) return allReports;

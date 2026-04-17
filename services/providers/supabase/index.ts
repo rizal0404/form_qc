@@ -31,6 +31,7 @@ import { supabase } from '../../supabaseClient';
 import { qafClinkerService } from '../../api/qafClinker';
 import { sampleBrowserService } from '../../api/sampleBrowser';
 import { cementReportConfig } from '../../api/cementReportConfig';
+import { qafReportService } from '../../api/qafReport';
 
 /**
  * Supabase provider — wraps existing services.
@@ -102,4 +103,6 @@ export const supabaseApiProvider: ApiProvider = {
 
     qafClinker: qafClinkerService,
     cementReportConfig: cementReportConfig,
+    // QAF Report - uses REST endpoints, stub here for type compatibility
+    qafReport: qafReportService,
 };
