@@ -494,6 +494,8 @@ const restQafReport = {
         bulkUpsert: (items: any[]) => http.post('/qaf-report/tonnage/bulk', { items }),
     },
     calculate: (year: number, plantId: string) => http.get('/qaf-report/calculate', { year, plant_id: plantId }),
+    recalculateMonths: (year: number, plantId: string, months: number[]) => http.post('/qaf-report/recalculate', { year, plant_id: plantId, months }),
+    getReport: (year: number, plantId: string) => http.get('/qaf-report/report', { year, plant_id: plantId }),
 };
 
 // ============================================================================

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Factory, Calendar, RefreshCw, FileDown, Settings, Plus, Trash2,
-  ChevronDown, ChevronRight, Save, X, Edit3
+  ChevronDown, ChevronRight, Save, X, Edit3, Clock
 } from 'lucide-react';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
@@ -71,6 +71,8 @@ const QAFConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose, plantId, 
   const [selectedSampleForTarget, setSelectedSampleForTarget] = useState<string | null>(null);
   const [attrTargets, setAttrTargets] = useState<QAFAttributeTarget[]>([]);
   const [newTarget, setNewTarget] = useState({ parameter_code: '', parameter_name: '', min_value: '', max_value: '', target_description: '' });
+  const [editingTargetId, setEditingTargetId] = useState<string | null>(null);
+  const [editingTargetData, setEditingTargetData] = useState<{ min_value: string; max_value: string; target_description: string }>({ min_value: '', max_value: '', target_description: '' });
 
   // Tonnage
   const [tonnageYear, setTonnageYear] = useState(new Date().getFullYear());
@@ -182,6 +184,35 @@ const QAFConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose, plantId, 
     if (!selectedSampleForTarget) return;
     try {
       await api.qafReport?.attributeTargets.delete(targetId);
+      loadAttrTargets(selectedSampleForTarget);
+    } catch (e) { console.error(e); }
+  };
+
+  const startEditTarget = (t: QAFAttributeTarget) => {
+    setEditingTargetId(t.id);
+    setEditingTargetData({
+      min_value: t.min_value !== null && t.min_value !== undefined ? String(t.min_value) : '',
+      max_value: t.max_value !== null && t.max_value !== undefined ? String(t.max_value) : '',
+      target_description: t.target_description || '',
+    });
+  };
+
+  const handleUpdateTarget = async () => {
+    if (!editingTargetId || !selectedSampleForTarget) return;
+    const target = attrTargets.find(t => t.id === editingTargetId);
+    if (!target) return;
+    try {
+      await api.qafReport?.attributeTargets.upsert({
+        id: editingTargetId,
+        sample_definition_id: selectedSampleForTarget,
+        parameter_code: target.parameter_code,
+        parameter_name: target.parameter_name,
+        min_value: editingTargetData.min_value === '' ? null : Number(editingTargetData.min_value),
+        max_value: editingTargetData.max_value === '' ? null : Number(editingTargetData.max_value),
+        target_description: editingTargetData.target_description,
+        display_order: target.display_order,
+      });
+      setEditingTargetId(null);
       loadAttrTargets(selectedSampleForTarget);
     } catch (e) { console.error(e); }
   };
@@ -398,20 +429,97 @@ const QAFConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose, plantId, 
                     <thead>
                       <tr className="border-b border-slate-200 dark:border-slate-600">
                         <th className="text-left py-2 px-2 font-medium text-slate-500 dark:text-slate-400">Parameter</th>
-                        <th className="text-right py-2 px-2 font-medium text-slate-500 dark:text-slate-400">Min</th>
-                        <th className="text-right py-2 px-2 font-medium text-slate-500 dark:text-slate-400">Max</th>
+                        <th className="text-right py-2 px-2 font-medium text-slate-500 dark:text-slate-400 w-24">Min</th>
+                        <th className="text-right py-2 px-2 font-medium text-slate-500 dark:text-slate-400 w-24">Max</th>
                         <th className="text-left py-2 px-2 font-medium text-slate-500 dark:text-slate-400">Deskripsi</th>
-                        <th className="w-10"></th>
+                        <th className="w-16"></th>
                       </tr>
                     </thead>
                     <tbody>
                       {attrTargets.map(t => (
-                        <tr key={t.id} className="border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50">
-                          <td className="py-2 px-2 text-slate-800 dark:text-slate-200">{t.parameter_name || t.parameter_code}</td>
-                          <td className="py-2 px-2 text-right text-slate-600 dark:text-slate-300">{t.min_value ?? '-'}</td>
-                          <td className="py-2 px-2 text-right text-slate-600 dark:text-slate-300">{t.max_value ?? '-'}</td>
-                          <td className="py-2 px-2 text-slate-600 dark:text-slate-300">{t.target_description || '-'}</td>
-                          <td className="py-2 px-1"><button onClick={() => handleDeleteTarget(t.id)} className="p-1 text-slate-400 hover:text-red-600 rounded"><Trash2 size={13} /></button></td>
+                        <tr key={t.id} className={`border-b border-slate-100 dark:border-slate-700 transition-colors ${
+                          editingTargetId === t.id ? 'bg-blue-50/60 dark:bg-blue-900/10' : 'hover:bg-slate-50 dark:hover:bg-slate-700/50'
+                        }`}>
+                          {/* Parameter name — never editable */}
+                          <td className="py-1.5 px-2 font-medium text-slate-800 dark:text-slate-200">
+                            {t.parameter_name || t.parameter_code}
+                          </td>
+
+                          {editingTargetId === t.id ? (
+                            /* ── EDIT MODE ── */
+                            <>
+                              <td className="py-1 px-1">
+                                <input
+                                  type="number" step="any"
+                                  value={editingTargetData.min_value}
+                                  onChange={e => setEditingTargetData(p => ({ ...p, min_value: e.target.value }))}
+                                  placeholder="-"
+                                  className="w-full px-2 py-1 text-right border border-blue-300 dark:border-blue-600 rounded text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:ring-blue-500/30"
+                                />
+                              </td>
+                              <td className="py-1 px-1">
+                                <input
+                                  type="number" step="any"
+                                  value={editingTargetData.max_value}
+                                  onChange={e => setEditingTargetData(p => ({ ...p, max_value: e.target.value }))}
+                                  placeholder="-"
+                                  className="w-full px-2 py-1 text-right border border-blue-300 dark:border-blue-600 rounded text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:ring-blue-500/30"
+                                />
+                              </td>
+                              <td className="py-1 px-1">
+                                <input
+                                  type="text"
+                                  value={editingTargetData.target_description}
+                                  onChange={e => setEditingTargetData(p => ({ ...p, target_description: e.target.value }))}
+                                  placeholder="e.g. ≥ 58"
+                                  className="w-full px-2 py-1 border border-blue-300 dark:border-blue-600 rounded text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:ring-blue-500/30"
+                                />
+                              </td>
+                              <td className="py-1 px-1">
+                                <div className="flex items-center gap-1 justify-end">
+                                  <button
+                                    onClick={handleUpdateTarget}
+                                    className="p-1.5 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded"
+                                    title="Simpan"
+                                  >
+                                    <Save size={13} />
+                                  </button>
+                                  <button
+                                    onClick={() => setEditingTargetId(null)}
+                                    className="p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-600 rounded"
+                                    title="Batal"
+                                  >
+                                    <X size={13} />
+                                  </button>
+                                </div>
+                              </td>
+                            </>
+                          ) : (
+                            /* ── VIEW MODE ── */
+                            <>
+                              <td className="py-1.5 px-2 text-right text-slate-600 dark:text-slate-300">{t.min_value ?? '-'}</td>
+                              <td className="py-1.5 px-2 text-right text-slate-600 dark:text-slate-300">{t.max_value ?? '-'}</td>
+                              <td className="py-1.5 px-2 text-slate-600 dark:text-slate-300">{t.target_description || '-'}</td>
+                              <td className="py-1.5 px-1">
+                                <div className="flex items-center gap-0.5 justify-end">
+                                  <button
+                                    onClick={() => startEditTarget(t)}
+                                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded"
+                                    title="Edit"
+                                  >
+                                    <Edit3 size={13} />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteTarget(t.id)}
+                                    className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded"
+                                    title="Hapus"
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                </div>
+                              </td>
+                            </>
+                          )}
                         </tr>
                       ))}
                       {attrTargets.length === 0 && (
@@ -485,6 +593,8 @@ export const QAFReportTab: React.FC = () => {
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [reportData, setReportData] = useState<QAFReportData | null>(null);
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshMenuOpen, setRefreshMenuOpen] = useState(false);
   const [expandedUnits, setExpandedUnits] = useState<Set<string>>(new Set());
   const [showConfig, setShowConfig] = useState(false);
 
@@ -499,24 +609,37 @@ export const QAFReportTab: React.FC = () => {
     })();
   }, []);
 
-  // Fetch report data
+  // Fetch report from cache (fast — no recalculation)
   const fetchReport = useCallback(async () => {
     if (!selectedPlantId) return;
     setLoading(true);
     try {
-      const data = await api.qafReport?.calculate(selectedYear, selectedPlantId);
+      const data = await api.qafReport?.getReport(selectedYear, selectedPlantId);
       if (data) {
         setReportData({ ...data, plant_name: plants.find(p => p.id === selectedPlantId)?.name || '' });
-        // Auto-expand all units
         if (data.business_units) {
           setExpandedUnits(new Set(data.business_units.map((bu: any) => bu.business_unit_id)));
         }
       }
     } catch (e) {
-      console.error('QAF Report calculation failed:', e);
+      console.error('QAF Report fetch failed:', e);
     }
     setLoading(false);
   }, [selectedPlantId, selectedYear, plants]);
+
+  // Refresh: recalculate specific months, then reload from cache
+  const handleRefresh = useCallback(async (months: number[]) => {
+    if (!selectedPlantId) return;
+    setRefreshing(true);
+    setRefreshMenuOpen(false);
+    try {
+      await api.qafReport?.recalculateMonths(selectedYear, selectedPlantId, months);
+      await fetchReport();
+    } catch (e) {
+      console.error('QAF recalculation failed:', e);
+    }
+    setRefreshing(false);
+  }, [selectedPlantId, selectedYear, fetchReport]);
 
   useEffect(() => {
     if (selectedPlantId) fetchReport();
@@ -596,13 +719,65 @@ export const QAFReportTab: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
+          {/* Timestamp */}
+          {reportData?.last_calculated_at && (
+            <div className="hidden sm:flex items-center gap-1 text-[10px] text-slate-400 dark:text-slate-500 mr-1" title="Waktu kalkulasi terakhir">
+              <Clock size={11} />
+              <span>{new Date(reportData.last_calculated_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}, {new Date(reportData.last_calculated_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
+            </div>
+          )}
+
           <button onClick={() => setShowConfig(true)} className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium hover:border-blue-300 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all shadow-sm">
             <Settings size={14} className="text-slate-400" /> Konfigurasi
           </button>
-          <button onClick={fetchReport} disabled={loading} className="p-1.5 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all shadow-sm">
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-          </button>
+
+          {/* Refresh Dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => setRefreshMenuOpen(prev => !prev)}
+              disabled={loading || refreshing}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 text-xs font-medium hover:border-blue-300 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all shadow-sm disabled:opacity-50"
+            >
+              <RefreshCw size={14} className={(loading || refreshing) ? 'animate-spin' : ''} />
+              {refreshing ? 'Memproses...' : 'Refresh'}
+              <ChevronDown size={12} />
+            </button>
+            {refreshMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setRefreshMenuOpen(false)} />
+                <div className="absolute right-0 top-full mt-1 z-50 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg shadow-xl py-1 min-w-[200px]">
+                  <button
+                    onClick={() => handleRefresh([new Date().getMonth() + 1])}
+                    className="w-full text-left px-3 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-900/20 flex items-center gap-2"
+                  >
+                    <RefreshCw size={12} className="text-blue-500" />
+                    Refresh Bulan Ini ({MONTHS[new Date().getMonth()]})
+                  </button>
+                  <button
+                    onClick={() => {
+                      const cur = new Date().getMonth() + 1;
+                      const prev = cur > 1 ? cur - 1 : 12;
+                      handleRefresh([prev, cur]);
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-900/20 flex items-center gap-2"
+                  >
+                    <RefreshCw size={12} className="text-amber-500" />
+                    Refresh 2 Bulan Terakhir
+                  </button>
+                  <div className="border-t border-slate-100 dark:border-slate-600 my-1" />
+                  <button
+                    onClick={() => handleRefresh([1,2,3,4,5,6,7,8,9,10,11,12])}
+                    className="w-full text-left px-3 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-900/20 flex items-center gap-2"
+                  >
+                    <RefreshCw size={12} className="text-red-500" />
+                    Refresh Semua (12 Bulan)
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
           <button onClick={handleExport} disabled={!reportData} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-600 text-white text-xs font-medium hover:bg-slate-800 dark:hover:bg-slate-500 transition-all shadow-sm disabled:opacity-50">
             <FileDown size={14} /> Export XLSX
           </button>

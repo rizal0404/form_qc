@@ -53,6 +53,20 @@ export interface QAFProductionTonnage {
     updated_at?: string;
 }
 
+/** Cached monthly QAF calculation result */
+export interface QAFMonthlyCache {
+    id: string;
+    business_unit_id: string;
+    sample_definition_id: string;
+    parameter_code: string;
+    year: number;
+    month: number;
+    meet_count: number;
+    total_count: number;
+    qaf_value: number | null;
+    calculated_at: string;
+}
+
 // ─── Calculated Results ───────────────────────────────────────────────
 
 /** QAF result for a single attribute (parameter) within a sample */
@@ -110,4 +124,6 @@ export interface QAFReportData {
     plant_name: string;
     year: number;
     business_units: QAFBusinessUnitResult[];
+    /** Timestamp of the most recent calculation across all cached data */
+    last_calculated_at: string | null;
 }

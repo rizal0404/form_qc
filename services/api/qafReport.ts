@@ -1,6 +1,6 @@
 /**
  * QAF Report Service — Supabase Provider
- * Direct database access for QAF Report CRUD and calculation.
+ * Optimized: uses qaf_monthly_cache for fast reads, selective recalculation.
  */
 
 import { supabase } from '../supabaseClient';
@@ -69,12 +69,10 @@ const unitSamples = {
     },
 
     async saveMappings(unitId: string, sampleIds: string[]) {
-        // Delete existing
         await supabase
             .from('qaf_unit_samples')
             .delete()
             .eq('business_unit_id', unitId);
-        // Insert new
         if (sampleIds.length > 0) {
             const rows = sampleIds.map((sid, i) => ({
                 business_unit_id: unitId,
@@ -172,44 +170,29 @@ const tonnage = {
     },
 };
 
-// ─── QAF Calculation ──────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════════
+// OPTIMIZED CALCULATION: Cache-based architecture
+// ═══════════════════════════════════════════════════════════════════════
 
-async function calculate(year: number, plantId: string) {
-    // 1) Get business units
+/**
+ * Recalculate QAF for specific months, store results in qaf_monthly_cache.
+ * Only queries analysis_records for the specified months.
+ */
+async function recalculateMonths(year: number, plantId: string, months: number[]) {
     const bus = await businessUnits.getAll(plantId);
 
-    const results: any[] = [];
+    let totalUpdated = 0;
 
     for (const bu of bus) {
-        // 2) Get samples for this unit
         const uSamples = await unitSamples.getByUnit(bu.id);
 
-        // 3) Get tonnage for the year
-        const sampleIds = uSamples.map((us: any) => us.sample_definition_id);
-        let tonnageData: any[] = [];
-        if (sampleIds.length > 0) {
-            const { data } = await supabase
-                .from('qaf_production_tonnage')
-                .select('*')
-                .eq('year', year)
-                .in('sample_definition_id', sampleIds);
-            tonnageData = data || [];
-        }
-
-        // 4) Calculate per sample
-        const sampleResults: any[] = [];
         for (const us of uSamples) {
             const targets = await attributeTargets.getBySample(us.sample_definition_id);
 
-            // 5) Per attribute
-            const attrResults: any[] = [];
             for (const target of targets) {
-                const monthlyValues: (number | null)[] = [];
-                let ytdMeet = 0, ytdTotal = 0;
-
-                for (let m = 1; m <= 12; m++) {
-                    const startDate = new Date(year, m - 1, 1).toISOString();
-                    const endDate = new Date(year, m, 0, 23, 59, 59, 999).toISOString();
+                for (const month of months) {
+                    const startDate = new Date(year, month - 1, 1).toISOString();
+                    const endDate = new Date(year, month, 0, 23, 59, 59, 999).toISOString();
 
                     const { data: records } = await supabase
                         .from('analysis_records')
@@ -218,30 +201,133 @@ async function calculate(year: number, plantId: string) {
                         .gte('scheduled_time', startDate)
                         .lte('scheduled_time', endDate);
 
-                    if (!records || records.length === 0) {
-                        monthlyValues.push(null);
-                        continue;
-                    }
-
                     let meetCount = 0, totalCount = 0;
-                    for (const rec of records) {
-                        const vals = typeof rec.values === 'string' ? JSON.parse(rec.values) : rec.values;
-                        const val = vals?.[target.parameter_code];
-                        if (val === null || val === undefined || isNaN(Number(val))) continue;
-                        totalCount++;
-                        const numVal = Number(val);
-                        let meets = true;
-                        if (target.min_value !== null && numVal < Number(target.min_value)) meets = false;
-                        if (target.max_value !== null && numVal > Number(target.max_value)) meets = false;
-                        if (meets) meetCount++;
+                    if (records && records.length > 0) {
+                        for (const rec of records) {
+                            const vals = typeof rec.values === 'string' ? JSON.parse(rec.values) : rec.values;
+                            const val = vals?.[target.parameter_code];
+                            if (val === null || val === undefined || isNaN(Number(val))) continue;
+                            totalCount++;
+                            const numVal = Number(val);
+                            let meets = true;
+                            if (target.min_value !== null && numVal < Number(target.min_value)) meets = false;
+                            if (target.max_value !== null && numVal > Number(target.max_value)) meets = false;
+                            if (meets) meetCount++;
+                        }
                     }
 
-                    if (totalCount === 0) {
-                        monthlyValues.push(null);
+                    const qafValue = totalCount > 0 ? Number(((meetCount / totalCount) * 100).toFixed(2)) : null;
+
+                    // Upsert to cache
+                    await supabase
+                        .from('qaf_monthly_cache')
+                        .upsert({
+                            business_unit_id: bu.id,
+                            sample_definition_id: us.sample_definition_id,
+                            parameter_code: target.parameter_code,
+                            year,
+                            month,
+                            meet_count: meetCount,
+                            total_count: totalCount,
+                            qaf_value: qafValue,
+                            calculated_at: new Date().toISOString(),
+                        }, {
+                            onConflict: 'business_unit_id,sample_definition_id,parameter_code,year,month',
+                        });
+
+                    totalUpdated++;
+                }
+            }
+        }
+    }
+
+    return { success: true, updated_count: totalUpdated, months_refreshed: months };
+}
+
+/**
+ * Get QAF Report from cache. Fast — reads from qaf_monthly_cache, aggregates in memory.
+ */
+async function getReport(year: number, plantId: string) {
+    const bus = await businessUnits.getAll(plantId);
+    if (bus.length === 0) return { plant_id: plantId, year, business_units: [], last_calculated_at: null };
+
+    const buIds = bus.map((b: any) => b.id);
+
+    // 1) Read ALL cache for this year + these units in ONE query
+    const { data: cacheData } = await supabase
+        .from('qaf_monthly_cache')
+        .select('*')
+        .eq('year', year)
+        .in('business_unit_id', buIds);
+
+    const cache = cacheData || [];
+
+    // 2) Find last_calculated_at
+    let lastCalc: string | null = null;
+    for (const c of cache) {
+        if (!lastCalc || c.calculated_at > lastCalc) lastCalc = c.calculated_at;
+    }
+
+    // 3) Read all tonnage data in one batch
+    const allSampleIds: string[] = [];
+    const buSamplesMap: Record<string, any[]> = {};
+    for (const bu of bus) {
+        const uSamples = await unitSamples.getByUnit(bu.id);
+        buSamplesMap[bu.id] = uSamples;
+        for (const us of uSamples) {
+            if (!allSampleIds.includes(us.sample_definition_id)) {
+                allSampleIds.push(us.sample_definition_id);
+            }
+        }
+    }
+
+    let tonnageData: any[] = [];
+    if (allSampleIds.length > 0) {
+        const { data } = await supabase
+            .from('qaf_production_tonnage')
+            .select('*')
+            .eq('year', year)
+            .in('sample_definition_id', allSampleIds);
+        tonnageData = data || [];
+    }
+
+    // 4) Get all attribute targets for all samples in one batch
+    const allTargetsMap: Record<string, any[]> = {};
+    for (const sid of allSampleIds) {
+        if (!allTargetsMap[sid]) {
+            allTargetsMap[sid] = await attributeTargets.getBySample(sid);
+        }
+    }
+
+    // 5) Build report from cache
+    const results: any[] = [];
+
+    for (const bu of bus) {
+        const uSamples = buSamplesMap[bu.id] || [];
+        const buCache = cache.filter((c: any) => c.business_unit_id === bu.id);
+
+        const sampleResults: any[] = [];
+
+        for (const us of uSamples) {
+            const targets = allTargetsMap[us.sample_definition_id] || [];
+            const sampleCache = buCache.filter((c: any) => c.sample_definition_id === us.sample_definition_id);
+
+            const attrResults: any[] = [];
+
+            for (const target of targets) {
+                const monthlyValues: (number | null)[] = [];
+                let ytdMeet = 0, ytdTotal = 0;
+
+                for (let m = 1; m <= 12; m++) {
+                    const hit = sampleCache.find(
+                        (c: any) => c.parameter_code === target.parameter_code && c.month === m
+                    );
+                    if (hit && hit.total_count > 0) {
+                        monthlyValues.push(Number(hit.qaf_value));
+                        ytdMeet += Number(hit.meet_count);
+                        ytdTotal += Number(hit.total_count);
                     } else {
-                        monthlyValues.push(Number(((meetCount / totalCount) * 100).toFixed(2)));
-                        ytdMeet += meetCount;
-                        ytdTotal += totalCount;
+                        monthlyValues.push(null);
                     }
                 }
 
@@ -254,7 +340,7 @@ async function calculate(year: number, plantId: string) {
                 });
             }
 
-            // 6) Sub-total = average of attribute QAFs
+            // Sub-total: average of attribute QAFs per month
             const monthlySubtotal: (number | null)[] = [];
             for (let m = 0; m < 12; m++) {
                 const vals = attrResults.map((a: any) => a.monthly_values[m]).filter((v: any): v is number => v !== null);
@@ -272,7 +358,7 @@ async function calculate(year: number, plantId: string) {
             });
         }
 
-        // 7) Tonnage rows
+        // Tonnage rows
         const tonnageRows = uSamples.map((us: any) => {
             const monthlyTonnage = Array(12).fill(0);
             for (const td of tonnageData) {
@@ -288,7 +374,7 @@ async function calculate(year: number, plantId: string) {
             };
         });
 
-        // 8) QAF Proporsional per month
+        // QAF Proporsional per month
         const monthlyQafProp: (number | null)[] = [];
         for (let m = 0; m < 12; m++) {
             let weightedSum = 0, totalTon = 0;
@@ -303,7 +389,7 @@ async function calculate(year: number, plantId: string) {
             monthlyQafProp.push(totalTon > 0 ? Number((weightedSum / totalTon).toFixed(2)) : null);
         }
 
-        // YTD
+        // YTD proporsional
         let ytdWeightedSum = 0, ytdTotalTon = 0;
         for (const sr of sampleResults) {
             const totalTon = tonnageRows.find((t: any) => t.sample_id === sr.sample_id)?.total_tonnage || 0;
@@ -314,7 +400,7 @@ async function calculate(year: number, plantId: string) {
         }
         const ytdQafProp = ytdTotalTon > 0 ? Number((ytdWeightedSum / ytdTotalTon).toFixed(2)) : null;
 
-        // 9) Fulfillment
+        // Fulfillment
         const targetQaf = Number(bu.target_qaf) || 90;
         const monthlyFulfillment = monthlyQafProp.map((q: number | null) => q !== null ? Number(((q / targetQaf) * 100).toFixed(2)) : null);
         const ytdFulfillment = ytdQafProp !== null ? Number(((ytdQafProp / targetQaf) * 100).toFixed(2)) : null;
@@ -336,7 +422,17 @@ async function calculate(year: number, plantId: string) {
         plant_id: plantId,
         year,
         business_units: results,
+        last_calculated_at: lastCalc,
     };
+}
+
+/**
+ * Legacy calculate — kept for backward compatibility with REST provider.
+ * Calls recalculateMonths for all 12 months, then getReport.
+ */
+async function calculate(year: number, plantId: string) {
+    await recalculateMonths(year, plantId, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    return getReport(year, plantId);
 }
 
 // ─── Export ───────────────────────────────────────────────────────────
@@ -347,4 +443,6 @@ export const qafReportService = {
     attributeTargets,
     tonnage,
     calculate,
+    recalculateMonths,
+    getReport,
 };
