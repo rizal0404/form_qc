@@ -168,6 +168,17 @@ const tonnage = {
         if (error) throw error;
         return data || [];
     },
+
+    async deleteByYearSampleMonth(year: number, sampleId: string, month: number) {
+        const { error } = await supabase
+            .from('qaf_production_tonnage')
+            .delete()
+            .eq('sample_definition_id', sampleId)
+            .eq('year', year)
+            .eq('month', month);
+        if (error) throw error;
+        return { success: true };
+    },
 };
 
 // ═══════════════════════════════════════════════════════════════════════

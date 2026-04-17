@@ -395,7 +395,7 @@ export interface ApiProvider {
     businessUnits: { getAll: (plantId?: string) => Promise<any[]>; create: (item: any) => Promise<any>; update: (id: string, updates: any) => Promise<any>; delete: (id: string) => Promise<any> };
     unitSamples: { getByUnit: (unitId: string) => Promise<any[]>; saveMappings: (unitId: string, sampleIds: string[]) => Promise<any> };
     attributeTargets: { getBySample: (sampleId: string) => Promise<any[]>; getAll: () => Promise<any[]>; upsert: (item: any) => Promise<any>; delete: (id: string) => Promise<any> };
-    tonnage: { getByYear: (year: number) => Promise<any[]>; upsert: (item: any) => Promise<any>; bulkUpsert: (items: any[]) => Promise<any[]> };
+    tonnage: { getByYear: (year: number) => Promise<any[]>; upsert: (item: any) => Promise<any>; bulkUpsert: (items: any[]) => Promise<any[]>; deleteByYearSampleMonth: (year: number, sampleId: string, month: number) => Promise<any> };
     calculate: (year: number, plantId: string) => Promise<any>;
     recalculateMonths: (year: number, plantId: string, months: number[]) => Promise<any>;
     getReport: (year: number, plantId: string) => Promise<any>;

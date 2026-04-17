@@ -270,16 +270,27 @@ const QAFConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose, plantId, 
   };
 
   const handleSaveTonnage = async () => {
-    const items: any[] = [];
+    const upsertItems: any[] = [];
+    const deleteItems: { sampleId: string; month: number }[] = [];
     for (const [sampleId, months] of Object.entries(tonnageData) as [string, number[]][]) {
       for (let m = 0; m < 12; m++) {
         if (months[m] > 0) {
-          items.push({ sample_definition_id: sampleId, year: tonnageYear, month: m + 1, tonnage: months[m] });
+          upsertItems.push({ sample_definition_id: sampleId, year: tonnageYear, month: m + 1, tonnage: months[m] });
+        } else {
+          // Tonnage cleared/set to 0 — delete from DB if it exists
+          deleteItems.push({ sampleId, month: m + 1 });
         }
       }
     }
     try {
-      await api.qafReport?.tonnage.bulkUpsert(items);
+      // Upsert non-zero tonnage
+      if (upsertItems.length > 0) {
+        await api.qafReport?.tonnage.bulkUpsert(upsertItems);
+      }
+      // Delete zero tonnage entries
+      for (const d of deleteItems) {
+        await api.qafReport?.tonnage.deleteByYearSampleMonth?.(tonnageYear, d.sampleId, d.month);
+      }
       onSaved();
     } catch (e) { console.error(e); }
   };
