@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Factory, Calendar, RefreshCw, FileDown, Settings, Plus, Trash2,
-  ChevronDown, ChevronRight, Save, X, Edit3, Clock
+  ChevronDown, ChevronRight, Save, X, Edit3, Clock, ArrowRightLeft
 } from 'lucide-react';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
@@ -62,6 +62,7 @@ const QAFConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose, plantId, 
   const [editingUnit, setEditingUnit] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editTarget, setEditTarget] = useState(90);
+  const [movingUnit, setMovingUnit] = useState<string | null>(null);
 
   // Unit Samples mapping
   const [selectedUnit, setSelectedUnit] = useState<string | null>(null);
@@ -128,6 +129,15 @@ const QAFConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose, plantId, 
     try {
       await api.qafReport?.businessUnits.delete(id);
       loadData();
+    } catch (e) { console.error(e); }
+  };
+
+  const handleMoveUnit = async (unitId: string, targetPlantId: string) => {
+    try {
+      await api.qafReport?.businessUnits.update(unitId, { plant_id: targetPlantId });
+      setMovingUnit(null);
+      loadData();
+      onSaved();
     } catch (e) { console.error(e); }
   };
 
@@ -351,13 +361,38 @@ const QAFConfigModal: React.FC<ConfigModalProps> = ({ isOpen, onClose, plantId, 
                             <span className="text-xs bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 px-2 py-0.5 rounded-full">Target: {bu.target_qaf}%</span>
                           </div>
                           <div className="flex items-center gap-1">
-                            <button onClick={() => { setEditingUnit(bu.id); setEditName(bu.name); setEditTarget(bu.target_qaf); }} className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg"><Edit3 size={13} /></button>
+                            <button onClick={() => { setEditingUnit(bu.id); setEditName(bu.name); setEditTarget(bu.target_qaf); }} className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg" title="Edit"><Edit3 size={13} /></button>
+                            <button onClick={() => setMovingUnit(movingUnit === bu.id ? null : bu.id)} className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded-lg" title="Pindahkan ke Plant lain"><ArrowRightLeft size={13} /></button>
                             <button onClick={() => loadUnitSamples(bu.id)} className="px-2 py-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 rounded-lg">Assign Sampel</button>
-                            <button onClick={() => handleDeleteUnit(bu.id)} className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg"><Trash2 size={13} /></button>
+                            <button onClick={() => handleDeleteUnit(bu.id)} className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg" title="Hapus"><Trash2 size={13} /></button>
                           </div>
                         </>
                       )}
                     </div>
+
+                    {/* Plant Transfer */}
+                    {movingUnit === bu.id && (
+                      <div className="mt-3 pt-3 border-t border-amber-200 dark:border-amber-800/40 bg-amber-50/50 dark:bg-amber-900/10 -mx-3 -mb-3 px-3 pb-3 rounded-b-xl">
+                        <p className="text-xs font-medium text-amber-700 dark:text-amber-400 mb-2 flex items-center gap-1.5">
+                          <ArrowRightLeft size={12} /> Pindahkan "{bu.name}" ke Plant lain:
+                        </p>
+                        <div className="flex gap-2 flex-wrap">
+                          {plants.filter(p => p.id !== plantId).map(p => (
+                            <button
+                              key={p.id}
+                              onClick={() => handleMoveUnit(bu.id, p.id)}
+                              className="px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-700 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-colors flex items-center gap-1.5"
+                            >
+                              <Factory size={12} /> {p.name}
+                            </button>
+                          ))}
+                          {plants.filter(p => p.id !== plantId).length === 0 && (
+                            <span className="text-xs text-slate-400">Tidak ada plant lain tersedia.</span>
+                          )}
+                          <button onClick={() => setMovingUnit(null)} className="px-3 py-1.5 text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-600 rounded-lg">Batal</button>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Sample Assignment */}
                     {selectedUnit === bu.id && (
@@ -592,6 +627,8 @@ export const QAFReportTab: React.FC = () => {
   const [selectedPlantId, setSelectedPlantId] = useState<string>('');
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [reportData, setReportData] = useState<QAFReportData | null>(null);
+  const [allPlantsData, setAllPlantsData] = useState<QAFReportData[]>([]);
+  const [showAllPlants, setShowAllPlants] = useState(false);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMenuOpen, setRefreshMenuOpen] = useState(false);
@@ -611,39 +648,64 @@ export const QAFReportTab: React.FC = () => {
 
   // Fetch report from cache (fast — no recalculation)
   const fetchReport = useCallback(async () => {
-    if (!selectedPlantId) return;
+    if (!selectedPlantId && !showAllPlants) return;
     setLoading(true);
     try {
-      const data = await api.qafReport?.getReport(selectedYear, selectedPlantId);
-      if (data) {
-        setReportData({ ...data, plant_name: plants.find(p => p.id === selectedPlantId)?.name || '' });
-        if (data.business_units) {
-          setExpandedUnits(new Set(data.business_units.map((bu: any) => bu.business_unit_id)));
+      if (showAllPlants) {
+        // Fetch reports for ALL plants
+        const allData: QAFReportData[] = [];
+        const allBuIds: string[] = [];
+        for (const plant of plants) {
+          const data = await api.qafReport?.getReport(selectedYear, plant.id);
+          if (data && data.business_units && data.business_units.length > 0) {
+            allData.push({ ...data, plant_name: plant.name });
+            for (const bu of data.business_units) {
+              allBuIds.push(bu.business_unit_id);
+            }
+          }
         }
+        setAllPlantsData(allData);
+        setExpandedUnits(new Set(allBuIds));
+        setReportData(null);
+      } else {
+        const data = await api.qafReport?.getReport(selectedYear, selectedPlantId);
+        if (data) {
+          setReportData({ ...data, plant_name: plants.find(p => p.id === selectedPlantId)?.name || '' });
+          if (data.business_units) {
+            setExpandedUnits(new Set(data.business_units.map((bu: any) => bu.business_unit_id)));
+          }
+        }
+        setAllPlantsData([]);
       }
     } catch (e) {
       console.error('QAF Report fetch failed:', e);
     }
     setLoading(false);
-  }, [selectedPlantId, selectedYear, plants]);
+  }, [selectedPlantId, selectedYear, plants, showAllPlants]);
 
   // Refresh: recalculate specific months, then reload from cache
   const handleRefresh = useCallback(async (months: number[]) => {
-    if (!selectedPlantId) return;
     setRefreshing(true);
     setRefreshMenuOpen(false);
     try {
-      await api.qafReport?.recalculateMonths(selectedYear, selectedPlantId, months);
+      if (showAllPlants) {
+        for (const plant of plants) {
+          await api.qafReport?.recalculateMonths(selectedYear, plant.id, months);
+        }
+      } else {
+        if (!selectedPlantId) return;
+        await api.qafReport?.recalculateMonths(selectedYear, selectedPlantId, months);
+      }
       await fetchReport();
     } catch (e) {
       console.error('QAF recalculation failed:', e);
     }
     setRefreshing(false);
-  }, [selectedPlantId, selectedYear, fetchReport]);
+  }, [selectedPlantId, selectedYear, fetchReport, showAllPlants, plants]);
 
   useEffect(() => {
-    if (selectedPlantId) fetchReport();
-  }, [selectedPlantId, selectedYear]);
+    if (selectedPlantId || showAllPlants) fetchReport();
+  }, [selectedPlantId, selectedYear, showAllPlants]);
 
   const toggleUnit = (unitId: string) => {
     setExpandedUnits(prev => {
@@ -655,58 +717,69 @@ export const QAFReportTab: React.FC = () => {
 
   // ── Export to Excel ──
   const handleExport = useCallback(async () => {
-    if (!reportData || !reportData.business_units.length) return;
+    // Build list of report data blocks to export
+    const dataBlocks: QAFReportData[] = showAllPlants
+      ? allPlantsData
+      : (reportData && reportData.business_units.length ? [reportData] : []);
+    if (dataBlocks.length === 0) return;
+
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('QAF Report');
 
     // Headers
-    const headers = ['Unit Kerja', 'Sampel', 'Attribute', 'Target', ...MONTHS, 'YTD'];
+    const headers = ['Plant', 'Unit Kerja', 'Sampel', 'Attribute', 'Target', ...MONTHS, 'YTD'];
     ws.addRow(headers);
     ws.getRow(1).font = { bold: true };
     ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
 
-    for (const bu of reportData.business_units) {
-      // Section 1: Attribute QAF
-      ws.addRow([bu.business_unit_name, '', '', '', ...Array(13).fill('')]).font = { bold: true, color: { argb: 'FF1E40AF' } };
-      for (const sample of bu.samples) {
-        for (const attr of sample.attributes) {
-          ws.addRow(['', sample.sample_name, attr.parameter_name, attr.target_description, ...attr.monthly_values.map(v => v ?? ''), attr.ytd_value ?? '']);
+    for (const rd of dataBlocks) {
+      for (const bu of rd.business_units) {
+        // Section 1: Attribute QAF
+        ws.addRow([rd.plant_name, bu.business_unit_name, '', '', '', ...Array(13).fill('')]).font = { bold: true, color: { argb: 'FF1E40AF' } };
+        for (const sample of bu.samples) {
+          for (const attr of sample.attributes) {
+            ws.addRow(['', '', sample.sample_name, attr.parameter_name, attr.target_description, ...attr.monthly_values.map(v => v ?? ''), attr.ytd_value ?? '']);
+          }
+          ws.addRow(['', '', sample.sample_name, 'Sub-total', '', ...sample.monthly_subtotal.map(v => v ?? ''), sample.ytd_subtotal ?? '']).font = { bold: true };
         }
-        ws.addRow(['', sample.sample_name, 'Sub-total', '', ...sample.monthly_subtotal.map(v => v ?? ''), sample.ytd_subtotal ?? '']).font = { bold: true };
-      }
 
-      // Section 2: Tonnage
-      ws.addRow([]);
-      ws.addRow([bu.business_unit_name + ' — Tonase', '', '', '', ...Array(13).fill('')]).font = { bold: true, color: { argb: 'FF047857' } };
-      for (const ton of bu.tonnage) {
-        ws.addRow(['', ton.sample_name, '', '', ...ton.monthly_tonnage, ton.total_tonnage]);
-      }
+        // Section 2: Tonnage
+        ws.addRow([]);
+        ws.addRow(['', bu.business_unit_name + ' — Tonase', '', '', '', ...Array(13).fill('')]).font = { bold: true, color: { argb: 'FF047857' } };
+        for (const ton of bu.tonnage) {
+          ws.addRow(['', '', ton.sample_name, '', '', ...ton.monthly_tonnage, ton.total_tonnage]);
+        }
 
-      // Section 3: QAF Prop & Fulfillment
-      ws.addRow([]);
-      ws.addRow(['QAF Proporsional', '', '', '', ...bu.monthly_qaf_prop.map(v => v ?? ''), bu.ytd_qaf_prop ?? '']).font = { bold: true };
-      ws.addRow(['Fulfillment', '', '', `Target: ${bu.target_qaf}%`, ...bu.monthly_fulfillment.map(v => v ?? ''), bu.ytd_fulfillment ?? '']).font = { bold: true };
-      ws.addRow([]);
+        // Section 3: QAF Prop & Fulfillment
+        ws.addRow([]);
+        ws.addRow(['', 'QAF Proporsional', '', '', '', ...bu.monthly_qaf_prop.map(v => v ?? ''), bu.ytd_qaf_prop ?? '']).font = { bold: true };
+        ws.addRow(['', 'Fulfillment', '', '', `Target: 100%`, ...bu.monthly_fulfillment.map(v => v ?? ''), bu.ytd_fulfillment ?? '']).font = { bold: true };
+        ws.addRow([]);
+      }
     }
 
     // Auto-width columns
     ws.columns.forEach(col => { col.width = 14; });
-    ws.getColumn(1).width = 20;
-    ws.getColumn(2).width = 18;
-    ws.getColumn(3).width = 16;
+    ws.getColumn(1).width = 16;
+    ws.getColumn(2).width = 20;
+    ws.getColumn(3).width = 18;
+    ws.getColumn(4).width = 16;
 
+    const fileName = showAllPlants
+      ? `QAF_Report_AllPlants_${selectedYear}.xlsx`
+      : `QAF_Report_${reportData?.plant_name || ''}_${selectedYear}.xlsx`;
     const buf = await wb.xlsx.writeBuffer();
-    saveAs(new Blob([buf]), `QAF_Report_${reportData.plant_name}_${selectedYear}.xlsx`);
-  }, [reportData, selectedYear]);
+    saveAs(new Blob([buf]), fileName);
+  }, [reportData, allPlantsData, showAllPlants, selectedYear]);
 
   return (
     <>
       {/* Toolbar */}
       <div className="relative z-50 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm rounded-3xl border border-white/40 dark:border-slate-700/40 shadow-xl shadow-slate-200/50 dark:shadow-black/20 p-4 flex flex-row items-center justify-between gap-4 flex-wrap">
         <div className="flex flex-wrap gap-2 items-center">
-          <div className="flex items-center gap-1 bg-white dark:bg-slate-700 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 shadow-sm">
+          <div className={`flex items-center gap-1 bg-white dark:bg-slate-700 px-2 py-1.5 rounded-lg border shadow-sm transition-opacity ${showAllPlants ? 'border-slate-100 dark:border-slate-700 opacity-40 pointer-events-none' : 'border-slate-200 dark:border-slate-600'}`}>
             <Factory size={14} className="text-slate-400" />
-            <select value={selectedPlantId} onChange={e => setSelectedPlantId(e.target.value)} className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none w-28">
+            <select value={selectedPlantId} onChange={e => setSelectedPlantId(e.target.value)} disabled={showAllPlants} className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none w-28 disabled:cursor-not-allowed">
               {plants.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </div>
@@ -717,6 +790,16 @@ export const QAFReportTab: React.FC = () => {
               {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - 2 + i).map(y => <option key={y} value={y}>{y}</option>)}
             </select>
           </div>
+
+          <label className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 shadow-sm cursor-pointer hover:border-blue-300 dark:hover:border-blue-500 transition-colors select-none">
+            <input
+              type="checkbox"
+              checked={showAllPlants}
+              onChange={e => setShowAllPlants(e.target.checked)}
+              className="w-3.5 h-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500/30"
+            />
+            <span className={`text-xs font-medium ${showAllPlants ? 'text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-300'}`}>Semua Plant</span>
+          </label>
         </div>
 
         <div className="flex gap-2 items-center">
@@ -778,7 +861,7 @@ export const QAFReportTab: React.FC = () => {
             )}
           </div>
 
-          <button onClick={handleExport} disabled={!reportData} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-600 text-white text-xs font-medium hover:bg-slate-800 dark:hover:bg-slate-500 transition-all shadow-sm disabled:opacity-50">
+          <button onClick={handleExport} disabled={showAllPlants ? allPlantsData.length === 0 : !reportData} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-600 text-white text-xs font-medium hover:bg-slate-800 dark:hover:bg-slate-500 transition-all shadow-sm disabled:opacity-50">
             <FileDown size={14} /> Export XLSX
           </button>
         </div>
@@ -793,6 +876,41 @@ export const QAFReportTab: React.FC = () => {
               <span className="text-sm text-slate-400">Menghitung QAF Report...</span>
             </div>
           </div>
+        ) : showAllPlants ? (
+          // ── All Plants Mode ──
+          allPlantsData.length === 0 ? (
+            <div className="flex items-center justify-center h-full py-20">
+              <div className="flex flex-col items-center gap-2 text-slate-400">
+                <Factory size={48} className="opacity-20" />
+                <p className="text-sm">Belum ada data QAF untuk semua plant.</p>
+              </div>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-300 dark:divide-slate-600">
+              {allPlantsData.map(pd => (
+                <div key={pd.plant_id}>
+                  {/* Plant Header */}
+                  <div className="px-5 py-2.5 bg-gradient-to-r from-slate-100 to-slate-50 dark:from-slate-700 dark:to-slate-700/60 border-b border-slate-200 dark:border-slate-600">
+                    <div className="flex items-center gap-2">
+                      <Factory size={15} className="text-blue-500" />
+                      <span className="font-bold text-sm text-slate-800 dark:text-slate-100">{pd.plant_name}</span>
+                      <span className="text-[10px] text-slate-400">({pd.business_units.length} unit)</span>
+                    </div>
+                  </div>
+                  <div className="divide-y divide-slate-200 dark:divide-slate-700">
+                    {pd.business_units.map(bu => (
+                      <BusinessUnitSection
+                        key={bu.business_unit_id}
+                        bu={bu}
+                        isExpanded={expandedUnits.has(bu.business_unit_id)}
+                        onToggle={() => toggleUnit(bu.business_unit_id)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
         ) : !reportData || reportData.business_units.length === 0 ? (
           <div className="flex items-center justify-center h-full py-20">
             <div className="flex flex-col items-center gap-2 text-slate-400">
@@ -954,7 +1072,7 @@ const BusinessUnitSection: React.FC<BUSectionProps> = ({ bu, isExpanded, onToggl
               </tr>
               <tr className="border-b-2 border-slate-300 dark:border-slate-500 bg-gradient-to-r from-purple-50/50 to-indigo-50/50 dark:from-purple-900/10 dark:to-indigo-900/10">
                 <td className="py-2 px-3 font-bold text-slate-700 dark:text-slate-200 sticky left-0" colSpan={3}>
-                  Fulfillment <span className="text-slate-400 font-normal">(Target: {bu.target_qaf}%)</span>
+                  Fulfillment <span className="text-slate-400 font-normal">(Target: 100%)</span>
                 </td>
                 {bu.monthly_fulfillment.map((v, mi) => (
                   <td key={mi} className={`py-2 px-1.5 text-center font-bold ${getFulfillmentColor(v)}`}>{fmtPct(v)}</td>
