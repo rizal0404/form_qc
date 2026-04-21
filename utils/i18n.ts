@@ -152,6 +152,94 @@ const translations: Translations = {
         id: 'Terjadi kesalahan saat otentikasi',
         en: 'An error occurred during authentication'
     },
+    'login.forgotPassword': {
+        id: 'Lupa kata sandi?',
+        en: 'Forgot password?'
+    },
+    'login.resetPassword.title': {
+        id: 'Reset Kata Sandi',
+        en: 'Reset Password'
+    },
+    'login.resetPassword.desc': {
+        id: 'Masukkan email Anda untuk menerima link reset kata sandi.',
+        en: 'Enter your email to receive a password reset link.'
+    },
+    'login.resetPassword.send': {
+        id: 'Kirim Link Reset',
+        en: 'Send Reset Link'
+    },
+    'login.resetPassword.backToLogin': {
+        id: 'Kembali ke login',
+        en: 'Back to login'
+    },
+    'login.resetPassword.success': {
+        id: 'Link reset kata sandi telah dikirim ke email Anda. Silakan cek inbox Anda.',
+        en: 'Password reset link has been sent to your email. Please check your inbox.'
+    },
+    'login.newPassword.title': {
+        id: 'Buat Kata Sandi Baru',
+        en: 'Create New Password'
+    },
+    'login.newPassword.label': {
+        id: 'Kata Sandi Baru',
+        en: 'New Password'
+    },
+    'login.newPassword.confirm': {
+        id: 'Konfirmasi Kata Sandi',
+        en: 'Confirm Password'
+    },
+    'login.newPassword.submit': {
+        id: 'Simpan Kata Sandi',
+        en: 'Save Password'
+    },
+    'login.newPassword.success': {
+        id: 'Kata sandi berhasil diperbarui! Silakan login.',
+        en: 'Password updated successfully! Please log in.'
+    },
+    'login.newPassword.mismatch': {
+        id: 'Kata sandi tidak cocok.',
+        en: 'Passwords do not match.'
+    },
+    'login.newPassword.tooShort': {
+        id: 'Kata sandi minimal 6 karakter.',
+        en: 'Password must be at least 6 characters.'
+    },
+    'sidebar.changePassword': {
+        id: 'Ganti Kata Sandi',
+        en: 'Change Password'
+    },
+    'sidebar.changePassword.current': {
+        id: 'Kata Sandi Saat Ini',
+        en: 'Current Password'
+    },
+    'sidebar.changePassword.new': {
+        id: 'Kata Sandi Baru',
+        en: 'New Password'
+    },
+    'sidebar.changePassword.confirm': {
+        id: 'Konfirmasi Kata Sandi Baru',
+        en: 'Confirm New Password'
+    },
+    'sidebar.changePassword.submit': {
+        id: 'Simpan',
+        en: 'Save'
+    },
+    'sidebar.changePassword.cancel': {
+        id: 'Batal',
+        en: 'Cancel'
+    },
+    'sidebar.changePassword.success': {
+        id: 'Kata sandi berhasil diubah!',
+        en: 'Password changed successfully!'
+    },
+    'sidebar.changePassword.mismatch': {
+        id: 'Kata sandi baru tidak cocok.',
+        en: 'New passwords do not match.'
+    },
+    'sidebar.changePassword.tooShort': {
+        id: 'Kata sandi minimal 6 karakter.',
+        en: 'Password must be at least 6 characters.'
+    },
 
     // View Selector Modal
     'view.selector.title': {

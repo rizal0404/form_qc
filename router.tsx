@@ -65,6 +65,11 @@ const loginRoute = createRoute({
     path: '/login',
     component: () => <Wrap><Login /></Wrap>,
     beforeLoad: () => {
+        // Allow access during password recovery flow (user has session from reset link
+        // but needs to stay on /login to set a new password)
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('type') === 'recovery') return;
+
         const { session } = getAuth();
         if (session) throw redirect({ to: '/dashboard' });
     },

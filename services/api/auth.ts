@@ -1,10 +1,15 @@
-import { supabase } from '../supabaseClient';
-import { UserProfile } from '../../types';
-
 /**
  * AUTH SERVICE
- * Handles authentication, sessions, and profile management
+ *
+ * Purpose : Handles authentication, sessions, profile management, and password operations.
+ * Caller  : services/apiProvider.ts (via api.auth), components/Sidebar.tsx (change password),
+ *           pages/Login.tsx (sign in, sign up, forgot password)
+ * Deps    : supabaseClient.ts, types/users.ts
+ * Exports : authService
+ * Side-effects: Supabase Auth API calls, sessionStorage read/write (profile cache)
  */
+import { supabase } from '../supabaseClient';
+import { UserProfile } from '../../types';
 export const authService = {
     getSession: () => supabase.auth.getSession(),
     onAuthStateChange: (callback: (event: any, session: any) => void) =>
@@ -20,6 +25,27 @@ export const authService = {
             redirectTo: window.location.origin
         }
     }),
+
+    /**
+     * Send a password reset email to the user.
+     * Supabase will email a magic link that redirects to `redirectTo` URL
+     * with a PASSWORD_RECOVERY session.
+     */
+    resetPassword: async (email: string): Promise<{ error: any }> => {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+            redirectTo: `${window.location.origin}/login?type=recovery`,
+        });
+        return { error };
+    },
+
+    /**
+     * Update the currently authenticated user's password.
+     * Requires an active session (user must be logged in).
+     */
+    updatePassword: async (newPassword: string): Promise<{ error: any }> => {
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        return { error };
+    },
 
     // Profile Management with timeout protection and caching
     getUserProfile: async (userId: string, forceRefresh = false): Promise<UserProfile> => {

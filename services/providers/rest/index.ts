@@ -17,6 +17,7 @@ import type {
 
 import { http, tokenManager, authEmitter } from './httpClient';
 import { qafClinkerService } from '../../api/qafClinker';
+import { supabase } from '../../supabaseClient';
 
 // ============================================================================
 // AUTH PROVIDER
@@ -102,7 +103,28 @@ const restAuth: AuthProvider = {
     clearProfileCache() {
         const keys = Object.keys(sessionStorage).filter(k => k.startsWith('cemlab_profile_'));
         keys.forEach(k => sessionStorage.removeItem(k));
-    }
+    },
+
+    /**
+     * Send password reset email via Supabase Auth.
+     * Works regardless of REST/Supabase data provider.
+     */
+    async resetPassword(email: string) {
+        if (!supabase) return { error: 'Supabase client not initialized' };
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+            redirectTo: `${window.location.origin}/login?type=recovery`,
+        });
+        return { error };
+    },
+
+    /**
+     * Update password for the currently authenticated user via Supabase Auth.
+     */
+    async updatePassword(newPassword: string) {
+        if (!supabase) return { error: 'Supabase client not initialized' };
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        return { error };
+    },
 };
 
 // ============================================================================

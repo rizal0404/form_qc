@@ -130,6 +130,14 @@ export function AppLayout() {
                 return;
             }
 
+            // PASSWORD_RECOVERY: User clicked reset link from email.
+            // Redirect to /login with recovery flag so Login.tsx shows the new password form.
+            if (event === 'PASSWORD_RECOVERY') {
+                setSession(sess as any);
+                window.location.href = '/login?type=recovery';
+                return;
+            }
+
             setSession(sess as any);
 
             if (sess?.user) {

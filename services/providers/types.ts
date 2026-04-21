@@ -83,6 +83,8 @@ export interface AuthProvider {
   getUserProfile(userId: string, forceRefresh?: boolean): Promise<UserProfile>;
   clearProfileCache(): void;
   signInWithGoogle?(): Promise<AuthResult>;
+  resetPassword?(email: string): Promise<{ error: any }>;
+  updatePassword?(newPassword: string): Promise<{ error: any }>;
 }
 
 // ============================================================================

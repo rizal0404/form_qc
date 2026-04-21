@@ -66,6 +66,8 @@ export const supabaseApiProvider: ApiProvider = {
         getUser: () => supabase.auth.getUser(),
         getUserProfile: (userId, forceRefresh) => authService.getUserProfile(userId, forceRefresh),
         clearProfileCache: () => authService.clearProfileCache(),
+        resetPassword: (email) => authService.resetPassword(email),
+        updatePassword: (newPassword) => authService.updatePassword(newPassword),
     },
 
     plants: plantService,

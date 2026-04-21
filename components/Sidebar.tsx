@@ -2,11 +2,18 @@
  * Sidebar — Application navigation shell.
  *
  * Refactored to include framer-motion animations, NeuralOS reference UI,
- * Search bar, and a User Profile section with embedded Theme toggle.
+ * Search bar, a User Profile section with embedded Theme toggle,
+ * and a Change Password modal for authenticated users.
+ *
+ * Purpose : Main sidebar navigation component with user profile actions.
+ * Caller  : components/layout/AppLayout.tsx
+ * Deps    : stores/appStore, stores/authStore, services/permissions,
+ *           config/navigationConfig, sidebar/ChangePasswordModal
+ * Exports : Sidebar
  */
 
 import React, { useMemo, useState } from 'react';
-import { Menu, Sun, Moon, Monitor, Sparkles, Search, ChevronDown, ChevronUp, LogOut } from 'lucide-react';
+import { Menu, Sun, Moon, Monitor, Sparkles, Search, ChevronDown, ChevronUp, LogOut, KeyRound } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from '@tanstack/react-router';
 import { useTheme } from './ThemeProvider';
@@ -15,6 +22,8 @@ import { useAuthStore } from '../stores/authStore';
 import { usePermissions } from '../services/permissions';
 import { NAVIGATION_CONFIG, filterNavByPermissions } from '../config/navigationConfig';
 import { SidebarNavSection } from './sidebar/SidebarNavSection';
+import { ChangePasswordModal } from './sidebar/ChangePasswordModal';
+import { t } from '../utils/i18n';
 
 interface SidebarProps {
   /** Whether the mobile overlay is open */
@@ -32,6 +41,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { userProfile, session, logout } = useAuthStore();
   const permissions = usePermissions(userProfile ?? null);
   const [isProfileExpanded, setIsProfileExpanded] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -143,6 +153,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </button>
                 ))}
               </div>
+              {/* Change Password Button */}
+              <button
+                onClick={() => setIsChangePasswordOpen(true)}
+                className="w-full flex items-center gap-2 px-2 py-2 text-xs font-medium text-slate-300 hover:bg-white/5 rounded-lg transition-colors"
+                title="Change Password"
+                id="sidebar-change-password-btn"
+              >
+                <KeyRound size={14} />
+                {t('sidebar.changePassword')}
+              </button>
               {/* Logout Button */}
               <button 
                 onClick={handleLogout}
@@ -237,6 +257,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
       </AnimatePresence>
+
+      {/* Change Password Modal */}
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
     </>
   );
 };
