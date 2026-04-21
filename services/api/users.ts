@@ -32,7 +32,7 @@ export const userService = {
         return data as UserLoginRecord[];
     },
     delete: async (userId: string) => {
-        const { error } = await supabase.from('user_profiles').delete().eq('id', userId);
+        const { error } = await supabase.rpc('admin_delete_user', { target_user_id: userId });
         if (error) throw error;
     }
 };
