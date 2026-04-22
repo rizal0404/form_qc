@@ -1,4 +1,5 @@
 /**
+/**
  * REST API Provider Implementation
  * 
  * Implements ApiProvider interface using REST API calls to Express backend.
@@ -11,7 +12,8 @@ import type {
     RecordProvider, UserProvider, ValidationProvider, SystemProvider,
     HourlyReportProvider, SiloProvider, QualityTargetsProvider,
     ExecutiveReportProvider, MoistureProvider, ControlSampleProvider,
-    AbnormalityProvider, FunctionsProvider, SampleBrowserProvider, CementReportConfigProvider,
+    AbnormalityProvider, FunctionsProvider, SampleBrowserProvider,
+    CementReportConfigProvider, ShiftCrewProvider,
     AuthResult, AuthSession
 } from '../types';
 
@@ -99,6 +101,10 @@ const restAuth: AuthProvider = {
         try { sessionStorage.setItem(cacheKey, JSON.stringify(data)); } catch { /* silent */ }
         return data;
     },
+
+    getShiftSetupOptions: () => http.get('/auth/shift-setup'),
+
+    createShiftSession: (input) => http.post('/auth/shift-session', input),
 
     clearProfileCache() {
         const keys = Object.keys(sessionStorage).filter(k => k.startsWith('cemlab_profile_'));
@@ -521,6 +527,39 @@ const restQafReport = {
 };
 
 // ============================================================================
+// SHIFT CREW PROVIDER (REST stubs — forward to backend)
+// ============================================================================
+
+const restShiftCrew: ShiftCrewProvider = {
+    getCrews: (plantId) =>
+        http.get('/shift-crews', plantId ? { plant_id: plantId } : {}),
+    createCrew: (input) => http.post('/shift-crews', input),
+    updateCrew: (id, updates) => http.patch(`/shift-crews/${id}`, updates),
+    deleteCrew: (id) => http.delete(`/shift-crews/${id}`),
+
+    getCrewMembers: (crewId) => http.get(`/shift-crews/${crewId}/members`),
+    setCrewMembers: (crewId, members) =>
+        http.put(`/shift-crews/${crewId}/members`, { members }),
+
+    getSchedule: (date, shiftId) =>
+        http.get('/shift-crew-schedule', shiftId ? { date, shift_id: shiftId } : { date }),
+    getScheduleRange: (startDate, endDate) =>
+        http.get('/shift-crew-schedule/range', { start_date: startDate, end_date: endDate }),
+    setSchedule: (schedules) =>
+        http.post('/shift-crew-schedule', { schedules }),
+    deleteSchedule: (scheduleDate, shiftId) =>
+        http.delete('/shift-crew-schedule', { schedule_date: scheduleDate, shift_id: shiftId }),
+
+    getOverrides: (date, shiftId) =>
+        http.get('/shift-crew-overrides', { date, shift_id: shiftId }),
+    createOverride: (input) => http.post('/shift-crew-overrides', input),
+    deleteOverride: (id) => http.delete(`/shift-crew-overrides/${id}`),
+
+    getEffectiveTeam: (date, shiftId) =>
+        http.get('/shift-crew-effective', { date, shift_id: shiftId }),
+};
+
+// ============================================================================
 // EXPORT
 // ============================================================================
 
@@ -546,6 +585,7 @@ export const restApiProvider: ApiProvider = {
     abnormality: restAbnormality,
     sampleBrowser: restSampleBrowser,
     functions: restFunctions,
+    shiftCrew: restShiftCrew,
     qafClinker: qafClinkerService,
     cementReportConfig: restCementReportConfig,
     qafReport: restQafReport,

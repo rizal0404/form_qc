@@ -1,15 +1,17 @@
 /**
  * AUTH SERVICE
  *
- * Purpose : Handles authentication, sessions, profile management, and password operations.
+ * Purpose : Handles authentication, sessions, profile management, password
+ *           operations, and login-time shift session setup.
  * Caller  : services/apiProvider.ts (via api.auth), components/Sidebar.tsx (change password),
- *           pages/Login.tsx (sign in, sign up, forgot password)
- * Deps    : supabaseClient.ts, types/users.ts
+ *           pages/Login.tsx (sign in, sign up, shift setup, forgot password)
+ * Deps    : supabaseClient.ts, shared types barrel
  * Exports : authService
- * Side-effects: Supabase Auth API calls, sessionStorage read/write (profile cache)
+ * Side-effects: Supabase Auth API calls, sessionStorage read/write (profile cache),
+ *               database reads/writes for user shift setup tables
  */
 import { supabase } from '../supabaseClient';
-import { UserProfile } from '../../types';
+import { ShiftSession, ShiftSessionInput, ShiftSetupOptions, UserProfile } from '../../types';
 export const authService = {
     getSession: () => supabase.auth.getSession(),
     onAuthStateChange: (callback: (event: any, session: any) => void) =>
@@ -25,6 +27,146 @@ export const authService = {
             redirectTo: window.location.origin
         }
     }),
+
+    getShiftSetupOptions: async (): Promise<ShiftSetupOptions> => {
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
+
+        const userId = authData.user?.id;
+        if (!userId) throw new Error('Authenticated user not found');
+
+        const { data: profile, error: profileError } = await supabase
+            .from('user_profiles')
+            .select('role')
+            .eq('id', userId)
+            .single();
+
+        if (profileError) throw profileError;
+
+        if (!profile || !['operator', 'analyst'].includes(profile.role)) {
+            return { required: false, assigned_shift_id: null, shifts: [], analysts: [] };
+        }
+
+        const today = new Date().toISOString().slice(0, 10);
+
+        const [
+            { data: shifts, error: shiftsError },
+            { data: analysts, error: analystsError },
+            { data: defaultCrewMember, error: crewError },
+            { data: overrideMember, error: overrideError }
+        ] = await Promise.all([
+            supabase.from('shifts').select('*').order('code'),
+            supabase.from('user_profiles').select('id, full_name').eq('role', 'analyst').order('full_name'),
+            supabase.from('shift_crew_members').select('crew_id').eq('user_id', userId).maybeSingle(),
+            supabase.from('shift_crew_overrides').select('crew_id, shift_id').eq('schedule_date', today).eq('replacement_user_id', userId).maybeSingle(),
+        ]);
+
+        if (shiftsError) throw shiftsError;
+        if (analystsError) throw analystsError;
+        if (crewError) throw crewError;
+        if (overrideError) throw overrideError;
+
+        let assigned_shift_id = null;
+
+        // 1. Cek override dulu (substitusi)
+        if (overrideMember?.shift_id) {
+            assigned_shift_id = overrideMember.shift_id;
+        } 
+        // 2. Cek jadwal regu default
+        else if (defaultCrewMember?.crew_id) {
+            const { data: schedData } = await supabase
+                .from('shift_crew_schedule')
+                .select('shift_id')
+                .eq('schedule_date', today)
+                .eq('crew_id', defaultCrewMember.crew_id)
+                .maybeSingle();
+            if (schedData) {
+                assigned_shift_id = schedData.shift_id;
+            }
+        }
+
+        return {
+            required: true,
+            assigned_shift_id: assigned_shift_id,
+            shifts: (shifts || []) as any,
+            analysts: (analysts || []) as any,
+        };
+    },
+
+    createShiftSession: async (input: ShiftSessionInput): Promise<ShiftSession> => {
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
+
+        const userId = authData.user?.id;
+        if (!userId) throw new Error('Authenticated user not found');
+
+        const [
+            { data: profile, error: profileError },
+            { data: shift, error: shiftError },
+        ] = await Promise.all([
+            supabase.from('user_profiles').select('full_name, role').eq('id', userId).single(),
+            supabase.from('shifts').select('id, name, code, start_time, end_time').eq('id', input.shift_id).single(),
+        ]);
+
+        if (profileError) throw profileError;
+        if (shiftError) throw shiftError;
+
+        if (!profile || !['operator', 'analyst'].includes(profile.role)) {
+            throw new Error('Shift session is only available for operator and analyst roles');
+        }
+
+        const analystIds = [input.analyst_1_user_id, input.analyst_2_user_id].filter(Boolean) as string[];
+        const analystNameMap = new Map<string, string>();
+
+        if (analystIds.length > 0) {
+            const { data: selectedAnalysts, error: selectedAnalystsError } = await supabase
+                .from('user_profiles')
+                .select('id, full_name')
+                .in('id', analystIds);
+
+            if (selectedAnalystsError) throw selectedAnalystsError;
+
+            (selectedAnalysts || []).forEach((analyst) => {
+                analystNameMap.set(analyst.id, analyst.full_name);
+            });
+        }
+
+        const { data: created, error: createError } = await supabase
+            .from('user_shift_sessions')
+            .insert({
+                user_id: userId,
+                shift_id: shift.id,
+                selection_mode: input.selection_mode,
+                operator_name: profile.full_name,
+                analyst_1_user_id: input.analyst_1_user_id || null,
+                analyst_1_name: input.analyst_1_user_id ? analystNameMap.get(input.analyst_1_user_id) || null : null,
+                analyst_2_user_id: input.analyst_2_user_id || null,
+                analyst_2_name: input.analyst_2_user_id ? analystNameMap.get(input.analyst_2_user_id) || null : null,
+                other_team_member: input.other_team_member || null,
+            })
+            .select('*')
+            .single();
+
+        if (createError) throw createError;
+
+        return {
+            id: created.id,
+            user_id: created.user_id,
+            shift_id: shift.id,
+            shift_name: shift.name,
+            shift_code: shift.code,
+            shift_start_time: shift.start_time,
+            shift_end_time: shift.end_time,
+            selection_mode: created.selection_mode,
+            operator_name: created.operator_name,
+            analyst_1_user_id: created.analyst_1_user_id,
+            analyst_1_name: created.analyst_1_name,
+            analyst_2_user_id: created.analyst_2_user_id,
+            analyst_2_name: created.analyst_2_name,
+            other_team_member: created.other_team_member,
+            created_at: created.created_at,
+        };
+    },
 
     /**
      * Send a password reset email to the user.

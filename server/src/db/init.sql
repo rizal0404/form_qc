@@ -92,6 +92,30 @@ CREATE TABLE IF NOT EXISTS operators (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS user_shift_assignments (
+    user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    shift_id UUID NOT NULL REFERENCES shifts(id) ON DELETE RESTRICT,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS user_shift_sessions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    shift_id UUID NOT NULL REFERENCES shifts(id) ON DELETE RESTRICT,
+    selection_mode TEXT NOT NULL CHECK (selection_mode IN ('auto', 'manual')),
+    operator_name TEXT NOT NULL,
+    analyst_1_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    analyst_1_name TEXT,
+    analyst_2_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    analyst_2_name TEXT,
+    other_team_member TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_shift_sessions_user_id
+    ON user_shift_sessions(user_id, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS sample_categories (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT UNIQUE NOT NULL,
@@ -657,7 +681,7 @@ DECLARE
     t TEXT;
 BEGIN
     FOR t IN SELECT unnest(ARRAY[
-        'user_profiles', 'hourly_report_templates', 'executive_report_config',
+        'user_profiles', 'user_shift_assignments', 'hourly_report_templates', 'executive_report_config',
         'executive_report_notes', 'quality_targets', 'control_sample_types',
         'control_sample_parameters', 'control_sample_true_values',
         'control_sample_records', 'control_sample_config',

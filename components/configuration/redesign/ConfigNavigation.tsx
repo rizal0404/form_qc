@@ -11,7 +11,8 @@ import {
     UserCog,
     Archive,
     HardDrive,
-    MessageCircle
+    MessageCircle,
+    CalendarDays,
 } from 'lucide-react';
 
 interface ConfigNavigationProps {
@@ -61,6 +62,7 @@ export const ConfigNavigation: React.FC<ConfigNavigationProps> = ({ activeTab, o
 
             <div className="px-3 py-2 text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">General</div>
             <NavItem id="organization" label="Organization" icon={Users} isActive={activeTab === 'organization'} onClick={() => onTabChange('organization')} />
+            <NavItem id="shift-crew" label="Regu Shift" icon={CalendarDays} isActive={activeTab === 'shift-crew'} onClick={() => onTabChange('shift-crew')} />
             <NavItem id="users" label="User Management" icon={UserCog} isActive={activeTab === 'users'} onClick={() => onTabChange('users')} />
             <NavItem id="archiving" label="System & Data" icon={Archive} isActive={activeTab === 'archiving'} onClick={() => onTabChange('archiving')} />
             <NavItem id="backup" label="Backup & Restore" icon={HardDrive} isActive={activeTab === 'backup'} onClick={() => onTabChange('backup')} />

@@ -1,3 +1,20 @@
+/**
+ * APP LAYOUT
+ *
+ * Purpose:
+ *   Hosts protected routes, boots authenticated profile state, and enforces
+ *   login-time shift setup for operator and analyst users.
+ * Caller:
+ *   router.tsx protected `_app` route.
+ * Dependencies:
+ *   authStore, apiProvider, Supabase realtime, Sidebar, CommandPalette.
+ * Main exports:
+ *   AppLayout.
+ * Side effects:
+ *   Reads auth session/profile, redirects to `/login`, and subscribes to
+ *   realtime profile updates.
+ */
+
 import React, { useEffect, useRef } from 'react';
 import { Outlet, useNavigate } from '@tanstack/react-router';
 import { PageSkeleton, CommandPalette } from '../ui';
@@ -5,13 +22,29 @@ import { useAuthStore } from '../../stores/authStore';
 import { api } from '../../services/apiProvider';
 import { supabase } from '../../services/supabaseClient';
 import { Sidebar } from '../Sidebar';
+import { ShiftExpiryModal } from '../auth/ShiftExpiryModal';
+import { useShiftAutoLogout } from '../../hooks/useShiftAutoLogout';
 import type { UserProfile } from '../../types';
 
 const DEV_BYPASS_AUTH = false;
 
 export function AppLayout() {
-    const { session, userProfile, loading, setSession, setUserProfile, setLoading, logout } = useAuthStore();
+    const {
+        session,
+        userProfile,
+        shiftSession,
+        loading,
+        setSession,
+        setUserProfile,
+        setShiftSession,
+        setRequiresShiftSetup,
+        setLoading,
+        logout,
+    } = useAuthStore();
     const navigate = useNavigate();
+
+    // Auto-logout hook: watches shift end time + 10 min grace period
+    const { isShiftExpired, dismiss: dismissExpiry } = useShiftAutoLogout();
 
     // Refs to avoid stale closures and deduplication
     const profileInFlightRef = useRef<Promise<void> | null>(null);
@@ -22,6 +55,35 @@ export function AppLayout() {
     useEffect(() => {
         userProfileRef.current = userProfile;
     }, [userProfile]);
+
+    const roleRequiresShiftSetup = (role?: string | null) =>
+        role === 'operator' || role === 'analyst';
+
+    const applyShiftSetupState = (profile: UserProfile | null, userId: string) => {
+        const currentShiftSession = useAuthStore.getState().shiftSession;
+        const validShiftSession = currentShiftSession?.user_id === userId ? currentShiftSession : null;
+
+        if (currentShiftSession && !validShiftSession) {
+            setShiftSession(null);
+        }
+
+        if (roleRequiresShiftSetup(profile?.role)) {
+            if (!validShiftSession) {
+                setRequiresShiftSetup(true);
+                navigate({ to: '/login' });
+                return;
+            }
+
+            setRequiresShiftSetup(false);
+            return;
+        }
+
+        if (validShiftSession) {
+            setShiftSession(null);
+        }
+
+        setRequiresShiftSetup(false);
+    };
 
     const fetchProfile = async (userId: string): Promise<void> => {
         if (profileInFlightRef.current && lastFetchedUserIdRef.current === userId) {
@@ -73,8 +135,13 @@ export function AppLayout() {
             // Session is already set by Login — just fetch the profile if needed
             const existingSession = useAuthStore.getState().session;
             if (existingSession?.user && !useAuthStore.getState().userProfile) {
-                fetchProfile(existingSession.user.id).finally(() => setLoading(false));
+                fetchProfile(existingSession.user.id)
+                    .then(() => applyShiftSetupState(userProfileRef.current, existingSession.user.id))
+                    .finally(() => setLoading(false));
             } else {
+                if (existingSession?.user) {
+                    applyShiftSetupState(useAuthStore.getState().userProfile, existingSession.user.id);
+                }
                 setLoading(false);
             }
         } else {
@@ -97,7 +164,9 @@ export function AppLayout() {
 
                     setSession(sess as any);
                     if (sess?.user) {
-                        fetchProfile(sess.user.id).finally(() => setLoading(false));
+                        fetchProfile(sess.user.id)
+                            .then(() => applyShiftSetupState(userProfileRef.current, sess.user.id))
+                            .finally(() => setLoading(false));
                     } else {
                         setLoading(false);
                         navigate({ to: '/login' });
@@ -148,10 +217,13 @@ export function AppLayout() {
                 if (!alreadyHaveProfile && !alreadyFetched) {
                     await fetchProfile(sess.user.id);
                 }
+                applyShiftSetupState(userProfileRef.current, sess.user.id);
                 setLoading(false);
             } else {
                 setUserProfile(null);
                 userProfileRef.current = null;
+                setShiftSession(null);
+                setRequiresShiftSetup(false);
                 setLoading(false);
                 navigate({ to: '/login' });
             }
@@ -202,7 +274,10 @@ export function AppLayout() {
                 table: 'user_profiles',
                 filter: `id=eq.${session.user.id}`,
             }, (payload) => {
-                setUserProfile(payload.new as UserProfile);
+                const nextProfile = payload.new as UserProfile;
+                setUserProfile(nextProfile);
+                userProfileRef.current = nextProfile;
+                applyShiftSetupState(nextProfile, session.user.id);
             })
             .subscribe();
 
@@ -216,6 +291,8 @@ export function AppLayout() {
     return (
         <div className="flex h-screen overflow-hidden bg-[#F8FAFC] dark:bg-slate-900 transition-colors">
             <CommandPalette />
+            {/* Shift expiry modal — blocking overlay when shift timer expires */}
+            <ShiftExpiryModal open={isShiftExpired} onDismiss={dismissExpiry} />
             {/* Sidebar is shared for all protected routes */}
             <Sidebar />
             {/* Main content — each child route (Dashboard, Report, Config…) renders here */}

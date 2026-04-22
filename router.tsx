@@ -1,3 +1,19 @@
+/**
+ * APPLICATION ROUTER
+ *
+ * Purpose:
+ *   Declares public, mobile, and protected routes with auth and permission
+ *   guards, including login routes that remain accessible during shift setup.
+ * Caller:
+ *   App.tsx via RouterProvider.
+ * Dependencies:
+ *   TanStack Router, authStore, AppLayout, PermissionService.
+ * Main exports:
+ *   router.
+ * Side effects:
+ *   Redirects users based on auth session, permissions, and shift setup state.
+ */
+
 import React, { Suspense, lazy } from 'react';
 import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router';
 import { PageSkeleton } from './components/ui';
@@ -36,6 +52,17 @@ const getAuth = () => useAuthStore.getState();
 /** Returns a PermissionService for the current user in a loader context. */
 const getPermissions = () => new PermissionService(getAuth().userProfile);
 
+const needsShiftSetup = () => {
+    const { session, userProfile, shiftSession } = getAuth();
+    if (!session || !userProfile) return false;
+    return (userProfile.role === 'operator' || userProfile.role === 'analyst') && !shiftSession;
+};
+
+const canEnterProtectedApp = () => {
+    const { session, userProfile } = getAuth();
+    return !!session && !!userProfile && !needsShiftSetup();
+};
+
 // ─── Wrapper helpers ─────────────────────────────────────────────────────────
 
 const Wrap: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -56,7 +83,9 @@ const indexRoute = createRoute({
     component: () => <Wrap><LandingPage /></Wrap>,
     beforeLoad: () => {
         const { session } = getAuth();
-        if (session) throw redirect({ to: '/dashboard' });
+        if (session) {
+            throw redirect({ to: canEnterProtectedApp() ? '/dashboard' : '/login' });
+        }
     },
 });
 
@@ -70,8 +99,7 @@ const loginRoute = createRoute({
         const params = new URLSearchParams(window.location.search);
         if (params.get('type') === 'recovery') return;
 
-        const { session } = getAuth();
-        if (session) throw redirect({ to: '/dashboard' });
+        if (canEnterProtectedApp()) throw redirect({ to: '/dashboard' });
     },
 });
 
@@ -93,6 +121,9 @@ const mobileLoginRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/mobile/login',
     component: () => <Wrap><MobileLogin /></Wrap>,
+    beforeLoad: () => {
+        if (canEnterProtectedApp()) throw redirect({ to: '/mobile' });
+    },
 });
 
 const mobileRoute = createRoute({
@@ -103,8 +134,8 @@ const mobileRoute = createRoute({
         return <Wrap><MobileDashboard userProfile={userProfile} /></Wrap>;
     },
     beforeLoad: () => {
-        const { session } = getAuth();
-        if (!session) throw redirect({ to: '/mobile/login' });
+        const { session, userProfile } = getAuth();
+        if (!session || !userProfile || needsShiftSetup()) throw redirect({ to: '/mobile/login' });
     },
 });
 

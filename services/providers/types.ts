@@ -18,6 +18,9 @@ import type {
   AppSetting, TimeSettings, GoogleSettings, ArchivingLog, ExportLog,
   QualityTarget, TargetCategory,
   HourlyReportTemplate, HourlyReportItem,
+  ShiftSetupOptions, ShiftSession, ShiftSessionInput,
+  ShiftCrew, ShiftCrewMember, ShiftCrewSchedule, ShiftCrewOverride,
+  EffectiveShiftCrew, CreateCrewInput, CrewMemberInput, ScheduleInput, OverrideInput,
 } from '../../types';
 
 import type {
@@ -77,10 +80,12 @@ export interface AuthProvider {
   signIn(email: string, password: string): Promise<AuthResult>;
   signUp(email: string, password: string, options?: { data?: any }): Promise<AuthResult>;
   signOut(): Promise<void>;
-  getSession(): Promise<{ data: { session: AuthSession | null } }>;
+  getSession(): Promise<{ data: { session: AuthSession | null }; error?: any }>;
   onAuthStateChange(callback: AuthCallback): { data: { subscription: Unsubscribe } };
   getUser(): Promise<{ data: { user: { id: string; email: string } | null } }>;
   getUserProfile(userId: string, forceRefresh?: boolean): Promise<UserProfile>;
+  getShiftSetupOptions(): Promise<ShiftSetupOptions>;
+  createShiftSession(input: ShiftSessionInput): Promise<ShiftSession>;
   clearProfileCache(): void;
   signInWithGoogle?(): Promise<AuthResult>;
   resetPassword?(email: string): Promise<{ error: any }>;
@@ -351,6 +356,7 @@ export interface AbnormalityProvider {
   createAbnormalityRecord(record: any): Promise<any>;
 }
 
+
 export interface CementReportConfigProvider {
   getConfig(sampleId: string): Promise<CementReportConfig | null>;
   saveConfig(sampleId: string, config: { hidden_param_codes: string[], moisture_sample_ids: string[], feeder_config?: FeederConfigItem[], chart_configs?: Record<string, any>, parameter_selected?: string[] }): Promise<CementReportConfig>;
@@ -359,6 +365,40 @@ export interface CementReportConfigProvider {
 /** Functions provider — replaces supabase.functions.invoke() */
 export interface FunctionsProvider {
   invoke(name: string, options?: { body?: any }): Promise<{ data: any; error: any }>;
+}
+
+// ============================================================================
+// SHIFT CREW PROVIDER
+// ============================================================================
+
+/**
+ * Manajemen regu shift: CRUD regu, anggota default, jadwal harian,
+ * override/substitusi, dan tim efektif per sesi.
+ */
+export interface ShiftCrewProvider {
+  // Crews CRUD
+  getCrews(plantId?: string): Promise<ShiftCrew[]>;
+  createCrew(input: CreateCrewInput): Promise<ShiftCrew>;
+  updateCrew(id: string, updates: Partial<ShiftCrew>): Promise<void>;
+  deleteCrew(id: string): Promise<void>;
+
+  // Crew Members
+  getCrewMembers(crewId: string): Promise<ShiftCrewMember[]>;
+  setCrewMembers(crewId: string, members: CrewMemberInput[]): Promise<void>;
+
+  // Schedule
+  getSchedule(date: string, shiftId?: string): Promise<ShiftCrewSchedule[]>;
+  getScheduleRange(startDate: string, endDate: string): Promise<ShiftCrewSchedule[]>;
+  setSchedule(schedules: ScheduleInput[]): Promise<void>;
+  deleteSchedule(scheduleDate: string, shiftId: string): Promise<void>;
+
+  // Overrides (substitusi)
+  getOverrides(date: string, shiftId: string): Promise<ShiftCrewOverride[]>;
+  createOverride(input: OverrideInput): Promise<ShiftCrewOverride>;
+  deleteOverride(id: string): Promise<void>;
+
+  // Effective team (anggota default + override gabungan)
+  getEffectiveTeam(date: string, shiftId: string): Promise<EffectiveShiftCrew | null>;
 }
 
 // ============================================================================
@@ -391,6 +431,7 @@ export interface ApiProvider {
   abnormality: AbnormalityProvider;
   sampleBrowser: SampleBrowserProvider;
   functions: FunctionsProvider;
+  shiftCrew: ShiftCrewProvider;
   qafClinker?: any; // To support legacy/static service without circular dependency issues right away
   cementReportConfig: CementReportConfigProvider;
   qafReport?: {

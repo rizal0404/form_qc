@@ -3,6 +3,7 @@
  * 
  * Wraps existing Supabase-based service files to conform to the ApiProvider interface.
  * This allows the existing code to work unchanged while enabling switching to REST.
+ * Updated: Added shiftCrew provider (Phase 2B).
  */
 
 import type { ApiProvider } from '../types';
@@ -32,6 +33,7 @@ import { qafClinkerService } from '../../api/qafClinker';
 import { sampleBrowserService } from '../../api/sampleBrowser';
 import { cementReportConfig } from '../../api/cementReportConfig';
 import { qafReportService } from '../../api/qafReport';
+import { shiftCrewSupabaseProvider } from './shiftCrewProvider';
 
 /**
  * Supabase provider — wraps existing services.
@@ -60,11 +62,40 @@ export const supabaseApiProvider: ApiProvider = {
                 error: result.error?.message,
             };
         },
-        signOut: () => authService.signOut(),
-        getSession: () => authService.getSession(),
+        signOut: async () => {
+            const { error } = await authService.signOut();
+            if (error) throw error;
+        },
+        getSession: async () => {
+            const result = await authService.getSession();
+            return {
+                data: {
+                    session: result.data.session ? {
+                        user: {
+                            id: result.data.session.user.id,
+                            email: result.data.session.user.email || '',
+                        },
+                        access_token: result.data.session.access_token,
+                    } : null,
+                },
+                error: result.error,
+            };
+        },
         onAuthStateChange: (cb) => authService.onAuthStateChange(cb),
-        getUser: () => supabase.auth.getUser(),
+        getUser: async () => {
+            const result = await supabase.auth.getUser();
+            return {
+                data: {
+                    user: result.data.user ? {
+                        id: result.data.user.id,
+                        email: result.data.user.email || '',
+                    } : null,
+                },
+            };
+        },
         getUserProfile: (userId, forceRefresh) => authService.getUserProfile(userId, forceRefresh),
+        getShiftSetupOptions: () => authService.getShiftSetupOptions(),
+        createShiftSession: (input) => authService.createShiftSession(input),
         clearProfileCache: () => authService.clearProfileCache(),
         resetPassword: (email) => authService.resetPassword(email),
         updatePassword: (newPassword) => authService.updatePassword(newPassword),
@@ -103,6 +134,7 @@ export const supabaseApiProvider: ApiProvider = {
         invoke: (name, options) => supabase.functions.invoke(name, options),
     },
 
+    shiftCrew: shiftCrewSupabaseProvider,
     qafClinker: qafClinkerService,
     cementReportConfig: cementReportConfig,
     // QAF Report - uses REST endpoints, stub here for type compatibility

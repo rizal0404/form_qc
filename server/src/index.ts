@@ -24,6 +24,10 @@
  *   /api/control-samples → Sampel Kontrol (types, params, records, config)
  *   /api/abnormality   → Abnormality Records
  *   /api/functions     → Functions Proxy (Edge Function replacement)
+ *   /api/shift-crews   → Manajemen Regu Shift (Phase 2B)
+ *   /api/shift-crew-schedule   → Jadwal Regu Harian
+ *   /api/shift-crew-overrides  → Substitusi Personil
+ *   /api/shift-crew-effective  → Tim Efektif (computed)
  */
 
 import dotenv from 'dotenv';
@@ -44,6 +48,7 @@ import usersRoutes from './routes/users';
 import systemRoutes from './routes/system';
 import reportsRoutes from './routes/reports';
 import domainsRoutes from './routes/domains';
+import shiftCrewRoutes from './routes/shiftCrew';
 
 const app = express();
 const PORT = parseInt(process.env.PORT || '3001');
@@ -96,6 +101,9 @@ app.use('/api', reportsRoutes);
 // Category: Domain-specific (silo, quality, moisture, control samples, abnormality, functions)
 app.use('/api', domainsRoutes);
 
+// Category: Manajemen Regu Shift (Phase 2B)
+app.use('/api', shiftCrewRoutes);
+
 // ──────────────────────────────────────────────
 // ERROR HANDLING
 // ──────────────────────────────────────────────
@@ -135,7 +143,8 @@ async function start() {
         console.log('   ├── /api/moisture       → Moisture Config');
         console.log('   ├── /api/control-samples → Sampel Kontrol');
         console.log('   ├── /api/abnormality    → Abnormality');
-        console.log('   └── /api/functions      → Functions Proxy');
+        console.log('   ├── /api/functions      → Functions Proxy');
+        console.log('   └── /api/shift-crews    → Manajemen Regu Shift');
     });
 }
 

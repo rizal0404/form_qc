@@ -25,6 +25,7 @@ import { MoistureConfig } from '../components/configuration/MoistureConfig';
 import { QualityTargetsConfig } from '../components/configuration/QualityTargetsConfig';
 import { WhatsAppRecipientsConfig } from '../components/configuration/WhatsAppRecipientsConfig';
 import { BackupRestore } from '../components/configuration/BackupRestore';
+import { ShiftCrewConfig } from '../components/configuration/ShiftCrewConfig';
 
 export const Configuration: React.FC<{
   onBack: () => void;
@@ -302,6 +303,13 @@ export const Configuration: React.FC<{
                   <BackupRestore
                     showMessage={showMessage}
                     isAdmin={isAdmin}
+                  />
+                )}
+                {!loading && activeTab === 'shift-crew' && (
+                  <ShiftCrewConfig
+                    plants={plants}
+                    shifts={shifts}
+                    showMessage={showMessage}
                   />
                 )}
               </div>

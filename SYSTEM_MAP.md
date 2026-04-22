@@ -48,8 +48,15 @@ Login.tsx [handleLogin]
       → bcrypt.compare → generateToken (JWT)
     → Supabase: supabase.auth.signInWithPassword
   → authStore.setSession(session)
-  → AppLayout [useEffect] → api.auth.getUserProfile(userId)
+  → api.auth.getUserProfile(userId)
   → authStore.setUserProfile(profile)
+  → [role operator | analyst]
+      → ShiftSetupModal.tsx → api.auth.getShiftSetupOptions()
+      → api.auth.createShiftSession({ shift_id, selection_mode, analyst_1_user_id, analyst_2_user_id, other_team_member })
+      → authStore.setShiftSession(shiftSession)
+  → [role admin | manager | guest]
+      → langsung navigate ke dashboard
+  → AppLayout [useEffect] → validasi profile + shiftSession sebelum protected route
   → router beforeLoad guards → PermissionService.canView(feature)
 
 Login.tsx [handleForgotPassword] — Lupa Password
@@ -149,8 +156,10 @@ form_qc/
 │       └── mobile.css
 │
 ├── components/
+│   ├── auth/
+│   │   └── ShiftSetupModal.tsx   # Modal setup shift + tim untuk login operator/analis
 │   ├── layout/
-│   │   ├── AppLayout.tsx         # Main layout (sidebar + content + auth listener)
+│   │   ├── AppLayout.tsx         # Main layout (sidebar + content + auth listener + shift setup guard)
 │   │   └── Breadcrumb.tsx
 │   ├── sidebar/
 │   │   ├── SidebarNavItem.tsx
@@ -272,7 +281,7 @@ form_qc/
 │
 ├── stores/
 │   ├── appStore.ts                # Zustand: sidebar state, plant/subUnit selection
-│   └── authStore.ts               # Zustand: session, userProfile, loading
+│   └── authStore.ts               # Zustand: session, userProfile, shiftSession, requiresShiftSetup, loading
 │
 ├── hooks/
 │   ├── index.ts                   # Barrel export
@@ -287,11 +296,12 @@ form_qc/
 │   └── useQuerySettings.ts        # TanStack Query: settings
 │
 ├── types/
-│   ├── index.ts                   # Barrel: organization, sampling, analysis, users, system, reports, moisture, controlSample, abnormality, qafReport
+│   ├── index.ts                   # Barrel: organization, sampling, analysis, users, system, reports, moisture, controlSample, abnormality, qafReport, shiftSession
 │   ├── organization.ts            # Plant, Unit, SubUnit, Shift, Operator, etc.
 │   ├── sampling.ts                # SampleDefinition, AnalysisParameter, ParameterTemplate
 │   ├── analysis.ts                # AnalysisRecord, ValidationStatus
 │   ├── users.ts                   # UserProfile, UserRole, AccessRules, PermissionLevel, FeaturePermissions, ReportPermissions, etc.
+│   ├── shiftSession.ts            # ShiftSetupOptions, ShiftSession, ShiftSessionInput
 │   ├── system.ts                  # AppSetting, TimeSettings, GoogleSettings, ArchivingLog, ExportLog
 │   ├── reports.ts                 # HourlyReportTemplate, HourlyReportItem
 │   ├── moisture.ts                # MoistureBlockConfig, MoistureBlockMaterial, MoistureBlockData
@@ -353,7 +363,7 @@ form_qc/
 │   │   ├── set-google-token/      # Google OAuth token storage
 │   │   ├── sync-powerbi/          # PowerBI data sync
 │   │   └── wuzapi-webhook/        # WuzAPI webhook handler
-│   └── migrations/                # 53 SQL migration files
+│   └── migrations/                # 54 SQL migration files
 │
 ├── scripts/                       # Utility scripts
 │   ├── sync_lims.py               # Sync dari LIMS database (Python)
@@ -393,7 +403,7 @@ form_qc/
 | File | Fungsi/Class Utama | Peran |
 |---|---|---|
 | `pages/LandingPage.tsx` | `LandingPage` | Halaman publik marketing/landing |
-| `pages/Login.tsx` | `Login` → `handleLogin()`, `handleForgotPassword()`, `handleResetPassword()` | Form login (email/password), forgot password (kirim email), dan reset password (after recovery link) |
+| `pages/Login.tsx` | `Login` → `handleLogin()`, `handleForgotPassword()`, `handleResetPassword()` | Form login (email/password), forgot password, reset password, dan setup shift untuk operator/analis |
 | `pages/Dashboard.tsx` | `Dashboard` | Shell dashboard: header, plant selector, `<Outlet />` untuk child routes |
 | `pages/Report.tsx` | `Report` → tab switching per `activeTab` prop | Container semua tab laporan (tabular, moisture, cement quality, QAF, dll) |
 | `pages/Configuration.tsx` | `Configuration` | Panel konfigurasi admin/manager — tabs: Organization, Parameters, Hourly, dll |
@@ -405,7 +415,8 @@ form_qc/
 
 | File | Fungsi Utama | Peran |
 |---|---|---|
-| `components/layout/AppLayout.tsx` | `AppLayout` | Layout utama: sidebar + content area + auth state listener |
+| `components/layout/AppLayout.tsx` | `AppLayout` | Layout utama: sidebar + content area + auth state listener + shift setup enforcement |
+| `components/auth/ShiftSetupModal.tsx` | `ShiftSetupModal` | Modal wajib pilih shift dan tim saat login operator/analis |
 | `components/Sidebar.tsx` | `Sidebar` | Navigasi sidebar (legacy) |
 | `components/dashboard/MainDashboard.tsx` | `MainDashboard` | Overview KPI + summary cards |
 | `components/dashboard/InputData.tsx` | `InputData` | Grid slot-slot sampel untuk data entry |
@@ -434,7 +445,7 @@ form_qc/
 
 | File | Store | Peran |
 |---|---|---|
-| `stores/authStore.ts` | `useAuthStore` | Session, userProfile, loading state |
+| `stores/authStore.ts` | `useAuthStore` | Session, userProfile, shiftSession, requiresShiftSetup, loading state |
 | `stores/appStore.ts` | `useAppStore` | Sidebar collapse, selectedPlantId, selectedSubUnitId, expandedMenus |
 
 ### 4.5 Backend — Express API
@@ -445,7 +456,7 @@ form_qc/
 | `server/src/config/database.ts` | `pool`, `query()`, `queryOne()`, `queryAll()` | PostgreSQL connection pool + query helpers |
 | `server/src/middleware/auth.ts` | `requireAuth`, `generateToken`, `verifyToken` | JWT authentication middleware |
 | `server/src/middleware/errorHandler.ts` | `errorHandler` | Global error handler |
-| `server/src/routes/auth.ts` | `POST /api/auth/login`, `/register`, `GET /profile` | Autentikasi |
+| `server/src/routes/auth.ts` | `POST /api/auth/login`, `/register`, `GET /profile`, `GET /shift-setup`, `POST /shift-session` | Autentikasi + setup shift login |
 | `server/src/routes/organization.ts` | `CRUD /api/plants, /units, /sub-units, /org/*` | Struktur organisasi (plant → unit → sub-unit, shift, operator) |
 | `server/src/routes/samples.ts` | `CRUD /api/samples, /parameters, /templates` | Definisi sampel & parameter analisis |
 | `server/src/routes/records.ts` | `CRUD /api/records + /aggregated` | Data analisis (save, query, aggregasi) |
@@ -480,8 +491,18 @@ plants (1)
               └─ quality_targets (N) ← target min/max per parameter
 
 user_profiles (N)
-  ├─ role: admin | manager | operator | analyst | guest
-  └─ access_rules: { permissions: { features, reports, config_tabs, analysis, scope } }
+  → role: admin | manager | operator | analyst | guest
+  → access_rules: { permissions: { features, reports, config_tabs, analysis, scope } }
+
+user_shift_assignments (1:1)
+  → user_id → user_profiles.id
+  → shift_id → shift default dari database untuk login operator/analis
+
+user_shift_sessions (N)
+  → user_id → user_profiles.id
+  → shift_id → shifts.id
+  → selection_mode: auto | manual
+  → context tim: operator_name, analyst_1, analyst_2, other_team_member
 
 hourly_report_templates (N) → hourly_report_items (N)
 whatsapp_recipients (N)
@@ -513,7 +534,7 @@ lab_results (N) ← hasil lab eksternal
 
 ### 5.3 Migration & Seed
 
-- **Lokasi migration:** `supabase/migrations/` (53 file SQL)
+- **Lokasi migration:** `supabase/migrations/` (54 file SQL)
 - **Schema init backend:** `server/src/db/init.sql` (24KB — full DDL)
 - **Migration runner:** `scripts/migrate.ts`
 - **Seed data:** Tidak ada file seed terpisah; mock data di `constants.ts`
@@ -558,3 +579,5 @@ lab_results (N) ← hasil lab eksternal
 | **`server/src/routes/domains.ts`** | File routing monolitik (39KB) — menangani 6+ domain sekaligus (silo, quality targets, moisture, control samples, abnormality, functions) |
 | **No test files** | Tidak ditemukan folder `__tests__`, `*.test.*`, atau `*.spec.*` di source code |
 | **Type definitions verbose** | `services/providers/types.ts` (404 baris) — setiap perubahan API harus update interface ini |
+
+
