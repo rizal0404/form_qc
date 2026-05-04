@@ -52,11 +52,13 @@ Login.tsx [handleLogin]
   → authStore.setUserProfile(profile)
   → [role operator | analyst]
       → ShiftSetupModal.tsx → api.auth.getShiftSetupOptions()
+        (Mencari jadwal regu hari ini dari shift_crew_schedule untuk pre-fill shift & anggota)
       → api.auth.createShiftSession({ shift_id, selection_mode, analyst_1_user_id, analyst_2_user_id, other_team_member })
       → authStore.setShiftSession(shiftSession)
   → [role admin | manager | guest]
       → langsung navigate ke dashboard
   → AppLayout [useEffect] → validasi profile + shiftSession sebelum protected route
+      → useShiftAutoLogout hook → deteksi shift expired → munculkan ShiftExpiryModal (blocking)
   → router beforeLoad guards → PermissionService.canView(feature)
 
 Login.tsx [handleForgotPassword] — Lupa Password
@@ -445,7 +447,7 @@ form_qc/
 
 | File | Store | Peran |
 |---|---|---|
-| `stores/authStore.ts` | `useAuthStore` | Session, userProfile, shiftSession, requiresShiftSetup, loading state |
+| `stores/authStore.ts` | `useAuthStore` | Session, userProfile, shiftSession, shiftExpired (untuk auto-logout), requiresShiftSetup, loading state |
 | `stores/appStore.ts` | `useAppStore` | Sidebar collapse, selectedPlantId, selectedSubUnitId, expandedMenus |
 
 ### 4.5 Backend — Express API
@@ -494,9 +496,14 @@ user_profiles (N)
   → role: admin | manager | operator | analyst | guest
   → access_rules: { permissions: { features, reports, config_tabs, analysis, scope } }
 
-user_shift_assignments (1:1)
+user_shift_assignments (1:1) ← DEPRECATED (Phase 1)
   → user_id → user_profiles.id
   → shift_id → shift default dari database untuk login operator/analis
+
+shift_crews (N) ← Phase 2 (Manajemen Regu)
+  ├─ shift_crew_members (N) ← Anggota default struktural regu
+  ├─ shift_crew_schedule (N) ← Jadwal harian regu untuk suatu shift
+  └─ shift_crew_overrides (N) ← Substitusi personil sementara (sakit/cuti)
 
 user_shift_sessions (N)
   → user_id → user_profiles.id

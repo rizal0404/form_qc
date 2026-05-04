@@ -55,19 +55,24 @@ export const labComparisonService = {
     },
 
     /**
-     * Fetch analysis_records for a sample and aggregate to daily averages
+     * Fetch analysis_records for a sample and aggregate to daily averages.
+     * 
+     * Uses Asia/Makassar (WITA, UTC+8) timezone for date boundaries and grouping,
+     * matching the behavior of the statistics calculation in Report.tsx.
+     * Each production day runs from 00:00 to 23:59 WITA.
      */
     fetchDailyAverages: async (
         sampleDefinitionId: string,
         startDate: string,
         endDate: string
     ): Promise<{ date: string; paramCode: string; avgValue: number }[]> => {
-        // Fetch all records in date range
-        const startDateTime = new Date(startDate);
-        startDateTime.setHours(0, 0, 0, 0);
+        // WITA offset is UTC+8 = 480 minutes
+        const WITA_OFFSET_MS = 8 * 60 * 60 * 1000;
 
-        const endDateTime = new Date(endDate);
-        endDateTime.setHours(23, 59, 59, 999);
+        // Build query boundaries in UTC, representing 00:00 WITA on startDate
+        // and 23:59:59.999 WITA on endDate
+        const startDateTime = new Date(`${startDate}T00:00:00+08:00`);
+        const endDateTime = new Date(`${endDate}T23:59:59.999+08:00`);
 
         const { data: records, error } = await supabase
             .from('analysis_records')
@@ -80,11 +85,15 @@ export const labComparisonService = {
         if (error) throw error;
         if (!records || records.length === 0) return [];
 
-        // Group by date and parameter, calculate averages
+        // Group by date (in Asia/Makassar timezone) and parameter, calculate averages
         const grouped: Record<string, Record<string, number[]>> = {};
 
         for (const record of records) {
-            const dateKey = record.scheduled_time.slice(0, 10); // YYYY-MM-DD
+            // Convert scheduled_time to WITA to extract the correct local date
+            const utcMs = new Date(record.scheduled_time).getTime();
+            const witaDate = new Date(utcMs + WITA_OFFSET_MS);
+            const dateKey = witaDate.toISOString().slice(0, 10); // YYYY-MM-DD in WITA
+
             if (!grouped[dateKey]) grouped[dateKey] = {};
 
             const values = record.values as Record<string, number | null>;
