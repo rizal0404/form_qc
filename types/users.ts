@@ -60,6 +60,7 @@ export type AnalysisPermissions = {
     browser_sampel?: boolean;
     abnormality?: boolean;
     composite?: boolean; // NEW: XRD/XRF composite sample analysis
+    coating_behavior?: boolean; // Coating Behavior scatter plots (SM vs AM, LP vs SM)
 };
 
 export type GranularPermissions = {

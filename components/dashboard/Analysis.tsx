@@ -4,16 +4,17 @@ import { TrendsView } from './TrendsView';
 import { HistogramReportTab } from '../reports/HistogramReportTab';
 import { LabComparisonReportTab } from '../reports/LabComparisonReportTab';
 import { ExecutiveSummaryReportTab } from '../reports/ExecutiveSummaryReportTab';
+import { CoatingBehaviorView } from '../reports/CoatingBehaviorView';
 import { useQueryMetadata } from '../../hooks';
 import { useAuthStore } from '../../stores/authStore';
 import { useAppStore } from '../../stores/appStore';
 import { UserProfile } from '../../types';
-import { TrendingUp, BarChart2, GitCompare, ClipboardList, AlertTriangle } from 'lucide-react';
+import { TrendingUp, BarChart2, GitCompare, ClipboardList, AlertTriangle, Layers } from 'lucide-react';
 import { AbnormalityView } from './AbnormalityView';
 
 interface AnalysisProps {
     /** Controlled by parent route — determines which tab is shown. */
-    activeTab?: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary' | 'abnormality';
+    activeTab?: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary' | 'abnormality' | 'coating-behavior';
     /** Optional: pass userProfile from parent to avoid reading from store */
     userProfile?: UserProfile | null;
 }
@@ -32,7 +33,7 @@ export const Analysis: React.FC<AnalysisProps> = ({
     const { selectedPlantId } = useAppStore();
 
     // Navigate to a tab using the router — updates URL + triggers RBAC guard
-    const handleTabChange = (tab: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary' | 'abnormality') => {
+    const handleTabChange = (tab: 'trends' | 'histogram' | 'lab-comparison' | 'executive-summary' | 'abnormality' | 'coating-behavior') => {
         navigate({ to: `/dashboard/analysis/${tab}` });
     };
 
@@ -91,6 +92,16 @@ export const Analysis: React.FC<AnalysisProps> = ({
                         <AlertTriangle size={14} />
                         Abnormalitas
                     </button>
+                    <button
+                        onClick={() => handleTabChange('coating-behavior')}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'coating-behavior'
+                            ? 'bg-blue-600 text-white shadow-md'
+                            : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
+                            }`}
+                    >
+                        <Layers size={14} />
+                        Coating
+                    </button>
                 </div>
             </div>
 
@@ -119,6 +130,9 @@ export const Analysis: React.FC<AnalysisProps> = ({
                 )}
                 {activeTab === 'abnormality' && (
                     <AbnormalityView />
+                )}
+                {activeTab === 'coating-behavior' && (
+                    <CoatingBehaviorView />
                 )}
             </div>
         </div>

@@ -129,6 +129,14 @@ export const NAVIGATION_CONFIG: NavItem[] = [
                 section: 'platform',
                 permission: { analysis: 'abnormality' },
             },
+            {
+                id: 'analysis-coating-behavior',
+                label: 'Coating Behavior',
+                icon: Layers,
+                path: '/dashboard/analysis/coating-behavior',
+                section: 'platform',
+                permission: { analysis: 'coating_behavior' },
+            },
         ],
     },
 

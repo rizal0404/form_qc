@@ -283,6 +283,18 @@ const analysisAbnormalityRoute = createRoute({
     },
 });
 
+/** Analysis — Coating Behavior. */
+const analysisCoatingBehaviorRoute = createRoute({
+    getParentRoute: () => dashboardRoute,
+    path: '/analysis/coating-behavior',
+    component: () => <Wrap><Analysis activeTab="coating-behavior" /></Wrap>,
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('analysis')) throw redirect({ to: '/dashboard' });
+        if (!perms.canAccessAnalysis('coating_behavior')) throw redirect({ to: '/dashboard' });
+    },
+});
+
 // ─── Report Routes (Nested) ────────────────────────────────────────────────────
 
 /**
@@ -470,6 +482,7 @@ const routeTree = rootRoute.addChildren([
             analysisExecutiveSummaryRoute,
             analysisBrowserSampelRoute,
             analysisAbnormalityRoute,
+            analysisCoatingBehaviorRoute,
         ]),
         // Reports — flat routes under appLayoutRoute (each renders Report with activeTab directly)
         reportsRoute,
