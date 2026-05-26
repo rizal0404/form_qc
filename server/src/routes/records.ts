@@ -25,26 +25,54 @@ router.post('/records', requireAuth, asyncHandler(async (req, res) => {
         throw new ApiError('sample_definition_id and scheduled_time required', 400);
     }
 
-    const result = await insertReturning(
+    let recordId = (r.id && !r.id.startsWith('phantom-')) ? r.id : null;
+
+    if (!recordId) {
+        // Query to check if a record already exists for this slot
+        const existing = await query(
+            'SELECT id FROM analysis_records WHERE sample_definition_id = $1 AND scheduled_time = $2',
+            [r.sample_definition_id, r.scheduled_time]
+        );
+        if (existing.rows.length > 0) {
+            recordId = existing.rows[0].id;
+        }
+    }
+
+    const result: any = await insertReturning(
         `INSERT INTO analysis_records 
-     (id, sample_definition_id, scheduled_time, collected_time, status, shift, operator, values, production_values, direction_values, notes, entered_by, validation_status)
-     VALUES (COALESCE($1, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-     ON CONFLICT (id) DO UPDATE SET
-       collected_time = EXCLUDED.collected_time,
-       status = EXCLUDED.status,
-       shift = EXCLUDED.shift,
-       operator = EXCLUDED.operator,
-       values = EXCLUDED.values,
-       production_values = EXCLUDED.production_values,
-       direction_values = EXCLUDED.direction_values,
-       notes = EXCLUDED.notes,
-       entered_by = EXCLUDED.entered_by,
-       validation_status = EXCLUDED.validation_status
-     RETURNING *`,
-        [r.id, r.sample_definition_id, r.scheduled_time, r.collected_time, r.status || 'scheduled',
+      (id, sample_definition_id, scheduled_time, collected_time, status, shift, operator, values, production_values, direction_values, notes, entered_by, validation_status)
+      VALUES (COALESCE($1, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+      ON CONFLICT (id) DO UPDATE SET
+        collected_time = EXCLUDED.collected_time,
+        status = EXCLUDED.status,
+        shift = EXCLUDED.shift,
+        operator = EXCLUDED.operator,
+        values = EXCLUDED.values,
+        production_values = EXCLUDED.production_values,
+        direction_values = EXCLUDED.direction_values,
+        notes = EXCLUDED.notes,
+        entered_by = EXCLUDED.entered_by,
+        validation_status = EXCLUDED.validation_status
+      RETURNING *`,
+        [recordId, r.sample_definition_id, r.scheduled_time, r.collected_time, r.status || 'scheduled',
         r.shift, r.operator, JSON.stringify(r.values || {}), JSON.stringify(r.production_values || {}),
         JSON.stringify(r.direction_values || {}), r.notes, r.entered_by, r.validation_status || 'none']
     );
+
+    // Save abnormalities if provided
+    if (Array.isArray(r._abnormalityIds) && r._abnormalityIds.length > 0) {
+        // Delete existing abnormalities
+        await query('DELETE FROM analysis_abnormalities WHERE analysis_record_id = $1', [result.id]);
+
+        // Insert new ones
+        for (const abnormalityId of r._abnormalityIds) {
+            await query(
+                'INSERT INTO analysis_abnormalities (analysis_record_id, abnormality_record_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+                [result.id, abnormalityId]
+            );
+        }
+    }
+
     res.json(result);
 }));
 

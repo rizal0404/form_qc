@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Save, Activity, CheckCircle2, Clock, FlaskConical, AlertCircle, BarChart3, Lock, ShieldCheck, FileEdit, AlertTriangle, Plus, Trash2 } from 'lucide-react';
-import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator, UserRole, AccessRules, ParameterCategory, DirectionValues, SiloDestination, DustDestination } from '../types';
+import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator, UserRole, AccessRules, ParameterCategory, DirectionValues, SiloDestination, DustDestination, QualityTarget } from '../types';
 import { AbnormalityRecord, AnalysisAbnormality } from '../types/abnormality';
 import { calculateValues } from '../services/formulaEngine';
 import { api } from '../services/apiProvider';
 import { getShiftForTime, getShiftNameForTime } from '../services/timeUtils';
+import { AbnormalityRequiredPopup, OutOfTargetParam } from './AbnormalityRequiredPopup';
 
 interface Props {
     isOpen: boolean;
@@ -159,6 +160,11 @@ export const AnalysisModal: React.FC<Props> = ({
     const [selectedKategori, setSelectedKategori] = useState<string>('');
     const [selectedAbnormalDesc, setSelectedAbnormalDesc] = useState<string>('');
 
+    // Out-of-target abnormality forcing states
+    const [qualityTargets, setQualityTargets] = useState<QualityTarget[]>([]);
+    const [showAbnormalityPopup, setShowAbnormalityPopup] = useState(false);
+    const [outOfTargetParams, setOutOfTargetParams] = useState<OutOfTargetParam[]>([]);
+
     // State for inline "Add New" at each level
     const [isAddingKategori, setIsAddingKategori] = useState(false);
     const [isAddingDesc, setIsAddingDesc] = useState(false);
@@ -271,6 +277,22 @@ export const AnalysisModal: React.FC<Props> = ({
             setAbnormalDescList([]);
         }
     }, [isOpen, sampleDef]);
+
+    // Fetch quality targets for the parameters of this sample definition when opened
+    useEffect(() => {
+        if (isOpen && parameters.length > 0) {
+            const qualityParamIds = parameters
+                .filter(p => p.parameter_type === 'quality' || !p.parameter_type)
+                .map(p => p.id);
+            if (qualityParamIds.length > 0) {
+                api.qualityTargets.getByParameterIds(qualityParamIds, 'standard')
+                    .then(setQualityTargets)
+                    .catch(e => console.error('Failed to fetch quality targets:', e));
+            } else {
+                setQualityTargets([]);
+            }
+        }
+    }, [isOpen, parameters]);
 
     // Fetch abnormal descriptions when kategori changes
     useEffect(() => {
@@ -431,6 +453,59 @@ export const AnalysisModal: React.FC<Props> = ({
         });
     };
 
+    const executeSave = (abnormalitiesToSave: AbnormalityRecord[] = selectedAbnormalities) => {
+        setAnimate(false);
+
+        const finalQualityValues: Record<string, number | null> = {};
+        Object.entries(qualityValues).forEach(([k, v]) => {
+            if (v === '' || v === null || v === undefined) {
+                finalQualityValues[k] = null;
+            } else {
+                const parsed = parseFloat(v as string);
+                finalQualityValues[k] = isFinite(parsed) ? parsed : null;
+            }
+        });
+
+        const finalProductionValues: Record<string, number | null> = {};
+        Object.entries(productionValues).forEach(([k, v]) => {
+            if (v === '' || v === null || v === undefined) {
+                finalProductionValues[k] = null;
+            } else {
+                const parsed = parseFloat(v as string);
+                finalProductionValues[k] = isFinite(parsed) ? parsed : null;
+            }
+        });
+
+        if (onSessionUpdate && (operator !== defaultOperator || shift !== defaultShift)) {
+            onSessionUpdate(operator, shift);
+        }
+
+        setTimeout(() => {
+            // Auto-calculate shift from scheduled_time for consistency
+            const calculatedShift = getShiftNameForTime(new Date(record.scheduled_time), shifts);
+            const finalShift = calculatedShift || shift; // Fallback to manual selection if no match
+
+            const abnormalityIds = abnormalitiesToSave.map(a => a.id);
+
+            onSave({
+                ...record,
+                values: finalQualityValues,
+                production_values: finalProductionValues,
+                direction_values: directionValues,
+                status: status as any,
+                shift: finalShift,
+                operator,
+                notes,
+                collected_time: new Date().toISOString(),
+                _abnormalityIds: abnormalityIds as any
+            });
+
+            // Abnormality linkage is handled inside recordService.save() via _abnormalityIds
+
+            onClose();
+        }, 300);
+    };
+
     const handleSave = () => {
         if (initialRecordStatus === 'validated' && !notes.trim()) {
             alert("Because this record was previously validated, you must provide a reason in the 'Notes' field for any changes.");
@@ -479,57 +554,47 @@ export const AnalysisModal: React.FC<Props> = ({
             }
         }
 
-        setAnimate(false);
-
-        const finalQualityValues: Record<string, number | null> = {};
-        Object.entries(qualityValues).forEach(([k, v]) => {
-            if (v === '' || v === null || v === undefined) {
-                finalQualityValues[k] = null;
-            } else {
-                const parsed = parseFloat(v as string);
-                finalQualityValues[k] = isFinite(parsed) ? parsed : null;
+        // Check for out-of-target quality parameters
+        const outOfTarget: OutOfTargetParam[] = [];
+        parameters.filter(p => p.parameter_type === 'quality' || !p.parameter_type).forEach(p => {
+            const target = qualityTargets.find(t => t.parameter_id === p.id);
+            if (target) {
+                const valStr = qualityValues[p.code];
+                if (valStr !== undefined && valStr !== null && valStr !== '') {
+                    const val = typeof valStr === 'number' ? valStr : parseFloat(valStr as string);
+                    if (!isNaN(val)) {
+                        const isMinOut = target.min_value !== null && val < target.min_value;
+                        const isMaxOut = target.max_value !== null && val > target.max_value;
+                        if (isMinOut || isMaxOut) {
+                            outOfTarget.push({
+                                paramCode: p.code,
+                                paramName: p.name,
+                                actualValue: val,
+                                minTarget: target.min_value,
+                                maxTarget: target.max_value,
+                                unit: p.unit || ''
+                            });
+                        }
+                    }
+                }
             }
         });
 
-        const finalProductionValues: Record<string, number | null> = {};
-        Object.entries(productionValues).forEach(([k, v]) => {
-            if (v === '' || v === null || v === undefined) {
-                finalProductionValues[k] = null;
-            } else {
-                const parsed = parseFloat(v as string);
-                finalProductionValues[k] = isFinite(parsed) ? parsed : null;
-            }
-        });
-
-        if (onSessionUpdate && (operator !== defaultOperator || shift !== defaultShift)) {
-            onSessionUpdate(operator, shift);
+        if (outOfTarget.length > 0 && selectedAbnormalities.length === 0) {
+            setOutOfTargetParams(outOfTarget);
+            setShowAbnormalityPopup(true);
+            return;
         }
 
-        setTimeout(() => {
-            // Auto-calculate shift from scheduled_time for consistency
-            const calculatedShift = getShiftNameForTime(new Date(record.scheduled_time), shifts);
-            const finalShift = calculatedShift || shift; // Fallback to manual selection if no match
+        executeSave();
+    };
 
-            onSave({
-                ...record,
-                values: finalQualityValues,
-                production_values: finalProductionValues,
-                direction_values: directionValues,
-                status: status as any,
-                shift: finalShift,
-                operator,
-                notes,
-                collected_time: new Date().toISOString()
-            });
-
-            // Save selected abnormalities (skip for phantom/new records - will be saved after record is created)
-            if (!record.id.startsWith('phantom-')) {
-                const abnormalityIds = selectedAbnormalities.map(a => a.id);
-                api.abnormality.saveAnalysisAbnormalities(record.id, abnormalityIds).catch(console.error);
-            }
-
-            onClose();
-        }, 300);
+    const handleAbnormalityRequiredConfirm = (abnormality: AbnormalityRecord) => {
+        const exists = selectedAbnormalities.find(a => a.id === abnormality.id);
+        const newList = exists ? selectedAbnormalities : [...selectedAbnormalities, abnormality];
+        setSelectedAbnormalities(newList);
+        setShowAbnormalityPopup(false);
+        executeSave(newList);
     };
 
     const handleClose = () => {
@@ -989,6 +1054,13 @@ export const AnalysisModal: React.FC<Props> = ({
                     )}
                 </div>
 
+                <AbnormalityRequiredPopup
+                    isOpen={showAbnormalityPopup}
+                    onClose={() => setShowAbnormalityPopup(false)}
+                    outOfTargetParams={outOfTargetParams}
+                    sampleCategory={sampleDef.category || ''}
+                    onConfirm={handleAbnormalityRequiredConfirm}
+                />
             </div>
         </div >,
         portalTarget

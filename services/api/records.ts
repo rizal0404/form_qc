@@ -70,10 +70,33 @@ export const recordService = {
         })) as any[];
     },
 
-    save: async (record: AnalysisRecord) => {
-        const { id, ...payload } = record;
+    save: async (record: AnalysisRecord & { _abnormalityIds?: string[] }) => {
+        // Strip _abnormalityIds — it's NOT a DB column, just metadata for the abnormality linkage
+        const { _abnormalityIds, ...recordWithoutMeta } = record as any;
+        const { id, ...payload } = recordWithoutMeta;
+
         // Check if ID is a phantom or missing (which means it's a new record)
-        const isPhantom = id ? id.startsWith('phantom-') : true;
+        let isPhantom = id ? id.startsWith('phantom-') : true;
+        let finalId = id;
+
+        // If it's a phantom, check if a record already exists for this slot to avoid race conditions/409s
+        if (isPhantom) {
+            try {
+                const { data: existing } = await supabase
+                    .from('analysis_records')
+                    .select('id')
+                    .eq('sample_definition_id', payload.sample_definition_id)
+                    .eq('scheduled_time', payload.scheduled_time)
+                    .maybeSingle();
+
+                if (existing?.id) {
+                    isPhantom = false;
+                    finalId = existing.id;
+                }
+            } catch (err) {
+                console.error('Error checking for existing record:', err);
+            }
+        }
 
         const finalPayload = {
             ...payload,
@@ -81,7 +104,9 @@ export const recordService = {
             direction_values: payload.direction_values || {}
         };
 
-        const upsertData = (isPhantom && id) ? { ...finalPayload } : (isPhantom && !id ? finalPayload : record);
+        // For phantom records: omit the phantom id so Supabase auto-generates a UUID
+        // For real records: include the id so upsert matches the existing row (primary key)
+        const upsertData = isPhantom ? { ...finalPayload } : { id: finalId, ...finalPayload };
 
         const { data, error } = await supabase
             .from('analysis_records')
@@ -90,6 +115,26 @@ export const recordService = {
             .single();
 
         if (error) throw error;
+
+        // Save selected abnormalities if provided
+        if (_abnormalityIds && _abnormalityIds.length > 0) {
+            await supabase
+                .from('analysis_abnormalities')
+                .delete()
+                .eq('analysis_record_id', data.id);
+
+            const insertData = _abnormalityIds.map(abnormalityId => ({
+                analysis_record_id: data.id,
+                abnormality_record_id: abnormalityId
+            }));
+
+            const { error: insertError } = await supabase
+                .from('analysis_abnormalities')
+                .insert(insertData);
+
+            if (insertError) console.error('Failed to save abnormalities:', insertError);
+        }
+
         return data as AnalysisRecord;
     }
 };
