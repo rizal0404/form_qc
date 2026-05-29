@@ -34,7 +34,7 @@ const COATING_ZONES = {
 
 const LP_BANDS = {
     low: 23,
-    high: 28,
+    high: 27,
 };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -697,7 +697,7 @@ export const CoatingBehaviorView: React.FC = () => {
             backgroundColor: 'transparent',
             title: {
                 text: 'Liquid Phase vs Silica Ratio',
-                subtext: 'LP (%) vs SM — Guide: 23–28% normal range',
+                subtext: 'LP (%) vs SM — Guide: 23–27% normal range',
                 left: 'center',
                 top: 8,
                 textStyle: { fontSize: 16, fontWeight: 'bold' },
@@ -760,15 +760,15 @@ export const CoatingBehaviorView: React.FC = () => {
                 nameLocation: 'middle',
                 nameGap: 30,
                 min: 2,
-                max: 3,
+                max: 2.7,
                 splitLine: { lineStyle: { type: 'dashed', opacity: 0.3 } },
             },
             yAxis: {
                 name: 'Liquid Phase (%)',
                 nameLocation: 'middle',
                 nameGap: 40,
-                min: 20,
-                max: 30,
+                min: 22,
+                max: 29,
                 splitLine: { lineStyle: { type: 'dashed', opacity: 0.3 } },
             },
             series: [
@@ -788,7 +788,7 @@ export const CoatingBehaviorView: React.FC = () => {
                         label: {
                             show: true,
                             position: 'insideRight',
-                            formatter: 'Normal Range\n23–28%',
+                            formatter: 'Normal Range\n23–27%',
                             fontSize: 10,
                             color: 'rgba(59, 130, 246, 0.6)',
                         },
@@ -816,7 +816,7 @@ export const CoatingBehaviorView: React.FC = () => {
                             {
                                 yAxis: LP_BANDS.high,
                                 lineStyle: { color: 'rgba(239, 68, 68, 0.5)' },
-                                label: { formatter: '> 28% High LP', color: '#ef4444' },
+                                label: { formatter: '> 27% High LP', color: '#ef4444' },
                             },
                         ],
                     },
