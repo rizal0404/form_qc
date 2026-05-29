@@ -29,5 +29,6 @@ export {
   recordService,
   orgService,
   systemService,
-  validationService
+  validationService,
+  ncqrService
 } from './api/index';

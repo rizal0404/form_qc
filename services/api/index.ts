@@ -24,6 +24,7 @@ export { labComparisonService } from './labComparison';
 export { executiveReport } from './executiveReport';
 export { sampleBrowserService } from './sampleBrowser';
 export { abnormalityService } from './abnormality';
+export { ncqrService } from './ncqr';
 
 // Import for unified api object
 import { authService } from './auth';
@@ -44,6 +45,7 @@ import { labComparisonService } from './labComparison';
 import { executiveReport } from './executiveReport';
 import { sampleBrowserService } from './sampleBrowser';
 import { abnormalityService } from './abnormality';
+import { ncqrService } from './ncqr';
 
 /**
  * Unified API object for backward compatibility
@@ -71,7 +73,8 @@ export const api = {
     labComparison: labComparisonService,
     executiveReport: executiveReport,
     sampleBrowser: sampleBrowserService,
-    abnormality: abnormalityService
+    abnormality: abnormalityService,
+    ncqr: ncqrService
 };
 
 

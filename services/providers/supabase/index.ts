@@ -34,6 +34,7 @@ import { sampleBrowserService } from '../../api/sampleBrowser';
 import { cementReportConfig } from '../../api/cementReportConfig';
 import { qafReportService } from '../../api/qafReport';
 import { shiftCrewSupabaseProvider } from './shiftCrewProvider';
+import { ncqrService } from '../../api/ncqr';
 
 /**
  * Supabase provider — wraps existing services.
@@ -118,6 +119,7 @@ export const supabaseApiProvider: ApiProvider = {
     executiveReport: executiveReport,
     moisture: moistureService,
     abnormality: abnormalityService,
+    ncqr: ncqrService,
     sampleBrowser: sampleBrowserService,
 
     controlSample: {

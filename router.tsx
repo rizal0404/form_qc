@@ -33,6 +33,8 @@ const OfflineData = lazy(() => import('./pages/OfflineData').then(m => ({ defaul
 const SampelKontrolPage = lazy(() => import('./pages/SampelKontrolPage'));
 const MobileDashboard = lazy(() => import('./pages/mobile/MobileDashboard').then(m => ({ default: m.MobileDashboard })));
 const MobileLogin = lazy(() => import('./pages/mobile/MobileLogin').then(m => ({ default: m.MobileLogin })));
+const NcqrIncidentPage = lazy(() => import('./pages/NcqrIncidentPage').then(m => ({ default: m.NcqrIncidentPage })));
+const NcqrConfigPage = lazy(() => import('./components/ncqr/NcqrConfigPage').then(m => ({ default: m.NcqrConfigPage })));
 
 // Dashboard child views
 const MainDashboard = lazy(() => import('./components/dashboard/MainDashboard').then(m => ({ default: m.MainDashboard })));
@@ -445,6 +447,32 @@ const sampelKontrolRoute = createRoute({
     },
 });
 
+const ncqrIncidentsRoute = createRoute({
+    getParentRoute: () => appLayoutRoute,
+    path: '/ncqr/incidents',
+    component: () => <Wrap><NcqrIncidentPage /></Wrap>,
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('ncqr')) throw redirect({ to: '/dashboard' });
+    },
+});
+
+const ncqrConfigRoute = createRoute({
+    getParentRoute: () => appLayoutRoute,
+    path: '/ncqr/config',
+    component: function NcqrConfigWrapper() {
+        return (
+            <Wrap>
+                <NcqrConfigPage onBack={() => window.history.back()} />
+            </Wrap>
+        );
+    },
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('configuration')) throw redirect({ to: '/dashboard' });
+    },
+});
+
 // ─── 404 Route ─────────────────────────────────────────────────────────────────
 
 const notFoundRoute = createRoute({
@@ -495,6 +523,8 @@ const routeTree = rootRoute.addChildren([
         dataQaRoute,
         offlineEntryRoute,
         sampelKontrolRoute,
+        ncqrIncidentsRoute,
+        ncqrConfigRoute,
     ]),
     notFoundRoute,
 ]);

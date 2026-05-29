@@ -164,27 +164,27 @@ export class PermissionService {
             admin: {
                 dashboard: 'full', input_data: 'full', input_data_hourly: 'full', input_data_daily: 'full',
                 analysis: 'full', report: 'full', sampel_kontrol: 'full', offline_input: 'full',
-                data_qa: 'full', configuration: 'full',
+                data_qa: 'full', configuration: 'full', ncqr: 'full',
             },
             manager: {
                 dashboard: 'view', input_data: 'view', input_data_hourly: 'view', input_data_daily: 'view',
                 analysis: 'view', report: 'full', sampel_kontrol: 'view', offline_input: 'view',
-                data_qa: 'view', configuration: 'view',
+                data_qa: 'view', configuration: 'view', ncqr: 'view',
             },
             operator: {
                 dashboard: 'view', input_data: 'edit', input_data_hourly: 'edit', input_data_daily: 'none',
                 analysis: 'view', report: 'view', sampel_kontrol: 'edit', offline_input: 'edit',
-                data_qa: 'edit', configuration: 'none',
+                data_qa: 'edit', configuration: 'none', ncqr: 'view',
             },
             analyst: {
                 dashboard: 'view', input_data: 'edit', input_data_hourly: 'none', input_data_daily: 'edit',
                 analysis: 'view', report: 'view', sampel_kontrol: 'edit', offline_input: 'edit',
-                data_qa: 'none', configuration: 'none',
+                data_qa: 'none', configuration: 'none', ncqr: 'view',
             },
             guest: {
                 dashboard: 'none', input_data: 'none', input_data_hourly: 'none', input_data_daily: 'none',
                 analysis: 'none', report: 'view', sampel_kontrol: 'none', offline_input: 'none',
-                data_qa: 'none', configuration: 'none',
+                data_qa: 'none', configuration: 'none', ncqr: 'none',
             },
         };
 

@@ -23,6 +23,7 @@ export type FeaturePermissions = {
     offline_input?: PermissionLevel;
     data_qa?: PermissionLevel;
     configuration?: PermissionLevel;
+    ncqr?: PermissionLevel;
 };
 
 export type ScopePermissions = {

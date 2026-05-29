@@ -13,7 +13,7 @@ import type {
     HourlyReportProvider, SiloProvider, QualityTargetsProvider,
     ExecutiveReportProvider, MoistureProvider, ControlSampleProvider,
     AbnormalityProvider, FunctionsProvider, SampleBrowserProvider,
-    CementReportConfigProvider, ShiftCrewProvider,
+    CementReportConfigProvider, ShiftCrewProvider, NcqrProvider,
     AuthResult, AuthSession
 } from '../types';
 
@@ -559,6 +559,21 @@ const restShiftCrew: ShiftCrewProvider = {
         http.get('/shift-crew-effective', { date, shift_id: shiftId }),
 };
 
+const restNcqr: NcqrProvider = {
+    getIncidents: (filter) => http.get('/ncqr/incidents', filter),
+    getIncidentById: (id) => http.get(`/ncqr/incidents/${id}`),
+    updateResponse: (id, data) => http.post(`/ncqr/incidents/${id}/response`, data),
+    verifyAndClose: (id, data) => http.post(`/ncqr/incidents/${id}/verify`, data),
+    getConfig: (plantId) => http.get('/ncqr/config', { plant_id: plantId }),
+    upsertConfig: (config) => http.post('/ncqr/config', config),
+    getParameters: (subUnitId) => http.get('/ncqr/parameters', subUnitId ? { sub_unit_id: subUnitId } : {}),
+    assignParameter: (subUnitId, parameterId) => http.post('/ncqr/parameters', { sub_unit_id: subUnitId, parameter_id: parameterId }),
+    removeParameter: (id) => http.delete(`/ncqr/parameters/${id}`),
+    getUserAssignments: (plantId) => http.get('/ncqr/user-assignments', { plant_id: plantId }),
+    upsertUserAssignment: (assignment) => http.post('/ncqr/user-assignments', assignment),
+    removeUserAssignment: (id) => http.delete(`/ncqr/user-assignments/${id}`),
+};
+
 // ============================================================================
 // EXPORT
 // ============================================================================
@@ -583,6 +598,7 @@ export const restApiProvider: ApiProvider = {
     moisture: restMoisture,
     controlSample: restControlSample,
     abnormality: restAbnormality,
+    ncqr: restNcqr,
     sampleBrowser: restSampleBrowser,
     functions: restFunctions,
     shiftCrew: restShiftCrew,

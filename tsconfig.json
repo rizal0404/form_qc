@@ -27,5 +27,12 @@
     },
     "allowImportingTsExtensions": true,
     "noEmit": true
-  }
+  },
+  "exclude": [
+    "supabase",
+    "server",
+    "scripts",
+    "node_modules",
+    "dist"
+  ]
 }

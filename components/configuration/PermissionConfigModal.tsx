@@ -41,6 +41,7 @@ const FEATURE_LABELS: Record<keyof FeaturePermissions, string> = {
     offline_input: 'Offline Input',
     data_qa: 'Data QA',
     configuration: 'Configuration',
+    ncqr: 'NCQR Incident',
 };
 
 const REPORT_LABELS: Record<keyof ReportPermissions, string> = {

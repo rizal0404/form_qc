@@ -8,7 +8,7 @@
 import {
     LayoutGrid, Clock, Calendar, Activity, TrendingUp, BarChart2,
     GitCompare, ClipboardList, Search, AlertTriangle, Table as TableIcon,
-    Droplets, Package, Layers, Settings, Database, FileSpreadsheet,
+    Droplets, Package, Layers, Settings, Database, FileSpreadsheet, ShieldAlert,
     type LucideIcon,
 } from 'lucide-react';
 import type { FeaturePermissions, ReportPermissions, AnalysisPermissions } from '../types';
@@ -136,6 +136,31 @@ export const NAVIGATION_CONFIG: NavItem[] = [
                 path: '/dashboard/analysis/coating-behavior',
                 section: 'platform',
                 permission: { analysis: 'coating_behavior' },
+            },
+        ],
+    },
+    {
+        id: 'ncqr',
+        label: 'NCQR',
+        icon: ShieldAlert,
+        path: '/ncqr/incidents',
+        section: 'platform',
+        permission: { feature: 'ncqr' },
+        children: [
+            {
+                id: 'ncqr-incidents',
+                label: 'NCQR Incident',
+                icon: AlertTriangle,
+                path: '/ncqr/incidents',
+                section: 'platform',
+            },
+            {
+                id: 'ncqr-config',
+                label: 'NCQR Configuration',
+                icon: Settings,
+                path: '/ncqr/config',
+                section: 'platform',
+                permission: { feature: 'configuration' },
             },
         ],
     },
