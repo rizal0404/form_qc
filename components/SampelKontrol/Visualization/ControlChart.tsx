@@ -18,10 +18,37 @@ interface Props {
     isCompact?: boolean;
 }
 
+/**
+ * Find the true value whose effective period covers the given date.
+ * allTrueValues must be sorted by effective_date ascending.
+ * Falls back to the most recent true value if no exact period match exists.
+ */
+function getTrueValueForDate(
+    allTrueValues: ControlSampleTrueValue[],
+    date: string
+): ControlSampleTrueValue | null {
+    // First try exact period match
+    for (let i = allTrueValues.length - 1; i >= 0; i--) {
+        const tv = allTrueValues[i];
+        if (tv.effective_date <= date && (!tv.end_date || tv.end_date >= date)) {
+            return tv;
+        }
+    }
+    // Fallback: most recent true value whose effective_date <= date
+    // (period may have expired but it's the closest reference)
+    for (let i = allTrueValues.length - 1; i >= 0; i--) {
+        const tv = allTrueValues[i];
+        if (tv.effective_date <= date) {
+            return tv;
+        }
+    }
+    return null;
+}
+
 export default function ControlChart({ selectedType, selectedParameter, isCompact }: Props) {
     const [records, setRecords] = useState<ControlSampleRecord[]>([]);
     const [config, setConfig] = useState<ControlSampleConfig | null>(null);
-    const [trueValue, setTrueValue] = useState<ControlSampleTrueValue | null>(null);
+    const [allTrueValues, setAllTrueValues] = useState<ControlSampleTrueValue[]>([]);
     const [parameter, setParameter] = useState<ControlSampleParameter | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -49,12 +76,12 @@ export default function ControlChart({ selectedType, selectedParameter, isCompac
             const [recordData, configData, tvData, allParams] = await Promise.all([
                 controlSampleApi.records.getByDateRange(selectedType.id, dateRange),
                 controlSampleApi.config.getByParameter(selectedType.id, selectedParameter),
-                controlSampleApi.trueValues.getActive(selectedType.id),
+                controlSampleApi.trueValues.getByDateRange(selectedType.id, dateRange.startDate, dateRange.endDate),
                 controlSampleApi.parameters.getByType(selectedType.id),
             ]);
             setRecords(recordData);
             setConfig(configData);
-            setTrueValue(tvData);
+            setAllTrueValues(tvData);
 
             const param = allParams.find(p => p.code === selectedParameter);
             setParameter(param || null);
@@ -82,32 +109,62 @@ export default function ControlChart({ selectedType, selectedParameter, isCompac
         }
     };
 
+    /**
+     * Compute per-record limits relative to the per-period target.
+     * If config has explicit limits + target, the "band width" (offset) is preserved
+     * but shifted to the per-period target. Otherwise, stdDev-based fallback.
+     */
+    const computeLimits = (
+        periodTarget: number,
+        configObj: ControlSampleConfig | null,
+        recordValues: number[]
+    ): { lowerLimit: number; upperLimit: number } => {
+        // If config has both target and explicit limits, compute the offset from config's
+        // own target and apply it to the period's true value target
+        if (configObj?.target_value != null && configObj?.lower_limit != null && configObj?.upper_limit != null) {
+            const configTarget = Number(configObj.target_value);
+            const upperOffset = Number(configObj.upper_limit) - configTarget;
+            const lowerOffset = configTarget - Number(configObj.lower_limit);
+            return {
+                lowerLimit: periodTarget - lowerOffset,
+                upperLimit: periodTarget + upperOffset,
+            };
+        }
+
+        // If config has explicit limits but no target, use them as absolute values
+        if (configObj?.lower_limit != null && configObj?.upper_limit != null) {
+            return {
+                lowerLimit: Number(configObj.lower_limit),
+                upperLimit: Number(configObj.upper_limit),
+            };
+        }
+
+        // Fallback: compute from stdDev
+        const multiplier = configObj?.precision_multiplier ?? 3;
+        if (recordValues.length > 1) {
+            const avg = recordValues.reduce((a, b) => a + b, 0) / recordValues.length;
+            const variance = recordValues.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / (recordValues.length - 1);
+            const stdDev = Math.sqrt(variance);
+            return {
+                lowerLimit: configObj?.lower_limit != null ? Number(configObj.lower_limit) : (periodTarget - multiplier * stdDev),
+                upperLimit: configObj?.upper_limit != null ? Number(configObj.upper_limit) : (periodTarget + multiplier * stdDev),
+            };
+        }
+
+        return {
+            lowerLimit: configObj?.lower_limit != null ? Number(configObj.lower_limit) : periodTarget * 0.95,
+            upperLimit: configObj?.upper_limit != null ? Number(configObj.upper_limit) : periodTarget * 1.05,
+        };
+    };
+
     const chartData = useMemo((): ControlChartDataPoint[] => {
         if (records.length === 0 || !selectedParameter) return [];
 
-        const target = Number(config?.target_value ?? trueValue?.values[selectedParameter] ?? 0);
-        let lowerLimit = config?.lower_limit != null ? Number(config.lower_limit) : undefined;
-        let upperLimit = config?.upper_limit != null ? Number(config.upper_limit) : undefined;
-
-        if (lowerLimit === undefined || upperLimit === undefined) {
-            const values = records
-                .map(r => r.values[selectedParameter])
-                .filter((v) => v !== null && v !== undefined)
-                .map(Number);
-
-            if (values.length > 1) {
-                const avg = values.reduce((a, b) => a + b, 0) / values.length;
-                const variance = values.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / (values.length - 1);
-                const stdDev = Math.sqrt(variance);
-                const multiplier = config?.precision_multiplier ?? 3;
-
-                lowerLimit = lowerLimit ?? (target - multiplier * stdDev);
-                upperLimit = upperLimit ?? (target + multiplier * stdDev);
-            } else {
-                lowerLimit = lowerLimit ?? target * 0.95;
-                upperLimit = upperLimit ?? target * 1.05;
-            }
-        }
+        // Pre-compute all valid values for stdDev fallback calculation
+        const allValidValues = records
+            .map(r => r.values[selectedParameter])
+            .filter((v): v is number => v !== null && v !== undefined)
+            .map(Number);
 
         return records.map(record => {
             let value = record.values[selectedParameter] ?? null;
@@ -118,23 +175,32 @@ export default function ControlChart({ selectedType, selectedParameter, isCompac
             }
 
             const numValue = value !== null ? Number(value) : null;
-            const isOutOfSpec = numValue !== null && (numValue < lowerLimit! || numValue > upperLimit!);
+
+            // Find the true value for this specific record's date
+            // Priority: true value for date > config target > fallback 0
+            const matchingTv = getTrueValueForDate(allTrueValues, record.analysis_date);
+            const target = Number(matchingTv?.values[selectedParameter] ?? config?.target_value ?? 0);
+            const { lowerLimit, upperLimit } = computeLimits(target, config, allValidValues);
+            const isOutOfSpec = numValue !== null && (numValue < lowerLimit || numValue > upperLimit);
 
             return {
                 date: record.analysis_date,
                 value: numValue,
                 target,
-                lowerLimit: lowerLimit!,
-                upperLimit: upperLimit!,
+                lowerLimit,
+                upperLimit,
                 isOutOfSpec,
             };
         });
-    }, [records, selectedParameter, config, trueValue, parameter]);
+    }, [records, selectedParameter, config, allTrueValues, parameter]);
 
     const yDomain = useMemo(() => {
         if (chartData.length === 0) return [0, 100];
         const values = chartData.map(d => d.value).filter((v): v is number => v !== null);
-        const allValues = [...values, chartData[0]?.target ?? 0, chartData[0]?.lowerLimit ?? 0, chartData[0]?.upperLimit ?? 0];
+        const allTargets = chartData.map(d => d.target);
+        const allLower = chartData.map(d => d.lowerLimit);
+        const allUpper = chartData.map(d => d.upperLimit);
+        const allValues = [...values, ...allTargets, ...allLower, ...allUpper];
         const min = Math.min(...allValues);
         const max = Math.max(...allValues);
         const padding = (max - min) * 0.2;
@@ -144,10 +210,6 @@ export default function ControlChart({ selectedType, selectedParameter, isCompac
     const option = useMemo<EChartsOption>(() => {
         if (chartData.length === 0) return {};
 
-        const target = chartData[0]?.target;
-        const lowerLimit = chartData[0]?.lowerLimit;
-        const upperLimit = chartData[0]?.upperLimit;
-
         return {
             tooltip: {
                 trigger: 'axis',
@@ -156,7 +218,8 @@ export default function ControlChart({ selectedType, selectedParameter, isCompac
                 textStyle: { color: '#334155' },
                 formatter: (params: any) => {
                     if (!params || !params.length) return '';
-                    const dataPoint = chartData[params[0].dataIndex];
+                    const dataIndex = params[0].dataIndex;
+                    const dataPoint = chartData[dataIndex];
                     const dateStr = new Date(dataPoint.date).toLocaleDateString(undefined, { dateStyle: 'long' });
 
                     return `
@@ -168,9 +231,17 @@ export default function ControlChart({ selectedType, selectedParameter, isCompac
                                 <span style="font-size: 10px; font-weight: bold; color: #64748b; text-transform: uppercase;">Aktual</span>
                                 <span style="font-size: 14px; font-family: monospace; font-weight: 900; color: #2563eb;">${dataPoint.value?.toFixed(2) ?? 'N/A'}</span>
                             </div>
+                            <div style="display: flex; justify-content: space-between; gap: 32px; align-items: center; margin-bottom: 2px; opacity: 0.6;">
+                                <span style="font-size: 10px; font-weight: bold; color: #10b981; text-transform: uppercase;">Target</span>
+                                <span style="font-size: 12px; font-family: monospace; font-weight: bold; color: #10b981;">${dataPoint.target?.toFixed(2)}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; gap: 32px; align-items: center; margin-bottom: 2px; opacity: 0.5;">
+                                <span style="font-size: 9px; font-weight: bold; color: #3b82f6; text-transform: uppercase;">Batas Bawah</span>
+                                <span style="font-size: 11px; font-family: monospace; font-weight: bold; color: #3b82f6;">${dataPoint.lowerLimit?.toFixed(2)}</span>
+                            </div>
                             <div style="display: flex; justify-content: space-between; gap: 32px; align-items: center; opacity: 0.5;">
-                                <span style="font-size: 10px; font-weight: bold; color: #64748b; text-transform: uppercase;">Target</span>
-                                <span style="font-size: 12px; font-family: monospace; font-weight: bold;">${dataPoint.target?.toFixed(2)}</span>
+                                <span style="font-size: 9px; font-weight: bold; color: #ef4444; text-transform: uppercase;">Batas Atas</span>
+                                <span style="font-size: 11px; font-family: monospace; font-weight: bold; color: #ef4444;">${dataPoint.upperLimit?.toFixed(2)}</span>
                             </div>
                         </div>
                     `;
@@ -206,6 +277,7 @@ export default function ControlChart({ selectedType, selectedParameter, isCompac
                 splitLine: { lineStyle: { type: 'dashed', color: '#e2e8f0' } }
             },
             series: [
+                // Main data series
                 {
                     name: 'Hasil Analisis',
                     type: 'line',
@@ -222,40 +294,48 @@ export default function ControlChart({ selectedType, selectedParameter, isCompac
                     lineStyle: { width: 3, color: '#3b82f6' },
                     symbol: 'circle',
                     connectNulls: true,
-                    markLine: {
-                        symbol: ['none', 'none'],
-                        label: { show: false },
-                        data: [
-                            target != null && !isNaN(target) ? { yAxis: target, name: 'Target', lineStyle: { color: '#10b981', width: 2, type: 'dashed' } } : null,
-                            lowerLimit != null && !isNaN(lowerLimit) ? { yAxis: lowerLimit, name: 'Batas Bawah', lineStyle: { color: '#3b82f6', width: 1, type: [8, 4] } } : null,
-                            upperLimit != null && !isNaN(upperLimit) ? { yAxis: upperLimit, name: 'Batas Atas', lineStyle: { color: '#ef4444', width: 1, type: [8, 4] } } : null
-                        ].filter(Boolean)
-                    }
+                    z: 10,
                 },
+                // Target line — stepped, per-data-point
                 {
                     name: 'Target',
                     type: 'line',
-                    data: [],
+                    data: chartData.map(d => d.target),
                     itemStyle: { color: '#10b981' },
-                    lineStyle: { color: '#10b981', width: 2, type: 'dashed' }
+                    lineStyle: { color: '#10b981', width: 2, type: 'solid' },
+                    symbol: 'none',
+                    step: 'end',
+                    z: 5,
                 },
+                // Lower limit line — stepped, per-data-point
                 {
                     name: 'Batas Bawah',
                     type: 'line',
-                    data: [],
+                    data: chartData.map(d => d.lowerLimit),
                     itemStyle: { color: '#3b82f6' },
-                    lineStyle: { color: '#3b82f6', width: 1, type: [8, 4] }
+                    lineStyle: { color: '#3b82f6', width: 1.5, type: [8, 4] },
+                    symbol: 'none',
+                    step: 'end',
+                    z: 5,
                 },
+                // Upper limit line — stepped, per-data-point
                 {
                     name: 'Batas Atas',
                     type: 'line',
-                    data: [],
+                    data: chartData.map(d => d.upperLimit),
                     itemStyle: { color: '#ef4444' },
-                    lineStyle: { color: '#ef4444', width: 1, type: [8, 4] }
-                }
+                    lineStyle: { color: '#ef4444', width: 1.5, type: [8, 4] },
+                    symbol: 'none',
+                    step: 'end',
+                    z: 5,
+                },
             ]
         };
     }, [chartData, yDomain]);
+
+    // Summary stats: show latest period values
+    const latestTrueValue = allTrueValues.length > 0 ? allTrueValues[allTrueValues.length - 1] : null;
+    const summaryTarget = Number(latestTrueValue?.values[selectedParameter] ?? config?.target_value ?? 0);
 
     if (!selectedType || !selectedParameter) {
         return (
@@ -350,16 +430,23 @@ export default function ControlChart({ selectedType, selectedParameter, isCompac
             {!isCompact && (
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="bg-emerald-500/5 border border-emerald-500/10 p-4 rounded-2xl">
-                        <div className="text-[9px] font-black text-emerald-600 uppercase tracking-widest mb-1">Nilai Target</div>
-                        <div className="text-lg font-mono font-black text-emerald-700">{chartData[0]?.target?.toFixed(2) || '—'}</div>
+                        <div className="text-[9px] font-black text-emerald-600 uppercase tracking-widest mb-1">
+                            Nilai Target
+                            {allTrueValues.length > 1 && (
+                                <span className="ml-1 px-1 py-0.5 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-500 rounded text-[7px]">
+                                    {allTrueValues.length} Periode
+                                </span>
+                            )}
+                        </div>
+                        <div className="text-lg font-mono font-black text-emerald-700">{summaryTarget ? summaryTarget.toFixed(2) : '—'}</div>
                     </div>
                     <div className="bg-blue-500/5 border border-blue-500/10 p-4 rounded-2xl">
                         <div className="text-[9px] font-black text-blue-600 uppercase tracking-widest mb-1">Batas Bawah (BB)</div>
-                        <div className="text-lg font-mono font-black text-blue-700">{chartData[0]?.lowerLimit?.toFixed(2) || '—'}</div>
+                        <div className="text-lg font-mono font-black text-blue-700">{chartData[chartData.length - 1]?.lowerLimit?.toFixed(2) || '—'}</div>
                     </div>
                     <div className="bg-red-500/5 border border-red-500/10 p-4 rounded-2xl">
                         <div className="text-[9px] font-black text-red-600 uppercase tracking-widest mb-1">Batas Atas (BA)</div>
-                        <div className="text-lg font-mono font-black text-red-700">{chartData[0]?.upperLimit?.toFixed(2) || '—'}</div>
+                        <div className="text-lg font-mono font-black text-red-700">{chartData[chartData.length - 1]?.upperLimit?.toFixed(2) || '—'}</div>
                     </div>
                     <div className="bg-slate-500/5 border border-slate-500/10 p-4 rounded-2xl">
                         <div className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">Total Catatan</div>

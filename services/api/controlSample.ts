@@ -204,6 +204,22 @@ export const controlSampleTrueValueApi = {
     },
 
     /**
+     * Get all true values that overlap with a date range.
+     * Returns all true values where: effective_date <= endDate AND (end_date IS NULL OR end_date >= startDate)
+     */
+    getByDateRange: async (typeId: string, startDate: string, endDate: string): Promise<ControlSampleTrueValue[]> => {
+        const { data, error } = await supabase
+            .from('control_sample_true_values')
+            .select('*')
+            .eq('control_sample_type_id', typeId)
+            .lte('effective_date', endDate)
+            .or(`end_date.is.null,end_date.gte.${startDate}`)
+            .order('effective_date', { ascending: true });
+        if (error) throw error;
+        return data || [];
+    },
+
+    /**
      * Create true value
      */
     create: async (trueValue: Omit<ControlSampleTrueValue, 'id' | 'created_at' | 'updated_at'>): Promise<ControlSampleTrueValue> => {

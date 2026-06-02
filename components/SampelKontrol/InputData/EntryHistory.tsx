@@ -13,11 +13,38 @@ interface EditingRecord {
     values: Record<string, number | null>;
 }
 
+/**
+ * Find the true value whose effective period covers the given date.
+ * allTrueValues must be sorted by effective_date ascending.
+ * Falls back to the most recent true value if no exact period match exists.
+ */
+function getTrueValueForDate(
+    allTrueValues: ControlSampleTrueValue[],
+    date: string
+): ControlSampleTrueValue | null {
+    // First try exact period match
+    for (let i = allTrueValues.length - 1; i >= 0; i--) {
+        const tv = allTrueValues[i];
+        if (tv.effective_date <= date && (!tv.end_date || tv.end_date >= date)) {
+            return tv;
+        }
+    }
+    // Fallback: most recent true value whose effective_date <= date
+    // (period may have expired but it's the closest reference)
+    for (let i = allTrueValues.length - 1; i >= 0; i--) {
+        const tv = allTrueValues[i];
+        if (tv.effective_date <= date) {
+            return tv;
+        }
+    }
+    return null;
+}
+
 export default function EntryHistory({ selectedType }: Props) {
     const [records, setRecords] = useState<ControlSampleRecord[]>([]);
     const [parameters, setParameters] = useState<ControlSampleParameter[]>([]);
     const [configs, setConfigs] = useState<ControlSampleConfig[]>([]);
-    const [activeTrueValue, setActiveTrueValue] = useState<ControlSampleTrueValue | null>(null);
+    const [allTrueValues, setAllTrueValues] = useState<ControlSampleTrueValue[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [dateRange, setDateRange] = useState<ControlSampleDateRange>(() => {
@@ -29,6 +56,11 @@ export default function EntryHistory({ selectedType }: Props) {
             endDate: end.toISOString().split('T')[0],
         };
     });
+
+    // The "primary" true value to display in the Target row (for dateRange.startDate)
+    const activeTrueValue = useMemo(() => {
+        return getTrueValueForDate(allTrueValues, dateRange.startDate);
+    }, [allTrueValues, dateRange.startDate]);
 
     // Edit states
     const [editingRecord, setEditingRecord] = useState<EditingRecord | null>(null);
@@ -48,16 +80,16 @@ export default function EntryHistory({ selectedType }: Props) {
         setLoading(true);
         setError(null);
         try {
-            const [data, paramData, configData, activeTVData] = await Promise.all([
+            const [data, paramData, configData, tvData] = await Promise.all([
                 controlSampleApi.records.getByDateRange(selectedType.id, dateRange),
                 controlSampleApi.parameters.getByType(selectedType.id),
                 controlSampleApi.config.getByType(selectedType.id),
-                controlSampleApi.trueValues.getActive(selectedType.id)
+                controlSampleApi.trueValues.getByDateRange(selectedType.id, dateRange.startDate, dateRange.endDate)
             ]);
             setRecords(data);
             setParameters(paramData);
             setConfigs(configData);
-            setActiveTrueValue(activeTVData);
+            setAllTrueValues(tvData);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Gagal memuat data riwayat');
         } finally {
@@ -168,13 +200,14 @@ export default function EntryHistory({ selectedType }: Props) {
         );
     }
 
-    const getOutlierStatus = (code: string, value: number | null) => {
+    const getOutlierStatus = (code: string, value: number | null, recordDate: string) => {
         if (value === null || value === undefined) return 'normal';
 
         const config = configs.find(c => c.parameter_code === code);
-        // Target priority: Config -> TrueValue
-        const tvVal = activeTrueValue?.values[code];
-        const target = config?.target_value ?? tvVal;
+        // Find the true value for this specific record's date
+        const matchingTv = getTrueValueForDate(allTrueValues, recordDate);
+        const tvVal = matchingTv?.values[code];
+        const target = tvVal ?? config?.target_value;
 
         if (target === undefined) return 'normal';
 
@@ -183,10 +216,13 @@ export default function EntryHistory({ selectedType }: Props) {
         const multiplier = config?.precision_multiplier ?? 3;
 
         if (config?.upper_limit !== undefined) {
-            // Derive sigma from limits assuming limits are Target +/- Multiplier*Sigma
-            sigma = (config.upper_limit - target) / multiplier;
+            // Derive sigma from config's own reference (config.target_value), not period target.
+            // This preserves the intended band width even when true value changes per period.
+            const sigmaRef = config?.target_value ?? target;
+            sigma = Math.abs(config.upper_limit - sigmaRef) / multiplier;
         } else if (config?.lower_limit !== undefined) {
-            sigma = (target - config.lower_limit) / multiplier;
+            const sigmaRef = config?.target_value ?? target;
+            sigma = Math.abs(sigmaRef - config.lower_limit) / multiplier;
         } else {
             // Fallback to calculated stats
             if (stats[code]) {
@@ -317,7 +353,19 @@ export default function EntryHistory({ selectedType }: Props) {
                                         );
                                     })}
                                     <td className="px-4 py-3 text-right">
-                                        <span className="text-[9px] font-bold text-emerald-500/50">AKTIF</span>
+                                        <div className="text-right">
+                                            <span className="text-[9px] font-bold text-emerald-500/50 block">AKTIF</span>
+                                            {activeTrueValue.effective_date && (
+                                                <span className="text-[8px] text-slate-400 block font-bold leading-none mt-0.5">
+                                                    {new Date(activeTrueValue.effective_date).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })}
+                                                </span>
+                                            )}
+                                            {allTrueValues.length > 1 && (
+                                                <span className="text-[7px] text-amber-500 block font-bold leading-none mt-1">
+                                                    {allTrueValues.length} Periode
+                                                </span>
+                                            )}
+                                        </div>
                                     </td>
                                 </tr>
                             )}
@@ -340,7 +388,7 @@ export default function EntryHistory({ selectedType }: Props) {
                                     </td>
                                     {paramCodes.map(code => {
                                         const val = record.values[code];
-                                        const status = getOutlierStatus(code, val);
+                                        const status = getOutlierStatus(code, val, record.analysis_date);
                                         return (
                                             <td key={code} className={`px-2 py-2 text-center border-l border-transparent relative
                                                 ${status === 'outlier' ? 'bg-red-100 dark:bg-red-900/40' : ''}

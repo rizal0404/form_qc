@@ -42,7 +42,7 @@ export default function StatisticsTable({ selectedType }: Props) {
             const [recordData, paramData, tvData] = await Promise.all([
                 controlSampleApi.records.getByDateRange(selectedType.id, dateRange),
                 controlSampleApi.parameters.getByType(selectedType.id),
-                controlSampleApi.trueValues.getActive(selectedType.id),
+                controlSampleApi.trueValues.getActive(selectedType.id, dateRange.startDate),
             ]);
             setRecords(recordData);
             setParameters(paramData);
