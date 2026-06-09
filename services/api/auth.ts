@@ -12,6 +12,13 @@
  */
 import { supabase } from '../supabaseClient';
 import { ShiftSession, ShiftSessionInput, ShiftSetupOptions, UserProfile } from '../../types';
+import { APP_URL } from '../../constants';
+
+const getAuthRedirectUrl = (path: string) => {
+    const baseUrl = APP_URL || window.location.origin;
+    return new URL(path, baseUrl).toString();
+};
+
 export const authService = {
     getSession: () => supabase.auth.getSession(),
     onAuthStateChange: (callback: (event: any, session: any) => void) =>
@@ -24,7 +31,7 @@ export const authService = {
     signInWithGoogle: () => supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-            redirectTo: window.location.origin
+            redirectTo: getAuthRedirectUrl('/')
         }
     }),
 
@@ -175,7 +182,7 @@ export const authService = {
      */
     resetPassword: async (email: string): Promise<{ error: any }> => {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
-            redirectTo: `${window.location.origin}/login?type=recovery`,
+            redirectTo: getAuthRedirectUrl('/login?type=recovery'),
         });
         return { error };
     },

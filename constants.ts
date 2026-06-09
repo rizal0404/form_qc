@@ -5,6 +5,7 @@ import { Plant, ProductionUnit, SampleDefinition, AnalysisParameter, ParameterTe
 const env = typeof import.meta !== 'undefined' ? import.meta.env : process.env;
 export const SUPABASE_URL = env?.VITE_SUPABASE_URL || '';
 export const SUPABASE_ANON_KEY = env?.VITE_SUPABASE_ANON_KEY || '';
+export const APP_URL = env?.VITE_APP_URL || '';
 
 // Common Cement Formulas (Bogue & Moduli)
 // Using simplified JS-compatible syntax

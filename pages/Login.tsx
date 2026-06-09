@@ -23,6 +23,13 @@ import { ShiftSetupModal } from '../components/auth/ShiftSetupModal';
 import type { ShiftSession, UserProfile } from '../types';
 
 const SHIFT_REQUIRED_ROLES = new Set(['operator', 'analyst']);
+type LoginMode = 'signin' | 'signup' | 'reset' | 'recovery';
+
+function isPasswordRecoveryUrl() {
+  const query = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  return query.get('type') === 'recovery' || hash.get('type') === 'recovery';
+}
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -40,9 +47,10 @@ export const Login: React.FC = () => {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [mode, setMode] = useState<LoginMode>(() => isPasswordRecoveryUrl() ? 'recovery' : 'signin');
   const [message, setMessage] = useState('');
   const [shiftSetupOpen, setShiftSetupOpen] = useState(false);
 
@@ -53,6 +61,11 @@ export const Login: React.FC = () => {
     let cancelled = false;
 
     const bootstrapShiftSetup = async () => {
+      if (mode === 'recovery') {
+        setShiftSetupOpen(false);
+        return;
+      }
+
       if (!session?.user?.id) {
         setShiftSetupOpen(false);
         return;
@@ -83,7 +96,7 @@ export const Login: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [session?.user?.id, userProfile?.id, userProfile?.role, shiftSession?.id, setRequiresShiftSetup, setUserProfile]);
+  }, [mode, session?.user?.id, userProfile?.id, userProfile?.role, shiftSession?.id, setRequiresShiftSetup, setUserProfile]);
 
   const handleShiftSetupComplete = (createdShiftSession: ShiftSession) => {
     setShiftSession(createdShiftSession);
@@ -145,6 +158,85 @@ export const Login: React.FC = () => {
     }
   };
 
+  const switchMode = (nextMode: LoginMode) => {
+    setMode(nextMode);
+    setError('');
+    setMessage('');
+    setPassword('');
+    setConfirmPassword('');
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError('');
+    setMessage('');
+
+    try {
+      if (!api.auth.resetPassword) {
+        throw new Error('Reset password is not supported by the current API provider.');
+      }
+
+      const { error: resetError } = await api.auth.resetPassword(email);
+      if (resetError) {
+        throw new Error(typeof resetError === 'string' ? resetError : resetError.message || 'Reset password failed');
+      }
+
+      setMessage(t('login.resetPassword.success'));
+    } catch (err: any) {
+      setError(err.message || t('login.error.generic'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError('');
+    setMessage('');
+
+    try {
+      if (password.length < 6) {
+        throw new Error(t('login.newPassword.tooShort'));
+      }
+      if (password !== confirmPassword) {
+        throw new Error(t('login.newPassword.mismatch'));
+      }
+      if (!api.auth.updatePassword) {
+        throw new Error('Update password is not supported by the current API provider.');
+      }
+
+      const { error: updateError } = await api.auth.updatePassword(password);
+      if (updateError) {
+        throw new Error(typeof updateError === 'string' ? updateError : updateError.message || 'Update password failed');
+      }
+
+      api.auth.clearProfileCache();
+      try {
+        await api.auth.signOut();
+      } finally {
+        logout();
+      }
+
+      window.history.replaceState(null, '', '/login');
+      setMode('signin');
+      setPassword('');
+      setConfirmPassword('');
+      setMessage(t('login.newPassword.success'));
+    } catch (err: any) {
+      setError(err.message || t('login.error.generic'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const getTitle = () => {
+    if (mode === 'reset') return t('login.resetPassword.title');
+    if (mode === 'recovery') return t('login.newPassword.title');
+    return mode === 'signin' ? t('login.signin.title') : t('login.signup.title');
+  };
+
   return (
     <>
       <div className="min-h-screen bg-slate-100 dark:bg-slate-950 flex items-center justify-center p-4 transition-colors">
@@ -156,7 +248,7 @@ export const Login: React.FC = () => {
 
           <div className="p-8">
             <h2 className="text-xl font-semibold text-gray-800 dark:text-slate-100 mb-6 text-center transition-colors">
-              {mode === 'signin' ? t('login.signin.title') : t('login.signup.title')}
+              {getTitle()}
             </h2>
 
             {error && (
@@ -173,67 +265,158 @@ export const Login: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleAuth} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1 transition-colors">{t('login.email')}</label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500" size={18} />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded focus:ring-2 focus:ring-cement-500 focus:border-cement-500 dark:focus:border-cement-500 outline-none text-slate-900 dark:text-white transition-colors"
-                    placeholder="lab@cement.com"
-                    required
-                  />
+            {mode === 'reset' ? (
+              <form onSubmit={handleResetPassword} className="space-y-4">
+                <p className="text-sm text-gray-500 dark:text-slate-400">{t('login.resetPassword.desc')}</p>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1 transition-colors">{t('login.email')}</label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500" size={18} />
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded focus:ring-2 focus:ring-cement-500 focus:border-cement-500 dark:focus:border-cement-500 outline-none text-slate-900 dark:text-white transition-colors"
+                      placeholder="lab@cement.com"
+                      required
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1 transition-colors">{t('login.password')}</label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500" size={18} />
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded focus:ring-2 focus:ring-cement-500 focus:border-cement-500 dark:focus:border-cement-500 outline-none text-slate-900 dark:text-white transition-colors"
-                    placeholder="........"
-                    required
-                  />
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full bg-cement-800 text-white py-2 rounded hover:bg-cement-900 transition-colors font-medium flex items-center justify-center gap-2 disabled:opacity-70"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin" /> {t('login.button.processing')}
+                    </>
+                  ) : (
+                    t('login.resetPassword.send')
+                  )}
+                </button>
+              </form>
+            ) : mode === 'recovery' ? (
+              <form onSubmit={handleUpdatePassword} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1 transition-colors">{t('login.newPassword.label')}</label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500" size={18} />
+                    <input
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded focus:ring-2 focus:ring-cement-500 focus:border-cement-500 dark:focus:border-cement-500 outline-none text-slate-900 dark:text-white transition-colors"
+                      placeholder="........"
+                      minLength={6}
+                      required
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full bg-cement-800 text-white py-2 rounded hover:bg-cement-900 transition-colors font-medium flex items-center justify-center gap-2 disabled:opacity-70"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 size={18} className="animate-spin" /> {t('login.button.processing')}
-                  </>
-                ) : (
-                  mode === 'signin' ? t('login.button.signin') : t('login.button.register')
-                )}
-              </button>
-            </form>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1 transition-colors">{t('login.newPassword.confirm')}</label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500" size={18} />
+                    <input
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded focus:ring-2 focus:ring-cement-500 focus:border-cement-500 dark:focus:border-cement-500 outline-none text-slate-900 dark:text-white transition-colors"
+                      placeholder="........"
+                      minLength={6}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full bg-cement-800 text-white py-2 rounded hover:bg-cement-900 transition-colors font-medium flex items-center justify-center gap-2 disabled:opacity-70"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin" /> {t('login.button.processing')}
+                    </>
+                  ) : (
+                    t('login.newPassword.submit')
+                  )}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleAuth} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1 transition-colors">{t('login.email')}</label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500" size={18} />
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded focus:ring-2 focus:ring-cement-500 focus:border-cement-500 dark:focus:border-cement-500 outline-none text-slate-900 dark:text-white transition-colors"
+                      placeholder="lab@cement.com"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1 transition-colors">{t('login.password')}</label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500" size={18} />
+                    <input
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded focus:ring-2 focus:ring-cement-500 focus:border-cement-500 dark:focus:border-cement-500 outline-none text-slate-900 dark:text-white transition-colors"
+                      placeholder="........"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full bg-cement-800 text-white py-2 rounded hover:bg-cement-900 transition-colors font-medium flex items-center justify-center gap-2 disabled:opacity-70"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin" /> {t('login.button.processing')}
+                    </>
+                  ) : (
+                    mode === 'signin' ? t('login.button.signin') : t('login.button.register')
+                  )}
+                </button>
+              </form>
+            )}
 
             <div className="mt-6 text-center text-sm text-gray-500 dark:text-slate-400 transition-colors">
               {mode === 'signin' ? (
                 <>
                   {t('login.noAccount')}{' '}
-                  <button onClick={() => { setMode('signup'); setError(''); }} className="text-cement-700 dark:text-cement-400 font-semibold hover:underline transition-colors">
+                  <button onClick={() => switchMode('signup')} className="text-cement-700 dark:text-cement-400 font-semibold hover:underline transition-colors">
                     {t('login.button.register')}
                   </button>
+                  <div className="mt-2">
+                    <button onClick={() => switchMode('reset')} className="text-cement-700 dark:text-cement-400 font-semibold hover:underline transition-colors">
+                      {t('login.forgotPassword')}
+                    </button>
+                  </div>
                 </>
-              ) : (
+              ) : mode === 'signup' ? (
                 <>
                   {t('login.hasAccount')}{' '}
-                  <button onClick={() => { setMode('signin'); setError(''); }} className="text-cement-700 dark:text-cement-400 font-semibold hover:underline transition-colors">
+                  <button onClick={() => switchMode('signin')} className="text-cement-700 dark:text-cement-400 font-semibold hover:underline transition-colors">
                     {t('login.button.signin')}
                   </button>
                 </>
+              ) : (
+                <button onClick={() => switchMode('signin')} className="text-cement-700 dark:text-cement-400 font-semibold hover:underline transition-colors">
+                  {t('login.resetPassword.backToLogin')}
+                </button>
               )}
             </div>
           </div>

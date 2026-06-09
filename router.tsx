@@ -65,6 +65,12 @@ const canEnterProtectedApp = () => {
     return !!session && !!userProfile && !needsShiftSetup();
 };
 
+const isPasswordRecoveryUrl = () => {
+    const query = new URLSearchParams(window.location.search);
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    return query.get('type') === 'recovery' || hash.get('type') === 'recovery';
+};
+
 // ─── Wrapper helpers ─────────────────────────────────────────────────────────
 
 const Wrap: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -98,8 +104,7 @@ const loginRoute = createRoute({
     beforeLoad: () => {
         // Allow access during password recovery flow (user has session from reset link
         // but needs to stay on /login to set a new password)
-        const params = new URLSearchParams(window.location.search);
-        if (params.get('type') === 'recovery') return;
+        if (isPasswordRecoveryUrl()) return;
 
         if (canEnterProtectedApp()) throw redirect({ to: '/dashboard' });
     },

@@ -20,6 +20,12 @@ import type {
 import { http, tokenManager, authEmitter } from './httpClient';
 import { qafClinkerService } from '../../api/qafClinker';
 import { supabase } from '../../supabaseClient';
+import { APP_URL } from '../../../constants';
+
+const getAuthRedirectUrl = (path: string) => {
+    const baseUrl = APP_URL || window.location.origin;
+    return new URL(path, baseUrl).toString();
+};
 
 // ============================================================================
 // AUTH PROVIDER
@@ -67,6 +73,9 @@ const restAuth: AuthProvider = {
     },
 
     async signOut(): Promise<void> {
+        if (supabase) {
+            await supabase.auth.signOut();
+        }
         tokenManager.removeToken();
         authEmitter.emit('SIGNED_OUT', null);
     },
@@ -118,7 +127,7 @@ const restAuth: AuthProvider = {
     async resetPassword(email: string) {
         if (!supabase) return { error: 'Supabase client not initialized' };
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
-            redirectTo: `${window.location.origin}/login?type=recovery`,
+            redirectTo: getAuthRedirectUrl('/login?type=recovery'),
         });
         return { error };
     },
