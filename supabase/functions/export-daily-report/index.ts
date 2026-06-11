@@ -1,18 +1,14 @@
 // Edge Function: export-daily-report
-// Deploy: supabase functions deploy export-daily-report --no-verify-jwt
+// Deploy: supabase functions deploy export-daily-report
 // Cron: 30 17 * * * (01:30 WITA / Asia/Makassar)
 // Purpose: Export daily aggregated data to Google Sheets with two phases
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1"
 import { DateTime } from "https://esm.sh/luxon@3.2.1"
+import { buildCorsHeaders, requirePrivilegedAccess } from "../_shared/security.ts";
 
 declare const Deno: any;
-
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
 
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_DRIVE_API = 'https://www.googleapis.com/drive/v3';
@@ -165,10 +161,19 @@ function getValueRobust(values: any, code: string): number | null {
 }
 
 serve(async (req) => {
+    const corsHeaders = buildCorsHeaders(req);
+
     try {
         if (req.method === 'OPTIONS') {
             return new Response('ok', { headers: corsHeaders });
         }
+
+        if (req.method !== 'POST') {
+            return new Response('Method Not Allowed', { status: 405, headers: corsHeaders });
+        }
+
+        const access = await requirePrivilegedAccess(req, { roles: ['admin', 'manager'], allowCron: true });
+        if (!access.ok) return access.response;
 
         const startTime = Date.now();
         let exportedCount = 0;

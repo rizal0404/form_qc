@@ -1,12 +1,13 @@
 import psycopg2
+import os
 
 conn = psycopg2.connect(
-    host="aws-1-ap-south-1.pooler.supabase.com",
-    port="5432",
-    dbname="postgres",
-    user="postgres.hbdpqdqtmgvcefrlrgki",
-    password="ZcsklzWRoHvMwErV",
-    sslmode="require",
+    host=os.environ["SUPABASE_DB_HOST"],
+    port=os.environ.get("SUPABASE_DB_PORT", "5432"),
+    dbname=os.environ.get("SUPABASE_DB_NAME", "postgres"),
+    user=os.environ["SUPABASE_DB_USER"],
+    password=os.environ["SUPABASE_DB_PASSWORD"],
+    sslmode=os.environ.get("SUPABASE_DB_SSLMODE", "require"),
     connect_timeout=30
 )
 cur = conn.cursor()

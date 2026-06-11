@@ -1,11 +1,12 @@
 
-// Deploy with: supabase functions deploy archiver --no-verify-jwt
+// Deploy with: supabase functions deploy archiver
 // Set Secrets: supabase secrets set NEON_DB_URL=... SUPABASE_SERVICE_ROLE_KEY=...
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1"
 import { Client } from "https://deno.land/x/postgres@v0.17.0/mod.ts"
 import { DateTime } from "https://esm.sh/luxon@3.2.1"
+import { buildCorsHeaders, requirePrivilegedAccess } from "../_shared/security.ts";
 
 declare const Deno: any;
 
@@ -18,16 +19,20 @@ const DEFAULT_RETENTION_DAYS = 30;
 // Keep batch size smaller for Edge Functions to avoid timeouts (Limits: usually 10-60s)
 const BATCH_SIZE = 500;
 
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
-
 serve(async (req) => {
+    const corsHeaders = buildCorsHeaders(req);
+
     // Handle CORS preflight request
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders })
     }
+
+    if (req.method !== 'POST') {
+        return new Response('Method Not Allowed', { status: 405, headers: corsHeaders });
+    }
+
+    const access = await requirePrivilegedAccess(req, { roles: ['admin', 'manager'], allowCron: true });
+    if (!access.ok) return access.response;
 
     const startTime = Date.now();
 

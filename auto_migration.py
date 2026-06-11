@@ -1,15 +1,16 @@
 import psycopg2
 import psycopg2.extras
+import os
 import time
 
 # ==============================================================================
 # KONFIGURASI KONEKSI
 # ==============================================================================
-DB_HOST = "aws-1-ap-south-1.pooler.supabase.com"
-DB_PORT = "5432"  # Session Pooler
-DB_NAME = "postgres"
-DB_USER = "postgres.hbdpqdqtmgvcefrlrgki"
-DB_PASSWORD = "ZcsklzWRoHvMwErV"
+DB_HOST = os.environ["SUPABASE_DB_HOST"]
+DB_PORT = os.environ.get("SUPABASE_DB_PORT", "5432")  # Session Pooler
+DB_NAME = os.environ.get("SUPABASE_DB_NAME", "postgres")
+DB_USER = os.environ["SUPABASE_DB_USER"]
+DB_PASSWORD = os.environ["SUPABASE_DB_PASSWORD"]
 
 BATCH_SIZE = 500
 PAUSE_SECONDS = 0.1

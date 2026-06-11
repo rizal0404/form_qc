@@ -1,20 +1,16 @@
-// Deploy with: supabase functions deploy export-backup --no-verify-jwt
+// Deploy with: supabase functions deploy export-backup
 // Set Secrets: supabase secrets set SUPABASE_SERVICE_ROLE_KEY=...
 //
 // Exports data to JSON format for download to local storage
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1"
+import { buildCorsHeaders, requirePrivilegedAccess } from "../_shared/security.ts";
 
 declare const Deno: any;
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
 
 // Configuration tables to export
 const CONFIG_TABLES = [
@@ -25,9 +21,18 @@ const CONFIG_TABLES = [
 ];
 
 serve(async (req) => {
+    const corsHeaders = buildCorsHeaders(req);
+
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders })
     }
+
+    if (req.method !== 'POST') {
+        return new Response('Method Not Allowed', { status: 405, headers: corsHeaders });
+    }
+
+    const access = await requirePrivilegedAccess(req, { roles: ['admin', 'manager'] });
+    if (!access.ok) return access.response;
 
     const startTime = Date.now();
 

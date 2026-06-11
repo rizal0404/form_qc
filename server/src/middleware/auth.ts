@@ -20,7 +20,13 @@ declare global {
     }
 }
 
-const JWT_SECRET: Secret = process.env.JWT_SECRET || 'change-this-secret';
+const JWT_SECRET_VALUE = process.env.JWT_SECRET;
+
+if (process.env.NODE_ENV === 'production' && (!JWT_SECRET_VALUE || JWT_SECRET_VALUE === 'change-this-secret')) {
+    throw new Error('JWT_SECRET must be set to a strong non-default value in production');
+}
+
+const JWT_SECRET: Secret = JWT_SECRET_VALUE || 'change-this-secret';
 
 /**
  * Generate JWT token for a user
@@ -60,6 +66,8 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
         res.status(401).json({ error: 'Invalid or expired token' });
     }
 }
+
+export const authenticateToken = requireAuth;
 
 /**
  * Middleware: Optional auth (sets req.user if token present, but doesn't reject)

@@ -1,12 +1,8 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { buildCorsHeaders, requirePrivilegedAccess } from "../_shared/security.ts";
 
 // Setup CORS headers
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
-}
-
 async function wuzapiSendText(baseUrl: string, token: string, phone: string, body: string) {
     const url = `${baseUrl.replace(/\/$/, "")}/chat/send/text`;
     const res = await fetch(url, {
@@ -27,6 +23,8 @@ async function wuzapiSendText(baseUrl: string, token: string, phone: string, bod
 }
 
 Deno.serve(async (req) => {
+    const corsHeaders = buildCorsHeaders(req);
+
     // Handle CORS preflight requests
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders })
@@ -39,46 +37,8 @@ Deno.serve(async (req) => {
         });
     }
 
-    // Check auth: either cron secret OR valid user session (for manual trigger from UI)
-    const cronSecret = Deno.env.get("CRON_SECRET")?.trim();
-    const isCronCall = req.headers.has("x-cron-secret");
-    const authHeader = req.headers.get('Authorization');
-
-    let isAuthenticated = false;
-
-    // 1. Check Cron Secret
-    if (isCronCall && cronSecret) {
-        const provided = (req.headers.get("x-cron-secret") ?? "").trim();
-        if (provided === cronSecret) {
-            isAuthenticated = true;
-        } else {
-            console.error("Auth failed: Invalid x-cron-secret header");
-        }
-    }
-    // 2. Check User Session (Bearer Token)
-    else if (authHeader) {
-        isAuthenticated = true;
-        // Ideally verify JWT here with supabase.auth.getUser() but for now presence is enough 
-        // as the function runs with service role and RLS will handle data access permissions if we used standard client,
-        // but here we use admin client. 
-        // For production, we should verify the user:
-        /*
-        const supabaseClient = createClient(
-            Deno.env.get("SUPABASE_URL")!,
-            Deno.env.get("SUPABASE_ANON_KEY")!,
-            { global: { headers: { Authorization: authHeader } } }
-        )
-        const { data: { user } } = await supabaseClient.auth.getUser()
-        if (user) isAuthenticated = true;
-        */
-    }
-
-    if (!isAuthenticated) {
-        return new Response("Unauthorized: Invalid credentials", {
-            status: 401,
-            headers: corsHeaders
-        });
-    }
+    const access = await requirePrivilegedAccess(req, { roles: ['admin', 'manager'], allowCron: true });
+    if (!access.ok) return access.response;
 
     try {
         const supabase = createClient(

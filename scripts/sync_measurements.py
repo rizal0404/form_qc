@@ -8,15 +8,13 @@ import json
 
 load_dotenv()
 
-# Source: Supabase
-SUPABASE_DB_HOST = "aws-1-ap-south-1.pooler.supabase.com"
-SUPABASE_DB_PORT = "5432"
-SUPABASE_DB_NAME = "postgres"
-SUPABASE_DB_USER = "postgres.hbdpqdqtmgvcefrlrgki"
-SUPABASE_DB_PASSWORD = "ZcsklzWRoHvMwErV"
+SUPABASE_DB_HOST = os.environ["SUPABASE_DB_HOST"]
+SUPABASE_DB_PORT = os.environ.get("SUPABASE_DB_PORT", "5432")
+SUPABASE_DB_NAME = os.environ.get("SUPABASE_DB_NAME", "postgres")
+SUPABASE_DB_USER = os.environ["SUPABASE_DB_USER"]
+SUPABASE_DB_PASSWORD = os.environ["SUPABASE_DB_PASSWORD"]
 
-# Target: Neon (Analytic/Archive)
-NEON_DSN = "postgresql://neondb_owner:npg_2SJLIKFyuh7A@ep-plain-hat-a1acw1pl-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+NEON_DSN = os.environ["NEON_DSN"]
 
 BATCH_SIZE = 500
 

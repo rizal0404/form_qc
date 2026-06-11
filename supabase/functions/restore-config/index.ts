@@ -1,4 +1,4 @@
-// Deploy with: supabase functions deploy restore-config --no-verify-jwt
+// Deploy with: supabase functions deploy restore-config
 // Set Secrets: supabase secrets set NEON_DB_URL=... SUPABASE_SERVICE_ROLE_KEY=...
 //
 // ADMIN ONLY: This function checks user role before execution
@@ -7,17 +7,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1"
 import { Client } from "https://deno.land/x/postgres@v0.17.0/mod.ts"
+import { buildCorsHeaders } from "../_shared/security.ts";
 
 declare const Deno: any;
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const NEON_DB_URL = Deno.env.get('NEON_DB_URL')!;
-
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
 
 // Configuration tables mapping
 const CONFIG_TABLES = [
@@ -52,6 +48,8 @@ async function checkAdminRole(supabase: any, authHeader: string | null): Promise
 }
 
 serve(async (req) => {
+    const corsHeaders = buildCorsHeaders(req);
+
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders })
     }

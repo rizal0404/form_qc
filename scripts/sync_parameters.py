@@ -15,16 +15,13 @@ SUPABASE_KEY = os.getenv("VITE_SUPABASE_ANON_KEY")
 # However, auto_migration.py had a connection string hardcoded. I will reuse that for Supabase (Source).
 # And I will use the USER provided connection string for Neon (Target).
 
-# Source: Supabase (Hardcoded from auto_migration.py for now, ideally should be in .env)
-# The user mentioned "analysis_measurements" table in the request, but for parameters we need "parameters" table.
-SUPABASE_DB_HOST = "aws-1-ap-south-1.pooler.supabase.com"
-SUPABASE_DB_PORT = "5432"
-SUPABASE_DB_NAME = "postgres"
-SUPABASE_DB_USER = "postgres.hbdpqdqtmgvcefrlrgki"
-SUPABASE_DB_PASSWORD = "ZcsklzWRoHvMwErV"
+SUPABASE_DB_HOST = os.environ["SUPABASE_DB_HOST"]
+SUPABASE_DB_PORT = os.environ.get("SUPABASE_DB_PORT", "5432")
+SUPABASE_DB_NAME = os.environ.get("SUPABASE_DB_NAME", "postgres")
+SUPABASE_DB_USER = os.environ["SUPABASE_DB_USER"]
+SUPABASE_DB_PASSWORD = os.environ["SUPABASE_DB_PASSWORD"]
 
-# Target: Neon (From User Request)
-NEON_DSN = "postgresql://neondb_owner:npg_2SJLIKFyuh7A@ep-plain-hat-a1acw1pl-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+NEON_DSN = os.environ["NEON_DSN"]
 
 def get_supabase_connection():
     return psycopg2.connect(

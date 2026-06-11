@@ -3,8 +3,9 @@ Setup Neon Views and Materialized Views for Agentic AI
 Run once to create mv_hourly_stats and v_agent_context_anomalies in Neon.
 """
 import psycopg2
+import os
 
-NEON_DSN = "postgresql://neondb_owner:npg_2SJLIKFyuh7A@ep-plain-hat-a1acw1pl-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+NEON_DSN = os.environ["NEON_DSN"]
 
 def main():
     conn = psycopg2.connect(NEON_DSN)

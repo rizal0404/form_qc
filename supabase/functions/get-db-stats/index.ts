@@ -4,16 +4,12 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { Client } from "https://deno.land/x/postgres@v0.17.0/mod.ts"
+import { buildCorsHeaders, requirePrivilegedAccess } from "../_shared/security.ts";
 
 declare const Deno: any;
 
 const NEON_DB_URL = (Deno as any).env.get('NEON_DB_URL');
 const SUPABASE_DB_URL = (Deno as any).env.get('SUPABASE_DB_URL');
-
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
 
 interface DbStats {
     supabase_bytes: number | null;
@@ -132,9 +128,18 @@ async function recordAndFetchHistory(supabaseUrl: string, stats: DbStats) {
 }
 
 serve(async (req) => {
+    const corsHeaders = buildCorsHeaders(req);
+
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders })
     }
+
+    if (req.method !== 'GET' && req.method !== 'POST') {
+        return new Response('Method Not Allowed', { status: 405, headers: corsHeaders });
+    }
+
+    const access = await requirePrivilegedAccess(req, { roles: ['admin', 'manager'], allowCron: true });
+    if (!access.ok) return access.response;
 
     const stats: DbStats = {
         supabase_bytes: null,

@@ -1,4 +1,4 @@
-// Deploy with: supabase functions deploy import-backup --no-verify-jwt
+// Deploy with: supabase functions deploy import-backup
 // Set Secrets: supabase secrets set SUPABASE_SERVICE_ROLE_KEY=...
 //
 // ADMIN ONLY: Imports data from JSON file uploaded by user
@@ -6,16 +6,12 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1"
+import { buildCorsHeaders } from "../_shared/security.ts";
 
 declare const Deno: any;
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
 
 // Tables that can be imported with their primary keys
 const IMPORTABLE_TABLES: Record<string, string> = {
@@ -71,6 +67,8 @@ function validateBackupFile(data: any): { valid: boolean, errors: string[] } {
 }
 
 serve(async (req) => {
+    const corsHeaders = buildCorsHeaders(req);
+
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders })
     }

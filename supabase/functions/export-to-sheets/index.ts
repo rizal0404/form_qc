@@ -1,4 +1,4 @@
-// Deploy with: supabase functions deploy export-to-sheets --no-verify-jwt
+// Deploy with: supabase functions deploy export-to-sheets
 // Set Secrets:
 // supabase secrets set GOOGLE_CLIENT_ID=...
 // supabase secrets set GOOGLE_CLIENT_SECRET=...
@@ -6,22 +6,27 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1"
+import { buildCorsHeaders, requirePrivilegedAccess } from "../_shared/security.ts";
 
 declare const Deno: any;
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
 
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const GOOGLE_SHEETS_API = 'https://sheets.googleapis.com/v4/spreadsheets';
 
 serve(async (req) => {
+  const corsHeaders = buildCorsHeaders(req);
+
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
+
+  if (req.method !== 'POST') {
+    return new Response('Method Not Allowed', { status: 405, headers: corsHeaders });
+  }
+
+  const access = await requirePrivilegedAccess(req, { roles: ['admin', 'manager'], allowCron: true });
+  if (!access.ok) return access.response;
 
   try {
     const supabaseAdmin = createClient(

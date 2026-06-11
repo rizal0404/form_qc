@@ -6,11 +6,12 @@ Usage:
     python refresh_neon_views.py
 """
 import psycopg2
+import os
 import time
 import sys
 from datetime import datetime
 
-NEON_DSN = "postgresql://neondb_owner:npg_2SJLIKFyuh7A@ep-plain-hat-a1acw1pl-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+NEON_DSN = os.environ["NEON_DSN"]
 
 def main():
     print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Starting MV refresh...")

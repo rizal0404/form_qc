@@ -200,7 +200,7 @@ Setiap hari, data dari Excel di SharePoint akan otomatis masuk ke sistem LIMS:
 
 ```bash
 cd cemlab-qc
-supabase functions deploy sync-powerbi --no-verify-jwt --project-ref hbdpqdqtmgvcefrlrgki
+supabase functions deploy sync-powerbi --project-ref hbdpqdqtmgvcefrlrgki
 ```
 
 ### Set Secrets
