@@ -11,7 +11,7 @@
 
 import { Router } from 'express';
 import { queryAll, insertReturning, query } from '../config/database';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requireSampleAccess } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 
 const router = Router();
@@ -19,7 +19,7 @@ const router = Router();
 // ──────────────────────────────────────────────
 // POST /records — Save/upsert analysis record
 // ──────────────────────────────────────────────
-router.post('/records', requireAuth, asyncHandler(async (req, res) => {
+router.post('/records', requireAuth, requireSampleAccess((req) => req.body?.sample_definition_id), asyncHandler(async (req, res) => {
     const r = req.body;
     if (!r.sample_definition_id || !r.scheduled_time) {
         throw new ApiError('sample_definition_id and scheduled_time required', 400);

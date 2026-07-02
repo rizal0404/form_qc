@@ -23,7 +23,7 @@ import { ShiftSetupModal } from '../components/auth/ShiftSetupModal';
 import type { ShiftSession, UserProfile } from '../types';
 
 const SHIFT_REQUIRED_ROLES = new Set(['operator', 'analyst']);
-type LoginMode = 'signin' | 'signup' | 'reset' | 'recovery';
+type LoginMode = 'signin' | 'reset' | 'recovery';
 
 function isPasswordRecoveryUrl() {
   const query = new URLSearchParams(window.location.search);
@@ -125,32 +125,25 @@ export const Login: React.FC = () => {
     setMessage('');
 
     try {
-      if (mode === 'signin') {
-        const result = await api.auth.signIn(email, password);
-        if (result.error) throw new Error(typeof result.error === 'string' ? result.error : (result.error as any).message || 'Login failed');
-        if (!result.session) throw new Error('Login failed');
+      const result = await api.auth.signIn(email, password);
+      if (result.error) throw new Error(typeof result.error === 'string' ? result.error : (result.error as any).message || 'Login failed');
+      if (!result.session) throw new Error('Login failed');
 
-        setSession(result.session);
-        setShiftSession(null);
+      setSession(result.session);
+      setShiftSession(null);
 
-        const profile = await api.auth.getUserProfile(result.session.user.id, true);
-        setUserProfile(profile);
-        setLoading(false);
+      const profile = await api.auth.getUserProfile(result.session.user.id, true);
+      setUserProfile(profile);
+      setLoading(false);
 
-        if (shouldPromptShiftSetup(profile)) {
-          setRequiresShiftSetup(true);
-          setShiftSetupOpen(true);
-          return;
-        }
-
-        setRequiresShiftSetup(false);
-        navigate({ to: '/dashboard' });
+      if (shouldPromptShiftSetup(profile)) {
+        setRequiresShiftSetup(true);
+        setShiftSetupOpen(true);
         return;
       }
 
-      const result = await api.auth.signUp(email, password);
-      if (result.error) throw new Error(typeof result.error === 'string' ? result.error : (result.error as any).message || 'Registration failed');
-      setMessage(t('login.success.register'));
+      setRequiresShiftSetup(false);
+      navigate({ to: '/dashboard' });
     } catch (err: any) {
       setError(err.message || t('login.error.generic'));
     } finally {
@@ -234,7 +227,7 @@ export const Login: React.FC = () => {
   const getTitle = () => {
     if (mode === 'reset') return t('login.resetPassword.title');
     if (mode === 'recovery') return t('login.newPassword.title');
-    return mode === 'signin' ? t('login.signin.title') : t('login.signup.title');
+    return t('login.signin.title');
   };
 
   return (
@@ -387,7 +380,7 @@ export const Login: React.FC = () => {
                       <Loader2 size={18} className="animate-spin" /> {t('login.button.processing')}
                     </>
                   ) : (
-                    mode === 'signin' ? t('login.button.signin') : t('login.button.register')
+                    t('login.button.signin')
                   )}
                 </button>
               </form>
@@ -395,24 +388,9 @@ export const Login: React.FC = () => {
 
             <div className="mt-6 text-center text-sm text-gray-500 dark:text-slate-400 transition-colors">
               {mode === 'signin' ? (
-                <>
-                  {t('login.noAccount')}{' '}
-                  <button onClick={() => switchMode('signup')} className="text-cement-700 dark:text-cement-400 font-semibold hover:underline transition-colors">
-                    {t('login.button.register')}
-                  </button>
-                  <div className="mt-2">
-                    <button onClick={() => switchMode('reset')} className="text-cement-700 dark:text-cement-400 font-semibold hover:underline transition-colors">
-                      {t('login.forgotPassword')}
-                    </button>
-                  </div>
-                </>
-              ) : mode === 'signup' ? (
-                <>
-                  {t('login.hasAccount')}{' '}
-                  <button onClick={() => switchMode('signin')} className="text-cement-700 dark:text-cement-400 font-semibold hover:underline transition-colors">
-                    {t('login.button.signin')}
-                  </button>
-                </>
+                <button onClick={() => switchMode('reset')} className="text-cement-700 dark:text-cement-400 font-semibold hover:underline transition-colors">
+                  {t('login.forgotPassword')}
+                </button>
               ) : (
                 <button onClick={() => switchMode('signin')} className="text-cement-700 dark:text-cement-400 font-semibold hover:underline transition-colors">
                   {t('login.resetPassword.backToLogin')}

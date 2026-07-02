@@ -18,10 +18,11 @@
 
 import { Router } from 'express';
 import { queryAll, queryOne, insertReturning, query } from '../config/database';
-import { requireAuth } from '../middleware/auth';
+import { auditSecurityEvent, requireAuth, requireRoleForMethods } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 
 const router = Router();
+router.use(requireRoleForMethods(['admin', 'manager'], ['POST', 'PUT', 'PATCH', 'DELETE'], ['/samples/by-ids']));
 
 // ====================================================================
 // SAMPLE DEFINITIONS
@@ -111,6 +112,12 @@ router.post('/parameters', requireAuth, asyncHandler(async (req, res) => {
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
         [p.sample_definition_id, p.name, p.code, p.unit, p.is_calculated || false, p.formula, p.min_valid, p.max_valid, p.order_index || 0, p.parameter_type || 'quality', p.category]
     );
+    await auditSecurityEvent(req, 'parameter.create', 'parameter', param.id, {
+        sample_definition_id: p.sample_definition_id,
+        code: p.code,
+        is_calculated: p.is_calculated || false,
+        has_formula: Boolean(p.formula),
+    });
     res.status(201).json(param);
 }));
 
@@ -151,6 +158,7 @@ router.put('/parameters/bulk', requireAuth, asyncHandler(async (req, res) => {
             );
         }
     }
+    await auditSecurityEvent(req, 'parameter.bulk.update', 'parameter', null, { count: params.length });
     res.json({ success: true });
 }));
 
@@ -174,6 +182,10 @@ router.patch('/parameters/:id', requireAuth, asyncHandler(async (req, res) => {
     if (updates.length === 0) throw new ApiError('No fields to update', 400);
     values.push(req.params.id);
     await query(`UPDATE parameters SET ${updates.join(',')} WHERE id=$${idx}`, values);
+    await auditSecurityEvent(req, 'parameter.update', 'parameter', String(req.params.id), {
+        fields: fields.filter((field) => req.body[field] !== undefined),
+        has_formula: req.body.formula !== undefined,
+    });
     res.json({ success: true });
 }));
 
@@ -196,6 +208,10 @@ router.post('/templates', requireAuth, asyncHandler(async (req, res) => {
      VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
         [t.name, t.code, t.unit, t.is_calculated || false, t.formula, t.category, t.main_category]
     );
+    await auditSecurityEvent(req, 'template.create', 'parameter_template', tpl.id, {
+        code: t.code,
+        has_formula: Boolean(t.formula),
+    });
     res.status(201).json(tpl);
 }));
 
@@ -209,6 +225,10 @@ router.patch('/templates/:id', requireAuth, asyncHandler(async (req, res) => {
     }
     values.push(req.params.id);
     await query(`UPDATE parameter_templates SET ${updates.join(',')} WHERE id=$${idx}`, values);
+    await auditSecurityEvent(req, 'template.update', 'parameter_template', String(req.params.id), {
+        fields: fields.filter((field) => req.body[field] !== undefined),
+        has_formula: req.body.formula !== undefined,
+    });
     res.json({ success: true });
 }));
 

@@ -135,11 +135,10 @@ export const labComparisonService = {
      * Find sample definitions that have matching data in lab_results
      */
     findMatchingSamples: async (): Promise<{ id: string; name: string; unit: string }[]> => {
-        // Get distinct units from lab_results
+        // Get distinct units from lab_results view
         const { data: labUnits, error: labError } = await supabase
-            .from('lab_results')
-            .select('unit')
-            .limit(1000);
+            .from('distinct_lab_results_units')
+            .select('unit');
 
         if (labError) throw labError;
 

@@ -19,10 +19,11 @@
 
 import { Router } from 'express';
 import { queryAll, queryOne, insertReturning, query } from '../config/database';
-import { requireAuth } from '../middleware/auth';
+import { auditSecurityEvent, requireAuth, requireRoleForMethods } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 
 const router = Router();
+router.use(requireRoleForMethods(['admin', 'manager'], ['POST', 'PUT', 'PATCH', 'DELETE'], ['/reports/executive/record-notes']));
 
 // ====================================================================
 // HOURLY REPORT TEMPLATES
@@ -137,6 +138,11 @@ router.post('/reports/hourly/send-whatsapp', requireAuth, asyncHandler(async (re
             results.push({ phone: r.phone_e164, status: 'error', error: err.message });
         }
     }
+    await auditSecurityEvent(req, 'report.whatsapp.send', 'hourly_report', templateId || null, {
+        targetHour,
+        targetDate,
+        recipient_count: recipients.length,
+    });
     res.json({ results });
 }));
 

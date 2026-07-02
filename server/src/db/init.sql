@@ -48,6 +48,23 @@ CREATE TABLE IF NOT EXISTS user_login_history (
 CREATE INDEX IF NOT EXISTS idx_login_history_user_id ON user_login_history(user_id);
 CREATE INDEX IF NOT EXISTS idx_login_history_signed_in_at ON user_login_history(signed_in_at DESC);
 
+CREATE TABLE IF NOT EXISTS security_audit_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    actor_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    actor_email TEXT,
+    action TEXT NOT NULL,
+    target_type TEXT NOT NULL,
+    target_id TEXT,
+    metadata JSONB DEFAULT '{}',
+    ip_address TEXT,
+    user_agent TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_security_audit_actor ON security_audit_logs(actor_user_id);
+CREATE INDEX IF NOT EXISTS idx_security_audit_action ON security_audit_logs(action);
+CREATE INDEX IF NOT EXISTS idx_security_audit_created_at ON security_audit_logs(created_at DESC);
+
 -- ============================================================================
 -- 2. STRUKTUR ORGANISASI
 -- ============================================================================

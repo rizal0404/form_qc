@@ -17,10 +17,11 @@
 
 import { Router } from 'express';
 import { queryAll, queryOne, insertReturning, query } from '../config/database';
-import { requireAuth } from '../middleware/auth';
+import { auditSecurityEvent, requireAuth, requireRole, requireRoleForMethods } from '../middleware/auth';
 import { asyncHandler } from '../middleware/errorHandler';
 
 const router = Router();
+router.use(requireRoleForMethods(['admin', 'manager']));
 
 // ──────────────────────────────────────────────
 // APP SETTINGS (key-value store)
@@ -48,6 +49,7 @@ router.get('/system/retention-days', requireAuth, asyncHandler(async (_req, res)
 
 router.put('/system/retention-days', requireAuth, asyncHandler(async (req, res) => {
     await upsertSetting('retention_days', String(req.body.days));
+    await auditSecurityEvent(req, 'system.setting.update', 'app_settings', 'retention_days', { value: req.body.days });
     res.json({ success: true });
 }));
 
@@ -64,6 +66,10 @@ router.get('/system/time-settings', requireAuth, asyncHandler(async (_req, res) 
 router.put('/system/time-settings', requireAuth, asyncHandler(async (req, res) => {
     if (req.body.timezone) await upsertSetting('timezone', req.body.timezone);
     if (req.body.day_changeover_time) await upsertSetting('day_changeover_time', req.body.day_changeover_time);
+    await auditSecurityEvent(req, 'system.setting.update', 'app_settings', 'time_settings', {
+        timezone: req.body.timezone,
+        day_changeover_time: req.body.day_changeover_time,
+    });
     res.json({ success: true });
 }));
 
@@ -75,21 +81,22 @@ router.get('/system/data-entry-status', requireAuth, asyncHandler(async (_req, r
 
 router.put('/system/data-entry-status', requireAuth, asyncHandler(async (req, res) => {
     await upsertSetting('data_entry_active', String(req.body.is_active));
+    await auditSecurityEvent(req, 'system.setting.update', 'app_settings', 'data_entry_active', { value: req.body.is_active });
     res.json({ success: true });
 }));
 
 // ──────────────────────────────────────────────
 // BACKUP & SYNC LOGS
 // ──────────────────────────────────────────────
-router.get('/system/backup-sync-logs', requireAuth, asyncHandler(async (_req, res) => {
+router.get('/system/backup-sync-logs', requireAuth, requireRole('admin', 'manager'), asyncHandler(async (_req, res) => {
     res.json(await queryAll('SELECT * FROM backup_sync_logs ORDER BY executed_at DESC LIMIT 100'));
 }));
 
-router.get('/system/export-logs', requireAuth, asyncHandler(async (_req, res) => {
+router.get('/system/export-logs', requireAuth, requireRole('admin', 'manager'), asyncHandler(async (_req, res) => {
     res.json(await queryAll('SELECT * FROM export_logs ORDER BY executed_at DESC LIMIT 100'));
 }));
 
-router.get('/system/last-backup-sync', requireAuth, asyncHandler(async (_req, res) => {
+router.get('/system/last-backup-sync', requireAuth, requireRole('admin', 'manager'), asyncHandler(async (_req, res) => {
     const r = await queryOne<{ executed_at: string }>(
         `SELECT executed_at FROM backup_sync_logs WHERE status = 'success' ORDER BY executed_at DESC LIMIT 1`
     );
@@ -110,6 +117,7 @@ router.post('/system/backup-sync', requireAuth, asyncHandler(async (_req, res) =
        VALUES ('success', $1, 0, 'Local backup sync completed', $2) RETURNING *`,
             [recordCount, Date.now() - startTime]
         );
+        await auditSecurityEvent(_req, 'system.backup.sync', 'backup_sync_logs', null, { records_count: recordCount });
         res.json({ success: true, records_count: recordCount });
     } catch (err: any) {
         await query(
@@ -146,13 +154,18 @@ router.post('/system/delete-old-records', requireAuth, asyncHandler(async (req, 
         params.push(sample_id);
     }
     const result = await query(sql, params);
+    await auditSecurityEvent(req, 'system.records.delete_old', 'analysis_records', sample_id || null, {
+        before_date,
+        sample_id,
+        deleted: result.rowCount,
+    });
     res.json({ deleted: result.rowCount });
 }));
 
 // ──────────────────────────────────────────────
 // DB STATS
 // ──────────────────────────────────────────────
-router.get('/system/db-stats', requireAuth, asyncHandler(async (_req, res) => {
+router.get('/system/db-stats', requireAuth, requireRole('admin', 'manager'), asyncHandler(async (_req, res) => {
     const sizeResult = await queryOne<any>(
         `SELECT pg_database_size(current_database()) as db_size`
     );

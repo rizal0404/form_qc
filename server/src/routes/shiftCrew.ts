@@ -17,12 +17,13 @@
 
 import { Router, Request, Response, NextFunction } from 'express';
 import { pool } from '../config/database';
-import { authenticateToken } from '../middleware/auth';
+import { authenticateToken, requireRoleForMethods } from '../middleware/auth';
 
 const router = Router();
 
 // All routes require auth
 router.use(authenticateToken);
+router.use(requireRoleForMethods(['admin', 'manager']));
 
 // ---------------------------------------------------------------------------
 // Helper

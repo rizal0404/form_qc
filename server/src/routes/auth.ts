@@ -11,7 +11,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { queryOne, queryAll, insertReturning } from '../config/database';
-import { generateToken, requireAuth } from '../middleware/auth';
+import { generateToken, requireAuth, requireSelfOrRole } from '../middleware/auth';
 import { asyncHandler, ApiError } from '../middleware/errorHandler';
 
 const router = Router();
@@ -130,7 +130,7 @@ router.get('/me', requireAuth, asyncHandler(async (req, res) => {
 // ──────────────────────────────────────────────
 // GET /profile/:userId
 // ──────────────────────────────────────────────
-router.get('/profile/:userId', requireAuth, asyncHandler(async (req, res) => {
+router.get('/profile/:userId', requireAuth, requireSelfOrRole('userId', ['admin', 'manager']), asyncHandler(async (req, res) => {
     const profile = await queryOne(
         'SELECT * FROM user_profiles WHERE id = $1',
         [req.params.userId]
