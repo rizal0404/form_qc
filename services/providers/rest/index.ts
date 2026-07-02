@@ -468,6 +468,23 @@ const restAbnormality: AbnormalityProvider = {
     getAnalysisAbnormalityDescriptionsMap: async () => ({}),
     saveAnalysisAbnormalities: async () => { },
     createAbnormalityRecord: async (record) => record,
+    getNotesAbnormalities: async () => [],
+    getStartStopData: async () => ({
+        entityType: 'sample', entityId: '', entityName: '',
+        stopCount: 0, startCount: 0, totalStopDurationHours: 0, avgStopDurationHours: 0, stops: []
+    }),
+    getControlSampleValidation: async () => [],
+    calculateQAF: async () => ({ qaf: 100 }),
+    calculateStdDev: async () => ({ avgStdDev: 0 }),
+    getSpiderConfig: async () => [],
+    upsertSpiderConfig: async () => { },
+    getAbnormalityRecords: async () => [],
+    getAbnormalityCountsByKategori: async () => [],
+    updateAbnormalityRecord: async (id, record) => record as any,
+    deleteAbnormalityRecord: async () => { },
+    getAbnormalitySummaryForReport: async () => ({
+        period: 'daily', dateFrom: '', dateTo: '', totalCount: 0, byKategori: [], bySample: [], topAbnormalities: []
+    })
 };
 
 const restFunctions: FunctionsProvider = {

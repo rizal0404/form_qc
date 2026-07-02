@@ -6,6 +6,7 @@ import { AbnormalityPareto as ParetoChart } from '../AbnormalityPareto';
 import { AbnormalitySpiderChart as SpiderChart } from '../AbnormalitySpiderChart';
 import { SpiderConfigModal } from '../configuration/SpiderConfigModal';
 import { AbnormalityManagementModal } from '../configuration/AbnormalityManagementModal';
+import { AbnormalityDownloadModal } from './AbnormalityDownloadModal';
 
 import { api } from '../../services/apiProvider';
 import {
@@ -17,7 +18,7 @@ import {
     AbnormalityFilter
 } from '../../types/abnormality';
 import { Plant, ProductionUnit as Unit, SampleDefinition } from '../../types';
-import { RefreshCcw, Settings, AlertCircle, Search, Database } from 'lucide-react';
+import { RefreshCcw, Settings, AlertCircle, Search, Database, Download } from 'lucide-react';
 import { usePermissions } from '../../services/permissions';
 import { useAuthStore } from '../../stores/authStore';
 
@@ -51,6 +52,7 @@ export const AbnormalityView: React.FC = () => {
     // Modal State
     const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
     const [isAbnormalityModalOpen, setIsAbnormalityModalOpen] = useState(false);
+    const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
 
     // Check if all required filters are filled
     const isFilterComplete = selectedPlant && selectedUnit && selectedSample;
@@ -363,28 +365,36 @@ export const AbnormalityView: React.FC = () => {
                     </select>
                 </div>
 
-                <div className="ml-auto flex gap-2">
+                <div className="ml-auto flex gap-1.5">
+                    <button
+                        onClick={() => setIsDownloadModalOpen(true)}
+                        className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg font-bold text-xs bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-md shadow-emerald-600/10"
+                        title="Unduh Laporan Excel Data Abnormalitas"
+                    >
+                        <Download size={14} />
+                        Download
+                    </button>
                     <button
                         onClick={() => setIsAbnormalityModalOpen(true)}
-                        className="flex items-center gap-2 px-4 py-2.5 rounded-lg font-bold bg-amber-500 hover:bg-amber-600 text-white transition-all"
+                        className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg font-bold text-xs bg-amber-500 hover:bg-amber-600 text-white transition-all"
                         title="Kelola Master Data Abnormalitas"
                     >
-                        <Database size={18} />
+                        <Database size={14} />
                         Master Data
                     </button>
                     <button
                         onClick={fetchData}
                         disabled={!isFilterComplete || loading}
-                        className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-bold transition-all shadow-lg ${isFilterComplete
+                        className={`flex items-center gap-1.5 px-2.5 py-2 rounded-lg font-bold text-xs transition-all shadow-lg ${isFilterComplete
                             ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20'
                             : 'bg-slate-300 dark:bg-slate-700 text-slate-500 cursor-not-allowed shadow-none'
                             }`}
                         title={isFilterComplete ? 'Fetch Data' : 'Lengkapi semua filter terlebih dahulu'}
                     >
                         {loading ? (
-                            <RefreshCcw size={18} className="animate-spin" />
+                            <RefreshCcw size={14} className="animate-spin" />
                         ) : (
-                            <Search size={18} />
+                            <Search size={14} />
                         )}
                         Tampilkan Data
                     </button>
@@ -448,6 +458,17 @@ export const AbnormalityView: React.FC = () => {
             <AbnormalityManagementModal
                 isOpen={isAbnormalityModalOpen}
                 onClose={() => setIsAbnormalityModalOpen(false)}
+            />
+
+            {/* Abnormality Download Modal */}
+            <AbnormalityDownloadModal
+                isOpen={isDownloadModalOpen}
+                onClose={() => setIsDownloadModalOpen(false)}
+                defaultStartDate={dateRange.startDate}
+                defaultEndDate={dateRange.endDate}
+                defaultPlant={selectedPlant}
+                defaultUnit={selectedUnit}
+                defaultSample={selectedSample}
             />
         </div>
     );

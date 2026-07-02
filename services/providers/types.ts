@@ -538,11 +538,11 @@ export interface SampleBrowserProvider {
 }
 
 export interface AbnormalityProvider {
-  getByDateRange(startDate: string, endDate: string, plantId?: string): Promise<any[]>;
-  getById(id: string): Promise<any>;
-  create(data: any): Promise<any>;
-  update(id: string, data: any): Promise<any>;
-  delete(id: string): Promise<void>;
+  getByDateRange?(startDate: string, endDate: string, plantId?: string): Promise<any[]>;
+  getById?(id: string): Promise<any>;
+  create?(data: any): Promise<any>;
+  update?(id: string, data: any): Promise<any>;
+  delete?(id: string): Promise<void>;
   getCategories(): Promise<any[]>;
   getKategoriList(sampleCategory: string): Promise<string[]>;
   getAbnormalDescList(sampleCategory: string, kategori: string): Promise<any[]>;
@@ -550,6 +550,19 @@ export interface AbnormalityProvider {
   getAnalysisAbnormalityDescriptionsMap(analysisRecordIds: string[]): Promise<Record<string, string>>;
   saveAnalysisAbnormalities(analysisRecordId: string, abnormalityRecordIds: string[]): Promise<void>;
   createAbnormalityRecord(record: any): Promise<any>;
+  // Additional implemented methods in abnormalityService
+  getNotesAbnormalities(filter: any): Promise<any[]>;
+  getStartStopData(entityType: string, entityId: string, startDate: string, endDate: string): Promise<any>;
+  getControlSampleValidation(filter: any): Promise<any[]>;
+  calculateQAF(sampleId: string, parameters: any[], dateFrom: string, dateTo: string): Promise<any>;
+  calculateStdDev(sampleId: string, parameters: any[], dateFrom: string, dateTo: string): Promise<any>;
+  getSpiderConfig(entityType: string, entityId: string): Promise<any[]>;
+  upsertSpiderConfig(configs: any[]): Promise<void>;
+  getAbnormalityRecords(sampleCategory?: string): Promise<any[]>;
+  getAbnormalityCountsByKategori(sampleId: string, dateFrom: string, dateTo: string): Promise<any[]>;
+  updateAbnormalityRecord(id: string, record: any): Promise<any>;
+  deleteAbnormalityRecord(id: string): Promise<void>;
+  getAbnormalitySummaryForReport(sampleIds: string[], dateFrom: string, dateTo: string, period?: string): Promise<any>;
 }
 
 export interface NcqrProvider {

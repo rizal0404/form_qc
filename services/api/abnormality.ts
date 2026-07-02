@@ -56,7 +56,8 @@ export const abnormalityService = {
                             name,
                             unit:units (
                                 id,
-                                name
+                                name,
+                                plant_id
                             )
                         )
                     )
