@@ -38,13 +38,22 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
     const { bins, minRange, maxRange } = useMemo(() => {
         if (validData.length === 0) return { bins: [], minRange: 0, maxRange: 1 };
 
-        let minR = xConfig.auto ? stats.min : (xConfig.min ?? stats.min);
-        let maxR = xConfig.auto ? stats.max : (xConfig.max ?? stats.max);
+        let minR = xConfig.auto ? stats.min : (xConfig.min !== undefined && !isNaN(xConfig.min) ? xConfig.min : stats.min);
+        let maxR = xConfig.auto ? stats.max : (xConfig.max !== undefined && !isNaN(xConfig.max) ? xConfig.max : stats.max);
 
         if (xConfig.auto) {
             const span = maxR - minR || 1;
             minR -= span * 0.1;
             maxR += span * 0.1;
+        } else if (minR === maxR) {
+            // Prevent division by zero and zero range if manual min/max are equal
+            minR -= 0.5;
+            maxR += 0.5;
+        } else if (minR > maxR) {
+            // Swap if min is greater than max
+            const temp = minR;
+            minR = maxR;
+            maxR = temp;
         }
 
         const binCount = Math.max(5, Math.min(20, Math.ceil(Math.sqrt(validData.length))));
@@ -71,7 +80,9 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
         const n = validData.length;
         const h = Math.max(0.9 * Math.min(stats.std, (stats.max - stats.min) / 1.34) * Math.pow(n, -0.2), 0.001);
         const range = maxRange - minRange;
+        if (range <= 0) return [];
         const step = range / 80;
+        if (step <= 0) return [];
         const binWidth = bins[0].end - bins[0].start;
         const scaleFactor = n * binWidth;
 
