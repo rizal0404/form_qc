@@ -1,12 +1,13 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord } from '../../types';
+import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, CorrectionFactor } from '../../types';
 import { TrendChart } from '../TrendChart';
 import { BoxPlotChart, BoxPlotDataPoint } from '../BoxPlotChart';
 import { ComparisonTrendChart, ComparisonTrendSeries } from '../ComparisonTrendChart';
 import { Factory, Layers, FlaskConical, Calendar, Settings, X, ChevronDown, ChevronUp, LineChart, BarChart3, Loader2, GitCompare, Plus, Trash2 } from 'lucide-react';
 import { api } from '../../services/apiProvider';
+import { applyCorrectionFactors, buildCorrectionMap } from '../../utils/applyCorrectionFactors';
 import { useToast } from '../Toast';
 import { usePermissions } from '../../services/permissions';
 import { useAuthStore } from '../../stores/authStore';
@@ -70,9 +71,15 @@ const getDateRangeBounds = (dateRange: 'today' | 'week' | 'month' | 'custom', cu
     return { startDate, endDate };
 };
 
-const getRecordValue = (record: AnalysisRecord, parameterCode: string) => {
-    const qualityValue = record.values?.[parameterCode];
-    if (qualityValue !== undefined && qualityValue !== null) return qualityValue;
+const getRecordValue = (record: AnalysisRecord, parameterCode: string, correctionMap?: Map<string, CorrectionFactor>) => {
+    let qualityValue = record.values?.[parameterCode];
+    if (qualityValue !== undefined && qualityValue !== null) {
+        if (correctionMap && correctionMap.size > 0 && record.values) {
+            const correctedValues = applyCorrectionFactors(record.values, correctionMap);
+            return correctedValues[parameterCode];
+        }
+        return qualityValue;
+    }
 
     const productionValue = record.production_values?.[parameterCode];
     if (productionValue !== undefined && productionValue !== null) return productionValue;
@@ -146,6 +153,30 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
     const [crossSampleSeries, setCrossSampleSeries] = useState<ComparisonSeriesConfig[]>([]);
 
     const { showToast } = useToast();
+
+    // Correction Factors State
+    const [correctionFactors, setCorrectionFactors] = useState<CorrectionFactor[]>([]);
+
+    useEffect(() => {
+        if (parameters.length > 0) {
+            const paramIds = parameters.map(p => p.id);
+            api.correctionFactors.getActiveByParameterIds(paramIds)
+                .then(setCorrectionFactors)
+                .catch(err => console.error('Failed to fetch active correction factors:', err));
+        } else {
+            setCorrectionFactors([]);
+        }
+    }, [parameters]);
+
+    const paramIdToCodeMap = useMemo(() => {
+        const map: Record<string, string> = {};
+        parameters.forEach(p => { map[p.id] = p.code; });
+        return map;
+    }, [parameters]);
+
+    const correctionMap = useMemo(() => {
+        return buildCorrectionMap(correctionFactors, paramIdToCodeMap);
+    }, [correctionFactors, paramIdToCodeMap]);
 
     // Fetch Day Changeover
     useEffect(() => {
@@ -737,7 +768,7 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                         data: sampleRecords
                             .map(record => ({
                                 timestamp: new Date(record.scheduled_time).getTime(),
-                                value: getRecordValue(record, parameter.code)
+                                value: getRecordValue(record, parameter.code, correctionMap)
                             }))
                             .filter(point => point.value !== null)
                     };
@@ -770,7 +801,7 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                     data: seriesRecords
                         .map(record => ({
                             timestamp: new Date(record.scheduled_time).getTime(),
-                            value: getRecordValue(record, parameter.code)
+                            value: getRecordValue(record, parameter.code, correctionMap)
                         }))
                         .filter(point => point.value !== null)
                 };
@@ -1360,7 +1391,7 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                             }
 
                             const rawDataPoints = sampleRecords.map(record => {
-                                const value = getRecordValue(record, param.code);
+                                const value = getRecordValue(record, param.code, correctionMap);
                                 return {
                                     label: formatTrendTimestamp(record.scheduled_time, dateRange),
                                     value,

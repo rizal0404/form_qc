@@ -23,6 +23,7 @@ import { HourlyReportConfig } from '../components/configuration/HourlyReportConf
 import { SiloAndDustConfig } from '../components/configuration/SiloAndDustConfig';
 import { MoistureConfig } from '../components/configuration/MoistureConfig';
 import { QualityTargetsConfig } from '../components/configuration/QualityTargetsConfig';
+import { CorrectionFactorConfig } from '../components/configuration/CorrectionFactorConfig';
 import { WhatsAppRecipientsConfig } from '../components/configuration/WhatsAppRecipientsConfig';
 import { BackupRestore } from '../components/configuration/BackupRestore';
 import { ShiftCrewConfig } from '../components/configuration/ShiftCrewConfig';
@@ -285,6 +286,17 @@ export const Configuration: React.FC<{
                 )}
                 {!loading && activeTab === 'targets' && (
                   <QualityTargetsConfig
+                    plants={plants}
+                    units={units}
+                    subUnits={subUnits}
+                    samples={samples}
+                    parameters={parameters}
+                    onRefresh={fetchData}
+                    showMessage={showMessage}
+                  />
+                )}
+                {!loading && activeTab === 'correction' && (
+                  <CorrectionFactorConfig
                     plants={plants}
                     units={units}
                     subUnits={subUnits}

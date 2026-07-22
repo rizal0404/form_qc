@@ -215,6 +215,7 @@ form_qc/
 │   │   ├── HourlyReportConfig.tsx (73KB)
 │   │   ├── MoistureConfig.tsx
 │   │   ├── QualityTargetsConfig.tsx
+│   │   ├── CorrectionFactorConfig.tsx  # Parameter correction factor config (toggle, if-condition, preview)
 │   │   ├── SiloAndDustConfig.tsx
 │   │   ├── WhatsAppRecipientsConfig.tsx
 │   │   ├── UserManagement.tsx (48KB)
@@ -491,6 +492,7 @@ plants (1)
               └─ analysis_parameters (N)
               └─ analysis_records (N) ← data analisis per jam/hari
               └─ quality_targets (N) ← target min/max per parameter
+              └─ correction_factors (N) ← faktor koreksi tampilan per parameter (on/off, optional condition operator & value)
 
 user_profiles (N)
   → role: admin | manager | operator | analyst | guest

@@ -13,6 +13,7 @@ import {
     HardDrive,
     MessageCircle,
     CalendarDays,
+    SlidersHorizontal,
 } from 'lucide-react';
 
 interface ConfigNavigationProps {
@@ -57,6 +58,7 @@ export const ConfigNavigation: React.FC<ConfigNavigationProps> = ({ activeTab, o
             <NavItem id="hourly" label="Hourly Report" icon={ClipboardList} isActive={activeTab === 'hourly'} onClick={() => onTabChange('hourly')} />
             <NavItem id="moisture" label="Moisture Report" icon={Droplets} isActive={activeTab === 'moisture'} onClick={() => onTabChange('moisture')} />
             <NavItem id="targets" label="Quality Targets" icon={Target} isActive={activeTab === 'targets'} onClick={() => onTabChange('targets')} />
+            <NavItem id="correction" label="Correction Factor" icon={SlidersHorizontal} isActive={activeTab === 'correction'} onClick={() => onTabChange('correction')} />
 
             <div className="h-px bg-border-light dark:border-border-dark my-2 mx-3"></div>
 

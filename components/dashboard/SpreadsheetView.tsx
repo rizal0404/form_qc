@@ -9,10 +9,11 @@ import DataEditor, {
     type Theme
 } from '@glideapps/glide-data-grid';
 import { Save, Lock, Unlock, Calendar, Clock, Filter, AlertCircle, ShieldCheck } from 'lucide-react';
-import { AnalysisRecord, SampleDefinition, AnalysisParameter, ProductionUnit, SubUnit, Shift } from '../../types';
+import { AnalysisRecord, SampleDefinition, AnalysisParameter, ProductionUnit, SubUnit, Shift, CorrectionFactor } from '../../types';
 import { api } from '../../services/apiProvider';
 import { calculateValues } from '../../services/formulaEngine';
 import { getShiftNameForTime } from '../../services/timeUtils';
+import { applyCorrectionFactors, buildCorrectionMap } from '../../utils/applyCorrectionFactors';
 import { useToast } from '../Toast';
 import '@glideapps/glide-data-grid/dist/index.css';
 import 'react-responsive-carousel/lib/styles/carousel.min.css';
@@ -108,6 +109,30 @@ export const SpreadsheetView: React.FC<Props> = ({
 
     // Toast notifications
     const { showToast } = useToast();
+
+    // Correction Factors State
+    const [correctionFactors, setCorrectionFactors] = useState<CorrectionFactor[]>([]);
+
+    useEffect(() => {
+        if (parameters.length > 0) {
+            const paramIds = parameters.map(p => p.id);
+            api.correctionFactors.getActiveByParameterIds(paramIds)
+                .then(setCorrectionFactors)
+                .catch(err => console.error('Failed to fetch active correction factors:', err));
+        } else {
+            setCorrectionFactors([]);
+        }
+    }, [parameters]);
+
+    const paramIdToCodeMap = useMemo(() => {
+        const map: Record<string, string> = {};
+        parameters.forEach(p => { map[p.id] = p.code; });
+        return map;
+    }, [parameters]);
+
+    const correctionMap = useMemo(() => {
+        return buildCorrectionMap(correctionFactors, paramIdToCodeMap);
+    }, [correctionFactors, paramIdToCodeMap]);
 
     // Initialize default shift
     useEffect(() => {
@@ -372,7 +397,8 @@ export const SpreadsheetView: React.FC<Props> = ({
 
                 if (record) {
                     if (record.values) {
-                        Object.entries(record.values).forEach(([code, val]) => {
+                        const correctedValues = applyCorrectionFactors(record.values, correctionMap);
+                        Object.entries(correctedValues).forEach(([code, val]) => {
                             row[`${sample.id}_${code}`] = val;
                         });
                     }
@@ -398,7 +424,7 @@ export const SpreadsheetView: React.FC<Props> = ({
 
         return { gridData: rows, colHeaders: headers, colConfig: columns, rowMetadata: slots };
 
-    }, [selectedSubUnit, filterShift, filterDate, samples, parameters, records, shifts, filterProductType, filterSample, defaultToDaily, abnormalityDescsByRecordId]);
+    }, [selectedSubUnit, filterShift, filterDate, samples, parameters, records, shifts, filterProductType, filterSample, defaultToDaily, abnormalityDescsByRecordId, correctionMap]);
 
     const normalizeNumericInputValue = useCallback((value: string): string => {
         const trimmedValue = value.trim();

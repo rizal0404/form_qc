@@ -8,3 +8,4 @@ export * from './useQueryShifts';
 export * from './useQuerySettings';
 export * from './useQueryRecords';
 export * from './useQueryMetadata';
+export * from './useQueryCorrectionFactors';

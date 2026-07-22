@@ -35,6 +35,7 @@ import { cementReportConfig } from '../../api/cementReportConfig';
 import { qafReportService } from '../../api/qafReport';
 import { shiftCrewSupabaseProvider } from './shiftCrewProvider';
 import { ncqrService } from '../../api/ncqr';
+import { correctionFactorService } from '../../api/correctionFactor';
 
 /**
  * Supabase provider — wraps existing services.
@@ -141,4 +142,5 @@ export const supabaseApiProvider: ApiProvider = {
     cementReportConfig: cementReportConfig,
     // QAF Report - uses REST endpoints, stub here for type compatibility
     qafReport: qafReportService,
+    correctionFactors: correctionFactorService,
 };

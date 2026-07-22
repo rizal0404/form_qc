@@ -22,6 +22,7 @@ import type {
   ShiftCrew, ShiftCrewMember, ShiftCrewSchedule, ShiftCrewOverride,
   EffectiveShiftCrew, CreateCrewInput, CrewMemberInput, ScheduleInput, OverrideInput,
   NcqrConfig, NcqrParameter, NcqrUserAssignment, NcqrIncident, NcqrIncidentDetail, NcqrFilter,
+  CorrectionFactor,
 } from '../../types';
 
 import type {
@@ -577,7 +578,17 @@ export interface NcqrProvider {
   removeParameter(id: string): Promise<void>;
   getUserAssignments(plantId: string): Promise<NcqrUserAssignment[]>;
   upsertUserAssignment(assignment: Partial<NcqrUserAssignment>): Promise<void>;
-  removeUserAssignment(id: string): Promise<void>;
+  removeUserAssignment: (id: string) => Promise<void>;
+}
+
+export interface CorrectionFactorProvider {
+  getAll(): Promise<CorrectionFactor[]>;
+  getActiveByParameterIds(parameterIds: string[]): Promise<CorrectionFactor[]>;
+  getByParameterIds(parameterIds: string[]): Promise<CorrectionFactor[]>;
+  getByParameterId(parameterId: string): Promise<CorrectionFactor | null>;
+  upsert(factor: Partial<CorrectionFactor>): Promise<CorrectionFactor>;
+  toggleActive(id: string, isActive: boolean): Promise<void>;
+  delete(id: string): Promise<void>;
 }
 
 
@@ -659,6 +670,7 @@ export interface ApiProvider {
   shiftCrew: ShiftCrewProvider;
   qafClinker?: any; // To support legacy/static service without circular dependency issues right away
   cementReportConfig: CementReportConfigProvider;
+  correctionFactors: CorrectionFactorProvider;
   qafReport?: {
     businessUnits: { getAll: (plantId?: string) => Promise<any[]>; create: (item: any) => Promise<any>; update: (id: string, updates: any) => Promise<any>; delete: (id: string) => Promise<any> };
     unitSamples: { getByUnit: (unitId: string) => Promise<any[]>; saveMappings: (unitId: string, sampleIds: string[]) => Promise<any> };

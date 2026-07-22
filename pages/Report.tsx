@@ -15,8 +15,9 @@ import {
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { api } from '../services/apiProvider';
-import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, TimeSettings, Shift, UserProfile, QualityTarget } from '../types';
+import { Plant, ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, TimeSettings, Shift, UserProfile, QualityTarget, CorrectionFactor } from '../types';
 import { getAggregationKey } from '../services/timeUtils';
+import { applyCorrectionFactors, buildCorrectionMap } from '../utils/applyCorrectionFactors';
 import { MoistureReportTab } from '../components/reports/MoistureReportTab';
 import { QAFClinkerReportTab } from '../components/reports/QAFClinkerReportTab';
 import { HistogramReportTab } from '../components/reports/HistogramReportTab';
@@ -386,6 +387,46 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
     fetchQualityTargets();
   }, [activeParameters, isCurrentSampleClinker]);
 
+  // Correction Factors State
+  const [correctionFactors, setCorrectionFactors] = useState<CorrectionFactor[]>([]);
+
+  useEffect(() => {
+    if (activeParameters.length > 0) {
+      const paramIds = activeParameters.map(p => p.id);
+      api.correctionFactors.getActiveByParameterIds(paramIds)
+        .then(setCorrectionFactors)
+        .catch(e => console.error('Failed to fetch correction factors:', e));
+    } else {
+      setCorrectionFactors([]);
+    }
+  }, [activeParameters]);
+
+  const paramIdToCodeMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    activeParameters.forEach(p => { map[p.id] = p.code; });
+    return map;
+  }, [activeParameters]);
+
+  const correctionMap = useMemo(() => {
+    return buildCorrectionMap(correctionFactors, paramIdToCodeMap);
+  }, [correctionFactors, paramIdToCodeMap]);
+
+  const getDisplayedParameterValue = useCallback((row: any, param: AnalysisParameter) => {
+    let vals = row.values;
+    if (vals && correctionMap.size > 0) {
+      vals = applyCorrectionFactors(vals, correctionMap);
+    }
+
+    if (aggregation !== 'none' && aggregationType === 'std_dev') {
+      if (row.std_values) {
+        return row.std_values[param.code];
+      }
+      return vals?.[param.code] ?? row.production_values?.[param.code];
+    }
+
+    return vals?.[param.code] ?? row.production_values?.[param.code];
+  }, [aggregation, aggregationType, correctionMap]);
+
   const finalData = useMemo(() => {
     // Shift filtering: First try using stored shift field, then fallback to time-based calculation
     // This handles records where shift field is empty/null
@@ -434,7 +475,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
 
     activeParameters.forEach(param => {
       const values = finalData
-        .map(r => r.values?.[param.code] ?? r.production_values?.[param.code])
+        .map(r => getDisplayedParameterValue(r, param))
         .filter(v => typeof v === 'number' && !isNaN(v));
 
       if (values.length > 0) {
@@ -456,7 +497,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
       }
     });
     return stats;
-  }, [finalData, activeParameters]);
+  }, [finalData, activeParameters, getDisplayedParameterValue]);
 
   // Calculate QAF (Quality Assurance Factor) for each parameter - Standard targets
   const qafStats = useMemo(() => {
@@ -472,7 +513,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
       }
 
       const values = finalData
-        .map(r => r.values?.[param.code] ?? r.production_values?.[param.code])
+        .map(r => getDisplayedParameterValue(r, param))
         .filter(v => typeof v === 'number' && !isNaN(v));
 
       if (values.length === 0) {
@@ -491,7 +532,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
     });
 
     return qaf;
-  }, [finalData, activeParameters, qualityTargets]);
+  }, [finalData, activeParameters, qualityTargets, getDisplayedParameterValue]);
 
   // Calculate QAF Clinker Export (only for C3S and FCaO)
   const qafClinkerExportStats = useMemo(() => {
@@ -520,7 +561,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
       }
 
       const values = finalData
-        .map(r => r.values?.[param.code] ?? r.production_values?.[param.code])
+        .map(r => getDisplayedParameterValue(r, param))
         .filter(v => typeof v === 'number' && !isNaN(v));
 
       if (values.length === 0) {
@@ -538,7 +579,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
     });
 
     return qaf;
-  }, [finalData, activeParameters, clinkerExportTargets, isCurrentSampleClinker]);
+  }, [finalData, activeParameters, clinkerExportTargets, isCurrentSampleClinker, getDisplayedParameterValue]);
 
   const handleExport = async () => {
     if (finalData.length === 0) return;
@@ -611,7 +652,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
         // Parameter Values
         visibleParameters.forEach((p, pIdx) => {
           const cell = dataRow.getCell(pIdx + 3);
-          const val = row.values?.[p.code] ?? row.production_values?.[p.code];
+          const val = getDisplayedParameterValue(row, p);
           if (typeof val === 'number') {
             cell.value = val;
             cell.numFmt = '0.00';
@@ -683,8 +724,6 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
     }
   };
 
-
-
   // Build stat rows - conditionally include Clinker Export row
   const statRows = useMemo(() => {
     const rows: Array<{ label: string; key: string; color: string; isClinkerExport?: boolean }> = [
@@ -702,17 +741,6 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
 
     return rows;
   }, [isCurrentSampleClinker, clinkerExportTargets]);
-
-  const getDisplayedParameterValue = useCallback((row: any, param: AnalysisParameter) => {
-    if (aggregation !== 'none' && aggregationType === 'std_dev') {
-      if (row.std_values) {
-        return row.std_values[param.code];
-      }
-      return row.values?.[param.code] ?? row.production_values?.[param.code];
-    }
-
-    return row.values?.[param.code] ?? row.production_values?.[param.code];
-  }, [aggregation, aggregationType]);
 
   const reportTheme = useMemo<Theme>(() => {
     const base = getDefaultTheme();

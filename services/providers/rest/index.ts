@@ -14,6 +14,7 @@ import type {
     ExecutiveReportProvider, MoistureProvider, ControlSampleProvider,
     AbnormalityProvider, FunctionsProvider, SampleBrowserProvider,
     CementReportConfigProvider, ShiftCrewProvider, NcqrProvider,
+    CorrectionFactorProvider,
     AuthResult, AuthSession
 } from '../types';
 
@@ -600,6 +601,20 @@ const restNcqr: NcqrProvider = {
     removeUserAssignment: (id) => http.delete(`/ncqr/user-assignments/${id}`),
 };
 
+const restCorrectionFactors: CorrectionFactorProvider = {
+    getAll: () => http.get('/correction-factors'),
+    getActiveByParameterIds: (ids) =>
+        http.post('/correction-factors/active-by-params', { parameter_ids: ids }),
+    getByParameterIds: (ids) =>
+        http.post('/correction-factors/by-params', { parameter_ids: ids }),
+    getByParameterId: (parameterId) =>
+        http.get(`/correction-factors/by-param/${parameterId}`),
+    upsert: (factor) => http.put('/correction-factors', factor),
+    toggleActive: (id, isActive) =>
+        http.patch(`/correction-factors/${id}/toggle`, { is_active: isActive }),
+    delete: (id) => http.delete(`/correction-factors/${id}`),
+};
+
 // ============================================================================
 // EXPORT
 // ============================================================================
@@ -630,5 +645,6 @@ export const restApiProvider: ApiProvider = {
     shiftCrew: restShiftCrew,
     qafClinker: qafClinkerService,
     cementReportConfig: restCementReportConfig,
+    correctionFactors: restCorrectionFactors,
     qafReport: restQafReport,
 };
