@@ -310,7 +310,34 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
       let data: any[] = [];
       if (aggregation === 'none') {
         const raw = await api.records.getRawByDateRange(selectedSampleId, startDate, endDate);
-        data = raw.map(r => ({ ...r, _timeLabel: new Date(r.scheduled_time).toLocaleString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' }) }));
+
+        // Fetch abnormality notes map for these analysis records
+        const recordIds = raw.map(r => r.id).filter(Boolean);
+        let abnMap: Record<string, string> = {};
+        if (recordIds.length > 0) {
+          try {
+            abnMap = await api.abnormality.getAnalysisAbnormalityDescriptionsMap(recordIds);
+          } catch (err) {
+            console.error('Failed to fetch abnormality descriptions for Report:', err);
+          }
+        }
+
+        data = raw.map(r => {
+          const abnDesc = abnMap[r.id];
+          let combinedNotes = r.notes || '';
+          if (abnDesc) {
+            if (combinedNotes && !abnDesc.includes(combinedNotes)) {
+              combinedNotes = `${abnDesc} (${combinedNotes})`;
+            } else {
+              combinedNotes = abnDesc;
+            }
+          }
+          return {
+            ...r,
+            notes: combinedNotes,
+            _timeLabel: new Date(r.scheduled_time).toLocaleString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Makassar' })
+          };
+        });
       } else {
         const [hours] = timeSettings.day_changeover_time.split(':');
         data = await api.records.getAggregatedReport(selectedSampleId, startDate, endDate, aggregation, hours);
@@ -800,7 +827,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
         title: param.unit ? `${param.name} (${param.unit})` : param.name,
         width: 78
       })),
-      { id: 'notes', title: 'Notes', width: 140 }
+      { id: 'notes', title: 'Notes', width: 180 }
     ];
   }, [sortOrder, visibleParameters]);
 

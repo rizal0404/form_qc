@@ -20,6 +20,7 @@ import type {
 
 import { http, tokenManager, authEmitter } from './httpClient';
 import { qafClinkerService } from '../../api/qafClinker';
+import { abnormalityService } from '../../api/abnormality';
 import { supabase } from '../../supabaseClient';
 import { APP_URL } from '../../../constants';
 
@@ -468,8 +469,8 @@ const restAbnormality: AbnormalityProvider = {
     getCategories: () => http.get('/abnormality/categories'),
     getKategoriList: async () => [],
     getAbnormalDescList: async () => [],
-    getAnalysisAbnormalities: async () => [],
-    getAnalysisAbnormalityDescriptionsMap: async () => ({}),
+    getAnalysisAbnormalities: (recordId) => abnormalityService.getAnalysisAbnormalities(recordId),
+    getAnalysisAbnormalityDescriptionsMap: (recordIds) => abnormalityService.getAnalysisAbnormalityDescriptionsMap(recordIds),
     saveAnalysisAbnormalities: async () => { },
     createAbnormalityRecord: async (record) => record,
     getNotesAbnormalities: async () => [],
