@@ -59,8 +59,14 @@ export const qafClinkerService = {
         const unitMap = new Map(units?.map(u => [u.id, u]) || []);
 
         // Filter: name contains "CL" AND (unit or sub-unit contains "kiln")
+        // AND exclude sample sub-types such as XRD, XRF, (D), showing only main clinker tables ("CL 4", "CL 5")
         const filteredSamples = samples.filter((sample: any) => {
-            const nameHasCL = /\bCL\b/i.test(sample.name) || sample.name.toUpperCase().includes('CL');
+            const rawName = sample.name?.trim() || '';
+            const nameUpper = rawName.toUpperCase();
+
+            const nameHasCL = /\bCL\b/i.test(rawName) || nameUpper.includes('CL');
+            const isSubSample = /XRD|XRF|\(D\)|DAILY|COMPOSITE/i.test(rawName);
+            const isMainClinker = nameHasCL && !isSubSample;
 
             const subUnit = subUnitMap.get(sample.sub_unit_id);
             const unit = subUnit ? unitMap.get(subUnit.unit_id) : null;
@@ -68,7 +74,7 @@ export const qafClinkerService = {
             const subUnitIsKiln = subUnit?.name?.toLowerCase().includes('kiln');
             const unitIsKiln = unit?.name?.toLowerCase().includes('kiln');
 
-            return nameHasCL && (subUnitIsKiln || unitIsKiln);
+            return isMainClinker && (subUnitIsKiln || unitIsKiln);
         });
 
         return filteredSamples.map((sample: any) => ({

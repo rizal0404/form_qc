@@ -6,11 +6,13 @@ import { ClinkerSampleConfig, QAFClinkerBlockData } from '../../types/qafClinker
 import { Factory, Calendar, CheckCircle, AlertTriangle, TrendingUp, Trophy, Activity, Target, Settings, Download, MoreVertical, Search, Zap, Droplets, Truck, History, Copy, Check } from 'lucide-react';
 import html2canvas from 'html2canvas';
 
-const calculateQisiScore = (qisi: number | null): number => {
-    if (qisi === null) return 0;
-    if (qisi >= 90) return 20;
-    if (qisi <= 70) return 0;
-    return (qisi - 70);
+const calculateQisiScore = (qisi: number | null | undefined): number | null => {
+    if (qisi === null || qisi === undefined) return null;
+    const val = qisi > 1 ? qisi : qisi * 100;
+    if (val >= 90) return 20;
+    if (val <= 70) return 0;
+    // Excel formula: =IF(QISI>=90%,20,IF(QISI<=70%,0,(QISI-70%)/20%*20))
+    return Number(((val - 70) / 20 * 20).toFixed(1));
 };
 
 export const QISIDashboard: React.FC = () => {
@@ -123,15 +125,6 @@ export const QISIDashboard: React.FC = () => {
         }
     };
 
-    // --- Overview Logic ---
-    const overallQisi = useMemo(() => {
-        let sum = 0, count = 0;
-        if (t4Data?.statistics.average.qisi) { sum += t4Data.statistics.average.qisi; count++; }
-        if (t5Data?.statistics.average.qisi) { sum += t5Data.statistics.average.qisi; count++; }
-        return count > 0 ? sum / count : 0;
-    }, [t4Data, t5Data]);
-
-    const overallRating = useMemo(() => calculateQisiScore(overallQisi), [overallQisi]);
 
 
     // --- QAF Tab Logic ---
@@ -379,135 +372,503 @@ export const QISIDashboard: React.FC = () => {
         </div>
     );
 
-    // --- Overview Render Logic (Reused from previous step mostly) ---
-    // (I will keep the Overview simple as implemented before, but now inside a sub-render function if needed, 
-    // or just conditionally render)
-    const OverviewTab = () => ( /* ... code from previous step refactored ... */
-        <div className="space-y-8 animate-in fade-in duration-300">
-            {/* KPI Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                    {/* Overall QISI */}
-                    <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex items-center justify-between transition-colors">
+    // --- Overview Logic ---
+    const t4Qisi = useMemo(() => t4Data?.statistics.average.qisi ?? null, [t4Data]);
+    const t4Rating = useMemo(() => calculateQisiScore(t4Qisi), [t4Qisi]);
+
+    const t5Qisi = useMemo(() => t5Data?.statistics.average.qisi ?? null, [t5Data]);
+    const t5Rating = useMemo(() => calculateQisiScore(t5Qisi), [t5Qisi]);
+
+    const overallQisi = useMemo(() => {
+        let sum = 0, count = 0;
+        if (t4Qisi !== null) { sum += t4Qisi; count++; }
+        if (t5Qisi !== null) { sum += t5Qisi; count++; }
+        return count > 0 ? sum / count : 0;
+    }, [t4Qisi, t5Qisi]);
+
+    const overallRating = useMemo(() => calculateQisiScore(overallQisi) ?? 0, [overallQisi]);
+
+    // Breakdown Stats for Days
+    const t4DaysWithData = useMemo(() => t4Data?.days.filter(d => d.qisi !== null && d.qisi !== undefined) ?? [], [t4Data]);
+    const t4LowDays = useMemo(() => t4DaysWithData.filter(d => d.qisi! < 90), [t4DaysWithData]);
+    const t4OkDaysCount = t4DaysWithData.length - t4LowDays.length;
+
+    const t5DaysWithData = useMemo(() => t5Data?.days.filter(d => d.qisi !== null && d.qisi !== undefined) ?? [], [t5Data]);
+    const t5LowDays = useMemo(() => t5DaysWithData.filter(d => d.qisi! < 90), [t5DaysWithData]);
+    const t5OkDaysCount = t5DaysWithData.length - t5LowDays.length;
+
+    const totalPlantDays = t4DaysWithData.length + t5DaysWithData.length;
+    const totalOkPlantDays = t4OkDaysCount + t5OkDaysCount;
+    const totalLowPlantDays = t4LowDays.length + t5LowDays.length;
+
+    // Helper for Overview Charts
+    const buildOverviewChartOption = (
+        plantData: QAFClinkerBlockData | null,
+        plantName: string
+    ): EChartsOption => {
+        if (!plantData || !plantData.days || plantData.days.length === 0) {
+            return {};
+        }
+
+        const dayLabels = plantData.days.map(d => String(d.day));
+
+        const qisiSeriesData = plantData.days.map(d => {
+            const val = d.qisi;
+            if (val === null || val === undefined) return null;
+
+            // Unified Color Rules for both plants:
+            // 1. Biru (Blue): Target Achieved (QISI >= 90%)
+            // 2. Kuning Muda (Light Amber/Yellow): Warning / Need Attention (70% < QISI < 90%)
+            // 3. Merah Muda / Soft Red: Critical / Low Score (QISI <= 70%)
+            let colorStops = [
+                { offset: 0, color: '#3b82f6' }, // Blue 500
+                { offset: 1, color: '#1d4ed8' }  // Blue 700
+            ];
+
+            if (val <= 70) {
+                colorStops = [
+                    { offset: 0, color: '#fb7185' }, // Merah Muda / Rose 400
+                    { offset: 1, color: '#e11d48' }  // Rose 600
+                ];
+            } else if (val < 90) {
+                colorStops = [
+                    { offset: 0, color: '#fbbf24' }, // Kuning Muda / Amber 400
+                    { offset: 1, color: '#d97706' }  // Amber 600
+                ];
+            }
+
+            return {
+                value: val,
+                itemStyle: {
+                    color: {
+                        type: 'linear' as const, x: 0, y: 0, x2: 0, y2: 1,
+                        colorStops
+                    },
+                    borderRadius: [4, 4, 0, 0]
+                }
+            };
+        });
+
+        const ratingSeriesData = plantData.days.map(d => {
+            const qisiVal = d.qisi;
+            if (qisiVal === null || qisiVal === undefined) return null;
+            const ratingVal = calculateQisiScore(qisiVal);
+            if (ratingVal === null) return null;
+
+            let pointColor = '#10b981'; // Target Ok (Score 20) -> Green
+            let borderColor = '#ffffff';
+            let symbolSize = 6;
+
+            if (qisiVal <= 70) {
+                pointColor = '#e11d48'; // Score 0 -> Merah Muda / Soft Red
+                borderColor = '#fecdd3';
+                symbolSize = 9;
+            } else if (qisiVal < 90) {
+                pointColor = '#d97706'; // 0 < Score < 20 -> Kuning / Amber
+                borderColor = '#fef08a';
+                symbolSize = 8;
+            }
+
+            return {
+                value: ratingVal,
+                symbol: 'circle',
+                symbolSize,
+                itemStyle: {
+                    color: pointColor,
+                    borderColor,
+                    borderWidth: ratingVal < 20 ? 2 : 1
+                }
+            };
+        });
+
+        return {
+            tooltip: {
+                trigger: 'axis',
+                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                borderColor: '#334155',
+                borderWidth: 1,
+                textStyle: { color: '#f8fafc', fontSize: 12 },
+                padding: [10, 14],
+                formatter: (params: any) => {
+                    if (!Array.isArray(params) || params.length === 0) return '';
+                    const dayIndex = params[0].dataIndex;
+                    const dayObj = plantData.days[dayIndex];
+                    const dayNum = dayObj ? dayObj.day : params[0].name;
+                    const qisiVal = dayObj?.qisi;
+                    const ratingVal = calculateQisiScore(qisiVal);
+
+                    let statusBadge = `<span style="color: #10b981; font-weight: 600;">✓ TARGET OK (20 pts)</span>`;
+                    if (qisiVal !== null && qisiVal !== undefined) {
+                        if (qisiVal <= 70) {
+                            statusBadge = `<span style="color: #fb7185; font-weight: 600;">🚨 CRITICAL (&le;70% / 0 pts)</span>`;
+                        } else if (qisiVal < 90) {
+                            statusBadge = `<span style="color: #f59e0b; font-weight: 600;">⚠️ WARNING (${ratingVal} pts)</span>`;
+                        }
+                    }
+
+                    let html = `<div style="font-weight: bold; margin-bottom: 6px; border-bottom: 1px solid #334155; padding-bottom: 4px; display: flex; justify-content: space-between; gap: 12px;">
+                        <span>Day ${dayNum} (${plantName})</span>
+                        ${statusBadge}
+                    </div>`;
+
+                    if (qisiVal !== null && qisiVal !== undefined) {
+                        const valColor = qisiVal <= 70 ? '#fb7185' : qisiVal < 90 ? '#f59e0b' : '#60a5fa';
+                        html += `<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 4px;">
+                            <span style="color: #94a3b8;">Nilai QISI:</span>
+                            <strong style="color: ${valColor}; font-size: 14px;">${qisiVal.toFixed(1)}%</strong>
+                        </div>`;
+                    } else {
+                        html += `<div style="color: #64748b; font-style: italic;">Data QISI: Tidak Ada</div>`;
+                    }
+
+                    if (ratingVal !== null && ratingVal !== undefined) {
+                        const scoreColor = ratingVal === 0 ? '#fb7185' : ratingVal < 20 ? '#f59e0b' : '#34d399';
+                        html += `<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 4px;">
+                            <span style="color: #94a3b8;">QISI Rating:</span>
+                            <strong style="color: ${scoreColor}; font-size: 14px;">${ratingVal} / 20</strong>
+                        </div>`;
+                    }
+
+                    return html;
+                }
+            },
+            grid: { top: 40, right: 45, bottom: 25, left: 45, containLabel: true },
+            xAxis: {
+                type: 'category',
+                data: dayLabels,
+                axisLabel: { color: '#64748b', fontSize: 11 },
+                axisLine: { lineStyle: { color: '#cbd5e1' } }
+            },
+            yAxis: [
+                {
+                    type: 'value',
+                    name: 'QISI (%)',
+                    min: 0,
+                    max: 100,
+                    nameTextStyle: { color: '#64748b', fontSize: 11 },
+                    axisLabel: { color: '#64748b', fontSize: 11, formatter: '{value}%' },
+                    splitLine: { lineStyle: { color: 'rgba(226, 232, 240, 0.6)' } }
+                },
+                {
+                    type: 'value',
+                    name: 'Rating Score',
+                    min: 0,
+                    max: 30,
+                    position: 'right',
+                    nameTextStyle: { color: '#64748b', fontSize: 11 },
+                    axisLabel: { color: '#64748b', fontSize: 11 },
+                    splitLine: { show: false }
+                }
+            ],
+            series: [
+                {
+                    name: 'QISI',
+                    type: 'bar',
+                    data: qisiSeriesData,
+                    yAxisIndex: 0,
+                    barMaxWidth: 18,
+                    markLine: {
+                        symbol: 'none',
+                        silent: true,
+                        data: [
+                            {
+                                yAxis: 90,
+                                lineStyle: { color: '#ef4444', type: 'dashed', width: 1.5 },
+                                label: {
+                                    show: true,
+                                    position: 'insideStartTop',
+                                    formatter: 'Target QISI 90%',
+                                    color: '#ef4444',
+                                    fontSize: 10,
+                                    fontWeight: 'bold'
+                                }
+                            },
+                            {
+                                yAxis: 70,
+                                lineStyle: { color: '#dc2626', type: 'dotted', width: 1.5 },
+                                label: {
+                                    show: true,
+                                    position: 'insideStartBottom',
+                                    formatter: 'Min QISI 70%',
+                                    color: '#dc2626',
+                                    fontSize: 10,
+                                    fontWeight: 'bold'
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    name: 'Rating',
+                    type: 'line',
+                    data: ratingSeriesData,
+                    yAxisIndex: 1,
+                    lineStyle: { color: '#10b981', width: 2 },
+                    markLine: {
+                        symbol: 'none',
+                        silent: true,
+                        data: [
+                            {
+                                yAxis: 20,
+                                lineStyle: { color: '#10b981', type: 'dotted', width: 1.5 },
+                                label: {
+                                    show: true,
+                                    position: 'insideEndTop',
+                                    formatter: 'Target Rating 20',
+                                    color: '#059669',
+                                    fontSize: 10,
+                                    fontWeight: 'bold'
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        };
+    };
+
+    const t4ChartOption = useMemo(() => buildOverviewChartOption(t4Data, 'Tonasa 4'), [t4Data]);
+
+    const t5ChartOption = useMemo(() => buildOverviewChartOption(t5Data, 'Tonasa 5'), [t5Data]);
+
+
+    // --- Overview Render Component ---
+    const OverviewTab = () => (
+        <div className="space-y-6 animate-in fade-in duration-300">
+            {/* KPI Breakdown Cards Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+
+                {/* Card 1: Overall QISI Summary */}
+                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between transition-colors relative overflow-hidden group">
+                    <div className="flex items-start justify-between">
                         <div>
-                            <p className="text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1 transition-colors">Overall QISI</p>
-                            <div className="flex items-center gap-2">
-                                <span className="text-3xl font-bold text-slate-900 dark:text-slate-100 transition-colors">{overallQisi.toFixed(1)}%</span>
-                                <Target className="text-pink-500 animate-pulse" size={24} />
+                            <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Overall QISI Index</span>
+                            <div className="flex items-baseline gap-2 mt-1">
+                                <span className="text-3xl font-extrabold text-slate-900 dark:text-slate-100">
+                                    {overallQisi > 0 ? `${overallQisi.toFixed(1)}%` : '-'}
+                                </span>
+                                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${overallQisi >= 90 ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400' : 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-400'}`}>
+                                    {overallQisi >= 90 ? 'Target Achieved' : 'Below Target'}
+                                </span>
                             </div>
                         </div>
-                        <Activity className="hidden sm:flex text-slate-200 dark:text-slate-800 transition-colors" size={64} />
+                        <div className="p-3 rounded-xl bg-gradient-to-br from-pink-500/10 to-rose-500/10 text-pink-600 dark:text-pink-400">
+                            <Target size={24} />
+                        </div>
                     </div>
 
-                    {/* QISI Rating */}
-                    <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex items-center justify-between transition-colors">
-                        <div>
-                            <p className="text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1 transition-colors">QISI Rating</p>
-                            <div className="flex items-center gap-2">
-                                <span className="text-3xl font-bold text-slate-900 dark:text-slate-100 transition-colors">{Math.round(overallRating)}</span>
-                                <Trophy className="text-amber-500" size={24} />
-                            </div>
-                        </div>
-                        <TrendingUp className="hidden sm:flex text-slate-200 dark:text-slate-800 transition-colors" size={64} />
+                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                        <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                            <Trophy size={14} className="text-amber-500" /> QISI Rating:
+                        </span>
+                        <span className="font-bold text-slate-800 dark:text-slate-200">
+                            {Math.round(overallRating)} / 20 pts
+                        </span>
                     </div>
 
-                    {/* SIG Metric */}
-                    <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex items-center justify-between col-span-1 sm:col-span-2 lg:col-span-1 transition-colors">
+                    <div className="mt-2 w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                        <div
+                            className={`h-full rounded-full transition-all duration-500 ${overallQisi >= 90 ? 'bg-emerald-500' : 'bg-rose-500'}`}
+                            style={{ width: `${Math.min(overallQisi, 100)}%` }}
+                        ></div>
+                    </div>
+                </div>
+
+                {/* Card 2: Tonasa 4 Breakdown */}
+                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between transition-colors relative overflow-hidden group">
+                    <div className="flex items-start justify-between">
                         <div>
-                            <p className="text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1 transition-colors">SIG Metric</p>
                             <div className="flex items-center gap-2">
-                                <span className="text-3xl font-bold text-slate-900 dark:text-slate-100 transition-colors">Active</span>
-                                <CheckCircle className="text-emerald-500" size={24} />
+                                <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                                <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Tonasa 4 (CL 4)</span>
+                            </div>
+                            <div className="flex items-baseline gap-2 mt-1">
+                                <span className="text-3xl font-extrabold text-slate-900 dark:text-slate-100">
+                                    {t4Qisi !== null ? `${t4Qisi.toFixed(1)}%` : '-'}
+                                </span>
+                                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${t4Qisi !== null && t4Qisi >= 90 ? 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-400' : 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400'}`}>
+                                    {t4Qisi !== null && t4Qisi >= 90 ? 'Good' : 'Needs Attn'}
+                                </span>
                             </div>
                         </div>
-                        <div className="hidden sm:flex text-5xl font-black tracking-tighter text-slate-200 dark:text-slate-800 transition-colors">SIG</div>
+                        <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400">
+                            <Factory size={24} />
+                        </div>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                        <span className="text-slate-500 dark:text-slate-400">Rating: <strong className="text-slate-800 dark:text-slate-200">{t4Rating !== null ? Math.round(t4Rating) : '-'} / 20</strong></span>
+                        {t4LowDays.length > 0 ? (
+                            <span className="text-rose-600 dark:text-rose-400 font-semibold bg-rose-50 dark:bg-rose-900/30 px-1.5 py-0.5 rounded">
+                                {t4LowDays.length}d &lt; 90%
+                            </span>
+                        ) : (
+                            <span className="text-emerald-600 dark:text-emerald-400 font-medium">100% Target Pass</span>
+                        )}
+                    </div>
+
+                    <div className="mt-2 w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                        <div
+                            className={`h-full rounded-full transition-all duration-500 ${t4Qisi !== null && t4Qisi >= 90 ? 'bg-blue-500' : 'bg-amber-500'}`}
+                            style={{ width: `${Math.min(t4Qisi ?? 0, 100)}%` }}
+                        ></div>
+                    </div>
+                </div>
+
+                {/* Card 3: Tonasa 5 Breakdown */}
+                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between transition-colors relative overflow-hidden group">
+                    <div className="flex items-start justify-between">
+                        <div>
+                            <div className="flex items-center gap-2">
+                                <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                                <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Tonasa 5 (CL 5)</span>
+                            </div>
+                            <div className="flex items-baseline gap-2 mt-1">
+                                <span className="text-3xl font-extrabold text-slate-900 dark:text-slate-100">
+                                    {t5Qisi !== null ? `${t5Qisi.toFixed(1)}%` : '-'}
+                                </span>
+                                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${t5Qisi !== null && t5Qisi >= 90 ? 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-400' : 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400'}`}>
+                                    {t5Qisi !== null && t5Qisi >= 90 ? 'Good' : 'Needs Attn'}
+                                </span>
+                            </div>
+                        </div>
+                        <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400">
+                            <Factory size={24} />
+                        </div>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                        <span className="text-slate-500 dark:text-slate-400">Rating: <strong className="text-slate-800 dark:text-slate-200">{t5Rating !== null ? Math.round(t5Rating) : '-'} / 20</strong></span>
+                        {t5LowDays.length > 0 ? (
+                            <span className="text-rose-600 dark:text-rose-400 font-semibold bg-rose-50 dark:bg-rose-900/30 px-1.5 py-0.5 rounded">
+                                {t5LowDays.length}d &lt; 90%
+                            </span>
+                        ) : (
+                            <span className="text-emerald-600 dark:text-emerald-400 font-medium">100% Target Pass</span>
+                        )}
+                    </div>
+
+                    <div className="mt-2 w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                        <div
+                            className={`h-full rounded-full transition-all duration-500 ${t5Qisi !== null && t5Qisi >= 90 ? 'bg-blue-500' : 'bg-amber-500'}`}
+                            style={{ width: `${Math.min(t5Qisi ?? 0, 100)}%` }}
+                        ></div>
+                    </div>
+                </div>
+
+                {/* Card 4: SIG Standard / Target Metrics */}
+                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between transition-colors relative overflow-hidden">
+                    <div className="flex items-start justify-between">
+                        <div>
+                            <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Quality Target</span>
+                            <div className="flex items-center gap-2 mt-1">
+                                <span className="text-xl font-bold text-slate-900 dark:text-slate-100">QISI &ge; 90.0%</span>
+                                <CheckCircle className="text-emerald-500" size={18} />
+                            </div>
+                        </div>
+                        <div className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-black tracking-wider text-slate-600 dark:text-slate-400">
+                            SIG
+                        </div>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1 text-xs">
+                        <div className="flex justify-between text-slate-500 dark:text-slate-400">
+                            <span>Rating Target:</span>
+                            <strong className="text-slate-700 dark:text-slate-300">&ge; 20 pts</strong>
+                        </div>
+                        <div className="flex justify-between text-slate-500 dark:text-slate-400">
+                            <span>Total Low Days:</span>
+                            <strong className={totalLowPlantDays > 0 ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-emerald-600 font-bold'}>
+                                {totalLowPlantDays} plant-days
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div className="mt-2 text-[10px] text-slate-400 dark:text-slate-500 flex items-center justify-between">
+                        <span title="IF(QISI>=90%, 20, IF(QISI<=70%, 0, (QISI-70%)/20%*20))">Excel Formula Active</span>
+                        <span className="text-emerald-600 dark:text-emerald-400 font-medium">Standard Active</span>
+                    </div>
+                </div>
+
+            </div>
+
+            {/* Legend Banner */}
+            <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur rounded-xl p-3 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs">
+                <div className="flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
+                    <Activity size={16} className="text-blue-500" />
+                    <span>Consistent Color Theme Legend:</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-4 text-slate-600 dark:text-slate-400">
+                    <div className="flex items-center gap-1.5">
+                        <span className="w-3 h-3 rounded-sm bg-blue-500 inline-block"></span>
+                        <span>Biru: Target OK (&ge;90% &rarr; 20 pts)</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                        <span className="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span>
+                        <span className="font-semibold text-amber-600 dark:text-amber-400">Kuning Muda: Warning (70%-90% &rarr; &lt;20 pts)</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                        <span className="w-3 h-3 rounded-sm bg-rose-400 inline-block"></span>
+                        <span className="font-semibold text-rose-600 dark:text-rose-400">Merah Muda: &lt;70% / Skor 0</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                        <span>Rating Point (&ge;20)</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                        <span className="w-3 h-3 rounded-full bg-amber-500 border-2 border-amber-200 inline-block"></span>
+                        <span className="font-semibold text-amber-600 dark:text-amber-400">Rating Alert (&lt;20)</span>
                     </div>
                 </div>
             </div>
 
-            {/* Analysis Grids */}
+            {/* Analysis Grids for T4 and T5 */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* T4 Analysis */}
-                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-md border border-slate-200 dark:border-slate-800 p-6 flex flex-col h-[500px] transition-colors">
-                    <h2 className="text-xl font-semibold text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-2 transition-colors">
-                        <span className="w-2.5 h-6 bg-blue-500 dark:bg-blue-600 rounded-full"></span>
-                        {t4Data?.sampleName || "QISI T4 Analysis"}
-                    </h2>
+                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-md border border-slate-200 dark:border-slate-800 p-6 flex flex-col h-[520px] transition-colors">
+                    <div className="flex items-center justify-between mb-4">
+                        <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                            <span className="w-3 h-6 bg-blue-500 rounded-full"></span>
+                            {t4Data?.sampleName || "Tonasa 4 (CL 4)"} Analysis
+                        </h2>
+                        {t4LowDays.length > 0 && (
+                            <span className="text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 px-2.5 py-1 rounded-full flex items-center gap-1">
+                                <AlertTriangle size={13} /> {t4LowDays.length} Low Days
+                            </span>
+                        )}
+                    </div>
                     <div className="flex-grow relative w-full">
                         {t4Data ? (
-                            <Chart
-                                option={{
-                                    tooltip: { trigger: 'axis', backgroundColor: 'rgba(15, 23, 42, 0.9)', textStyle: { color: '#f8fafc' }, borderWidth: 0 },
-                                    grid: { top: 30, right: 30, bottom: 30, left: 30, containLabel: true },
-                                    xAxis: { type: 'category', data: Array.from({ length: 31 }, (_, i) => String(i + 1)), axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
-                                    yAxis: [
-                                        { type: 'value', max: 100, axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: 'rgba(0,0,0,0.05)' } } },
-                                        { type: 'value', max: 30, position: 'right', axisLabel: { color: '#94a3b8' }, splitLine: { show: false } }
-                                    ],
-                                    series: [
-                                        {
-                                            name: 'QISI',
-                                            type: 'bar',
-                                            data: t4Data.days.map(d => d.qisi),
-                                            itemStyle: { color: '#3b82f6', borderRadius: [4, 4, 0, 0] },
-                                            yAxisIndex: 0
-                                        },
-                                        {
-                                            name: 'Rating',
-                                            type: 'line',
-                                            data: t4Data.days.map(d => calculateQisiScore(d.qisi)),
-                                            itemStyle: { color: '#10b981' },
-                                            lineStyle: { color: '#10b981', width: 2 },
-                                            symbolSize: 6,
-                                            yAxisIndex: 1
-                                        }
-                                    ]
-                                }}
-                                height="100%"
-                            />
-                        ) : <div className="text-center text-slate-400 dark:text-slate-600 mt-20 transition-colors">No Data</div>}
+                            <Chart option={t4ChartOption} height="100%" />
+                        ) : (
+                            <div className="flex items-center justify-center h-full text-slate-400 dark:text-slate-600">
+                                No Data Available
+                            </div>
+                        )}
                     </div>
                 </div>
 
                 {/* T5 Analysis */}
-                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-md border border-slate-200 dark:border-slate-800 p-6 flex flex-col h-[500px] transition-colors">
-                    <h2 className="text-xl font-semibold text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-2 transition-colors">
-                        <span className="w-2.5 h-6 bg-purple-500 dark:bg-purple-600 rounded-full"></span>
-                        {t5Data?.sampleName || "QISI T5 Analysis"}
-                    </h2>
+                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-md border border-slate-200 dark:border-slate-800 p-6 flex flex-col h-[520px] transition-colors">
+                    <div className="flex items-center justify-between mb-4">
+                        <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                            <span className="w-3 h-6 bg-blue-500 rounded-full"></span>
+                            {t5Data?.sampleName || "Tonasa 5 (CL 5)"} Analysis
+                        </h2>
+                        {t5LowDays.length > 0 && (
+                            <span className="text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 px-2.5 py-1 rounded-full flex items-center gap-1">
+                                <AlertTriangle size={13} /> {t5LowDays.length} Low Days
+                            </span>
+                        )}
+                    </div>
                     <div className="flex-grow relative w-full">
                         {t5Data ? (
-                            <Chart
-                                option={{
-                                    tooltip: { trigger: 'axis', backgroundColor: 'rgba(15, 23, 42, 0.9)', textStyle: { color: '#f8fafc' }, borderWidth: 0 },
-                                    grid: { top: 30, right: 30, bottom: 30, left: 30, containLabel: true },
-                                    xAxis: { type: 'category', data: Array.from({ length: 31 }, (_, i) => String(i + 1)), axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
-                                    yAxis: [
-                                        { type: 'value', max: 100, axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: 'rgba(0,0,0,0.05)' } } },
-                                        { type: 'value', max: 30, position: 'right', axisLabel: { color: '#94a3b8' }, splitLine: { show: false } }
-                                    ],
-                                    series: [
-                                        {
-                                            name: 'QISI',
-                                            type: 'bar',
-                                            data: t5Data.days.map(d => d.qisi),
-                                            itemStyle: { color: '#8b5cf6', borderRadius: [4, 4, 0, 0] },
-                                            yAxisIndex: 0
-                                        },
-                                        {
-                                            name: 'Rating',
-                                            type: 'line',
-                                            data: t5Data.days.map(d => calculateQisiScore(d.qisi)),
-                                            itemStyle: { color: '#10b981' },
-                                            lineStyle: { color: '#10b981', width: 2 },
-                                            symbolSize: 6,
-                                            yAxisIndex: 1
-                                        }
-                                    ]
-                                }}
-                                height="100%"
-                            />
-                        ) : <div className="text-center text-slate-400 mt-20">No Data</div>}
+                            <Chart option={t5ChartOption} height="100%" />
+                        ) : (
+                            <div className="flex items-center justify-center h-full text-slate-400 dark:text-slate-600">
+                                No Data Available
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -535,14 +896,23 @@ export const QISIDashboard: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-3">
-                    {/* Month Selector */}
-                    <div className="flex bg-white dark:bg-slate-800 rounded-lg shadow-sm border border-slate-200 dark:border-slate-700 p-1 transition-colors">
+                    {/* Year & Month Selector */}
+                    <div className="flex bg-white dark:bg-slate-800 rounded-lg shadow-sm border border-slate-200 dark:border-slate-700 p-1 transition-colors divide-x divide-slate-200 dark:divide-slate-700">
                         <select
                             value={selectedMonth}
                             onChange={e => setSelectedMonth(Number(e.target.value))}
                             className="bg-transparent text-sm font-medium outline-none px-2 py-1 text-slate-700 dark:text-slate-200 cursor-pointer"
                         >
                             {months.map(m => <option key={m.value} value={m.value} className="dark:bg-slate-800">{m.label}</option>)}
+                        </select>
+                        <select
+                            value={selectedYear}
+                            onChange={e => setSelectedYear(Number(e.target.value))}
+                            className="bg-transparent text-sm font-medium outline-none px-2 py-1 text-slate-700 dark:text-slate-200 cursor-pointer"
+                        >
+                            {[selectedYear - 2, selectedYear - 1, selectedYear, selectedYear + 1].map(y => (
+                                <option key={y} value={y} className="dark:bg-slate-800">{y}</option>
+                            ))}
                         </select>
                     </div>
 

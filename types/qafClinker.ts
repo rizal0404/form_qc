@@ -6,7 +6,7 @@
 // Configuration for clinker sample tracking
 export interface ClinkerSampleConfig {
     sampleId: string;
-    sampleName: string;  // e.g., "CL 4", "CL 5"
+    sampleName: string;  // Main clinker samples only (e.g., "CL 4", "CL 5")
 }
 
 // Daily QAF row data
