@@ -9,6 +9,7 @@ import {
     LayoutGrid, Clock, Calendar, Activity, TrendingUp, BarChart2,
     GitCompare, ClipboardList, Search, AlertTriangle, Table as TableIcon,
     Droplets, Package, Layers, Settings, Database, FileSpreadsheet, ShieldAlert,
+    FlaskConical,
     type LucideIcon,
 } from 'lucide-react';
 import type { FeaturePermissions, ReportPermissions, AnalysisPermissions } from '../types';
@@ -136,6 +137,15 @@ export const NAVIGATION_CONFIG: NavItem[] = [
                 path: '/dashboard/analysis/coating-behavior',
                 section: 'platform',
                 permission: { analysis: 'coating_behavior' },
+            },
+            {
+                id: 'analysis-cement-evaluation',
+                label: 'Evaluasi Mutu Semen',
+                icon: FlaskConical,
+                path: '/dashboard/analysis/cement-evaluation',
+                section: 'platform',
+                permission: { analysis: 'cement_evaluation' },
+                badge: { text: 'New', variant: 'new' },
             },
         ],
     },

@@ -679,15 +679,14 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
         const labelCell = row.getCell(1);
         labelCell.value = label;
         labelCell.border = borderStyle;
-        labelCell.font = { ...headerFont, italic: true };
-        labelCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
-        labelCell.font = { ...headerFont, color: { argb: 'FFFFFFFF' } };
+        labelCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+        labelCell.font = { ...headerFont, italic: true, color: { argb: 'FF0F172A' } };
 
         // Empty Status cell
         const statusCell = row.getCell(2);
         statusCell.value = '';
         statusCell.border = borderStyle;
-        statusCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+        statusCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
 
         // Stats Values
         visibleParameters.forEach((p, pIdx) => {
@@ -704,15 +703,15 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
           }
           cell.border = borderStyle;
           cell.alignment = { horizontal: 'center' };
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
-          cell.font = { color: { argb: 'FFFFFFFF' }, name: 'Calibri', size: 11 };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+          cell.font = { color: { argb: 'FF0F172A' }, name: 'Calibri', size: 11, bold: true };
         });
 
         // Empty Notes cell
         const notesCell = row.getCell(headers.length);
         notesCell.value = '';
         notesCell.border = borderStyle;
-        notesCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+        notesCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
       });
 
       // Generate and save file
@@ -794,14 +793,14 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
     const timeTitle = sortOrder === 'desc' ? 'Time ↓' : 'Time ↑';
 
     return [
-      { id: 'time', title: timeTitle, width: 150 },
-      { id: 'status', title: 'Status', width: 92 },
+      { id: 'time', title: timeTitle, width: 130 },
+      { id: 'status', title: 'Status', width: 80 },
       ...visibleParameters.map(param => ({
         id: param.code,
         title: param.unit ? `${param.name} (${param.unit})` : param.name,
-        width: 96
+        width: 78
       })),
-      { id: 'notes', title: 'Notes', width: 180 }
+      { id: 'notes', title: 'Notes', width: 140 }
     ];
   }, [sortOrder, visibleParameters]);
 
@@ -832,11 +831,11 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
   }, [qafClinkerExportStats, qafStats, statistics]);
 
   const getSummaryTextColor = useCallback((colorClass: string) => {
-    if (colorClass.includes('emerald')) return isDarkMode ? '#34d399' : '#059669';
-    if (colorClass.includes('blue')) return isDarkMode ? '#60a5fa' : '#2563eb';
-    if (colorClass.includes('amber')) return isDarkMode ? '#fbbf24' : '#d97706';
-    if (colorClass.includes('orange')) return isDarkMode ? '#fb923c' : '#ea580c';
-    return isDarkMode ? '#cbd5e1' : '#475569';
+    if (colorClass.includes('emerald')) return isDarkMode ? '#34d399' : '#047857';
+    if (colorClass.includes('blue')) return isDarkMode ? '#60a5fa' : '#1d4ed8';
+    if (colorClass.includes('amber')) return isDarkMode ? '#fbbf24' : '#b45309';
+    if (colorClass.includes('orange')) return isDarkMode ? '#fb923c' : '#c2410c';
+    return isDarkMode ? '#f1f5f9' : '#0f172a';
   }, [isDarkMode]);
 
   const getHighlightThemeOverride = useCallback((val: number | null | undefined, paramId: string, paramCode: string): Partial<Theme> | undefined => {
@@ -884,9 +883,9 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
 
   const reportRowHeight = useCallback((rowIndex: number) => {
     const row = reportRows[rowIndex];
-    if (row?.kind === 'summary-title') return 38;
-    if (row?.kind === 'summary-stat') return 34;
-    return 34;
+    if (row?.kind === 'summary-title') return 28;
+    if (row?.kind === 'summary-stat') return 26;
+    return 28;
   }, [reportRows]);
 
   const getReportCellContent = useCallback((cell: Item): GridCell => {
@@ -901,9 +900,9 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
       };
     }
 
-    const summaryBg = isDarkMode ? '#020617' : '#0f172a';
-    const summaryBorder = isDarkMode ? '#1e293b' : '#0f172a';
-    const summaryText = isDarkMode ? '#94a3b8' : '#cbd5e1';
+    const summaryBg = isDarkMode ? '#1e293b' : '#e2e8f0';
+    const summaryBorder = isDarkMode ? '#334155' : '#cbd5e1';
+    const summaryText = isDarkMode ? '#f8fafc' : '#0f172a';
 
     if (row.kind === 'summary-title') {
       return {
@@ -915,7 +914,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
         contentAlign: 'left',
         themeOverride: {
           bgCell: summaryBg,
-          textDark: colIndex === 0 ? '#60a5fa' : summaryText,
+          textDark: colIndex === 0 ? (isDarkMode ? '#60a5fa' : '#1e3a8a') : summaryText,
           borderColor: summaryBorder,
           horizontalBorderColor: summaryBorder
         }
@@ -933,7 +932,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
           contentAlign: 'left',
           themeOverride: {
             bgCell: summaryBg,
-            textDark: summaryText,
+            textDark: isDarkMode ? '#f1f5f9' : '#1e293b',
             borderColor: summaryBorder,
             horizontalBorderColor: summaryBorder
           }
@@ -1066,7 +1065,7 @@ export const Report: React.FC<ReportProps> = ({ userProfile, activeTab = 'tabula
             rowMarkers="none"
             freezeColumns={1}
             freezeTrailingRows={frozenSummaryRows}
-            headerHeight={38}
+            headerHeight={34}
             rowHeight={reportRowHeight}
             smoothScrollX
             smoothScrollY

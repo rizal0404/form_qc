@@ -91,16 +91,20 @@ export function AppLayout() {
         }
         const fetchPromise = (async () => {
             try {
-                const profile = await api.auth.getUserProfile(userId);
+                // Authorization must use the database profile that belongs to the
+                // current session, never a persisted/sessionStorage snapshot.
+                const profile = await api.auth.getUserProfile(userId, true);
                 setUserProfile(profile);
                 userProfileRef.current = profile;
                 lastFetchedUserIdRef.current = userId;
             } catch (err) {
                 console.error('❌ Profile fetch error:', err);
-                // Preserve existing profile or create fallback — read from ref, not functional update
-                const preserved = userProfileRef.current ?? { id: userId, role: 'guest' as const, full_name: 'User' };
-                setUserProfile(preserved);
-                userProfileRef.current = preserved;
+                // Fail closed. A stale admin/manager profile must not authorize UI
+                // while Supabase RLS evaluates a different/current database profile.
+                api.auth.clearProfileCache();
+                const fallback = { id: userId, role: 'guest' as const, full_name: 'User' };
+                setUserProfile(fallback);
+                userProfileRef.current = fallback;
                 lastFetchedUserIdRef.current = userId;
             }
         })();
@@ -134,14 +138,27 @@ export function AppLayout() {
         if (alreadySeeded) {
             // Session is already set by Login — just fetch the profile if needed
             const existingSession = useAuthStore.getState().session;
-            if (existingSession?.user && !useAuthStore.getState().userProfile) {
+            const existingProfile = useAuthStore.getState().userProfile;
+            const profileMatchesSession =
+                existingSession?.user && existingProfile?.id === existingSession.user.id;
+
+            if (existingSession?.user) {
+                if (!profileMatchesSession) {
+                    // A persisted profile from another account must never authorize the
+                    // current Supabase session. RLS uses the session user, not this cache.
+                    setUserProfile(null);
+                    userProfileRef.current = null;
+                    lastFetchedUserIdRef.current = null;
+                    setShiftSession(null);
+                    setRequiresShiftSetup(false);
+                }
+
+                // Even a same-user cached profile may contain stale role/access_rules.
+                // Always refetch once from the database before protected UI is ready.
                 fetchProfile(existingSession.user.id)
                     .then(() => applyShiftSetupState(userProfileRef.current, existingSession.user.id))
                     .finally(() => setLoading(false));
             } else {
-                if (existingSession?.user) {
-                    applyShiftSetupState(useAuthStore.getState().userProfile, existingSession.user.id);
-                }
                 setLoading(false);
             }
         } else {

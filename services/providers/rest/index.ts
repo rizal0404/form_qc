@@ -13,7 +13,7 @@ import type {
     HourlyReportProvider, SiloProvider, QualityTargetsProvider,
     ExecutiveReportProvider, MoistureProvider, ControlSampleProvider,
     AbnormalityProvider, FunctionsProvider, SampleBrowserProvider,
-    CementReportConfigProvider, ShiftCrewProvider, NcqrProvider,
+    CementReportConfigProvider, CementEvaluationProvider, ShiftCrewProvider, NcqrProvider,
     CorrectionFactorProvider,
     AuthResult, AuthSession
 } from '../types';
@@ -101,6 +101,9 @@ const restAuth: AuthProvider = {
 
     async getUserProfile(userId: string, forceRefresh = false) {
         const cacheKey = `cemlab_profile_${userId}`;
+        if (forceRefresh) {
+            try { sessionStorage.removeItem(cacheKey); } catch { /* continue */ }
+        }
         if (!forceRefresh) {
             try {
                 const cached = sessionStorage.getItem(cacheKey);
@@ -526,6 +529,23 @@ const restCementReportConfig: CementReportConfigProvider = {
     saveConfig: (sampleId, config) => http.put('/reports/cement/config', { sample_id: sampleId, ...config }),
 };
 
+const restCementEvaluation: CementEvaluationProvider = {
+    getEvaluation: (query) =>
+        http.get('/cement-evaluation', {
+            sample_id: query.sampleId,
+            start_date: query.startDate,
+            end_date: query.endDate,
+        }),
+    getConfig: (sampleId) =>
+        http.get(`/cement-evaluation/config/${sampleId}`),
+    saveConfig: (sampleId, input) =>
+        http.put(`/cement-evaluation/config/${sampleId}`, input),
+    getTargets: (sampleId) =>
+        http.get(`/cement-evaluation/targets/${sampleId}`),
+    saveTargets: (sampleId, targets) =>
+        http.put(`/cement-evaluation/targets/${sampleId}`, { targets }),
+};
+
 const restQafReport = {
     businessUnits: {
         getAll: (plantId?: string) => http.get('/qaf-report/business-units', plantId ? { plant_id: plantId } : {}),
@@ -645,6 +665,7 @@ export const restApiProvider: ApiProvider = {
     shiftCrew: restShiftCrew,
     qafClinker: qafClinkerService,
     cementReportConfig: restCementReportConfig,
+    cementEvaluation: restCementEvaluation,
     correctionFactors: restCorrectionFactors,
     qafReport: restQafReport,
 };

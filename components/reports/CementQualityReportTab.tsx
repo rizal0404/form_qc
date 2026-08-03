@@ -7,6 +7,7 @@ import { saveAs } from 'file-saver';
 import { CementReportConfigModal } from './CementReportConfigModal';
 
 import { FeederConfigItem } from '../../services/api/cementReportConfig';
+import { buildCementQualityDailyRows } from '../../services/domain/cementEvaluation';
 
 interface CementReportConfig {
     hiddenParamCodes: string[];
@@ -52,6 +53,10 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
 
     // Timezone 
     const TIMEZONE = 'Asia/Makassar';
+    const REPORT_TIME_SETTINGS = {
+        timezone: TIMEZONE,
+        day_changeover_time: '00:00'
+    };
     const isMonthlyHourlyView = viewMode === 'hourly' && showAllHourlyData;
 
     const getReportDateParts = (dateInput: string | Date) => {
@@ -231,88 +236,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
     };
 
     const processDailyData = (data: any[], year: number, month: number) => {
-        // month is 1-indexed for the 'lastDay' calculation standard in JS: new Date(y, m, 0) -> last day of prev month.
-        // We pass 'month' as 1-12. So new Date(year, month, 0) gives last day of 'month'.
-        const lastDay = new Date(year, month, 0).getDate();
-
-        // CHANGED: Added counts per parameter to handle missing/excluded values correctly
-        const dailyMap: Record<number, {
-            sums: Record<string, number>,
-            counts: Record<string, number>,
-            productionSums: Record<string, number>,
-            productionCounts: Record<string, number>
-        }> = {};
-
-        data.forEach(record => {
-            try {
-                // Get Date in Timezone
-                // Note: records are in UTC usually.
-                const dateObj = new Date(record.scheduled_time);
-                // We need date in Report Timezone
-                const dateStr = dateObj.toLocaleDateString('en-US', {
-                    day: 'numeric',
-                    timeZone: TIMEZONE
-                });
-                const day = parseInt(dateStr);
-
-                if (!dailyMap[day]) {
-                    dailyMap[day] = { sums: {}, counts: {}, productionSums: {}, productionCounts: {} };
-                }
-                const entry = dailyMap[day];
-
-                // Sum Values (Only if > 0)
-                if (record.values) {
-                    Object.entries(record.values).forEach(([key, val]) => {
-                        if (typeof val === 'number' && val > 0) { // STRICT > 0
-                            entry.sums[key] = (entry.sums[key] || 0) + val;
-                            entry.counts[key] = (entry.counts[key] || 0) + 1;
-                        }
-                    });
-                }
-                if (record.production_values) {
-                    Object.entries(record.production_values).forEach(([key, val]) => {
-                        if (typeof val === 'number' && val > 0) { // STRICT > 0
-                            entry.productionSums[key] = (entry.productionSums[key] || 0) + val;
-                            entry.productionCounts[key] = (entry.productionCounts[key] || 0) + 1;
-                        }
-                    });
-                }
-            } catch (e) { /* ignore */ }
-        });
-
-        const dailyRows = [];
-        for (let d = 1; d <= lastDay; d++) {
-            const dayData = dailyMap[d];
-            // Check if we have any data (counts imply existence)
-            const hasData = dayData && (Object.keys(dayData.sums).length > 0 || Object.keys(dayData.productionSums).length > 0);
-
-            if (hasData) {
-                const avgValues: Record<string, number> = {};
-                Object.entries(dayData.sums).forEach(([key, sum]) => {
-                    const count = dayData.counts[key] || 0;
-                    if (count > 0) {
-                        avgValues[key] = sum / count;
-                    }
-                });
-                const avgProdValues: Record<string, number> = {};
-                Object.entries(dayData.productionSums).forEach(([key, sum]) => {
-                    const count = dayData.productionCounts[key] || 0;
-                    if (count > 0) {
-                        avgProdValues[key] = sum / count;
-                    }
-                });
-
-                dailyRows.push({
-                    displayLabel: d, // 1, 2, 3...
-                    values: avgValues,
-                    production_values: avgProdValues,
-                    isAggregated: true
-                });
-            } else {
-                dailyRows.push(null);
-            }
-        }
-        return dailyRows;
+        return buildCementQualityDailyRows(data, year, month, REPORT_TIME_SETTINGS);
     }
 
     const fetchReportData = async () => {

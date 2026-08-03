@@ -29,6 +29,7 @@ dist-ssr
 *.sw?
 
 # Custom
+/.tmp/
 **/export_data/
 *.tar
 tsc_output.txt

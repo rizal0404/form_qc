@@ -35,6 +35,7 @@ const MobileDashboard = lazy(() => import('./pages/mobile/MobileDashboard').then
 const MobileLogin = lazy(() => import('./pages/mobile/MobileLogin').then(m => ({ default: m.MobileLogin })));
 const NcqrIncidentPage = lazy(() => import('./pages/NcqrIncidentPage').then(m => ({ default: m.NcqrIncidentPage })));
 const NcqrConfigPage = lazy(() => import('./components/ncqr/NcqrConfigPage').then(m => ({ default: m.NcqrConfigPage })));
+const CementEvaluationPage = lazy(() => import('./pages/CementEvaluationPage').then(m => ({ default: m.CementEvaluationPage })));
 
 // Dashboard child views
 const MainDashboard = lazy(() => import('./components/dashboard/MainDashboard').then(m => ({ default: m.MainDashboard })));
@@ -302,6 +303,18 @@ const analysisCoatingBehaviorRoute = createRoute({
     },
 });
 
+/** Analysis — Combined cement evaluation. */
+const analysisCementEvaluationRoute = createRoute({
+    getParentRoute: () => dashboardRoute,
+    path: '/analysis/cement-evaluation',
+    component: () => <Wrap><CementEvaluationPage /></Wrap>,
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('analysis')) throw redirect({ to: '/dashboard' });
+        if (!perms.canAccessAnalysis('cement_evaluation')) throw redirect({ to: '/dashboard' });
+    },
+});
+
 // ─── Report Routes (Nested) ────────────────────────────────────────────────────
 
 /**
@@ -516,6 +529,7 @@ const routeTree = rootRoute.addChildren([
             analysisBrowserSampelRoute,
             analysisAbnormalityRoute,
             analysisCoatingBehaviorRoute,
+            analysisCementEvaluationRoute,
         ]),
         // Reports — flat routes under appLayoutRoute (each renders Report with activeTab directly)
         reportsRoute,

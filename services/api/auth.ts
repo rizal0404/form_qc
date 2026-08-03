@@ -200,6 +200,14 @@ export const authService = {
     getUserProfile: async (userId: string, forceRefresh = false): Promise<UserProfile> => {
         const cacheKey = `cemlab_profile_${userId}`;
 
+        if (forceRefresh) {
+            try {
+                sessionStorage.removeItem(cacheKey);
+            } catch {
+                // Cache cleanup is best-effort; the database fetch remains authoritative.
+            }
+        }
+
         // Return cached profile if available and not forcing refresh
         if (!forceRefresh) {
             try {
@@ -221,18 +229,18 @@ export const authService = {
             const { data: sessionData } = await supabase.auth.getSession();
             console.log(`🔑 Auth session status: ${sessionData?.session ? 'active' : 'none'}, uid: ${sessionData?.session?.user?.id || 'null'}`);
 
-            if (!sessionData?.session) {
-                console.warn('⚠️ No active Supabase session — RLS will block profile query');
-                // Return a fallback immediately instead of making a doomed query
-                const fallback: UserProfile = {
-                    id: userId,
-                    role: 'guest',
-                    full_name: 'Unknown User',
-                };
-                return fallback;
+            const authenticatedUserId = sessionData?.session?.user?.id;
+            if (!authenticatedUserId) {
+                throw new Error('Sesi Supabase tidak aktif. Silakan login ulang.');
+            }
+            if (authenticatedUserId !== userId) {
+                throw new Error(
+                    'Identitas profile tidak cocok dengan sesi Supabase. Silakan login ulang.',
+                );
             }
         } catch (sessionErr) {
             console.warn('⚠️ Could not verify session:', sessionErr);
+            throw sessionErr;
         }
 
         // Create a timeout promise (15 seconds - more realistic for slow networks/VPN)

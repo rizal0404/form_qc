@@ -135,8 +135,12 @@ export class PermissionService {
         const analysisPerms = this.profile?.access_rules?.permissions?.analysis;
         if (analysisPerms && feature in analysisPerms) {
             // Explicit permission exists - use it regardless of role
-            return analysisPerms[feature] ?? true;
+            return analysisPerms[feature] ?? false;
         }
+
+        // New evaluation module is rollout-gated. Existing profiles must opt in
+        // explicitly instead of inheriting the permissive legacy fallback.
+        if (feature === 'cement_evaluation') return false;
 
         // THEN: Apply role-based defaults if no granular permission configured
         if (this.profile?.role === 'guest') return false;
@@ -148,7 +152,8 @@ export class PermissionService {
     getAccessibleAnalysisFeatures(): (keyof AnalysisPermissions)[] {
         const allFeatures: (keyof AnalysisPermissions)[] = [
             'trends', 'histogram', 'lab_comparison',
-            'executive_summary', 'browser_sampel', 'abnormality', 'composite'
+            'executive_summary', 'browser_sampel', 'abnormality', 'composite',
+            'coating_behavior', 'cement_evaluation'
         ];
 
         if (this.isAdmin()) return allFeatures;

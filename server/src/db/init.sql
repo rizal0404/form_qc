@@ -10,6 +10,7 @@
 -- Extensions
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+CREATE EXTENSION IF NOT EXISTS "btree_gist";
 
 -- ============================================================================
 -- 1. AUTENTIKASI (replaces Supabase Auth)
@@ -254,7 +255,7 @@ CREATE TABLE IF NOT EXISTS app_settings (
 INSERT INTO app_settings (key, value) VALUES
     ('retention_days', '30'),
     ('timezone', 'Asia/Makassar'),
-    ('day_changeover_time', '07:00'),
+    ('day_changeover_time', '00:00'),
     ('data_entry_active', 'true'),
     ('last_backup_sync', NULL)
 ON CONFLICT (key) DO NOTHING;
@@ -582,7 +583,145 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_lab_results
     ON lab_results(date, unit, parameter_uji);
 
 -- ============================================================================
--- 14. MONITORING LAINNYA
+-- 14. EVALUASI MUTU SEMEN
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS cement_evaluation_profiles (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    cement_sample_id UUID NOT NULL REFERENCES sample_definitions(id) ON DELETE CASCADE,
+    qa_unit TEXT NOT NULL CHECK (btrim(qa_unit) <> ''),
+    xrd_sample_id UUID REFERENCES sample_definitions(id) ON DELETE RESTRICT,
+    timezone_override TEXT,
+    xrd_lag_method TEXT NOT NULL DEFAULT 'CANDIDATE_WINDOW'
+        CHECK (xrd_lag_method IN ('NONE', 'CANDIDATE_WINDOW', 'WEIGHTED_WINDOW', 'MASS_BALANCE')),
+    xrd_lag_config JSONB NOT NULL DEFAULT '{}'::jsonb
+        CHECK (jsonb_typeof(xrd_lag_config) = 'object'),
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    effective_from DATE NOT NULL,
+    effective_to DATE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT cement_evaluation_profiles_effective_dates_check
+        CHECK (effective_to IS NULL OR effective_to >= effective_from),
+    CONSTRAINT cement_evaluation_profiles_xrd_source_check
+        CHECK (
+            (xrd_lag_method = 'NONE' AND xrd_sample_id IS NULL)
+            OR (xrd_lag_method <> 'NONE' AND xrd_sample_id IS NOT NULL)
+        ),
+    CONSTRAINT cement_evaluation_profiles_no_active_overlap
+        EXCLUDE USING gist (
+            cement_sample_id WITH =,
+            daterange(effective_from, effective_to, '[]') WITH &&
+        )
+        WHERE (is_active)
+);
+
+CREATE TABLE IF NOT EXISTS cement_evaluation_parameter_map (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    profile_id UUID NOT NULL REFERENCES cement_evaluation_profiles(id) ON DELETE CASCADE,
+    source_type TEXT NOT NULL
+        CHECK (source_type IN ('CEMENT_QC', 'CEMENT_QA', 'FEEDER', 'XRD')),
+    source_role TEXT NOT NULL
+        CHECK (source_role IN ('CEMENT', 'CLINKER', 'GYPSUM', 'LIMESTONE', 'TRASS', 'CKD', 'FLY_ASH', 'UNKNOWN')),
+    source_sample_id UUID REFERENCES sample_definitions(id) ON DELETE RESTRICT,
+    source_field TEXT NOT NULL
+        CHECK (source_field IN ('values', 'production_values', 'lab_results')),
+    source_parameter TEXT NOT NULL CHECK (btrim(source_parameter) <> ''),
+    canonical_code TEXT NOT NULL CHECK (btrim(canonical_code) <> ''),
+    display_name TEXT NOT NULL CHECK (btrim(display_name) <> ''),
+    unit TEXT,
+    conversion_factor NUMERIC NOT NULL DEFAULT 1 CHECK (conversion_factor > 0),
+    aggregation_method TEXT NOT NULL DEFAULT 'MEAN'
+        CHECK (aggregation_method IN ('MEAN', 'LAST', 'SUM', 'MIN', 'MAX')),
+    valid_min NUMERIC,
+    valid_max NUMERIC,
+    include_zero BOOLEAN NOT NULL DEFAULT true,
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    effective_from DATE NOT NULL,
+    effective_to DATE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT cement_evaluation_parameter_map_source_sample_check
+        CHECK (
+            (source_type = 'CEMENT_QA' AND source_sample_id IS NULL AND source_field = 'lab_results')
+            OR (
+                source_type <> 'CEMENT_QA'
+                AND source_sample_id IS NOT NULL
+                AND source_field IN ('values', 'production_values')
+            )
+        ),
+    CONSTRAINT cement_evaluation_parameter_map_valid_range_check
+        CHECK (valid_min IS NULL OR valid_max IS NULL OR valid_min <= valid_max),
+    CONSTRAINT cement_evaluation_parameter_map_effective_dates_check
+        CHECK (effective_to IS NULL OR effective_to >= effective_from),
+    CONSTRAINT cement_evaluation_parameter_map_no_active_overlap
+        EXCLUDE USING gist (
+            profile_id WITH =,
+            source_type WITH =,
+            source_role WITH =,
+            source_field WITH =,
+            source_parameter WITH =,
+            daterange(effective_from, effective_to, '[]') WITH &&
+        )
+        WHERE (is_active)
+);
+
+CREATE TABLE IF NOT EXISTS cement_evaluation_targets (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    cement_sample_id UUID NOT NULL REFERENCES sample_definitions(id) ON DELETE CASCADE,
+    canonical_code TEXT NOT NULL CHECK (btrim(canonical_code) <> ''),
+    min_value NUMERIC,
+    max_value NUMERIC,
+    nominal_value NUMERIC,
+    warn_min NUMERIC,
+    warn_max NUMERIC,
+    unit TEXT NOT NULL CHECK (btrim(unit) <> ''),
+    effective_from DATE NOT NULL,
+    effective_to DATE,
+    specification_ref TEXT NOT NULL CHECK (btrim(specification_ref) <> ''),
+    approval_status TEXT NOT NULL DEFAULT 'DRAFT'
+        CHECK (approval_status IN ('DRAFT', 'APPROVED', 'RETIRED')),
+    approved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    approved_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT cement_evaluation_targets_has_reference_value_check
+        CHECK (min_value IS NOT NULL OR max_value IS NOT NULL OR nominal_value IS NOT NULL),
+    CONSTRAINT cement_evaluation_targets_range_check
+        CHECK (min_value IS NULL OR max_value IS NULL OR min_value <= max_value),
+    CONSTRAINT cement_evaluation_targets_warn_range_check
+        CHECK (warn_min IS NULL OR warn_max IS NULL OR warn_min <= warn_max),
+    CONSTRAINT cement_evaluation_targets_effective_dates_check
+        CHECK (effective_to IS NULL OR effective_to >= effective_from),
+    CONSTRAINT cement_evaluation_targets_approval_check
+        CHECK (approval_status <> 'APPROVED' OR (approved_by IS NOT NULL AND approved_at IS NOT NULL)),
+    CONSTRAINT cement_evaluation_targets_no_approved_overlap
+        EXCLUDE USING gist (
+            cement_sample_id WITH =,
+            canonical_code WITH =,
+            daterange(effective_from, effective_to, '[]') WITH &&
+        )
+        WHERE (approval_status = 'APPROVED')
+);
+
+CREATE INDEX IF NOT EXISTS idx_cement_evaluation_profiles_sample
+    ON cement_evaluation_profiles(cement_sample_id, effective_from);
+CREATE INDEX IF NOT EXISTS idx_cement_evaluation_parameter_map_profile
+    ON cement_evaluation_parameter_map(profile_id, canonical_code);
+CREATE INDEX IF NOT EXISTS idx_cement_evaluation_parameter_map_source
+    ON cement_evaluation_parameter_map(source_sample_id, source_type, source_role, source_field, source_parameter);
+CREATE INDEX IF NOT EXISTS idx_cement_evaluation_targets_lookup
+    ON cement_evaluation_targets(cement_sample_id, canonical_code, effective_from)
+    WHERE approval_status = 'APPROVED';
+
+-- ============================================================================
+-- 15. MONITORING LAINNYA
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS database_storage_history (

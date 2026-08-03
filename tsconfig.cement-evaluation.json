@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": false,
+    "noEmit": true
+  },
+  "include": [
+    "types/**/*.ts",
+    "services/timeUtils.ts",
+    "services/domain/cementEvaluation/**/*.ts",
+    "tests/cementEvaluation/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "server",
+    "supabase"
+  ]
+}

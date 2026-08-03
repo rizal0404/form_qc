@@ -74,6 +74,7 @@ const ANALYSIS_LABELS: Record<keyof AnalysisPermissions, string> = {
     abnormality: 'Abnormalitas',
     composite: 'Composite XRD/XRF',
     coating_behavior: 'Coating Behavior',
+    cement_evaluation: 'Evaluasi Mutu Semen',
 };
 
 const PERMISSION_LEVELS: { value: PermissionLevel; label: string; color: string }[] = [
@@ -128,6 +129,7 @@ export const PermissionConfigModal: React.FC<Props> = ({
             abnormality: existing.abnormality ?? true,
             composite: existing.composite ?? true,
             coating_behavior: existing.coating_behavior ?? true,
+            cement_evaluation: existing.cement_evaluation ?? false,
         };
     });
 

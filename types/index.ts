@@ -28,6 +28,7 @@ export * from './shiftSession';
 export * from './shiftCrew';
 export * from './ncqr';
 export * from './correctionFactor';
+export * from './cementEvaluation';
 
 
 

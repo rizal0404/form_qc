@@ -49,6 +49,7 @@ import systemRoutes from './routes/system';
 import reportsRoutes from './routes/reports';
 import domainsRoutes from './routes/domains';
 import shiftCrewRoutes from './routes/shiftCrew';
+import cementEvaluationRoutes from './routes/cementEvaluation';
 
 const app = express();
 const PORT = parseInt(process.env.PORT || '3001');
@@ -103,6 +104,9 @@ app.use('/api', domainsRoutes);
 
 // Category: Manajemen Regu Shift (Phase 2B)
 app.use('/api', shiftCrewRoutes);
+
+// Category: Evaluasi Mutu Semen
+app.use('/api', cementEvaluationRoutes);
 
 // ──────────────────────────────────────────────
 // ERROR HANDLING

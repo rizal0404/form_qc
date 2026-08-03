@@ -1,4 +1,14 @@
 import { supabase } from '../supabaseClient';
+import type { TimeSettings } from '../../types';
+import {
+    buildLabComparisonDailyAverages,
+} from '../domain/cementEvaluation';
+import { getProductionDateRangeUtc } from '../timeUtils';
+
+const DEFAULT_LAB_COMPARISON_TIME_SETTINGS: TimeSettings = {
+    timezone: 'Asia/Makassar',
+    day_changeover_time: '00:00',
+};
 
 /**
  * LAB COMPARISON SERVICE
@@ -64,57 +74,30 @@ export const labComparisonService = {
     fetchDailyAverages: async (
         sampleDefinitionId: string,
         startDate: string,
-        endDate: string
+        endDate: string,
+        timeSettings: TimeSettings = DEFAULT_LAB_COMPARISON_TIME_SETTINGS,
     ): Promise<{ date: string; paramCode: string; avgValue: number }[]> => {
-        // WITA offset is UTC+8 = 480 minutes
-        const WITA_OFFSET_MS = 8 * 60 * 60 * 1000;
-
-        // Build query boundaries in UTC, representing 00:00 WITA on startDate
-        // and 23:59:59.999 WITA on endDate
-        const startDateTime = new Date(`${startDate}T00:00:00+08:00`);
-        const endDateTime = new Date(`${endDate}T23:59:59.999+08:00`);
+        const dateRange = getProductionDateRangeUtc(startDate, endDate, timeSettings);
 
         const { data: records, error } = await supabase
             .from('analysis_records')
-            .select('scheduled_time, values')
+            .select('scheduled_time, values, created_at')
             .eq('sample_definition_id', sampleDefinitionId)
-            .gte('scheduled_time', startDateTime.toISOString())
-            .lte('scheduled_time', endDateTime.toISOString())
+            .gte('scheduled_time', dateRange.start.toISOString())
+            .lt('scheduled_time', dateRange.endExclusive.toISOString())
             .not('values', 'is', null);
 
         if (error) throw error;
         if (!records || records.length === 0) return [];
 
-        // Group by date (in Asia/Makassar timezone) and parameter, calculate averages
-        const grouped: Record<string, Record<string, number[]>> = {};
-
-        for (const record of records) {
-            // Convert scheduled_time to WITA to extract the correct local date
-            const utcMs = new Date(record.scheduled_time).getTime();
-            const witaDate = new Date(utcMs + WITA_OFFSET_MS);
-            const dateKey = witaDate.toISOString().slice(0, 10); // YYYY-MM-DD in WITA
-
-            if (!grouped[dateKey]) grouped[dateKey] = {};
-
-            const values = record.values as Record<string, number | null>;
-            for (const [paramCode, value] of Object.entries(values)) {
-                if (value !== null && !isNaN(value)) {
-                    if (!grouped[dateKey][paramCode]) grouped[dateKey][paramCode] = [];
-                    grouped[dateKey][paramCode].push(value);
-                }
-            }
-        }
-
-        // Calculate averages
-        const result: { date: string; paramCode: string; avgValue: number }[] = [];
-        for (const [date, params] of Object.entries(grouped)) {
-            for (const [paramCode, values] of Object.entries(params)) {
-                const avg = values.reduce((a, b) => a + b, 0) / values.length;
-                result.push({ date, paramCode, avgValue: avg });
-            }
-        }
-
-        return result;
+        return buildLabComparisonDailyAverages(
+            records.map(record => ({
+                scheduled_time: record.scheduled_time,
+                values: record.values,
+                updated_at: record.created_at,
+            })),
+            timeSettings,
+        );
     },
 
     /**

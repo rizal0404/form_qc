@@ -1,43 +1,212 @@
-import { TimeSettings, Shift } from '../types';
+import type { Shift, TimeSettings } from '../types';
 
 export type AggregationMode = 'none' | 'hourly' | 'daily' | 'monthly';
 
-/**
- * Calculates the "production date" for a given timestamp, considering the factory's
- * day changeover time. For example, if changeover is at 23:00, any time between
- * 23:00 on Jan 1 and 22:59 on Jan 2 belongs to the production day of Jan 2.
- * 
- * @param date The timestamp to check (as a Date object).
- * @param changeoverTime The day changeover time in "HH:MM" format.
- * @returns A Date object representing the start of the production day (at midnight).
- */
-export const getProductionDate = (date: Date, changeoverTime: string): Date => {
-  const [changeoverHours, changeoverMinutes] = changeoverTime.split(':').map(Number);
+interface ZonedDateTimeParts {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+}
 
-  // Create a changeover threshold time for the *same calendar day* as the input date
-  const threshold = new Date(date);
-  threshold.setHours(changeoverHours, changeoverMinutes, 0, 0);
+const formatterCache = new Map<string, Intl.DateTimeFormat>();
+const DATE_KEY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-  let productionDate = new Date(date);
+const toValidDate = (value: string | Date): Date => {
+  const date = value instanceof Date ? new Date(value.getTime()) : new Date(value);
+  if (!Number.isFinite(date.getTime())) {
+    throw new RangeError(`Invalid timestamp: ${String(value)}`);
+  }
+  return date;
+};
 
-  // If the timestamp is *before* the changeover threshold for that day,
-  // it belongs to the *previous* production day.
-  if (date.getTime() < threshold.getTime()) {
-    productionDate.setDate(productionDate.getDate() - 1);
+const getFormatter = (timeZone: string): Intl.DateTimeFormat => {
+  const cached = formatterCache.get(timeZone);
+  if (cached) return cached;
+
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  });
+  formatterCache.set(timeZone, formatter);
+  return formatter;
+};
+
+const getZonedDateTimeParts = (
+  value: string | Date,
+  timeZone: string,
+): ZonedDateTimeParts => {
+  const date = toValidDate(value);
+  const parts = getFormatter(timeZone).formatToParts(date);
+  const mapped = Object.fromEntries(
+    parts
+      .filter((part) => part.type !== 'literal')
+      .map((part) => [part.type, Number(part.value)]),
+  );
+
+  return {
+    year: mapped.year,
+    month: mapped.month,
+    day: mapped.day,
+    hour: mapped.hour,
+    minute: mapped.minute,
+    second: mapped.second,
+  };
+};
+
+const parseDateKey = (dateKey: string): [number, number, number] => {
+  const match = DATE_KEY_PATTERN.exec(dateKey);
+  if (!match) throw new RangeError(`Invalid date key: ${dateKey}`);
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const validationDate = new Date(Date.UTC(year, month - 1, day));
+  if (
+    validationDate.getUTCFullYear() !== year ||
+    validationDate.getUTCMonth() !== month - 1 ||
+    validationDate.getUTCDate() !== day
+  ) {
+    throw new RangeError(`Invalid calendar date: ${dateKey}`);
   }
 
-  // Return the date part only
-  productionDate.setHours(0, 0, 0, 0);
-  return productionDate;
+  return [year, month, day];
+};
+
+const parseChangeoverTime = (
+  changeoverTime: string,
+): [number, number, number] => {
+  const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(changeoverTime);
+  if (!match) {
+    throw new RangeError(
+      `Invalid day changeover time "${changeoverTime}"; expected HH:MM or HH:MM:SS`,
+    );
+  }
+
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  const second = Number(match[3] ?? 0);
+  if (hour > 23 || minute > 59 || second > 59) {
+    throw new RangeError(`Invalid day changeover time: ${changeoverTime}`);
+  }
+  return [hour, minute, second];
+};
+
+const formatDateKey = (year: number, month: number, day: number): string =>
+  `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+export const shiftDateKey = (dateKey: string, dayDelta: number): string => {
+  const [year, month, day] = parseDateKey(dateKey);
+  const shifted = new Date(Date.UTC(year, month - 1, day + dayDelta));
+  return formatDateKey(
+    shifted.getUTCFullYear(),
+    shifted.getUTCMonth() + 1,
+    shifted.getUTCDate(),
+  );
+};
+
+/**
+ * Returns the production-date calendar key in the configured IANA timezone.
+ * Times before the changeover belong to the previous calendar date; the exact
+ * changeover instant belongs to the new production date.
+ */
+export const getProductionDateKey = (
+  value: string | Date,
+  changeoverTime: string,
+  timeZone: string,
+): string => {
+  const zoned = getZonedDateTimeParts(value, timeZone);
+  const [changeoverHour, changeoverMinute, changeoverSecond] =
+    parseChangeoverTime(changeoverTime);
+  const localSecondOfDay =
+    zoned.hour * 3600 + zoned.minute * 60 + zoned.second;
+  const changeoverSecondOfDay =
+    changeoverHour * 3600 + changeoverMinute * 60 + changeoverSecond;
+  const localDateKey = formatDateKey(zoned.year, zoned.month, zoned.day);
+
+  return localSecondOfDay < changeoverSecondOfDay
+    ? shiftDateKey(localDateKey, -1)
+    : localDateKey;
+};
+
+/**
+ * Backward-compatible Date wrapper. The returned Date is a UTC-midnight carrier
+ * for the production calendar key; use `getProductionDateKey` for grouping.
+ */
+export const getProductionDate = (
+  date: Date,
+  changeoverTime: string,
+  timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+): Date => {
+  const key = getProductionDateKey(date, changeoverTime, timeZone);
+  return new Date(`${key}T00:00:00.000Z`);
+};
+
+const zonedDateTimeToUtc = (
+  dateKey: string,
+  changeoverTime: string,
+  timeZone: string,
+): Date => {
+  const [year, month, day] = parseDateKey(dateKey);
+  const [hour, minute, second] = parseChangeoverTime(changeoverTime);
+  const desiredCivilTime = Date.UTC(year, month - 1, day, hour, minute, second);
+  let candidate = desiredCivilTime;
+
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const actual = getZonedDateTimeParts(new Date(candidate), timeZone);
+    const actualCivilTime = Date.UTC(
+      actual.year,
+      actual.month - 1,
+      actual.day,
+      actual.hour,
+      actual.minute,
+      actual.second,
+    );
+    const correction = desiredCivilTime - actualCivilTime;
+    if (correction === 0) return new Date(candidate);
+    candidate += correction;
+  }
+
+  throw new RangeError(
+    `Local changeover ${dateKey} ${changeoverTime} does not resolve in ${timeZone}`,
+  );
+};
+
+export const getProductionDateRangeUtc = (
+  startDate: string,
+  endDate: string,
+  timeSettings: TimeSettings,
+): { start: Date; endExclusive: Date } => {
+  if (startDate > endDate) {
+    throw new RangeError('Production date range start must not be after end');
+  }
+  parseDateKey(startDate);
+  parseDateKey(endDate);
+
+  return {
+    start: zonedDateTimeToUtc(
+      startDate,
+      timeSettings.day_changeover_time,
+      timeSettings.timezone,
+    ),
+    endExclusive: zonedDateTimeToUtc(
+      shiftDateKey(endDate, 1),
+      timeSettings.day_changeover_time,
+      timeSettings.timezone,
+    ),
+  };
 };
 
 /**
  * Generates a grouping key for aggregation based on the production day.
- * 
- * @param recordTimestamp The timestamp of the analysis record.
- * @param mode The aggregation mode ('daily', 'monthly', etc.).
- * @param timeSettings The factory's time configuration.
- * @returns A string key for grouping.
  */
 export const getAggregationKey = (
   recordTimestamp: string,
@@ -45,27 +214,28 @@ export const getAggregationKey = (
   timeSettings: TimeSettings
 ): string => {
   const date = new Date(recordTimestamp);
+  if (!Number.isFinite(date.getTime())) {
+    throw new RangeError(`Invalid timestamp: ${recordTimestamp}`);
+  }
 
-  // This is the core logic: determine the true "production day" first.
-  const productionDate = getProductionDate(date, timeSettings.day_changeover_time);
+  const productionDate = getProductionDateKey(
+    date,
+    timeSettings.day_changeover_time,
+    timeSettings.timezone,
+  );
 
   switch (mode) {
     case 'daily':
-      // Key format: YYYY-MM-DD
-      return productionDate.toISOString().split('T')[0];
+      return productionDate;
     case 'monthly':
-      // Key format: YYYY-MM
-      return productionDate.toISOString().substring(0, 7);
-    case 'hourly':
-      // For hourly, we still use the original timestamp's hour, but the date
-      // part comes from the calculated production day for correct grouping.
-      const year = productionDate.getFullYear();
-      const month = String(productionDate.getMonth() + 1).padStart(2, '0');
-      const day = String(productionDate.getDate()).padStart(2, '0');
-      const hour = String(date.getHours()).padStart(2, '0');
-      return `${year}-${month}-${day} ${hour}:00`;
+      return productionDate.substring(0, 7);
+    case 'hourly': {
+      const zoned = getZonedDateTimeParts(date, timeSettings.timezone);
+      const hour = String(zoned.hour).padStart(2, '0');
+      return `${productionDate} ${hour}:00`;
+    }
     default:
-      return date.toISOString(); // For 'none'
+      return date.toISOString();
   }
 };
 

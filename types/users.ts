@@ -62,6 +62,7 @@ export type AnalysisPermissions = {
     abnormality?: boolean;
     composite?: boolean; // NEW: XRD/XRF composite sample analysis
     coating_behavior?: boolean; // Coating Behavior scatter plots (SM vs AM, LP vs SM)
+    cement_evaluation?: boolean; // Combined QC/QA/feeder/XRD cement evaluation
 };
 
 export type GranularPermissions = {

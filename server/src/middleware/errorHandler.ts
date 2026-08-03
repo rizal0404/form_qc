@@ -44,6 +44,14 @@ export function errorHandler(err: Error, _req: Request, res: Response, _next: Ne
         res.status(400).json({ error: 'Referenced record does not exist (foreign key)' });
         return;
     }
+    if ((err as any).code === '23514') {
+        res.status(400).json({ error: 'Data violates a configured validation rule' });
+        return;
+    }
+    if ((err as any).code === '23P01') {
+        res.status(409).json({ error: 'Effective date range overlaps an existing approved configuration' });
+        return;
+    }
 
     res.status(500).json({ error: 'Internal server error' });
 }

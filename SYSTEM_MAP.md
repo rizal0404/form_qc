@@ -1,7 +1,17 @@
 # SYSTEM_MAP.md — CemLab QC
 
-> **Terakhir diperbarui:** 2026-04-21
+> **Terakhir diperbarui:** 2026-07-31
 > Gunakan file ini sebagai "daftar isi" proyek. AI cukup baca file ini untuk mengetahui lokasi kode, alur logika, dan struktur data tanpa harus scan seluruh codebase.
+
+---
+
+## Active Development Handoff
+
+| Fitur | Guidance aktif | Status |
+|---|---|---|
+| Evaluasi Mutu Semen | `cement_eval_implementation_plan.md` | Selector dan profile/mapping Tonasa 5/4/2/3 aktif di production; target resmi lintas plant dan UAT masih pending |
+
+Sesi Codex baru wajib membaca `AGENTS.md`. Untuk pekerjaan Evaluasi Mutu Semen, baca Current Handoff dan Task Board pada guidance di atas sebelum membuka source lain.
 
 ---
 
@@ -49,6 +59,8 @@ Login.tsx [handleLogin]
     → Supabase: supabase.auth.signInWithPassword
   → authStore.setSession(session)
   → api.auth.getUserProfile(userId)
+  → AppLayout selalu memuat ulang profile database untuk session.user.id;
+    persisted/sessionStorage profile tidak menjadi authorization authority
   → authStore.setUserProfile(profile)
   → [role operator | analyst]
       → ShiftSetupModal.tsx → api.auth.getShiftSetupOptions()
@@ -119,6 +131,38 @@ HourlyReportConfig.tsx [sendToWhatsApp]
     → REST: POST /api/reports/whatsapp/send (server/src/routes/reports.ts)
       → Edge Function: send-hourly-report (supabase/functions/send-hourly-report/)
         → WuzAPI webhook → WhatsApp
+```
+
+### 2.7 Alur Evaluasi Mutu Semen
+
+```
+/dashboard/analysis/cement-evaluation
+  → permission analysis.cement_evaluation (default off untuk non-admin)
+  → pages/CementEvaluationPage.tsx
+    → selector Plant → Produk finished cement
+    → CementTargetConfigDialog multi-plant (admin/manager; no cross-plant copy)
+    → api.cementEvaluation (contract provider-neutral)
+      ├─ REST: server/src/routes/cementEvaluation.ts
+      │   → server/src/services/cementEvaluation.ts
+      │   → server/src/services/cementEvaluationEngine.ts
+    └─ Supabase: services/api/cementEvaluation.ts
+          → verify session user + can_access_cement_evaluation_sample
+          → RLS denial dan missing active profile menjadi error terpisah
+          → services/domain/cementEvaluation/*
+          → save_cement_evaluation_targets RPC (target write transactional)
+            → cement_evaluation_targets; direct authenticated DML dicabut
+    → sources: analysis_records.values + production_values, lab_results
+    → config: cement_evaluation_profiles + parameter_map + targets
+      → profile/mapping lintas plant diturunkan oleh migration dari
+        sample hierarchy + cement_report_conf.feeder_config + parameters
+      → feeder_config.paramCodes authoritative; metadata parameters optional
+      → empty feeder_config valid (CM2/CM3 SPK → 0 feeder map)
+      → Tonasa 4: CL 4 XRD (D), candidate D/D-1/D-2
+      → Tonasa 2/3: tanpa XRD terdaftar, method NONE, state NOT_APPLICABLE
+      → cement_evaluation_targets scoped by cement_sample_id
+      → plant diturunkan dari sample hierarchy; tidak ada cross-plant copy
+    → output on-demand: production_date × cement_sample_id
+       (outcome, QC, QA, feeder, XRD candidates, data quality, insight evidence)
 ```
 
 ---
@@ -413,6 +457,7 @@ form_qc/
 | `pages/DataQA.tsx` | `DataQA` | Halaman validasi data (approve/reject records) |
 | `pages/OfflineData.tsx` | `OfflineData` | Data entry offline (CSV import/manual) |
 | `pages/SampelKontrolPage.tsx` | `SampelKontrolPage` | Halaman utama sampel kontrol (config, input, chart, report) |
+| `pages/CementEvaluationPage.tsx` | `CementEvaluationPage` | Selector Plant → Produk, combined table evaluasi semen, filter, evidence drawer, target entry point, dan export Excel |
 
 ### 4.2 Frontend — Core Components
 
@@ -428,6 +473,7 @@ form_qc/
 | `components/dashboard/SpreadsheetView.tsx` | `SpreadsheetView` | Tampilan spreadsheet Glide Data Grid (52KB) |
 | `components/dashboard/SampleBrowserView.tsx` | `SampleBrowserView` | Browser sampel canggih + advanced filter (48KB) |
 | `components/reports/QAFReportTab.tsx` | `QAFReportTab` | Laporan QAF utama — perhitungan + caching + export (62KB) |
+| `components/cementEvaluation/CementTargetConfigDialog.tsx` | `CementTargetConfigDialog` | Selector dan tabel input target effective-dated lintas plant/sample; draft-loader hanya Tonasa 5 dan tidak ada pewarisan target |
 
 ### 4.3 Frontend — Services Layer
 
@@ -443,6 +489,8 @@ form_qc/
 | `services/supabaseClient.ts` | `supabase` client instance | Inisialisasi Supabase JS client |
 | `services/api/index.ts` | `api` object + individual exports | Barrel export semua service (authService, recordService, dll) |
 | `services/api/qafReport.ts` | `qafReportService` | QAF report: business units, attribute targets, tonnage, calculate, recalculate |
+| `services/api/cementEvaluation.ts` | `cementEvaluationService` | Direct Supabase repository/config/target/evaluation implementation dengan verified session/RLS read preflight |
+| `services/domain/cementEvaluation/*` | pure domain functions | Aggregation, maturity, target, XRD lag, deterministic insight, export rows, serta katalog finished-cement lintas hierarchy plant |
 
 ### 4.4 Frontend — State Management
 
@@ -467,6 +515,9 @@ form_qc/
 | `server/src/routes/system.ts` | `/api/system/*` | Settings, backup sync, archiving, Google integration |
 | `server/src/routes/reports.ts` | `/api/reports/*` | Hourly report templates, WhatsApp send, recipients |
 | `server/src/routes/domains.ts` | `/api/silo, quality-targets, moisture, control-samples, abnormality, functions` | Domain-specific (39KB — silo, moisture, sampel kontrol, abnormality, functions proxy) |
+| `server/src/routes/cementEvaluation.ts` | `GET/PUT /api/cement-evaluation*` | Read scoped evaluation + admin/manager config/target mutation dan audit |
+| `server/src/services/cementEvaluation.ts` | repository/service | Query PostgreSQL dan transaksi config/target |
+| `server/src/services/cementEvaluationEngine.ts` | pure engine | Provider-parity aggregation, maturity, lag, target, insight |
 | `server/src/db/init.sql` | DDL | Full database schema (24KB) |
 
 ---
@@ -539,11 +590,19 @@ qaf_report_cache (N) ← cache hasil kalkulasi bulanan
 
 cement_report_configs (N)
 lab_results (N) ← hasil lab eksternal
+
+cement_evaluation_profiles (N)
+  → xrd_sample_id nullable hanya ketika xrd_lag_method = NONE
+  └─ cement_evaluation_parameter_map (N)
+cement_evaluation_targets (N) ← effective-dated; hanya APPROVED dipakai engine
 ```
 
 ### 5.3 Migration & Seed
 
-- **Lokasi migration:** `supabase/migrations/` (54 file SQL)
+- **Lokasi migration:** `supabase/migrations/` (termasuk config schema `20260729120000_create_cement_evaluation_config.sql`, target RPC `20260730110000_add_cement_evaluation_target_rpc.sql`, repair helper read/RLS `20260730150000_repair_cement_evaluation_read_access.sql`, dan profile/mapping lintas plant `20260731120000_add_cross_plant_cement_evaluation_profiles.sql`)
+- **Status target RPC:** applied production `hbdpqdqtmgvcefrlrgki` pada 2026-07-30 11:29 WITA melalui SQL Editor; manual apply harus direkonsiliasi sebelum future `db push`
+- **Status repair helper read/RLS:** CEM-EVAL-211 diterapkan production `hbdpqdqtmgvcefrlrgki` pada 2026-07-30 19:44 WITA; postflight helper/grant dan browser smoke CM552 8/8 row lulus
+- **Status profile/mapping lintas plant:** CEM-EVAL-212 diterapkan production `hbdpqdqtmgvcefrlrgki` pada 2026-07-31 15:20 WITA; postflight 12 profile/539 mapping/5 target, RLS tetap aktif, dan migration tidak memutasi target
 - **Schema init backend:** `server/src/db/init.sql` (24KB — full DDL)
 - **Migration runner:** `scripts/migrate.ts`
 - **Seed data:** Tidak ada file seed terpisah; mock data di `constants.ts`
@@ -586,7 +645,7 @@ lab_results (N) ← hasil lab eksternal
 | **Config tidak terversikan** | `.env.local` tidak ada di repo; variabel kritis bisa hilang |
 | **SQL migration ordering** | Beberapa migration file tidak memiliki prefix timestamp konsisten (e.g. `add_hourly_report_tables.sql` vs `20260102_...sql`) |
 | **`server/src/routes/domains.ts`** | File routing monolitik (39KB) — menangani 6+ domain sekaligus (silo, quality targets, moisture, control samples, abnormality, functions) |
-| **No test files** | Tidak ditemukan folder `__tests__`, `*.test.*`, atau `*.spec.*` di source code |
+| **Test coverage tidak merata** | Modul Evaluasi Mutu Semen memiliki suite `tests/cementEvaluation`; modul legacy lain masih minim test |
 | **Type definitions verbose** | `services/providers/types.ts` (404 baris) — setiap perubahan API harus update interface ini |
 
 

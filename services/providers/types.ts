@@ -23,6 +23,8 @@ import type {
   EffectiveShiftCrew, CreateCrewInput, CrewMemberInput, ScheduleInput, OverrideInput,
   NcqrConfig, NcqrParameter, NcqrUserAssignment, NcqrIncident, NcqrIncidentDetail, NcqrFilter,
   CorrectionFactor,
+  CementEvaluationConfig, CementEvaluationConfigInput, CementEvaluationQuery,
+  CementEvaluationResponse, CementEvaluationTarget, CementEvaluationTargetInput,
 } from '../../types';
 
 import type {
@@ -597,6 +599,14 @@ export interface CementReportConfigProvider {
   saveConfig(sampleId: string, config: { hidden_param_codes: string[], moisture_sample_ids: string[], feeder_config?: FeederConfigItem[], chart_configs?: Record<string, any>, parameter_selected?: string[] }): Promise<CementReportConfig>;
 }
 
+export interface CementEvaluationProvider {
+  getEvaluation(query: CementEvaluationQuery): Promise<CementEvaluationResponse>;
+  getConfig(sampleId: string): Promise<CementEvaluationConfig | null>;
+  saveConfig(sampleId: string, input: CementEvaluationConfigInput): Promise<CementEvaluationConfig>;
+  getTargets(sampleId: string): Promise<CementEvaluationTarget[]>;
+  saveTargets(sampleId: string, targets: CementEvaluationTargetInput[]): Promise<CementEvaluationTarget[]>;
+}
+
 /** Functions provider — replaces supabase.functions.invoke() */
 export interface FunctionsProvider {
   invoke(name: string, options?: { body?: any }): Promise<{ data: any; error: any }>;
@@ -670,6 +680,7 @@ export interface ApiProvider {
   shiftCrew: ShiftCrewProvider;
   qafClinker?: any; // To support legacy/static service without circular dependency issues right away
   cementReportConfig: CementReportConfigProvider;
+  cementEvaluation: CementEvaluationProvider;
   correctionFactors: CorrectionFactorProvider;
   qafReport?: {
     businessUnits: { getAll: (plantId?: string) => Promise<any[]>; create: (item: any) => Promise<any>; update: (id: string, updates: any) => Promise<any>; delete: (id: string) => Promise<any> };

@@ -151,7 +151,23 @@ export function requirePermission(permission: string, fallbackRoles: UserRole[] 
 
             req.authorization = authorization;
             const permissions = authorization.access_rules?.permissions;
-            const hasPermission = Array.isArray(permissions) && permissions.includes(permission);
+            const hasLegacyPermission =
+                Array.isArray(permissions) && permissions.includes(permission);
+            const permissionValue = permission
+                .split('.')
+                .reduce<unknown>(
+                    (current, key) =>
+                        current && typeof current === 'object'
+                            ? (current as Record<string, unknown>)[key]
+                            : undefined,
+                    permissions,
+                );
+            const hasPermission =
+                hasLegacyPermission ||
+                permissionValue === true ||
+                permissionValue === 'view' ||
+                permissionValue === 'edit' ||
+                permissionValue === 'full';
             if (!hasPermission && !fallbackRoles.includes(authorization.role)) {
                 res.status(403).json({ error: 'Insufficient permissions' });
                 return;
@@ -208,10 +224,18 @@ export function requireSampleAccess(sampleIdSelector: (req: Request) => unknown,
                 return;
             }
 
-            const allowedPlants = jsonStringArray(authorization.access_rules?.plants);
+            const configuredPlants =
+                authorization.access_rules?.permissions?.scope?.plants ??
+                authorization.access_rules?.plants ??
+                authorization.access_rules?.allowed_plants;
+            const allowedPlants = jsonStringArray(configuredPlants);
             const allowedCategories = jsonStringArray(authorization.access_rules?.allowed_categories);
 
-            if (allowedPlants.length > 0 && !allowedPlants.includes(sample.plant_id)) {
+            if (
+                Array.isArray(configuredPlants) &&
+                !allowedPlants.includes('*') &&
+                !allowedPlants.includes(sample.plant_id)
+            ) {
                 res.status(403).json({ error: 'Sample plant is outside user access rules' });
                 return;
             }
