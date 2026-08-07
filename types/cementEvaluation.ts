@@ -1,3 +1,9 @@
+import type {
+  PsdParameterDefinition,
+  PsdResultSizes,
+  PsdValidationIssue,
+} from './psdCementAnalysis';
+
 export type EvaluationValueState =
   | 'AVAILABLE'
   | 'PENDING_NOT_MATURE'
@@ -27,7 +33,8 @@ export type CementEvaluationSourceType =
   | 'CEMENT_QC'
   | 'CEMENT_QA'
   | 'FEEDER'
-  | 'XRD';
+  | 'XRD'
+  | 'PSD';
 
 export type CementEvaluationSourceRole =
   | 'CEMENT'
@@ -42,7 +49,9 @@ export type CementEvaluationSourceRole =
 export type DailyAggregationSourceField = 'values' | 'production_values';
 export type CementEvaluationSourceField =
   | DailyAggregationSourceField
-  | 'lab_results';
+  | 'lab_results'
+  | 'psd_metrics'
+  | 'result_sizes';
 
 export type AggregationExclusionReason =
   | 'NULLISH'
@@ -87,6 +96,14 @@ export interface CementEvaluationRow {
   cementQa: Record<string, EvaluatedValue>;
   qaQcDelta: Record<string, number | null>;
   feeders: Record<string, EvaluatedValue>;
+  psd: Record<string, EvaluatedValue>;
+  psdProvenance: {
+    recordCount: number;
+    recordIds: string[];
+    sourceSampleNames: string[];
+    sourceWorkbookNames: string[];
+    sourceUpdatedAt: string | null;
+  };
   xrd: {
     values: Record<string, EvaluatedValue>;
     method: XrdLagMethod;
@@ -118,6 +135,7 @@ export interface CementEvaluationRow {
 
 export interface CementEvaluationResponse {
   rows: CementEvaluationRow[];
+  psdParameters: PsdParameterDefinition[];
   dataAsOf: string;
   calculationVersion: string;
 }
@@ -207,6 +225,7 @@ export interface BuildCementEvaluationRowsInput {
     }
   >;
   labResults: CementEvaluationLabResult[];
+  psdRecords?: CementEvaluationPsdRecord[];
   timeSettings: {
     timezone: string;
     day_changeover_time: string;
@@ -214,6 +233,18 @@ export interface BuildCementEvaluationRowsInput {
   startDate: string;
   endDate: string;
   dataAsOf: string;
+}
+
+export interface CementEvaluationPsdRecord {
+  id: string;
+  cementSampleId: string;
+  sampleDate: string;
+  metrics: Record<string, number | null>;
+  resultSizes: PsdResultSizes;
+  validationIssues: PsdValidationIssue[];
+  sourceSampleName: string;
+  sourceWorkbookName: string;
+  updatedAt: string;
 }
 
 export interface DailyAggregationRecord {

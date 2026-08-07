@@ -622,12 +622,12 @@ CREATE TABLE IF NOT EXISTS cement_evaluation_parameter_map (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     profile_id UUID NOT NULL REFERENCES cement_evaluation_profiles(id) ON DELETE CASCADE,
     source_type TEXT NOT NULL
-        CHECK (source_type IN ('CEMENT_QC', 'CEMENT_QA', 'FEEDER', 'XRD')),
+        CHECK (source_type IN ('CEMENT_QC', 'CEMENT_QA', 'FEEDER', 'XRD', 'PSD')),
     source_role TEXT NOT NULL
         CHECK (source_role IN ('CEMENT', 'CLINKER', 'GYPSUM', 'LIMESTONE', 'TRASS', 'CKD', 'FLY_ASH', 'UNKNOWN')),
     source_sample_id UUID REFERENCES sample_definitions(id) ON DELETE RESTRICT,
     source_field TEXT NOT NULL
-        CHECK (source_field IN ('values', 'production_values', 'lab_results')),
+        CHECK (source_field IN ('values', 'production_values', 'lab_results', 'psd_metrics', 'result_sizes')),
     source_parameter TEXT NOT NULL CHECK (btrim(source_parameter) <> ''),
     canonical_code TEXT NOT NULL CHECK (btrim(canonical_code) <> ''),
     display_name TEXT NOT NULL CHECK (btrim(display_name) <> ''),
@@ -649,7 +649,12 @@ CREATE TABLE IF NOT EXISTS cement_evaluation_parameter_map (
         CHECK (
             (source_type = 'CEMENT_QA' AND source_sample_id IS NULL AND source_field = 'lab_results')
             OR (
-                source_type <> 'CEMENT_QA'
+                source_type = 'PSD'
+                AND source_sample_id IS NOT NULL
+                AND source_field IN ('psd_metrics', 'result_sizes')
+            )
+            OR (
+                source_type NOT IN ('CEMENT_QA', 'PSD')
                 AND source_sample_id IS NOT NULL
                 AND source_field IN ('values', 'production_values')
             )
@@ -721,7 +726,301 @@ CREATE INDEX IF NOT EXISTS idx_cement_evaluation_targets_lookup
     WHERE approval_status = 'APPROVED';
 
 -- ============================================================================
--- 15. MONITORING LAINNYA
+-- 15. PSD CEMENT ANALYSIS
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION is_valid_psd_result_sizes(payload JSONB)
+RETURNS BOOLEAN
+LANGUAGE sql
+IMMUTABLE
+STRICT
+AS $$
+    WITH expected(size_key) AS (
+        VALUES
+            ('0.1'), ('0.2'), ('0.3'), ('0.4'), ('0.5'), ('0.6'),
+            ('0.7'), ('0.8'), ('1'), ('1.5'), ('2'), ('2.5'),
+            ('3'), ('3.5'), ('4'), ('4.5'), ('5'), ('7'), ('8'),
+            ('10'), ('15'), ('20'), ('25'), ('30'), ('35'), ('45'),
+            ('50'), ('55'), ('60'), ('75'), ('90'), ('100'), ('125'),
+            ('150'), ('180'), ('200'), ('205'), ('210'), ('215'),
+            ('220'), ('225'), ('250')
+    ),
+    actual AS (
+        SELECT entry.key AS size_key, entry.value
+        FROM jsonb_each(
+            CASE
+                WHEN jsonb_typeof(payload) = 'object' THEN payload
+                ELSE '{}'::JSONB
+            END
+        ) AS entry
+    ),
+    numeric_values AS (
+        SELECT
+            size_key,
+            jsonb_typeof(value) AS value_type,
+            CASE
+                WHEN jsonb_typeof(value) = 'number'
+                THEN (value #>> '{}')::NUMERIC
+                ELSE NULL
+            END AS numeric_value
+        FROM actual
+    )
+    SELECT
+        jsonb_typeof(payload) = 'object'
+        AND (SELECT count(*) FROM actual) = 42
+        AND NOT EXISTS (
+            SELECT size_key FROM expected
+            EXCEPT
+            SELECT size_key FROM actual
+        )
+        AND NOT EXISTS (
+            SELECT size_key FROM actual
+            EXCEPT
+            SELECT size_key FROM expected
+        )
+        AND NOT EXISTS (
+            SELECT 1
+            FROM numeric_values
+            WHERE value_type <> 'number'
+               OR numeric_value < 0
+               OR numeric_value > 100
+        )
+        AND COALESCE(
+            (SELECT sum(numeric_value) FROM numeric_values),
+            0
+        ) BETWEEN 99.5 AND 100.5;
+$$;
+
+CREATE OR REPLACE FUNCTION are_finite_psd_numerics(input_values NUMERIC[])
+RETURNS BOOLEAN
+LANGUAGE sql
+IMMUTABLE
+STRICT
+AS $$
+    SELECT NOT EXISTS (
+        SELECT 1
+        FROM unnest(input_values) AS input_value
+        WHERE input_value IS NOT NULL
+          AND input_value::TEXT IN ('NaN', 'Infinity', '-Infinity')
+    );
+$$;
+
+CREATE TABLE IF NOT EXISTS psd_cement_import_batches (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    external_manifest_id TEXT NOT NULL CHECK (btrim(external_manifest_id) <> ''),
+    manifest_hash TEXT NOT NULL UNIQUE
+        CHECK (manifest_hash ~ '^[0-9a-f]{64}$'),
+    source_workbook_name TEXT NOT NULL CHECK (btrim(source_workbook_name) <> ''),
+    source_file_sha256 TEXT NOT NULL UNIQUE
+        CHECK (source_file_sha256 ~ '^[0-9a-f]{64}$'),
+    period_year SMALLINT NOT NULL CHECK (period_year BETWEEN 2000 AND 2100),
+    period_month SMALLINT NOT NULL CHECK (period_month BETWEEN 1 AND 12),
+    timezone TEXT NOT NULL CHECK (btrim(timezone) <> ''),
+    mapping_evidence JSONB NOT NULL DEFAULT '[]'::JSONB
+        CHECK (jsonb_typeof(mapping_evidence) = 'array'),
+    review_manifest JSONB NOT NULL DEFAULT '{}'::JSONB
+        CHECK (jsonb_typeof(review_manifest) = 'object'),
+    status TEXT NOT NULL DEFAULT 'COMMITTED'
+        CHECK (status IN ('COMMITTED', 'RETIRED')),
+    inserted_count INTEGER NOT NULL DEFAULT 0 CHECK (inserted_count >= 0),
+    skipped_count INTEGER NOT NULL DEFAULT 0 CHECK (skipped_count >= 0),
+    superseded_count INTEGER NOT NULL DEFAULT 0 CHECK (superseded_count >= 0),
+    reviewed_by UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    reviewed_at TIMESTAMPTZ NOT NULL,
+    committed_by UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    committed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS psd_cements_analysis (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    import_batch_id UUID NOT NULL
+        REFERENCES psd_cement_import_batches(id) ON DELETE RESTRICT,
+    cement_sample_id UUID NOT NULL
+        REFERENCES sample_definitions(id) ON DELETE RESTRICT,
+    sample_date DATE NOT NULL,
+    source_day SMALLINT NOT NULL,
+    source_sample_name TEXT NOT NULL CHECK (btrim(source_sample_name) <> ''),
+    normalized_sample_name TEXT,
+    source_sheet_name TEXT NOT NULL CHECK (btrim(source_sheet_name) <> ''),
+    source_excel_row SMALLINT NOT NULL CHECK (source_excel_row BETWEEN 4 AND 34),
+    source_workbook_name TEXT NOT NULL CHECK (btrim(source_workbook_name) <> ''),
+    source_file_sha256 TEXT NOT NULL CHECK (source_file_sha256 ~ '^[0-9a-f]{64}$'),
+    record_hash TEXT NOT NULL CHECK (record_hash ~ '^[0-9a-f]{64}$'),
+    validation_issues JSONB NOT NULL DEFAULT '[]'::JSONB
+        CHECK (jsonb_typeof(validation_issues) = 'array'),
+    source_kt_3d NUMERIC,
+    source_kt_7d NUMERIC,
+    source_kt_28d NUMERIC,
+    source_residue_45_um_pct NUMERIC,
+    source_blaine NUMERIC,
+    source_btl NUMERIC,
+    source_loi NUMERIC,
+    dx_10_um NUMERIC NOT NULL,
+    dx_50_um NUMERIC NOT NULL,
+    dx_90_um NUMERIC NOT NULL,
+    below_3_um_pct NUMERIC NOT NULL,
+    below_30_um_pct NUMERIC NOT NULL,
+    range_3_30_formula_pct NUMERIC NOT NULL,
+    above_45_um_pct NUMERIC NOT NULL,
+    span NUMERIC NOT NULL,
+    weighted_residual_pct NUMERIC NOT NULL,
+    d_4_3_um NUMERIC NOT NULL,
+    laser_obscuration_pct NUMERIC NOT NULL,
+    asd_3_um NUMERIC NOT NULL,
+    gsd_3 NUMERIC NOT NULL,
+    result_in_range_3_30_pct NUMERIC NOT NULL,
+    span_30_3 NUMERIC NOT NULL,
+    specific_surface_area NUMERIC NOT NULL,
+    uniformity NUMERIC NOT NULL,
+    d_3_2_um NUMERIC NOT NULL,
+    result_sizes JSONB NOT NULL,
+    record_status TEXT NOT NULL DEFAULT 'ACTIVE'
+        CHECK (record_status IN ('ACTIVE', 'SUPERSEDED')),
+    supersedes_id UUID REFERENCES psd_cements_analysis(id) ON DELETE RESTRICT,
+    superseded_by_id UUID REFERENCES psd_cements_analysis(id) ON DELETE RESTRICT
+        DEFERRABLE INITIALLY DEFERRED,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_by UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    updated_by UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    CONSTRAINT psd_cements_analysis_source_day_check
+        CHECK (
+            source_day BETWEEN 1 AND 31
+            AND extract(day FROM sample_date) = source_day
+        ),
+    CONSTRAINT psd_cements_analysis_finite_values_check
+        CHECK (are_finite_psd_numerics(ARRAY[
+            source_kt_3d, source_kt_7d, source_kt_28d,
+            source_residue_45_um_pct, source_blaine, source_btl, source_loi,
+            dx_10_um, dx_50_um, dx_90_um, below_3_um_pct, below_30_um_pct,
+            range_3_30_formula_pct, above_45_um_pct, span,
+            weighted_residual_pct, d_4_3_um, laser_obscuration_pct,
+            asd_3_um, gsd_3, result_in_range_3_30_pct, span_30_3,
+            specific_surface_area, uniformity, d_3_2_um
+        ])),
+    CONSTRAINT psd_cements_analysis_dx_order_check
+        CHECK (dx_10_um >= 0 AND dx_10_um < dx_50_um AND dx_50_um < dx_90_um),
+    CONSTRAINT psd_cements_analysis_percent_range_check
+        CHECK (
+            source_residue_45_um_pct BETWEEN 0 AND 100
+            AND below_3_um_pct BETWEEN 0 AND 100
+            AND below_30_um_pct BETWEEN 0 AND 100
+            AND range_3_30_formula_pct BETWEEN 0 AND 100
+            AND above_45_um_pct BETWEEN 0 AND 100
+            AND weighted_residual_pct BETWEEN 0 AND 100
+            AND laser_obscuration_pct BETWEEN 0 AND 100
+            AND result_in_range_3_30_pct BETWEEN 0 AND 100
+        ),
+    CONSTRAINT psd_cements_analysis_below_order_check
+        CHECK (below_3_um_pct < below_30_um_pct),
+    CONSTRAINT psd_cements_analysis_range_formula_check
+        CHECK (abs(range_3_30_formula_pct - (below_30_um_pct - below_3_um_pct)) <= 0.02),
+    CONSTRAINT psd_cements_analysis_in_range_check
+        CHECK (abs(result_in_range_3_30_pct - range_3_30_formula_pct) <= 0.02),
+    CONSTRAINT psd_cements_analysis_span_check
+        CHECK (abs(span - ((dx_90_um - dx_10_um) / dx_50_um)) <= 0.001),
+    CONSTRAINT psd_cements_analysis_result_sizes_check
+        CHECK (is_valid_psd_result_sizes(result_sizes)),
+    CONSTRAINT psd_cements_analysis_supersede_status_check
+        CHECK (
+            (record_status = 'ACTIVE' AND superseded_by_id IS NULL)
+            OR (record_status = 'SUPERSEDED' AND superseded_by_id IS NOT NULL)
+        ),
+    CONSTRAINT psd_cements_analysis_no_self_supersede_check
+        CHECK (supersedes_id IS DISTINCT FROM id AND superseded_by_id IS DISTINCT FROM id)
+);
+
+ALTER TABLE psd_cements_analysis
+    ALTER COLUMN source_kt_3d DROP NOT NULL,
+    ALTER COLUMN source_kt_7d DROP NOT NULL,
+    ALTER COLUMN source_kt_28d DROP NOT NULL,
+    ALTER COLUMN source_residue_45_um_pct DROP NOT NULL,
+    ALTER COLUMN source_blaine DROP NOT NULL,
+    ALTER COLUMN source_btl DROP NOT NULL,
+    ALTER COLUMN source_loi DROP NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_psd_cements_analysis_sample_date
+    ON psd_cements_analysis(cement_sample_id, sample_date DESC);
+CREATE INDEX IF NOT EXISTS idx_psd_cements_analysis_date
+    ON psd_cements_analysis(sample_date DESC);
+CREATE INDEX IF NOT EXISTS idx_psd_cements_analysis_file
+    ON psd_cements_analysis(source_file_sha256);
+CREATE INDEX IF NOT EXISTS idx_psd_cements_analysis_batch
+    ON psd_cements_analysis(import_batch_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_psd_cements_analysis_active_business_key
+    ON psd_cements_analysis(cement_sample_id, sample_date, source_sample_name)
+    WHERE record_status = 'ACTIVE';
+CREATE UNIQUE INDEX IF NOT EXISTS uq_psd_cements_analysis_active_file_row
+    ON psd_cements_analysis(source_file_sha256, source_sheet_name, source_excel_row)
+    WHERE record_status = 'ACTIVE';
+
+CREATE OR REPLACE FUNCTION set_psd_cement_updated_at()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    NEW.updated_at := NOW();
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS set_psd_cements_analysis_updated_at ON psd_cements_analysis;
+CREATE TRIGGER set_psd_cements_analysis_updated_at
+    BEFORE UPDATE ON psd_cements_analysis
+    FOR EACH ROW EXECUTE FUNCTION set_psd_cement_updated_at();
+
+CREATE OR REPLACE FUNCTION audit_psd_cement_change()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    actor_id UUID := NULLIF(current_setting('app.user_id', true), '')::UUID;
+    changed_row JSONB;
+    old_row JSONB;
+    new_row JSONB;
+BEGIN
+    old_row := CASE WHEN TG_OP IN ('UPDATE', 'DELETE') THEN to_jsonb(OLD) END;
+    new_row := CASE WHEN TG_OP IN ('INSERT', 'UPDATE') THEN to_jsonb(NEW) END;
+    changed_row := COALESCE(new_row, old_row);
+
+    INSERT INTO security_audit_logs (
+        actor_user_id,
+        action,
+        target_type,
+        target_id,
+        metadata
+    ) VALUES (
+        actor_id,
+        'psd_cement.' || lower(TG_OP),
+        TG_TABLE_NAME,
+        changed_row ->> 'id',
+        jsonb_build_object(
+            'old_status', old_row ->> 'record_status',
+            'new_status', new_row ->> 'record_status',
+            'old_record_hash', old_row ->> 'record_hash',
+            'new_record_hash', new_row ->> 'record_hash',
+            'import_batch_id', changed_row ->> 'import_batch_id',
+            'manifest_hash', changed_row ->> 'manifest_hash'
+        )
+    );
+
+    RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS audit_psd_cement_import_batches ON psd_cement_import_batches;
+CREATE TRIGGER audit_psd_cement_import_batches
+    AFTER INSERT OR UPDATE OR DELETE ON psd_cement_import_batches
+    FOR EACH ROW EXECUTE FUNCTION audit_psd_cement_change();
+
+DROP TRIGGER IF EXISTS audit_psd_cements_analysis ON psd_cements_analysis;
+CREATE TRIGGER audit_psd_cements_analysis
+    AFTER INSERT OR UPDATE OR DELETE ON psd_cements_analysis
+    FOR EACH ROW EXECUTE FUNCTION audit_psd_cement_change();
+
+-- ============================================================================
+-- 16. MONITORING LAINNYA
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS database_storage_history (
@@ -867,6 +1166,63 @@ ON CONFLICT (email) DO NOTHING;
 INSERT INTO user_profiles (id, full_name, role) VALUES
     ('00000000-0000-0000-0000-000000000001', 'Administrator', 'admin')
 ON CONFLICT (id) DO NOTHING;
+
+-- Optional PSD supporting evidence for Cement Evaluation. Units that are not
+-- stated by a controlled source intentionally remain NULL.
+ALTER TABLE cement_evaluation_parameter_map
+    DROP CONSTRAINT IF EXISTS cement_evaluation_parameter_map_source_type_check,
+    DROP CONSTRAINT IF EXISTS cement_evaluation_parameter_map_source_field_check,
+    DROP CONSTRAINT IF EXISTS cement_evaluation_parameter_map_source_sample_check;
+ALTER TABLE cement_evaluation_parameter_map
+    ADD CONSTRAINT cement_evaluation_parameter_map_source_type_check
+        CHECK (source_type IN ('CEMENT_QC', 'CEMENT_QA', 'FEEDER', 'XRD', 'PSD')),
+    ADD CONSTRAINT cement_evaluation_parameter_map_source_field_check
+        CHECK (source_field IN ('values', 'production_values', 'lab_results', 'psd_metrics', 'result_sizes')),
+    ADD CONSTRAINT cement_evaluation_parameter_map_source_sample_check
+        CHECK (
+            (source_type = 'CEMENT_QA' AND source_sample_id IS NULL AND source_field = 'lab_results')
+            OR (source_type = 'PSD' AND source_sample_id IS NOT NULL AND source_field IN ('psd_metrics', 'result_sizes'))
+            OR (source_type NOT IN ('CEMENT_QA', 'PSD') AND source_sample_id IS NOT NULL AND source_field IN ('values', 'production_values'))
+        );
+
+WITH default_psd_mapping (
+    canonical_code, display_name, unit, source_parameter
+) AS (
+    VALUES
+        ('PSD_DX10', 'Dx10', 'µm', 'dx10Um'),
+        ('PSD_DX50', 'Dx50', 'µm', 'dx50Um'),
+        ('PSD_DX90', 'Dx90', 'µm', 'dx90Um'),
+        ('PSD_BELOW_3', 'Di bawah 3 µm', '%', 'below3UmPct'),
+        ('PSD_RANGE_3_30', 'Rentang 3–30 µm', '%', 'range3To30FormulaPct'),
+        ('PSD_ABOVE_45', 'Di atas 45 µm', '%', 'above45UmPct'),
+        ('PSD_SPAN', 'Span', NULL, 'span'),
+        ('PSD_SSA', 'Specific surface area', NULL, 'specificSurfaceArea'),
+        ('PSD_UNIFORMITY', 'Uniformity', NULL, 'uniformity')
+)
+INSERT INTO cement_evaluation_parameter_map (
+    profile_id, source_type, source_role, source_sample_id, source_field,
+    source_parameter, canonical_code, display_name, unit, conversion_factor,
+    aggregation_method, include_zero, is_active, effective_from, effective_to
+)
+SELECT
+    profile.id, 'PSD', 'CEMENT', profile.cement_sample_id, 'psd_metrics',
+    default_map.source_parameter, default_map.canonical_code,
+    default_map.display_name, default_map.unit, 1, 'MEAN', true, true,
+    GREATEST(profile.effective_from, DATE '2026-06-01'), profile.effective_to
+FROM cement_evaluation_profiles profile
+CROSS JOIN default_psd_mapping default_map
+WHERE profile.is_active
+  AND (profile.effective_to IS NULL OR profile.effective_to >= DATE '2026-06-01')
+  AND NOT EXISTS (
+      SELECT 1
+      FROM cement_evaluation_parameter_map existing
+      WHERE existing.profile_id = profile.id
+        AND existing.source_type = 'PSD'
+        AND existing.source_field = 'psd_metrics'
+        AND existing.source_parameter = default_map.source_parameter
+        AND existing.canonical_code = default_map.canonical_code
+        AND existing.is_active
+  );
 
 -- ============================================================================
 -- DONE ✅

@@ -98,6 +98,14 @@ export const SYNTHETIC_CEMENT_EVALUATION_FIXTURES: SyntheticCementEvaluationFixt
       feeders: {
         CLINKER_C3S: availableValue(57.2, '%', 4, 4),
       },
+      psd: {},
+      psdProvenance: {
+        recordCount: 0,
+        recordIds: [],
+        sourceSampleNames: [],
+        sourceWorkbookNames: [],
+        sourceUpdatedAt: null,
+      },
       xrd: {
         values: {
           ALITE_M1: availableValue(42.1, '%'),
@@ -196,6 +204,14 @@ export const SYNTHETIC_CEMENT_EVALUATION_FIXTURES: SyntheticCementEvaluationFixt
           state: 'SOURCE_STALE',
           severity: 'UNKNOWN',
         },
+      },
+      psd: {},
+      psdProvenance: {
+        recordCount: 0,
+        recordIds: [],
+        sourceSampleNames: [],
+        sourceWorkbookNames: [],
+        sourceUpdatedAt: null,
       },
       xrd: {
         values: {},

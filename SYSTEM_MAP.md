@@ -1,6 +1,6 @@
 # SYSTEM_MAP.md — CemLab QC
 
-> **Terakhir diperbarui:** 2026-07-31
+> **Terakhir diperbarui:** 2026-08-04
 > Gunakan file ini sebagai "daftar isi" proyek. AI cukup baca file ini untuk mengetahui lokasi kode, alur logika, dan struktur data tanpa harus scan seluruh codebase.
 
 ---
@@ -9,9 +9,13 @@
 
 | Fitur | Guidance aktif | Status |
 |---|---|---|
-| Evaluasi Mutu Semen | `cement_eval_implementation_plan.md` | Selector dan profile/mapping Tonasa 5/4/2/3 aktif di production; target resmi lintas plant dan UAT masih pending |
+| Evaluasi Mutu Semen | `cement_eval_implementation_plan.md` | PSD combined integration selesai lokal; migration M8 user-reported applied manual; postflight/UAT, target resmi lintas plant, dan UAT masih pending |
+| PSD Cement Analysis | `task_psd_implementation.md` | M1–M5 selesai lokal dan baseline Juni production selesai; migration combined user-reported applied manual; upload Juli pending |
 
-Sesi Codex baru wajib membaca `AGENTS.md`. Untuk pekerjaan Evaluasi Mutu Semen, baca Current Handoff dan Task Board pada guidance di atas sebelum membuka source lain.
+Sesi Codex baru wajib membaca `AGENTS.md`. Untuk pekerjaan Evaluasi Mutu Semen
+atau PSD Cement Analysis, baca Current Handoff, Task Board, Open Questions, dan
+Decision Log pada guidance aktif sebelum membuka source lain. Pekerjaan PSD yang
+menyentuh combined evaluation wajib membaca kedua guidance.
 
 ---
 
@@ -165,12 +169,81 @@ HourlyReportConfig.tsx [sendToWhatsApp]
        (outcome, QC, QA, feeder, XRD candidates, data quality, insight evidence)
 ```
 
+### 2.8 Alur PSD Cement Analysis — Standalone M1–M4 + M6 Selesai
+
+```text
+Workbook PSD A1:BQ34
+  → [implemented local] parser signature + row gate Sample Name nonblank
+  → [implemented local] context C:I nullable/warning; PSD J:BQ required numeric
+  → [implemented local] correction/data-quality + file/record SHA-256
+  → [implemented local] dry-run review INSERT/SKIP/REJECT/CONFLICT
+    → REJECT action Perbaiki → audited row overlay → parse/local dry-run ulang
+      → remote dry-run hanya bila local review tidak blocked
+  → [production verified] mapping Plant + natural sample name
+    → sample_definitions.id (exactly one active cement/semen sample)
+  → [production applied] transactional direct Supabase RPC
+    → psd_cement_import_batches + psd_cements_analysis
+      → [implemented local] ApiProvider.psdCementAnalysis
+        ├─ REST: server/src/routes/psdCementAnalysis.ts
+        │   → server/src/services/psdCementAnalysis.ts
+        │   → scoped report/dry-run/transactional commit
+        └─ Supabase: services/api/psdCementAnalysis.ts
+            → scoped RLS report/dry-run/commit_psd_cement_import RPC
+      → [implemented local + authenticated production-data smoke] /dashboard/analysis/psd-analysis
+        → permission analysis.psd_analysis default-off + lazy route/navigation
+        → filter/query/pagination + grouped table + canonical column picker
+        → presets + provenance/distribution detail + filter-wide Excel export
+        → loading/empty/partial/access/config/freshness states + accessibility
+        → admin/manager upload → local parse → remote dry-run/review → RPC commit
+      → [implemented local] /dashboard/analysis/cement-evaluation
+        → active PSD rows pada production_date × cement_sample_id
+        → effective-dated mapping + daily MEAN/count + response catalog
+        → optional PSD group/picker/preset/detail/provenance/export
+        → missing/unit-pending PSD tidak mengubah outcome atau completeness
+```
+
+Status dan guardrail:
+
+- sumber baseline: `06. Hasil Uji PSD Sample SEMEN (JUNI 2026).xlsx`;
+- 12 candidate product sheets, 9 non-empty, 103 measurement rows;
+- `Sheet1`, empty placeholder rows, dan kolom setelah `BQ` tidak diimpor;
+- dua tanggal typo dan double slash mempunyai correction/normalization audit;
+  `PCC SM`→`SPK` diterima, sedangkan OPC FM2/FM3 belum mempunyai sample live;
+- types, 67-entry parameter catalog, parser, validation, hash, dan dry-run
+  manifest sudah ada;
+- migration production mendefinisikan import batch, typed analysis rows, active-version
+  lineage, RLS, audit, direct-DML revocation, dan transactional commit RPC;
+  bootstrap REST sudah sinkron;
+- empat endpoint REST, direct Supabase adapter, normalized JSON review boundary,
+  transaction REST, 67-parameter catalog, pagination/filter guard, dan parity
+  tests sudah ada;
+- M4/M6 UI lokal mencakup permission/route/navigation/breadcrumb, filter/report,
+  presets/picker, provenance/distribution detail, export, visual/a11y states,
+  serta admin/manager upload/dry-run/review/commit;
+- production schema dan baseline upload 103 row selesai serta idempotency smoke
+  lulus; combined evaluation tetap **pending**;
+- follow-up workbook Juli: 70 row, 125 blank context C:I diterima sebagai
+  warning/null, satu source-day mismatch tetap REJECT sampai process owner
+  memilih koreksi; migration nullable dilaporkan sudah diterapkan user tetapi
+  postflight belum diverifikasi sesi ini;
+- action **Perbaiki** dapat mengedit identity/67 parameter pada row REJECT,
+  mempertahankan workbook/raw name/file hash, mencatat correction warning, dan
+  menjalankan ulang local/remote dry-run; actual workbook lulus 70/70 dengan
+  overlay verifikasi source day `3→2`;
+- acuan lengkap: `task_psd_implementation.md`.
+- M5 combined integration selesai lokal; migration
+  `20260804100000_integrate_psd_cement_evaluation.sql` dilaporkan user sudah
+  diterapkan manual di Supabase, tetapi postflight remote belum dijalankan sesi
+  ini.
+
 ---
 
 ## 3. Clean Tree
 
 ```
 form_qc/
+├── task_psd_implementation.md      # SSOT PSD upload/report/cement-evaluation integration
+├── tsconfig.psd-analysis.json      # Typecheck terisolasi fondasi PSD
 ├── index.html                    # HTML shell
 ├── index.tsx                     # React entrypoint
 ├── index.css                     # Global styles
@@ -458,6 +531,7 @@ form_qc/
 | `pages/OfflineData.tsx` | `OfflineData` | Data entry offline (CSV import/manual) |
 | `pages/SampelKontrolPage.tsx` | `SampelKontrolPage` | Halaman utama sampel kontrol (config, input, chart, report) |
 | `pages/CementEvaluationPage.tsx` | `CementEvaluationPage` | Selector Plant → Produk, combined table evaluasi semen, filter, evidence drawer, target entry point, dan export Excel |
+| `pages/PsdAnalysisPage.tsx` | `PsdAnalysisPage` | Guarded standalone PSD filters, grouped report, pagination, presets, detail, freshness, dan filter-wide export Excel |
 
 ### 4.2 Frontend — Core Components
 
@@ -474,6 +548,7 @@ form_qc/
 | `components/dashboard/SampleBrowserView.tsx` | `SampleBrowserView` | Browser sampel canggih + advanced filter (48KB) |
 | `components/reports/QAFReportTab.tsx` | `QAFReportTab` | Laporan QAF utama — perhitungan + caching + export (62KB) |
 | `components/cementEvaluation/CementTargetConfigDialog.tsx` | `CementTargetConfigDialog` | Selector dan tabel input target effective-dated lintas plant/sample; draft-loader hanya Tonasa 5 dan tidak ada pewarisan target |
+| `components/psdAnalysis/*` | PSD report/import components | Canonical column picker, sticky grouped table, provenance/distribution drawer, accessible state panels, dan upload/dry-run/commit dialog |
 
 ### 4.3 Frontend — Services Layer
 
@@ -519,6 +594,37 @@ form_qc/
 | `server/src/services/cementEvaluation.ts` | repository/service | Query PostgreSQL dan transaksi config/target |
 | `server/src/services/cementEvaluationEngine.ts` | pure engine | Provider-parity aggregation, maturity, lag, target, insight |
 | `server/src/db/init.sql` | DDL | Full database schema (24KB) |
+
+### 4.6 PSD Cement Analysis Modules
+
+| Path/object | Status | Peran |
+|---|---|---|
+| `types/psdCementAnalysis.ts` | Implemented local | Contract report, catalog, parse/review/import manifest |
+| `services/domain/psdCementAnalysis/parameterCatalog.ts` | Implemented local | 67 canonical C:BQ parameters dan default-visible PSD |
+| `services/domain/psdCementAnalysis/parser.ts` | Implemented + actual-workbook verified | Fixed-range Excel parser, merged-header handling, corrections, validation, row gate |
+| `services/domain/psdCementAnalysis/hash.ts` | Implemented local | Canonical JSON dan SHA-256 file/record |
+| `services/domain/psdCementAnalysis/dryRunManifest.ts` | Implemented local | All-or-nothing review actions dan conflict classification |
+| `services/domain/psdCementAnalysis/workbookSchema.ts` | Implemented local | Allowlist 12 sheet, natural mapping candidates, approved corrections |
+| `services/domain/psdCementAnalysis/providerContract.ts` | Implemented local | Query/payload guard, normalized dry-run, manifest approval, parameter selection |
+| `services/domain/psdCementAnalysis/uiModel.ts` | Implemented local | Presets, grouping, value lookup, export rows, error states, dan neutral freshness |
+| `services/domain/psdCementAnalysis/importModel.ts` | Implemented local + production smoke | Period inference, exactly-one live mapping, dan normalized dry-run payload |
+| `supabase/migrations/20260803160000_create_psd_cements_analysis.sql` | Applied production | Import batch + analysis schema, validation, RLS, audit, dan transactional RPC |
+| `supabase/migrations/20260803170000_allow_nullable_psd_context.sql` | Applied menurut laporan user; local executable test lulus; remote postflight belum diverifikasi sesi ini | C:I nullable, finite guard, dan RPC number-or-null tanpa melemahkan J:BQ |
+| `supabase/migrations/20260804100000_integrate_psd_cement_evaluation.sql` | Implemented/executable-tested local; user-reported applied manually; postflight pending | Constraint/mapping/RLS read untuk optional PSD group pada Cement Evaluation |
+| `services/domain/cementEvaluation/buildEvaluationRows.ts` | Implemented local M5 | Daily PSD aggregation, source state, provenance, dan optional completeness guardrail |
+| `server/src/db/init.sql` | Implemented local | Bootstrap REST untuk kedua tabel PSD, constraints, indexes, lineage, dan audit trigger |
+| `tests/psdCementAnalysis/*` | Implemented local | Golden workbook, migration/provider parity, permission, pure UI model, dan static UI contract tests |
+| `services/api/psdCementAnalysis.ts` | Implemented local | Direct Supabase scoped report/dry-run/RPC adapter |
+| `server/src/routes/psdCementAnalysis.ts` | Implemented local | Empat report/catalog/dry-run/commit endpoints |
+| `server/src/services/psdCementAnalysis.ts` | Implemented local | Scoped PostgreSQL report, manifest parity, dan import transaction |
+| `server/src/services/psdParameterCatalog.ts` | Implemented local | REST mirror katalog 67 parameter; parity-protected |
+| `pages/PsdAnalysisPage.tsx` | Implemented local + authenticated smoke | Halaman `/dashboard/analysis/psd-analysis` dengan report/export dan admin/manager upload provider-neutral |
+| `components/psdAnalysis/*` | Implemented local + authenticated smoke | Picker, grouped table, provenance/detail/distribution, visual/a11y states, import dialog, dan audited REJECT editor/re-run |
+| `scripts/psd/reconcileWorkbook.ts` | Implemented + baseline verified | CLI reconciliation memakai parser/manifest yang sama dengan UI |
+| `docs/psd-analysis.md` | Implemented | Panduan user/admin/import operator dan postflight guardrail |
+| `public.psd_cement_import_batches` | Applied production | Provenance/count commit file; satu baseline batch Juni 2026 |
+| `public.psd_cements_analysis` | Applied production | 103 active baseline row, typed metrics + 42 bins + correction lineage |
+| `task_psd_implementation.md` | Implemented | SSOT, decisions, mapping, task board, handoff |
 
 ---
 
@@ -595,6 +701,16 @@ cement_evaluation_profiles (N)
   → xrd_sample_id nullable hanya ketika xrd_lag_method = NONE
   └─ cement_evaluation_parameter_map (N)
 cement_evaluation_targets (N) ← effective-dated; hanya APPROVED dipakai engine
+
+-- Schema PSD diterapkan production 2026-08-03; M5 join selesai lokal, migration user-reported applied manual dan postflight pending --
+sample_definitions (1)
+  ├── psd_cement_import_batches (N)
+  └── psd_cements_analysis (N)
+      → satu row per pengukuran PSD × sample date
+      → typed core metrics + 42-bin result_sizes JSONB + file provenance
+      → source context C:I nullable; missing dicatat sebagai warning, bukan zero
+      → satu versi aktif per business key; correction melalui supersedes_id
+      → optional source group PSD untuk cement evaluation daily grain
 ```
 
 ### 5.3 Migration & Seed
@@ -603,7 +719,8 @@ cement_evaluation_targets (N) ← effective-dated; hanya APPROVED dipakai engine
 - **Status target RPC:** applied production `hbdpqdqtmgvcefrlrgki` pada 2026-07-30 11:29 WITA melalui SQL Editor; manual apply harus direkonsiliasi sebelum future `db push`
 - **Status repair helper read/RLS:** CEM-EVAL-211 diterapkan production `hbdpqdqtmgvcefrlrgki` pada 2026-07-30 19:44 WITA; postflight helper/grant dan browser smoke CM552 8/8 row lulus
 - **Status profile/mapping lintas plant:** CEM-EVAL-212 diterapkan production `hbdpqdqtmgvcefrlrgki` pada 2026-07-31 15:20 WITA; postflight 12 profile/539 mapping/5 target, RLS tetap aktif, dan migration tidak memutasi target
-- **Schema init backend:** `server/src/db/init.sql` (24KB — full DDL)
+- **Status PSD Cement Analysis:** M1–M5 selesai lokal; M6 migration production, live mapping, baseline upload 103 row, postflight, idempotency smoke, dan operator docs selesai; remote migration/UAT combined serta unit controlled-spec pending
+- **Schema init backend:** `server/src/db/init.sql` (44KB — full DDL, termasuk schema PSD lokal)
 - **Migration runner:** `scripts/migrate.ts`
 - **Seed data:** Tidak ada file seed terpisah; mock data di `constants.ts`
 
@@ -647,5 +764,8 @@ cement_evaluation_targets (N) ← effective-dated; hanya APPROVED dipakai engine
 | **`server/src/routes/domains.ts`** | File routing monolitik (39KB) — menangani 6+ domain sekaligus (silo, quality targets, moisture, control samples, abnormality, functions) |
 | **Test coverage tidak merata** | Modul Evaluasi Mutu Semen memiliki suite `tests/cementEvaluation`; modul legacy lain masih minim test |
 | **Type definitions verbose** | `services/providers/types.ts` (404 baris) — setiap perubahan API harus update interface ini |
+| **PSD workbook schema** | Header semantik berada pada row 1–2, row 3 adalah technical table header, row kosong masih dapat mempunyai formula nol, dan beberapa used range melewati BQ; importer wajib memakai schema/allowlist ketat |
+| **PSD sample aliases** | `FM2/3(PCC) SM`→`CM 2/3 SPK` diterima dan live exactly-one verified; `FM2/3(OPC)` berbeda dari MERDEKA, belum terdaftar, kosong pada baseline, dan tetap fail-closed |
+| **PSD data anomalies** | Dua tanggal typo dan double slash mempunyai correction/normalization audit; repeated sequence berbeda tanggal menjadi warning. Baseline production menyimpan tujuh warning tanpa reject/conflict |
 
 

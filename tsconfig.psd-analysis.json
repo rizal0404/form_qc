@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": false,
+    "noEmit": true
+  },
+  "include": [
+    "types/**/*.ts",
+    "services/api/psdCementAnalysis.ts",
+    "services/domain/psdCementAnalysis/**/*.ts",
+    "services/providers/types.ts",
+    "components/psdAnalysis/**/*.tsx",
+    "tests/psdCementAnalysis/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "server",
+    "supabase"
+  ]
+}

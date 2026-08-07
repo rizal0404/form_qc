@@ -34,10 +34,10 @@ export interface CementEvaluationProfile {
 export interface CementEvaluationMapping {
     id: string;
     profileId: string;
-    sourceType: 'CEMENT_QC' | 'CEMENT_QA' | 'FEEDER' | 'XRD';
+    sourceType: 'CEMENT_QC' | 'CEMENT_QA' | 'FEEDER' | 'XRD' | 'PSD';
     sourceRole: string;
     sourceSampleId: string | null;
-    sourceField: 'values' | 'production_values' | 'lab_results';
+    sourceField: 'values' | 'production_values' | 'lab_results' | 'psd_metrics' | 'result_sizes';
     sourceParameter: string;
     canonicalCode: string;
     displayName: string;
@@ -86,6 +86,18 @@ export interface LabResult {
     imported_at?: string | Date | null;
 }
 
+export interface PsdEvaluationRecord {
+    id: string;
+    cementSampleId: string;
+    sampleDate: string;
+    metrics: Record<string, number | null>;
+    resultSizes: Record<string, number>;
+    validationIssues: Array<{ severity?: string }>;
+    sourceSampleName: string;
+    sourceWorkbookName: string;
+    updatedAt: string;
+}
+
 interface EvaluatedValue {
     value: number | null;
     unit: string | null;
@@ -107,6 +119,7 @@ export interface BuildEvaluationInput {
     targets: CementEvaluationTarget[];
     analysisRecords: AnalysisRecord[];
     labResults: LabResult[];
+    psdRecords?: PsdEvaluationRecord[];
     timeSettings: TimeSettings;
     startDate: string;
     endDate: string;
@@ -415,6 +428,64 @@ function aggregateMapping(
     };
 }
 
+function aggregatePsdMapping(
+    records: PsdEvaluationRecord[],
+    mapping: CementEvaluationMapping,
+): EvaluatedValue {
+    const exclusions: Record<string, number> = {};
+    const values: number[] = [];
+    const ordered = [...records].sort((left, right) =>
+        left.updatedAt.localeCompare(right.updatedAt),
+    );
+    for (const record of ordered) {
+        const raw = mapping.sourceField === 'result_sizes'
+            ? record.resultSizes[mapping.sourceParameter]
+            : record.metrics[mapping.sourceParameter];
+        let reason: string | null = null;
+        if (raw === null || raw === undefined) reason = 'NULLISH';
+        else if (typeof raw !== 'number') reason = 'NOT_NUMERIC';
+        else if (!Number.isFinite(raw)) reason = 'NON_FINITE';
+        else if (raw === 0 && !mapping.includeZero) reason = 'ZERO_EXCLUDED';
+        else if (mapping.validMin !== null && raw < mapping.validMin) reason = 'BELOW_MIN';
+        else if (mapping.validMax !== null && raw > mapping.validMax) reason = 'ABOVE_MAX';
+        if (reason) exclusions[reason] = (exclusions[reason] ?? 0) + 1;
+        else values.push(raw as number);
+    }
+
+    const sourceUpdatedAt = maxIso(ordered.map(record => record.updatedAt));
+    if (values.length === 0) {
+        return {
+            ...emptyValue(mapping.unit, records.length > 0 ? 'INVALID' : 'SOURCE_STALE'),
+            totalCount: records.length,
+            excludedCount: records.length,
+            exclusionReasons: exclusions,
+            sourceUpdatedAt,
+        };
+    }
+
+    let value: number;
+    switch (mapping.aggregationMethod) {
+        case 'LAST': value = values.at(-1)!; break;
+        case 'SUM': value = values.reduce((sum, current) => sum + current, 0); break;
+        case 'MIN': value = Math.min(...values); break;
+        case 'MAX': value = Math.max(...values); break;
+        default: value = values.reduce((sum, current) => sum + current, 0) / values.length;
+    }
+    return {
+        value: value * mapping.conversionFactor,
+        unit: mapping.unit,
+        targetMin: null,
+        targetMax: null,
+        state: 'AVAILABLE',
+        severity: 'UNKNOWN',
+        validCount: values.length,
+        totalCount: records.length,
+        excludedCount: records.length - values.length,
+        exclusionReasons: exclusions,
+        sourceUpdatedAt,
+    };
+}
+
 function findTarget(
     targets: CementEvaluationTarget[],
     code: string,
@@ -658,6 +729,13 @@ export function buildEvaluationRows(input: BuildEvaluationInput): Array<Record<s
         timezone: input.profile.timezoneOverride ?? input.timeSettings.timezone,
     };
     const mappings = input.parameterMap.filter(mapping => mapping.isActive);
+    const psdRecordsByDate = new Map<string, PsdEvaluationRecord[]>();
+    for (const record of input.psdRecords ?? []) {
+        if (record.cementSampleId !== input.profile.cementSampleId) continue;
+        const records = psdRecordsByDate.get(record.sampleDate) ?? [];
+        records.push(record);
+        psdRecordsByDate.set(record.sampleDate, records);
+    }
     const recordsBySampleDate = new Map<string, AnalysisRecord[]>();
     for (const record of input.analysisRecords) {
         const date = getProductionDateKey(record.scheduled_time, settings);
@@ -706,6 +784,7 @@ export function buildEvaluationRows(input: BuildEvaluationInput): Array<Record<s
         const cementQc: Record<string, EvaluatedValue> = {};
         const cementQa: Record<string, EvaluatedValue> = {};
         const feeders: Record<string, EvaluatedValue> = {};
+        const psd: Record<string, EvaluatedValue> = {};
         const qaValues = qaByDateCode.get(productionDate) ?? new Map();
 
         for (const mapping of mappings.filter(item => isEffective(item, productionDate))) {
@@ -753,6 +832,11 @@ export function buildEvaluationRows(input: BuildEvaluationInput): Array<Record<s
                 cementQc[mapping.canonicalCode] = mappedAnalysisValue(mapping, productionDate);
             } else if (mapping.sourceType === 'FEEDER') {
                 feeders[mapping.canonicalCode] = mappedAnalysisValue(mapping, productionDate);
+            } else if (mapping.sourceType === 'PSD') {
+                psd[mapping.canonicalCode] = aggregatePsdMapping(
+                    psdRecordsByDate.get(productionDate) ?? [],
+                    mapping,
+                );
             }
         }
 
@@ -814,6 +898,11 @@ export function buildEvaluationRows(input: BuildEvaluationInput): Array<Record<s
         const hasXrd = candidates.some(candidate =>
             Object.values(candidate.values).some(value => value.value !== null),
         );
+        const psdApplicable = mappings.some(mapping =>
+            mapping.sourceType === 'PSD' && isEffective(mapping, productionDate),
+        );
+        const hasPsd = Object.values(psd).some(value => value.value !== null);
+        const dayPsdRecords = psdRecordsByDate.get(productionDate) ?? [];
         const availability = [
             hasCementQc,
             hasCementQa,
@@ -826,6 +915,16 @@ export function buildEvaluationRows(input: BuildEvaluationInput): Array<Record<s
         if (!hasFeeder) warnings.push('Data feeder tidak lengkap.');
         if (input.profile.xrdLagMethod !== 'NONE' && !hasXrd) {
             warnings.push('Kandidat XRD tidak tersedia.');
+        }
+        if (psdApplicable && !hasPsd) {
+            warnings.push('Data PSD opsional tidak tersedia; outcome tidak berubah.');
+        }
+        const psdIssueCount = dayPsdRecords.reduce(
+            (count, record) => count + record.validationIssues.length,
+            0,
+        );
+        if (psdIssueCount > 0) {
+            warnings.push(`PSD memiliki ${psdIssueCount} validation warning dari source workbook.`);
         }
         warnings.push(...lagValidation.issues);
 
@@ -840,6 +939,11 @@ export function buildEvaluationRows(input: BuildEvaluationInput): Array<Record<s
                 XRD: input.profile.xrdLagMethod === 'NONE'
                     ? 'NOT_APPLICABLE'
                     : hasXrd ? 'AVAILABLE' : 'SOURCE_STALE',
+                PSD: !psdApplicable
+                    ? 'NOT_APPLICABLE'
+                    : hasPsd
+                        ? 'COMPLETE'
+                        : dayPsdRecords.length > 0 ? 'PARTIAL' : 'SOURCE_STALE',
             },
             warnings,
         };
@@ -862,6 +966,14 @@ export function buildEvaluationRows(input: BuildEvaluationInput): Array<Record<s
             cementQa,
             qaQcDelta,
             feeders,
+            psd,
+            psdProvenance: {
+                recordCount: dayPsdRecords.length,
+                recordIds: dayPsdRecords.map(record => record.id),
+                sourceSampleNames: [...new Set(dayPsdRecords.map(record => record.sourceSampleName))],
+                sourceWorkbookNames: [...new Set(dayPsdRecords.map(record => record.sourceWorkbookName))],
+                sourceUpdatedAt: maxIso(dayPsdRecords.map(record => record.updatedAt)),
+            },
             xrd,
             dataQuality,
             insight: buildInsight(productionDate, outcomes, dataQuality, xrd),

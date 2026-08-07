@@ -25,6 +25,9 @@ import type {
   CorrectionFactor,
   CementEvaluationConfig, CementEvaluationConfigInput, CementEvaluationQuery,
   CementEvaluationResponse, CementEvaluationTarget, CementEvaluationTargetInput,
+  PsdAnalysisQuery, PsdAnalysisResponse, PsdImportCommitInput,
+  PsdImportCommitResult, PsdImportDryRunInput, PsdImportDryRunResult,
+  PsdParameterDefinition,
 } from '../../types';
 
 import type {
@@ -607,6 +610,13 @@ export interface CementEvaluationProvider {
   saveTargets(sampleId: string, targets: CementEvaluationTargetInput[]): Promise<CementEvaluationTarget[]>;
 }
 
+export interface PsdCementAnalysisProvider {
+  getReport(query: PsdAnalysisQuery): Promise<PsdAnalysisResponse>;
+  getParameters(sampleId?: string): Promise<PsdParameterDefinition[]>;
+  dryRunImport(input: PsdImportDryRunInput): Promise<PsdImportDryRunResult>;
+  commitImport(input: PsdImportCommitInput): Promise<PsdImportCommitResult>;
+}
+
 /** Functions provider — replaces supabase.functions.invoke() */
 export interface FunctionsProvider {
   invoke(name: string, options?: { body?: any }): Promise<{ data: any; error: any }>;
@@ -681,6 +691,7 @@ export interface ApiProvider {
   qafClinker?: any; // To support legacy/static service without circular dependency issues right away
   cementReportConfig: CementReportConfigProvider;
   cementEvaluation: CementEvaluationProvider;
+  psdCementAnalysis: PsdCementAnalysisProvider;
   correctionFactors: CorrectionFactorProvider;
   qafReport?: {
     businessUnits: { getAll: (plantId?: string) => Promise<any[]>; create: (item: any) => Promise<any>; update: (id: string, updates: any) => Promise<any>; delete: (id: string) => Promise<any> };

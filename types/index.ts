@@ -29,6 +29,7 @@ export * from './shiftCrew';
 export * from './ncqr';
 export * from './correctionFactor';
 export * from './cementEvaluation';
+export * from './psdCementAnalysis';
 
 
 

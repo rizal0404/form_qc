@@ -138,9 +138,9 @@ export class PermissionService {
             return analysisPerms[feature] ?? false;
         }
 
-        // New evaluation module is rollout-gated. Existing profiles must opt in
+        // New analysis modules are rollout-gated. Existing profiles must opt in
         // explicitly instead of inheriting the permissive legacy fallback.
-        if (feature === 'cement_evaluation') return false;
+        if (feature === 'cement_evaluation' || feature === 'psd_analysis') return false;
 
         // THEN: Apply role-based defaults if no granular permission configured
         if (this.profile?.role === 'guest') return false;
@@ -153,7 +153,7 @@ export class PermissionService {
         const allFeatures: (keyof AnalysisPermissions)[] = [
             'trends', 'histogram', 'lab_comparison',
             'executive_summary', 'browser_sampel', 'abnormality', 'composite',
-            'coating_behavior', 'cement_evaluation'
+            'coating_behavior', 'cement_evaluation', 'psd_analysis'
         ];
 
         if (this.isAdmin()) return allFeatures;

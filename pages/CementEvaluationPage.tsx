@@ -41,6 +41,7 @@ type GroupKey =
     | 'qaQcDelta'
     | 'feeders'
     | 'xrd'
+    | 'psd'
     | 'dataQuality'
     | 'insight';
 
@@ -52,6 +53,7 @@ const GROUP_LABELS: Record<GroupKey, string> = {
     qaQcDelta: 'Delta QA–QC',
     feeders: 'Feeder',
     xrd: 'XRD Candidate Window',
+    psd: 'PSD',
     dataQuality: 'Data Quality',
     insight: 'Insight',
 };
@@ -62,6 +64,7 @@ const DEFAULT_GROUPS: Record<GroupKey, boolean> = {
     qaQcDelta: false,
     feeders: true,
     xrd: true,
+    psd: true,
     dataQuality: true,
     insight: true,
 };
@@ -188,6 +191,7 @@ const DetailDrawer: React.FC<{
         ['Semen QC', row.cementQc],
         ['Semen QA', row.cementQa],
         ['Feeder', row.feeders],
+        ['PSD (supporting evidence)', row.psd],
     ];
     const sampleRows = contextRows
         .filter(candidate => candidate.cementSampleId === row.cementSampleId)
@@ -329,6 +333,20 @@ const DetailDrawer: React.FC<{
                     </section>
 
                     <section className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+                        <h3 className="text-sm font-bold">PSD provenance</h3>
+                        <div className="mt-2 grid gap-1 text-xs text-slate-600 dark:text-slate-300">
+                            <span>Source rows: <b>{row.psdProvenance.recordCount}</b></span>
+                            <span>Workbook: <b>{row.psdProvenance.sourceWorkbookNames.join(', ') || '—'}</b></span>
+                            <span>Sample source: <b>{row.psdProvenance.sourceSampleNames.join(', ') || '—'}</b></span>
+                            <span>Record IDs: <b className="break-all">{row.psdProvenance.recordIds.join(', ') || '—'}</b></span>
+                            <span>Source updated: <b>{row.psdProvenance.sourceUpdatedAt ? new Date(row.psdProvenance.sourceUpdatedAt).toLocaleString('id-ID') : '—'}</b></span>
+                        </div>
+                        <p className="mt-3 text-[11px] text-slate-500">
+                            PSD adalah evidence pendukung. Missing PSD atau unit yang masih menunggu controlled specification tidak mengubah PASS/FAIL outcome.
+                        </p>
+                    </section>
+
+                    <section className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
                         <h3 className="text-sm font-bold">Insight & evidence</h3>
                         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{row.insight.summary}</p>
                         {row.insight.evidence.length === 0 ? (
@@ -380,6 +398,7 @@ export const CementEvaluationPage: React.FC = () => {
     const [insightSeverity, setInsightSeverity] = useState<'ALL' | EvaluationSeverity>('ALL');
     const [minimumCompleteness, setMinimumCompleteness] = useState(0);
     const [groups, setGroups] = useState(DEFAULT_GROUPS);
+    const [selectedPsdCodes, setSelectedPsdCodes] = useState<Set<string>>(new Set());
     const [selectedRow, setSelectedRow] = useState<CementEvaluationRow | null>(null);
     const [isExporting, setIsExporting] = useState(false);
     const [isTargetEditorOpen, setIsTargetEditorOpen] = useState(false);
@@ -469,6 +488,19 @@ export const CementEvaluationPage: React.FC = () => {
     });
 
     const rows = evaluation.data?.rows ?? [];
+    const psdParameters = evaluation.data?.psdParameters ?? [];
+    useEffect(() => {
+        const available = new Set(psdParameters.map(parameter => parameter.code));
+        setSelectedPsdCodes(current => {
+            const retained = new Set([...current].filter(code => available.has(code as any)));
+            if (retained.size > 0 || psdParameters.length === 0) return retained;
+            return new Set(
+                psdParameters
+                    .filter(parameter => parameter.defaultVisible)
+                    .map(parameter => parameter.code),
+            );
+        });
+    }, [psdParameters.map(parameter => parameter.code).join('|')]);
     const visibleRows = useMemo(() => rows.filter(row => {
         const outcomeValues = Object.values(row.outcomes);
         if (outcomeState !== 'ALL' && !outcomeValues.some(value => value.state === outcomeState)) return false;
@@ -490,7 +522,8 @@ export const CementEvaluationPage: React.FC = () => {
             ...row.xrd.values,
             ...Object.assign({}, ...(row.xrd.candidates ?? []).map(candidate => candidate.values)),
         })),
-    }), [rows]);
+        psd: uniqueCodes(rows, row => row.psd).filter(code => selectedPsdCodes.has(code)),
+    }), [rows, selectedPsdCodes]);
 
     const handleRefresh = async () => {
         try {
@@ -515,6 +548,7 @@ export const CementEvaluationPage: React.FC = () => {
                 qaQcDelta: false,
                 feeders: false,
                 xrd: false,
+                psd: false,
                 dataQuality: true,
                 insight: true,
             });
@@ -526,6 +560,7 @@ export const CementEvaluationPage: React.FC = () => {
                 qaQcDelta: true,
                 feeders: false,
                 xrd: false,
+                psd: false,
                 dataQuality: true,
                 insight: false,
             });
@@ -537,6 +572,7 @@ export const CementEvaluationPage: React.FC = () => {
                 qaQcDelta: false,
                 feeders: true,
                 xrd: true,
+                psd: true,
                 dataQuality: true,
                 insight: true,
             });
@@ -558,6 +594,12 @@ export const CementEvaluationPage: React.FC = () => {
             const workbook = new ExcelJS.Workbook();
             workbook.creator = 'CemLab QC';
             workbook.created = new Date();
+            const exportRows = visibleRows.map(row => ({
+                ...row,
+                psd: Object.fromEntries(
+                    Object.entries(row.psd).filter(([code]) => selectedPsdCodes.has(code)),
+                ),
+            }));
 
             const addObjectSheet = (
                 name: string,
@@ -598,11 +640,11 @@ export const CementEvaluationPage: React.FC = () => {
 
             addObjectSheet(
                 'Evaluation Values',
-                buildCementEvaluationExportValueRows(visibleRows) as unknown as Array<Record<string, unknown>>,
+                buildCementEvaluationExportValueRows(exportRows) as unknown as Array<Record<string, unknown>>,
             );
             addObjectSheet(
                 'Row Metadata',
-                buildCementEvaluationExportMetadataRows(visibleRows) as unknown as Array<Record<string, unknown>>,
+                buildCementEvaluationExportMetadataRows(exportRows) as unknown as Array<Record<string, unknown>>,
             );
             addObjectSheet(
                 'Insight Evidence',
@@ -809,6 +851,46 @@ export const CementEvaluationPage: React.FC = () => {
                             {GROUP_LABELS[group]}
                         </label>
                     ))}
+                    {psdParameters.length > 0 ? (
+                        <details className="relative">
+                            <summary className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300">
+                                Parameter PSD ({selectedPsdCodes.size}/{psdParameters.length})
+                            </summary>
+                            <div className="absolute right-0 z-50 mt-2 max-h-72 w-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-950">
+                                <div className="mb-2 flex items-center justify-between gap-2">
+                                    <span className="text-[10px] font-bold uppercase text-slate-400">Column picker</span>
+                                    <button
+                                        type="button"
+                                        className="text-[10px] font-bold text-blue-600"
+                                        onClick={() => setSelectedPsdCodes(new Set(psdParameters.map(parameter => parameter.code)))}
+                                    >
+                                        Pilih semua
+                                    </button>
+                                </div>
+                                <div className="space-y-1.5">
+                                    {psdParameters.map(parameter => (
+                                        <label key={parameter.code} className="flex cursor-pointer items-start gap-2 rounded-lg p-1.5 hover:bg-slate-50 dark:hover:bg-slate-900">
+                                            <input
+                                                type="checkbox"
+                                                checked={selectedPsdCodes.has(parameter.code)}
+                                                onChange={() => setSelectedPsdCodes(current => {
+                                                    const next = new Set(current);
+                                                    if (next.has(parameter.code)) next.delete(parameter.code);
+                                                    else next.add(parameter.code);
+                                                    return next;
+                                                })}
+                                                className="mt-0.5 rounded border-slate-300"
+                                            />
+                                            <span className="min-w-0 text-[11px]">
+                                                <b className="block truncate">{parameter.displayName}</b>
+                                                <span className="text-slate-400">{parameter.code} • {parameter.unit ?? 'unit pending'}</span>
+                                            </span>
+                                        </label>
+                                    ))}
+                                </div>
+                            </div>
+                        </details>
+                    ) : null}
                     <label className="ml-auto inline-flex items-center gap-2 text-[11px] font-bold text-slate-500">
                         Insight severity
                         <select
@@ -856,6 +938,7 @@ export const CementEvaluationPage: React.FC = () => {
                                     {groups.qaQcDelta && columns.qaQcDelta.length > 0 ? <th colSpan={columns.qaQcDelta.length} className="border-b border-r border-slate-200 px-3 py-2 text-center dark:border-slate-800">Delta QA–QC</th> : null}
                                     {groups.feeders && columns.feeders.length > 0 ? <th colSpan={columns.feeders.length} className="border-b border-r border-slate-200 px-3 py-2 text-center dark:border-slate-800">Feeder</th> : null}
                                     {groups.xrd && columns.xrd.length > 0 ? <th colSpan={columns.xrd.length} className="border-b border-r border-slate-200 px-3 py-2 text-center dark:border-slate-800">XRD candidate window</th> : null}
+                                    {groups.psd && columns.psd.length > 0 ? <th colSpan={columns.psd.length} className="border-b border-r border-slate-200 px-3 py-2 text-center dark:border-slate-800">PSD supporting evidence</th> : null}
                                     {groups.dataQuality ? <th rowSpan={2} className="min-w-[130px] border-b border-r border-slate-200 px-3 py-2 text-center dark:border-slate-800">Data Quality</th> : null}
                                     {groups.insight ? <th rowSpan={2} className="sticky right-0 z-40 min-w-[220px] border-b border-l border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900">Insight Summary</th> : null}
                                 </tr>
@@ -866,6 +949,10 @@ export const CementEvaluationPage: React.FC = () => {
                                     {groups.qaQcDelta && columns.qaQcDelta.map(code => <th key={`delta-${code}`} className="min-w-[100px] border-b border-r border-slate-200 px-2 py-1.5 text-center text-[10px] dark:border-slate-800">{code}</th>)}
                                     {groups.feeders && columns.feeders.map(code => <th key={`feeder-${code}`} className="min-w-[126px] border-b border-r border-slate-200 px-2 py-1.5 text-center text-[10px] dark:border-slate-800">{code}</th>)}
                                     {groups.xrd && columns.xrd.map(code => <th key={`xrd-${code}`} className="min-w-[160px] border-b border-r border-slate-200 px-2 py-1.5 text-center text-[10px] dark:border-slate-800">{code}</th>)}
+                                    {groups.psd && columns.psd.map(code => {
+                                        const parameter = psdParameters.find(item => item.code === code);
+                                        return <th key={`psd-${code}`} title={code} className="min-w-[140px] border-b border-r border-slate-200 px-2 py-1.5 text-center text-[10px] dark:border-slate-800">{parameter?.displayName ?? code}</th>;
+                                    })}
                                 </tr>
                             </thead>
                             <tbody>
@@ -907,6 +994,7 @@ export const CementEvaluationPage: React.FC = () => {
                                                 </td>
                                             );
                                         })}
+                                        {groups.psd && columns.psd.map(code => <td key={`psd-${code}`} className="border-b border-r border-slate-100 p-1.5 dark:border-slate-900"><ValueCell value={row.psd[code]} /></td>)}
                                         {groups.dataQuality ? (
                                             <td className="border-b border-r border-slate-100 px-3 py-2 text-center dark:border-slate-900">
                                                 <div className="font-bold">{row.dataQuality.completenessPct}%</div>

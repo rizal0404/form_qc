@@ -42,6 +42,11 @@ export interface CementEvaluationExportMetadataRow {
   insightRuleIds: string;
   insightSummary: string;
   dataAsOf: string;
+  psdRecordCount: number;
+  psdRecordIds: string;
+  psdSourceSampleNames: string;
+  psdSourceWorkbookNames: string;
+  psdSourceUpdatedAt: string;
 }
 
 const fromEvaluatedValue = (
@@ -89,6 +94,7 @@ export const buildCementEvaluationExportValueRows = (
       ['CEMENT_QC', row.cementQc],
       ['CEMENT_QA', row.cementQa],
       ['FEEDER', row.feeders],
+      ['PSD', row.psd],
       ['XRD_EFFECTIVE', row.xrd.values],
     ] as const) {
       for (const [code, value] of Object.entries(entries)) {
@@ -152,4 +158,9 @@ export const buildCementEvaluationExportMetadataRows = (
     insightRuleIds: row.insight.ruleIds.join(', '),
     insightSummary: row.insight.summary,
     dataAsOf: row.dataAsOf,
+    psdRecordCount: row.psdProvenance.recordCount,
+    psdRecordIds: row.psdProvenance.recordIds.join(', '),
+    psdSourceSampleNames: row.psdProvenance.sourceSampleNames.join(', '),
+    psdSourceWorkbookNames: row.psdProvenance.sourceWorkbookNames.join(', '),
+    psdSourceUpdatedAt: row.psdProvenance.sourceUpdatedAt ?? '',
   }));

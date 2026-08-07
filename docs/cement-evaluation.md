@@ -28,6 +28,22 @@ Kandidat tidak dianggap sebagai nilai clinker efektif tunggal. Nilai weighted
 hanya dihitung jika strategi `WEIGHTED_WINDOW` dikonfigurasi dengan bobot
 non-negatif, satu bobot per kandidat, dan total tepat 1.
 
+### PSD sebagai evidence pendukung
+
+Setelah migration M5 tersedia pada environment, preset **Proses** menampilkan
+group PSD. Gunakan **Parameter PSD** untuk memilih kolom dari catalog mapping.
+Sembilan default adalah Dx10/Dx50/Dx90, di bawah 3 µm, rentang 3–30 µm,
+di atas 45 µm, Span, Specific Surface Area, dan Uniformity.
+
+- nilai pada tanggal yang sama diagregasi sesuai mapping; default-nya `MEAN`
+  dengan valid/total/excluded count;
+- detail baris menyimpan record ID, source sample name, workbook, dan waktu
+  update; export hanya membawa parameter PSD yang dipilih;
+- PSD tidak masuk denominator completeness dan bukan authority target/outcome;
+- missing PSD tidak mengubah PASS menjadi FAIL;
+- unit yang belum dibuktikan controlled specification tampil tanpa unit, bukan
+  dengan satuan tebakan.
+
 ## Untuk admin/manager
 
 ### Aktivasi akses
@@ -69,6 +85,12 @@ Konfigurasi disimpan pada:
 - `cement_evaluation_profiles`;
 - `cement_evaluation_parameter_map`;
 - `cement_evaluation_targets`.
+
+Migration `20260804100000_integrate_psd_cement_evaluation.sql` memperluas source
+type/map untuk `PSD`, menambahkan sembilan mapping default per active profile
+mulai 2026-06-01, dan policy scoped read untuk active PSD rows. Migration ini
+dilaporkan sudah diterapkan manual oleh user di Supabase; postflight RLS/count
+dan authenticated UAT masih perlu dijalankan.
 
 Endpoint mutasi profile/mapping dan target hanya menerima role admin/manager,
 memvalidasi payload di server, dan menulis audit log. Profile dan mapping harus

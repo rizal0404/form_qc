@@ -337,3 +337,69 @@ test('daily aggregation honors configured LAST, SUM, MIN, and MAX methods', () =
     assert.equal(result.days[0].values.P.value, expected, method);
   }
 });
+
+test('PSD is daily optional evidence with provider-parity mean/count and provenance', () => {
+  const psdMapping = mapping({
+    id: 'psd-dx50',
+    sourceType: 'PSD',
+    sourceRole: 'CEMENT',
+    sourceSampleId: profile.cementSampleId,
+    sourceField: 'psd_metrics',
+    sourceParameter: 'dx50Um',
+    canonicalCode: 'PSD_DX50',
+    unit: 'µm',
+  });
+  const psdRecords = [
+    {
+      id: 'psd-1',
+      cementSampleId: profile.cementSampleId,
+      sampleDate: '2026-07-20',
+      metrics: { dx50Um: 10 },
+      resultSizes: {} as any,
+      validationIssues: [],
+      sourceSampleName: 'PCC FM 5.52/1 20/07',
+      sourceWorkbookName: 'PSD JULI.xlsx',
+      updatedAt: '2026-07-20T08:00:00+08:00',
+    },
+    {
+      id: 'psd-2',
+      cementSampleId: profile.cementSampleId,
+      sampleDate: '2026-07-20',
+      metrics: { dx50Um: 14 },
+      resultSizes: {} as any,
+      validationIssues: [{ code: 'CONTEXT_VALUE_MISSING', severity: 'WARNING', message: 'context pending' }] as any,
+      sourceSampleName: 'PCC FM 5.52/2 20/07',
+      sourceWorkbookName: 'PSD JULI.xlsx',
+      updatedAt: '2026-07-20T09:00:00+08:00',
+    },
+  ];
+  const input = {
+    ...buildInput,
+    parameterMap: [...parameterMap, psdMapping],
+    psdRecords,
+  };
+
+  const [directRow] = buildEvaluationRows(input);
+  const [serverRow] = buildServerEvaluationRows(input);
+  for (const row of [directRow, serverRow]) {
+    assert.equal(row.psd.PSD_DX50.value, 12);
+    assert.equal(row.psd.PSD_DX50.validCount, 2);
+    assert.equal(row.psd.PSD_DX50.totalCount, 2);
+    assert.equal(row.dataQuality.sourceStates.PSD, 'COMPLETE');
+    assert.equal(row.dataQuality.completenessPct, 100);
+    assert.equal(row.outcomes.KT3D.severity, 'OK');
+    assert.equal(row.psdProvenance.recordCount, 2);
+    assert.deepEqual(row.psdProvenance.recordIds, ['psd-1', 'psd-2']);
+    assert.match(row.dataQuality.warnings.join(' '), /validation warning/);
+  }
+
+  const [missingRow] = buildEvaluationRows({ ...input, psdRecords: [] });
+  assert.equal(missingRow.psd.PSD_DX50.state, 'SOURCE_STALE');
+  assert.equal(missingRow.dataQuality.sourceStates.PSD, 'SOURCE_STALE');
+  assert.equal(missingRow.dataQuality.completenessPct, 100);
+  assert.equal(missingRow.outcomes.KT3D.severity, directRow.outcomes.KT3D.severity);
+  assert.match(missingRow.dataQuality.warnings.join(' '), /outcome tidak berubah/);
+
+  const [notApplicableRow] = buildEvaluationRows(buildInput);
+  assert.equal(notApplicableRow.dataQuality.sourceStates.PSD, 'NOT_APPLICABLE');
+});

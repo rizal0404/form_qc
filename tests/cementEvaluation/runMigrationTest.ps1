@@ -59,6 +59,9 @@ try {
         'supabase/migrations/20260730110000_add_cement_evaluation_target_rpc.sql',
         'supabase/migrations/20260730150000_repair_cement_evaluation_read_access.sql',
         'supabase/migrations/20260731120000_add_cross_plant_cement_evaluation_profiles.sql',
+        'supabase/migrations/20260803160000_create_psd_cements_analysis.sql',
+        'supabase/migrations/20260803170000_allow_nullable_psd_context.sql',
+        'supabase/migrations/20260804100000_integrate_psd_cement_evaluation.sql',
         'tests/cementEvaluation/sql/migrationAssertions.sql'
     )) {
         & (Join-Path $PostgresBin 'psql.exe') `

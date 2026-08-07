@@ -13,7 +13,8 @@ import type {
     HourlyReportProvider, SiloProvider, QualityTargetsProvider,
     ExecutiveReportProvider, MoistureProvider, ControlSampleProvider,
     AbnormalityProvider, FunctionsProvider, SampleBrowserProvider,
-    CementReportConfigProvider, CementEvaluationProvider, ShiftCrewProvider, NcqrProvider,
+    CementReportConfigProvider, CementEvaluationProvider, PsdCementAnalysisProvider,
+    ShiftCrewProvider, NcqrProvider,
     CorrectionFactorProvider,
     AuthResult, AuthSession
 } from '../types';
@@ -547,6 +548,29 @@ const restCementEvaluation: CementEvaluationProvider = {
         http.put(`/cement-evaluation/targets/${sampleId}`, { targets }),
 };
 
+const restPsdCementAnalysis: PsdCementAnalysisProvider = {
+    getReport: (query) => http.get('/psd-cements-analysis', {
+        plant_id: query.plantIds?.join(','),
+        cement_sample_id: query.cementSampleIds?.join(','),
+        start_date: query.startDate,
+        end_date: query.endDate,
+        source_sample_name: query.sourceSampleName,
+        issue_severity: query.issueSeverity,
+        parameter_code: query.parameterCodes?.join(','),
+        page: query.page,
+        page_size: query.pageSize,
+        sort: query.sort,
+    }),
+    getParameters: (sampleId) => http.get(
+        '/psd-cements-analysis/parameters',
+        sampleId ? { sample_id: sampleId } : undefined,
+    ),
+    dryRunImport: (input) =>
+        http.post('/psd-cements-analysis/import/dry-run', input),
+    commitImport: (input) =>
+        http.post('/psd-cements-analysis/import/commit', input),
+};
+
 const restQafReport = {
     businessUnits: {
         getAll: (plantId?: string) => http.get('/qaf-report/business-units', plantId ? { plant_id: plantId } : {}),
@@ -667,6 +691,7 @@ export const restApiProvider: ApiProvider = {
     qafClinker: qafClinkerService,
     cementReportConfig: restCementReportConfig,
     cementEvaluation: restCementEvaluation,
+    psdCementAnalysis: restPsdCementAnalysis,
     correctionFactors: restCorrectionFactors,
     qafReport: restQafReport,
 };

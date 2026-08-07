@@ -68,6 +68,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
     else if (path.includes('/analysis/histogram')) items.push({ label: 'Analysis' }, { label: 'Histogram' });
     else if (path.includes('/analysis/lab-comparison')) items.push({ label: 'Analysis' }, { label: 'Lab Comparison' });
     else if (path.includes('/analysis/cement-evaluation')) items.push({ label: 'Analysis' }, { label: 'Evaluasi Mutu Semen' });
+    else if (path.includes('/analysis/psd-analysis')) items.push({ label: 'Analysis' }, { label: 'PSD Analysis' });
     else if (path.includes('/analysis/executive-summary')) items.push({ label: 'Analysis' }, { label: 'Executive Summary' });
     else if (path.includes('/analysis/browser-sampel')) items.push({ label: 'Analysis' }, { label: 'Browser Sampel' });
     else if (path.includes('/analysis/abnormality')) items.push({ label: 'Analysis' }, { label: 'Abnormalitas' });

@@ -36,6 +36,7 @@ const MobileLogin = lazy(() => import('./pages/mobile/MobileLogin').then(m => ({
 const NcqrIncidentPage = lazy(() => import('./pages/NcqrIncidentPage').then(m => ({ default: m.NcqrIncidentPage })));
 const NcqrConfigPage = lazy(() => import('./components/ncqr/NcqrConfigPage').then(m => ({ default: m.NcqrConfigPage })));
 const CementEvaluationPage = lazy(() => import('./pages/CementEvaluationPage').then(m => ({ default: m.CementEvaluationPage })));
+const PsdAnalysisPage = lazy(() => import('./pages/PsdAnalysisPage').then(m => ({ default: m.PsdAnalysisPage })));
 
 // Dashboard child views
 const MainDashboard = lazy(() => import('./components/dashboard/MainDashboard').then(m => ({ default: m.MainDashboard })));
@@ -315,6 +316,18 @@ const analysisCementEvaluationRoute = createRoute({
     },
 });
 
+/** Analysis — Standalone cement particle-size distribution report. */
+const analysisPsdRoute = createRoute({
+    getParentRoute: () => dashboardRoute,
+    path: '/analysis/psd-analysis',
+    component: () => <Wrap><PsdAnalysisPage /></Wrap>,
+    beforeLoad: () => {
+        const perms = getPermissions();
+        if (!perms.canView('analysis')) throw redirect({ to: '/dashboard' });
+        if (!perms.canAccessAnalysis('psd_analysis')) throw redirect({ to: '/dashboard' });
+    },
+});
+
 // ─── Report Routes (Nested) ────────────────────────────────────────────────────
 
 /**
@@ -530,6 +543,7 @@ const routeTree = rootRoute.addChildren([
             analysisAbnormalityRoute,
             analysisCoatingBehaviorRoute,
             analysisCementEvaluationRoute,
+            analysisPsdRoute,
         ]),
         // Reports — flat routes under appLayoutRoute (each renders Report with activeTab directly)
         reportsRoute,

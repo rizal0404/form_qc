@@ -2,6 +2,7 @@ import type {
     CementEvaluationConfig,
     CementEvaluationConfigInput,
     CementEvaluationParameterMapping,
+    CementEvaluationPsdRecord,
     CementEvaluationProfile,
     CementEvaluationQuery,
     CementEvaluationResponse,
@@ -16,8 +17,9 @@ import {
 import { getProductionDateRangeUtc, shiftDateKey } from '../timeUtils';
 import { supabase } from '../supabaseClient';
 import { systemService } from './system';
+import { PSD_PARAMETER_CATALOG } from '../domain/psdCementAnalysis';
 
-const CALCULATION_VERSION = 'cement-evaluation-m3-v1';
+const CALCULATION_VERSION = 'cement-evaluation-m5-psd-v1';
 
 type DatabaseRow = Record<string, any>;
 
@@ -109,6 +111,44 @@ const requireSupabaseConfigManager = async (): Promise<string> => {
 
 const nullableNumber = (value: unknown): number | null =>
     value === null || value === undefined ? null : Number(value);
+
+const psdRecordFromRow = (row: DatabaseRow): CementEvaluationPsdRecord => ({
+    id: row.id,
+    cementSampleId: row.cement_sample_id,
+    sampleDate: row.sample_date,
+    metrics: {
+        sourceKt3d: nullableNumber(row.source_kt_3d),
+        sourceKt7d: nullableNumber(row.source_kt_7d),
+        sourceKt28d: nullableNumber(row.source_kt_28d),
+        sourceResidue45UmPct: nullableNumber(row.source_residue_45_um_pct),
+        sourceBlaine: nullableNumber(row.source_blaine),
+        sourceBtl: nullableNumber(row.source_btl),
+        sourceLoi: nullableNumber(row.source_loi),
+        dx10Um: nullableNumber(row.dx_10_um),
+        dx50Um: nullableNumber(row.dx_50_um),
+        dx90Um: nullableNumber(row.dx_90_um),
+        below3UmPct: nullableNumber(row.below_3_um_pct),
+        below30UmPct: nullableNumber(row.below_30_um_pct),
+        range3To30FormulaPct: nullableNumber(row.range_3_30_formula_pct),
+        above45UmPct: nullableNumber(row.above_45_um_pct),
+        span: nullableNumber(row.span),
+        weightedResidualPct: nullableNumber(row.weighted_residual_pct),
+        d43Um: nullableNumber(row.d_4_3_um),
+        laserObscurationPct: nullableNumber(row.laser_obscuration_pct),
+        asd3Um: nullableNumber(row.asd_3_um),
+        gsd3: nullableNumber(row.gsd_3),
+        resultInRange3To30Pct: nullableNumber(row.result_in_range_3_30_pct),
+        span30To3: nullableNumber(row.span_30_3),
+        specificSurfaceArea: nullableNumber(row.specific_surface_area),
+        uniformity: nullableNumber(row.uniformity),
+        d32Um: nullableNumber(row.d_3_2_um),
+    },
+    resultSizes: row.result_sizes ?? {},
+    validationIssues: row.validation_issues ?? [],
+    sourceSampleName: row.source_sample_name,
+    sourceWorkbookName: row.source_workbook_name,
+    updatedAt: row.updated_at,
+});
 
 const profileFromRow = (row: DatabaseRow): CementEvaluationProfile => ({
     id: row.id,
@@ -485,12 +525,14 @@ export const cementEvaluationService = {
                 const sourceSampleIds = [
                     ...new Set(
                         parameterMap
+                            .filter(mapping => mapping.sourceType !== 'PSD')
                             .map(mapping => mapping.sourceSampleId)
                             .filter((id): id is string => Boolean(id)),
                     ),
                 ];
 
-                const [analysisResult, labResult] = await Promise.all([
+                const hasPsdMappings = parameterMap.some(mapping => mapping.sourceType === 'PSD');
+                const [analysisResult, labResult, psdResult] = await Promise.all([
                     sourceSampleIds.length === 0
                         ? Promise.resolve({ data: [], error: null })
                         : supabase
@@ -507,9 +549,30 @@ export const cementEvaluationService = {
                         .eq('unit', profile.qaUnit)
                         .gte('date', segmentStart)
                         .lte('date', segmentEnd),
+                    hasPsdMappings
+                        ? supabase
+                            .from('psd_cements_analysis')
+                            .select(`
+                                id, cement_sample_id, sample_date, source_sample_name,
+                                source_workbook_name, validation_issues, source_kt_3d,
+                                source_kt_7d, source_kt_28d, source_residue_45_um_pct,
+                                source_blaine, source_btl, source_loi, dx_10_um,
+                                dx_50_um, dx_90_um, below_3_um_pct, below_30_um_pct,
+                                range_3_30_formula_pct, above_45_um_pct, span,
+                                weighted_residual_pct, d_4_3_um, laser_obscuration_pct,
+                                asd_3_um, gsd_3, result_in_range_3_30_pct, span_30_3,
+                                specific_surface_area, uniformity, d_3_2_um, result_sizes,
+                                updated_at
+                            `)
+                            .eq('cement_sample_id', profile.cementSampleId)
+                            .eq('record_status', 'ACTIVE')
+                            .gte('sample_date', segmentStart)
+                            .lte('sample_date', segmentEnd)
+                        : Promise.resolve({ data: [], error: null }),
                 ]);
                 if (analysisResult.error) throw analysisResult.error;
                 if (labResult.error) throw labResult.error;
+                if (psdResult.error) throw psdResult.error;
 
                 return buildEvaluationRows({
                     profile,
@@ -520,6 +583,7 @@ export const cementEvaluationService = {
                         updated_at: record.created_at,
                     })),
                     labResults: labResult.data ?? [],
+                    psdRecords: (psdResult.data ?? []).map(psdRecordFromRow),
                     timeSettings,
                     startDate: segmentStart,
                     endDate: segmentEnd,
@@ -531,6 +595,10 @@ export const cementEvaluationService = {
         const rows = rowGroups.flat().sort((left, right) =>
             left.productionDate.localeCompare(right.productionDate),
         );
-        return { rows, dataAsOf, calculationVersion: CALCULATION_VERSION };
+        const psdCodes = new Set(rows.flatMap(row => Object.keys(row.psd)));
+        const psdParameters = PSD_PARAMETER_CATALOG.filter(parameter =>
+            psdCodes.has(parameter.code),
+        );
+        return { rows, psdParameters, dataAsOf, calculationVersion: CALCULATION_VERSION };
     },
 };

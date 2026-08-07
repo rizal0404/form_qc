@@ -75,6 +75,7 @@ const ANALYSIS_LABELS: Record<keyof AnalysisPermissions, string> = {
     composite: 'Composite XRD/XRF',
     coating_behavior: 'Coating Behavior',
     cement_evaluation: 'Evaluasi Mutu Semen',
+    psd_analysis: 'PSD Analysis',
 };
 
 const PERMISSION_LEVELS: { value: PermissionLevel; label: string; color: string }[] = [
@@ -130,6 +131,7 @@ export const PermissionConfigModal: React.FC<Props> = ({
             composite: existing.composite ?? true,
             coating_behavior: existing.coating_behavior ?? true,
             cement_evaluation: existing.cement_evaluation ?? false,
+            psd_analysis: existing.psd_analysis ?? false,
         };
     });
 

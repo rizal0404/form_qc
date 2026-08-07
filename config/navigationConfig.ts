@@ -9,7 +9,7 @@ import {
     LayoutGrid, Clock, Calendar, Activity, TrendingUp, BarChart2,
     GitCompare, ClipboardList, Search, AlertTriangle, Table as TableIcon,
     Droplets, Package, Layers, Settings, Database, FileSpreadsheet, ShieldAlert,
-    FlaskConical,
+    FlaskConical, ScanLine,
     type LucideIcon,
 } from 'lucide-react';
 import type { FeaturePermissions, ReportPermissions, AnalysisPermissions } from '../types';
@@ -145,6 +145,15 @@ export const NAVIGATION_CONFIG: NavItem[] = [
                 path: '/dashboard/analysis/cement-evaluation',
                 section: 'platform',
                 permission: { analysis: 'cement_evaluation' },
+                badge: { text: 'New', variant: 'new' },
+            },
+            {
+                id: 'analysis-psd-analysis',
+                label: 'PSD Analysis',
+                icon: ScanLine,
+                path: '/dashboard/analysis/psd-analysis',
+                section: 'platform',
+                permission: { analysis: 'psd_analysis' },
                 badge: { text: 'New', variant: 'new' },
             },
         ],

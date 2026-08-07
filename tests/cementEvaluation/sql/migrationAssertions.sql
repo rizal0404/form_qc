@@ -282,6 +282,44 @@ FROM public.sample_definitions
 WHERE name = 'CM 552 PCC';
 
 DO $$
+DECLARE
+    psd_mapping_count INTEGER;
+    psd_policy_count INTEGER;
+BEGIN
+    SELECT count(*) INTO psd_mapping_count
+    FROM public.cement_evaluation_parameter_map
+    WHERE source_type = 'PSD'
+      AND source_field = 'psd_metrics'
+      AND aggregation_method = 'MEAN'
+      AND is_active;
+
+    IF psd_mapping_count <> 108 THEN
+        RAISE EXCEPTION 'Expected 108 default PSD mappings (12 profiles x 9), found %', psd_mapping_count;
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.cement_evaluation_parameter_map
+        WHERE source_type = 'PSD'
+          AND canonical_code IN ('PSD_SPAN', 'PSD_SSA', 'PSD_UNIFORMITY')
+          AND unit IS NOT NULL
+    ) THEN
+        RAISE EXCEPTION 'Controlled-spec-pending PSD units must remain NULL';
+    END IF;
+
+    SELECT count(*) INTO psd_policy_count
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'psd_cements_analysis'
+      AND policyname = 'psd_cements_analysis_select_cement_evaluation';
+
+    IF psd_policy_count <> 1 THEN
+        RAISE EXCEPTION 'Expected Cement Evaluation PSD read policy';
+    END IF;
+END;
+$$;
+
+DO $$
 BEGIN
     BEGIN
         INSERT INTO public.cement_evaluation_targets (

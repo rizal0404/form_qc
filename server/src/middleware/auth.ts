@@ -15,7 +15,7 @@ export interface AuthUser {
 export const VALID_ROLES = ['admin', 'manager', 'analyst', 'operator', 'viewer', 'guest'] as const;
 export type UserRole = typeof VALID_ROLES[number];
 
-interface UserAuthorization {
+export interface UserAuthorization {
     role: UserRole;
     access_rules: Record<string, any>;
 }

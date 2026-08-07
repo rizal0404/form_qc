@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "tsx --test tests/**/*.test.ts",
-    "typecheck:cement-evaluation": "tsc -p tsconfig.cement-evaluation.json"
+    "psd:reconcile": "tsx scripts/psd/reconcileWorkbook.ts",
+    "typecheck:cement-evaluation": "tsc -p tsconfig.cement-evaluation.json",
+    "typecheck:psd-analysis": "tsc -p tsconfig.psd-analysis.json"
   },
   "dependencies": {
     "@glideapps/glide-data-grid": "^6.0.3",
