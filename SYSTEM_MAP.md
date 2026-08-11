@@ -10,7 +10,7 @@
 | Fitur | Guidance aktif | Status |
 |---|---|---|
 | Evaluasi Mutu Semen | `cement_eval_implementation_plan.md` | PSD combined integration selesai lokal; migration M8 user-reported applied manual; postflight/UAT, target resmi lintas plant, dan UAT masih pending |
-| PSD Cement Analysis | `task_psd_implementation.md` | M1–M5 selesai; PSD Data Entry aktif sebagai child Dashboard; batch Juni/Juli/Agustus berjumlah 181 active row di production; postflight combined dan controlled-unit review pending |
+| PSD Cement Analysis | `task_psd_implementation.md` | M1–M6 selesai; PSD Data Entry aktif sebagai child Dashboard; standalone Quality Link menghidrasi konteks QA dari `lab_results`; batch Juni/Juli/Agustus berjumlah 181 active row di production; postflight combined dan controlled-unit review pending |
 
 Sesi Codex baru wajib membaca `AGENTS.md`. Untuk pekerjaan Evaluasi Mutu Semen
 atau PSD Cement Analysis, baca Current Handoff, Task Board, Open Questions, dan
@@ -193,6 +193,7 @@ Workbook PSD A1:BQ34 atau flat instrument export 62 kolom
         │   → scoped report/dry-run/transactional commit
         └─ Supabase: services/api/psdCementAnalysis.ts
             → scoped RLS report/dry-run/commit_psd_cement_import RPC
+            → report hydration dari lab_results dengan exact key sample_date + cementSampleName
       → [implemented local + authenticated production-data smoke] /dashboard/analysis/psd-analysis
         → permission analysis.psd_analysis default-off + lazy route/navigation
         → filter/query/pagination + grouped table + canonical column picker
@@ -610,7 +611,7 @@ form_qc/
 
 | Path/object | Status | Peran |
 |---|---|---|
-| `types/psdCementAnalysis.ts` | Implemented local | Contract report, catalog, parse/review/import manifest |
+| `types/psdCementAnalysis.ts` | Implemented local | Contract report, QA context, catalog, parse/review/import manifest |
 | `services/domain/psdCementAnalysis/parameterCatalog.ts` | Implemented local | 67 canonical C:BQ parameters dan default-visible PSD |
 | `services/domain/psdCementAnalysis/parser.ts` | Implemented + actual-workbook verified | Fixed-range Excel parser, merged-header handling, corrections, validation, row gate |
 | `services/domain/psdCementAnalysis/tabularParser.ts` | Implemented + actual August reference verified | Flat 62-column source reader, header mapping, natural-product routing, context-null adaptation, CSV snapshot |
@@ -619,6 +620,7 @@ form_qc/
 | `services/domain/psdCementAnalysis/workbookSchema.ts` | Implemented local | Allowlist 12 sheet, natural mapping candidates, approved corrections |
 | `services/domain/psdCementAnalysis/providerContract.ts` | Implemented local | Query/payload guard, normalized dry-run, manifest approval, parameter selection |
 | `services/domain/psdCementAnalysis/uiModel.ts` | Implemented local | Presets, grouping, value lookup, export rows, error states, dan neutral freshness |
+| `services/domain/psdCementAnalysis/qaContext.ts` | Implemented local | Exact-key hydration tujuh parameter QA `lab_results` tanpa cross-product fallback; raw workbook context tetap provenance |
 | `services/domain/psdCementAnalysis/importModel.ts` | Implemented local + production smoke | Period inference, exactly-one live mapping, dan normalized dry-run payload |
 | `supabase/migrations/20260803160000_create_psd_cements_analysis.sql` | Applied production | Import batch + analysis schema, validation, RLS, audit, dan transactional RPC |
 | `supabase/migrations/20260803170000_allow_nullable_psd_context.sql` | Applied menurut laporan user; local executable test lulus; remote postflight belum diverifikasi sesi ini | C:I nullable, finite guard, dan RPC number-or-null tanpa melemahkan J:BQ |
@@ -627,9 +629,9 @@ form_qc/
 | `services/domain/cementEvaluation/buildEvaluationRows.ts` | Implemented local M5 | Daily PSD aggregation, source state, provenance, dan optional completeness guardrail |
 | `server/src/db/init.sql` | Implemented local | Bootstrap REST untuk kedua tabel PSD, constraints, indexes, lineage, dan audit trigger |
 | `tests/psdCementAnalysis/*` | Implemented local | Golden workbook, migration/provider parity, permission, pure UI model, dan static UI contract tests |
-| `services/api/psdCementAnalysis.ts` | Implemented local | Direct Supabase scoped report/dry-run/RPC adapter |
+| `services/api/psdCementAnalysis.ts` | Implemented local | Direct Supabase scoped report/dry-run/RPC adapter + RLS-backed QA context hydration |
 | `server/src/routes/psdCementAnalysis.ts` | Implemented local | Empat report/catalog/dry-run/commit endpoints |
-| `server/src/services/psdCementAnalysis.ts` | Implemented local | Scoped PostgreSQL report, manifest parity, dan import transaction |
+| `server/src/services/psdCementAnalysis.ts` | Implemented local | Scoped PostgreSQL report + QA context hydration, manifest parity, dan import transaction |
 | `server/src/services/psdParameterCatalog.ts` | Implemented local | REST mirror katalog 67 parameter; parity-protected |
 | `pages/PsdAnalysisPage.tsx` | Implemented local + authenticated smoke | Halaman `/dashboard/analysis/psd-analysis` dengan report/export dan admin/manager upload provider-neutral |
 | `components/psdAnalysis/*` | Implemented local + authenticated smoke | Picker, grouped table, provenance/detail/distribution, visual/a11y states, import dialog, dan audited REJECT editor/re-run |

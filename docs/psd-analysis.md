@@ -70,7 +70,7 @@ Adapter tabular melakukan transformasi eksplisit berikut:
 2. Gunakan filter validation issue atau nama sampel sumber bila diperlukan.
 3. Pilih preset kolom:
    - **Ringkas** untuk parameter PSD utama;
-   - **Quality Link** untuk parameter PSD dan konteks mutu dari file;
+   - **Quality Link** untuk parameter PSD dan konteks mutu QA dari `lab_results`;
    - **Full Distribution** untuk metrik lengkap dan 42 bin distribusi;
    - pemilihan manual menjadi **Custom**.
 4. Klik satu baris untuk melihat mapping produk, provenance workbook, hash,
@@ -79,10 +79,18 @@ Adapter tabular melakukan transformasi eksplisit berikut:
 5. **Export sesuai filter** mengambil seluruh row yang cocok dengan filter dan
    hanya kolom parameter yang sedang terlihat.
 
-Nilai KT, Blaine, LOI, dan konteks lain dari workbook PSD ber-namespace
-`PSD_FILE_*`. Nilai tersebut bukan pengganti authority outcome QA/QC.
-Nilai konteks C:I dapat tampil `—` bila hasil maturity atau context belum
-tersedia; nilai itu disimpan sebagai `null`, bukan zero.
+Nilai KT3D, KT7D, KT28D, Res45, Blaine, BTL, dan LOI pada grup
+**Konteks QA (lab_results)** berasal dari tabel QA `lab_results`. Report
+mencocokkan `lab_results.date = sampleDate` dan `lab_results.unit = nama produk
+semen` secara exact; tidak ada fuzzy match atau fallback lintas produk. Karena
+itu produk yang belum mempunyai pasangan QA tetap tampil `—`, bukan memakai
+data produk lain.
+
+Kolom C:I dari workbook PSD tetap disimpan pada record PSD sebagai provenance
+mentah dan tidak ditimpa. Kode kontrak lama `PSD_FILE_*` dipertahankan agar
+parser/import dan data existing tetap kompatibel, tetapi value yang tampil di
+tabel, detail, dan export standalone berasal dari QA. Nilai QA yang kosong atau
+non-finite diperlakukan sebagai `null`, bukan zero.
 
 ## Upload workbook atau file tabular
 

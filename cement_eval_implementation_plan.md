@@ -5,9 +5,9 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Selector/profile/mapping Tonasa 5/4/2/3 aktif production; target/UAT pending; PSD combined selesai lokal; tabular PSD Dashboard/migration/batch Agustus production-verified |
+| Status | Selector/profile/mapping Tonasa 5/4/2/3 aktif production; target/UAT pending; PSD combined selesai lokal; standalone PSD Quality Link memakai QA `lab_results`; tabular PSD Dashboard/migration/batch Agustus production-verified |
 | Terakhir diperbarui | 2026-08-11 (Asia/Makassar) |
-| Milestone aktif | Standalone tabular ingest selesai production dengan 181 active PSD row; postflight/UAT combined, controlled-unit review, serta target/UAT lintas plant masih pending |
+| Milestone aktif | Standalone tabular ingest selesai production dengan 181 active PSD row dan QA-context hydration selesai lokal; postflight/UAT combined, controlled-unit review, serta target/UAT lintas plant masih pending |
 | Task berikutnya | Jalankan postflight migration PSD combined M8 dan authenticated UAT lintas provider/plant |
 | Baseline Git yang diaudit | `205f0ae` |
 | Database terakhir diverifikasi | 2026-08-11 09:49 WITA melalui Supabase Dashboard SQL Editor production |
@@ -945,6 +945,11 @@ Status:
   commit standalone tanpa mengubah source type/map/target/outcome/completeness.
 - [x] `CEM-EVAL-809` Rekonsiliasi history migration tabular PSD sebagai applied
   tanpa menjalankan ulang DDL atau mengubah source/target/outcome/completeness.
+- [x] `CEM-EVAL-810` Sinkronkan authority konteks standalone PSD ke
+  `lab_results` tanpa mengubah kontrak combined evaluation.
+  - Quality Link standalone memakai exact tanggal + produk untuk tujuh nilai QA;
+    raw workbook tetap provenance dan engine/target/outcome/completeness combined
+    tidak berubah.
 
 SSOT rinci untuk seluruh task PSD tetap `task_psd_implementation.md`; task M8
 hanya melacak dampaknya pada Evaluasi Mutu Semen.
@@ -1087,6 +1092,7 @@ Decision Log bersifat append-only. Koreksi keputusan lama dengan entry baru yang
 | `DEC-036` | 2026-08-04 | Extension PSD dapat berjalan dengan unit controlled-spec yang belum tersedia tetap `null`; sembilan parameter default di-map effective-dated mulai 2026-06-01, PSD tidak masuk denominator completeness, dan missing PSD tidak mengubah PASS/FAIL. | Instruksi user untuk melanjutkan M5 dan `DEC-033` memberi jalur implementasi fail-safe tanpa label unit tebakan atau perubahan authority outcome. | Accepted and implemented locally; migration user-reported applied manually; postflight pending |
 | `DEC-037` | 2026-08-10 | Entry flat PSD dari Configuration/paste/CSV/XLSX harus berakhir pada normalized PSD import contract dan row committed yang sama; format input baru tidak membuat source authority, target, completeness, atau insight path baru pada Cement Evaluation. | Menjaga combined provider parity dan outcome guardrail ketika source instrumen berbeda dari workbook legacy. | Accepted and implemented locally; tabular provenance migration/UAT pending remote |
 | `DEC-038` | 2026-08-10 | Relokasi PSD Data Entry ke child Dashboard `/dashboard/input/psd` dan commit batch Agustus tidak mengubah kontrak combined: Cement Evaluation tetap membaca active standalone PSD row melalui mapping effective-dated dengan agregasi `MEAN`+count dan semantics supporting-only. | Memisahkan workflow operasi entry dari konfigurasi master sambil mempertahankan provider parity, target authority, completeness, insight, dan RLS boundary. | Accepted and production-verified for standalone ingest; combined postflight/UAT pending |
+| `DEC-039` | 2026-08-11 | Konteks KT/Res45/Blaine/BTL/LOI pada report standalone PSD membaca authority QA `lab_results` dengan exact date + cement product; perubahan read-model ini tidak masuk source group PSD combined dan tidak mengubah outcome, target, completeness, atau insight Evaluasi Mutu Semen. | Menghilangkan duplikasi authority pada tampilan standalone sambil mempertahankan raw workbook sebagai provenance dan semantics combined existing. | Accepted, implemented, and standalone-browser-verified |
 
 ---
 
@@ -1110,6 +1116,12 @@ Decision Log bersifat append-only. Koreksi keputusan lama dengan entry baru yang
   diimplementasikan. Outcome QA/QC dan denominator completeness tidak berubah.
   Migration extension dilaporkan user sudah diterapkan manual di Supabase; sesi
   ini belum menjalankan postflight remote.
+- Quality Link standalone PSD kini menghidrasi KT3D/7D/28D, Res45, Blaine,
+  BTL, dan LOI dari `lab_results` memakai exact sample date + cement product.
+  Perubahan hanya pada read-model standalone; raw workbook, combined source
+  mapping/agregasi, target, outcome, completeness, confidence, dan insight tidak
+  berubah. Provider parity, 97 test, focused PSD typecheck, dan server no-emit
+  typecheck lulus lokal.
 - Alias SPK, unresolved OPC, dua date corrections, correction policy, daily
   mean, dan missing semantics sudah diputuskan. Sepuluh live mapping telah
   exactly-one verified. Unit controlled-spec tetap pending, tetapi `DEC-036`
@@ -2293,6 +2305,20 @@ Jangan menghapus entry lama. Jika entry salah, append koreksi.
   PSD typecheck, server TypeScript no-emit, production build, authenticated
   Dashboard/file/modal smoke, remote migration rollback/apply/postflight,
   import/idempotency, dan report smoke lulus. Warning build tetap baseline.
+- Next: postflight/UAT combined M8 dan controlled-unit review.
+
+### 2026-08-11 — `CEM-EVAL-810` — Authority konteks standalone PSD dari QA
+
+- Tujuh konteks Quality Link standalone sekarang membaca `lab_results` dengan
+  exact date + cement product dan mempertahankan raw workbook sebagai provenance.
+- Tidak ada perubahan pada source type/map PSD combined, daily `MEAN`+count,
+  target, outcome, denominator completeness, confidence, insight, atau data
+  QC/QA remote.
+- Provider Supabase/REST, pure hydration, null/non-finite handling, dan
+  no-cross-product-fallback dilindungi test; 97/97 test, focused PSD typecheck,
+  server TypeScript no-emit, production build, serta authenticated standalone
+  browser UAT lulus tanpa console warning/error.
+- Migration status: tidak ada migration atau remote mutation pada task ini.
 - Next: postflight/UAT combined M8 dan controlled-unit review.
 
 ### 2026-08-11 — `CEM-EVAL-809` — Rekonsiliasi history migration PSD tabular

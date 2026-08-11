@@ -17,6 +17,7 @@ import type {
 import {
     buildPsdCumulativeDistribution,
     getPsdParameterValue,
+    getPsdReportParameterDisplayName,
     groupPsdParameters,
     PSD_PARAMETER_GROUP_LABELS,
 } from '../../services/domain/psdCementAnalysis';
@@ -365,7 +366,7 @@ export const PsdDetailDrawer: React.FC<PsdDetailDrawerProps> = ({ row, catalog, 
                                             {parameters.map(parameter => (
                                                 <tr key={parameter.code} className="border-t border-slate-100 dark:border-slate-900">
                                                     <th scope="row" className="px-3 py-2 text-left font-medium text-slate-600 dark:text-slate-300">
-                                                        {parameter.displayName}
+                                                        {getPsdReportParameterDisplayName(parameter)}
                                                         <span className="ml-1 text-[9px] font-normal text-slate-400">{parameter.code}</span>
                                                     </th>
                                                     <td className="px-3 py-2 text-right font-bold tabular-nums">
@@ -385,8 +386,9 @@ export const PsdDetailDrawer: React.FC<PsdDetailDrawerProps> = ({ row, catalog, 
                     </section>
 
                     <section className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 text-xs leading-5 text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/20 dark:text-blue-200">
-                        <b>QA/QC authority:</b> KT, Blaine, Residu, BTL, dan LOI dari workbook ini tetap konteks ber-namespace PSD_FILE_*.
-                        Pembandingan dengan authority QA/QC resmi akan ditampilkan melalui integrasi Evaluasi Mutu Semen; record PSD ini tidak mengganti outcome resmi.
+                        <b>QA/QC authority:</b> KT, Blaine, Residu, BTL, dan LOI pada laporan ini berasal dari tabel <code>lab_results</code>,
+                        dicocokkan secara exact berdasarkan tanggal sampel dan nama produk semen. Nilai mentah workbook tetap tersimpan sebagai provenance PSD;
+                        kode lama <code>PSD_FILE_*</code> dipertahankan untuk kompatibilitas kontrak import.
                     </section>
                 </div>
             </aside>

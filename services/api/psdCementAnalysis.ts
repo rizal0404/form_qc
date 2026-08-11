@@ -14,7 +14,9 @@ import type {
 import {
     assertPsdCommitMatchesDryRun,
     buildPsdImportDryRunFromNormalized,
+    hydratePsdRowsWithQaContext,
     normalizePsdAnalysisQuery,
+    PSD_QA_CONTEXT_PARAMETERS,
     selectPsdParameters,
     validatePsdImportCommitEnvelope,
     validatePsdImportDryRunInput,
@@ -100,7 +102,29 @@ export const psdAnalysisRowFromDatabase = (row: DatabaseRow): PsdCementAnalysisR
         updatedAt: isoTimestamp(row.updated_at),
         createdBy: row.created_by,
         updatedBy: row.updated_by,
+        qaContext: {},
     };
+};
+
+const hydrateReportRowsWithQa = async (
+    rows: PsdCementAnalysisRow[],
+): Promise<PsdCementAnalysisRow[]> => {
+    if (rows.length === 0) return rows;
+    const units = [...new Set(rows.map(row => row.cementSampleName).filter(Boolean))];
+    const dates = rows.map(row => row.sampleDate).sort();
+    if (units.length === 0) return hydratePsdRowsWithQaContext(rows, []);
+
+    const { data, error } = await supabase
+        .from('lab_results')
+        .select('date,unit,parameter_uji,value,imported_at')
+        .in('unit', units)
+        .in('parameter_uji', [...PSD_QA_CONTEXT_PARAMETERS])
+        .gte('date', dates[0])
+        .lte('date', dates[dates.length - 1]);
+    if (error) {
+        throw new Error(`Konteks QA lab_results gagal dimuat: ${error.message}`);
+    }
+    return hydratePsdRowsWithQaContext(rows, data ?? []);
 };
 
 const existingRecordFromDatabase = (row: DatabaseRow): PsdImportExistingRecord => ({
@@ -305,8 +329,11 @@ export const psdCementAnalysisService = {
 
         const { data, error, count } = await reportQuery;
         if (error) throw error;
+        const rows = await hydrateReportRowsWithQa(
+            (data ?? []).map(psdAnalysisRowFromDatabase),
+        );
         return {
-            rows: (data ?? []).map(psdAnalysisRowFromDatabase),
+            rows,
             parameters: selectPsdParameters(query.parameterCodes),
             totalCount: count ?? 0,
             page: query.page,

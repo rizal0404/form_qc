@@ -115,6 +115,8 @@ test('PSD Analysis UI exposes guarded navigation, upload review, filters, groupe
     "{ label: 'd90'",
     'Seluruh parameter',
     'QA/QC authority:',
+    'lab_results',
+    'tanggal sampel dan nama produk semen',
     'aria-modal="true"',
   ]) {
     assert.ok(detail.includes(fragment), `missing PSD detail contract fragment: ${fragment}`);
@@ -130,6 +132,7 @@ test('PSD Analysis UI exposes guarded navigation, upload review, filters, groupe
   for (const fragment of ['Ringkas', 'Quality Link', 'Full Distribution']) {
     assert.ok(uiModel.includes(fragment), `missing PSD preset contract fragment: ${fragment}`);
   }
+  assert.match(uiModel, /Konteks QA \(lab_results\)/);
 
   for (const fragment of [
     'PERMISSION_DENIED',

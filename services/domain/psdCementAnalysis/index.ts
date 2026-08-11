@@ -7,3 +7,4 @@ export * from './providerContract';
 export * from './uiModel';
 export * from './importModel';
 export * from './tabularParser';
+export * from './qaContext';

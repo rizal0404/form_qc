@@ -323,6 +323,62 @@ const timestamp = (value: unknown): string =>
 const nullableNumber = (value: unknown): number | null =>
     value === null || value === undefined ? null : Number(value);
 
+const PSD_QA_CONTEXT_PARAMETER_MAP = Object.freeze({
+    PSD_FILE_KT3D: 'KT3D',
+    PSD_FILE_KT7D: 'KT7D',
+    PSD_FILE_KT28D: 'KT28D',
+    PSD_FILE_RESIDUE_45: 'Res45',
+    PSD_FILE_BLAINE: 'Blaine',
+    PSD_FILE_BTL: 'BTL',
+    PSD_FILE_LOI: 'LOI',
+});
+
+const normalizedQaToken = (value: unknown): string =>
+    String(value ?? '').trim().toLocaleLowerCase('id-ID');
+
+const qaBusinessKey = (date: unknown, unit: unknown, parameter: unknown): string =>
+    `${dateKey(date)}\u0000${normalizedQaToken(unit)}\u0000${normalizedQaToken(parameter)}`;
+
+const qaTimestamp = (value: unknown): string | null => {
+    if (value === null || value === undefined || value === '') return null;
+    return value instanceof Date ? value.toISOString() : String(value);
+};
+
+const finiteQaValue = (value: unknown): number | null => {
+    if (value === null || value === undefined || value === '') return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+};
+
+export const hydrateServerPsdRowsWithQaContext = (
+    rows: DatabaseRow[],
+    labResults: DatabaseRow[],
+): DatabaseRow[] => {
+    const latestByKey = new Map<string, DatabaseRow>();
+    for (const result of labResults) {
+        const key = qaBusinessKey(result.date, result.unit, result.parameter_uji);
+        const current = latestByKey.get(key);
+        if (!current || (qaTimestamp(result.imported_at) ?? '') >= (qaTimestamp(current.imported_at) ?? '')) {
+            latestByKey.set(key, result);
+        }
+    }
+    return rows.map(row => ({
+        ...row,
+        qaContext: Object.fromEntries(Object.entries(PSD_QA_CONTEXT_PARAMETER_MAP).map(
+            ([code, sourceParameter]) => {
+                const result = latestByKey.get(
+                    qaBusinessKey(row.sampleDate, row.cementSampleName, sourceParameter),
+                );
+                return [code, {
+                    value: result ? finiteQaValue(result.value) : null,
+                    sourceParameter,
+                    importedAt: result ? qaTimestamp(result.imported_at) : null,
+                }];
+            },
+        )),
+    }));
+};
+
 export const psdAnalysisRowFromRestDatabase = (row: DatabaseRow): Record<string, any> => ({
     id: row.id,
     cementSampleId: row.cement_sample_id,
@@ -372,6 +428,7 @@ export const psdAnalysisRowFromRestDatabase = (row: DatabaseRow): Record<string,
     updatedAt: timestamp(row.updated_at),
     createdBy: row.created_by,
     updatedBy: row.updated_by,
+    qaContext: {},
 });
 
 const appendScopeSql = (
@@ -511,8 +568,29 @@ export const getPsdCementAnalysisReport = async (
          OFFSET $${parameters.length + 2}`,
         pageParameters,
     );
+    const reportRows = rowsResult.rows.map(psdAnalysisRowFromRestDatabase);
+    const units = [...new Set(reportRows.map(row => row.cementSampleName).filter(Boolean))];
+    const dates = reportRows.map(row => row.sampleDate).sort();
+    let hydratedRows = hydrateServerPsdRowsWithQaContext(reportRows, []);
+    if (units.length > 0 && dates.length > 0) {
+        const qaResult = await pool.query(
+            `SELECT date, unit, parameter_uji, value, imported_at
+             FROM lab_results
+             WHERE date >= $1::date
+               AND date <= $2::date
+               AND unit = ANY($3::text[])
+               AND parameter_uji = ANY($4::text[])`,
+            [
+                dates[0],
+                dates[dates.length - 1],
+                units,
+                Object.values(PSD_QA_CONTEXT_PARAMETER_MAP),
+            ],
+        );
+        hydratedRows = hydrateServerPsdRowsWithQaContext(reportRows, qaResult.rows);
+    }
     return {
-        rows: rowsResult.rows.map(psdAnalysisRowFromRestDatabase),
+        rows: hydratedRows,
         parameters: selectServerPsdParameters(query.parameterCodes),
         totalCount: Number(countResult.rows[0]?.total_count ?? 0),
         page: query.page,

@@ -44,7 +44,7 @@ export const PSD_PARAMETER_GROUP_ORDER: readonly PsdParameterGroup[] = Object.fr
 ]);
 
 export const PSD_PARAMETER_GROUP_LABELS: Record<PsdParameterGroup, string> = {
-  CONTEXT: 'Konteks file PSD',
+  CONTEXT: 'Konteks QA (lab_results)',
   CORE: 'PSD utama',
   DERIVED: 'PSD terhitung',
   DISTRIBUTION: 'Distribusi ukuran',
@@ -123,9 +123,21 @@ export const groupPsdParameters = (
 export const getPsdParameterValue = (
   row: PsdCementAnalysisRow,
   parameter: PsdParameterDefinition,
-): number | null => parameter.storage.kind === 'TYPED_COLUMN'
-  ? row[parameter.storage.field]
-  : row.resultSizes[parameter.storage.sizeUm];
+): number | null => {
+  if (parameter.group === 'CONTEXT') {
+    return row.qaContext?.[parameter.code as keyof NonNullable<PsdCementAnalysisRow['qaContext']>]
+      ?.value ?? null;
+  }
+  return parameter.storage.kind === 'TYPED_COLUMN'
+    ? row[parameter.storage.field]
+    : row.resultSizes[parameter.storage.sizeUm];
+};
+
+export const getPsdReportParameterDisplayName = (
+  parameter: PsdParameterDefinition,
+): string => parameter.group === 'CONTEXT'
+  ? parameter.displayName.replace(/\s*\(File PSD\)$/, ' (QA)')
+  : parameter.displayName;
 
 export const buildPsdCumulativeDistribution = (
   resultSizes: Readonly<PsdResultSizes>,
@@ -161,7 +173,7 @@ export const buildPsdCumulativeDistribution = (
 };
 
 const exportHeader = (parameter: PsdParameterDefinition): string =>
-  `${parameter.displayName}${parameter.unit ? ` (${parameter.unit})` : ''}`;
+  `${getPsdReportParameterDisplayName(parameter)}${parameter.unit ? ` (${parameter.unit})` : ''}`;
 
 export const buildPsdExportRows = (
   rows: readonly PsdCementAnalysisRow[],

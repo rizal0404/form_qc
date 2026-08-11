@@ -6,6 +6,32 @@ export type PsdParameterGroup =
 
 export type PsdParameterCode = `PSD_${string}`;
 
+export type PsdQaContextParameter =
+  | 'KT3D'
+  | 'KT7D'
+  | 'KT28D'
+  | 'Res45'
+  | 'Blaine'
+  | 'BTL'
+  | 'LOI';
+
+export type PsdQaContextCode =
+  | 'PSD_FILE_KT3D'
+  | 'PSD_FILE_KT7D'
+  | 'PSD_FILE_KT28D'
+  | 'PSD_FILE_RESIDUE_45'
+  | 'PSD_FILE_BLAINE'
+  | 'PSD_FILE_BTL'
+  | 'PSD_FILE_LOI';
+
+export interface PsdQaContextValue {
+  value: number | null;
+  sourceParameter: PsdQaContextParameter;
+  importedAt: string | null;
+}
+
+export type PsdQaContext = Partial<Record<PsdQaContextCode, PsdQaContextValue>>;
+
 export type PsdUnitSource =
   | 'WORKBOOK_HEADER'
   | 'CONTROLLED_SPEC_PENDING';
@@ -202,6 +228,8 @@ export interface PsdCementAnalysisRow extends PsdCementAnalysisMetrics {
   updatedAt: string;
   createdBy: string | null;
   updatedBy: string | null;
+  /** Official QA values hydrated from lab_results for the same sample date and product. */
+  qaContext?: PsdQaContext;
 }
 
 export interface PsdAnalysisQuery {

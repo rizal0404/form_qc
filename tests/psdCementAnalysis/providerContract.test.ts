@@ -11,6 +11,7 @@ import type {
 import {
   assertPsdCommitMatchesDryRun,
   buildPsdImportDryRunFromNormalized,
+  hydratePsdRowsWithQaContext,
   normalizePsdAnalysisQuery,
   parsePsdWorkbook,
   PSD_PARAMETER_CATALOG,
@@ -19,6 +20,7 @@ import { psdAnalysisRowFromDatabase } from '../../services/api/psdCementAnalysis
 import {
   buildServerPsdImportDryRun,
   hasPsdFeaturePermission,
+  hydrateServerPsdRowsWithQaContext,
   normalizeServerPsdAnalysisQuery,
   psdAnalysisRowFromRestDatabase,
   resolvePsdAllowedPlantIds,
@@ -198,6 +200,24 @@ test('REST and Supabase map database PSD rows to an identical response row', () 
   assert.deepEqual(rest, direct);
   assert.equal(direct.sourceKt3d, null);
   assert.equal(direct.sourceKt28d, null);
+  assert.deepEqual(direct.qaContext, {});
+});
+
+test('REST and Supabase hydrate identical official QA context without cross-product fallback', () => {
+  const base = {
+    sampleDate: '2026-08-03',
+    cementSampleName: 'CM 553 PCC',
+  } as any;
+  const labResults = [{
+    date: '2026-08-03',
+    unit: 'CM 553 PCC',
+    parameter_uji: 'Res45',
+    value: '10.99',
+    imported_at: '2026-08-04T01:00:00.000Z',
+  }];
+  const direct = hydratePsdRowsWithQaContext([base], labResults)[0];
+  const rest = hydrateServerPsdRowsWithQaContext([base], labResults)[0];
+  assert.deepEqual(rest.qaContext, direct.qaContext);
 });
 
 test('REST and Supabase dry-run manifests stay identical for insert, no-op, and conflict', async () => {
@@ -291,6 +311,8 @@ test('M3 provider, permission, route, RPC, and REST transaction are wired', asyn
   assert.match(directService, /can_manage_psd_cement_sample/);
   assert.match(directService, /commit_psd_cement_import/);
   assert.match(directService, /\.eq\('record_status', 'ACTIVE'\)/);
+  assert.match(directService, /\.from\('lab_results'\)/);
+  assert.match(directService, /hydratePsdRowsWithQaContext/);
   assert.match(route, /requirePermission\('analysis\.psd_analysis', \['admin'\]\)/);
   assert.match(route, /requireRole\('admin', 'manager'\)/);
   assert.match(route, /auditSecurityEvent/);
@@ -300,4 +322,6 @@ test('M3 provider, permission, route, RPC, and REST transaction are wired', asyn
   assert.match(serverService, /await client\.query\('ROLLBACK'\)/);
   assert.match(serverService, /set_config\('app\.user_id'/);
   assert.match(serverService, /supersedesId/);
+  assert.match(serverService, /FROM lab_results/);
+  assert.match(serverService, /hydrateServerPsdRowsWithQaContext/);
 });

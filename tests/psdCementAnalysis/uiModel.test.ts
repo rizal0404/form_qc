@@ -11,6 +11,7 @@ import {
   classifyPsdReportError,
   getPsdFreshness,
   getPsdParameterValue,
+  getPsdReportParameterDisplayName,
   groupPsdParameters,
   PSD_DISTRIBUTION_SIZES,
   PSD_PARAMETER_CATALOG,
@@ -91,8 +92,23 @@ test('PSD UI grouping and value access preserve canonical catalog semantics', ()
   const row = makeRow();
   const dx10 = PSD_PARAMETER_CATALOG.find(parameter => parameter.code === 'PSD_DX10')!;
   const size01 = PSD_PARAMETER_CATALOG.find(parameter => parameter.code === 'PSD_SIZE_0_1')!;
+  const qaBlaine = PSD_PARAMETER_CATALOG.find(parameter => parameter.code === 'PSD_FILE_BLAINE')!;
+  row.qaContext = {
+    PSD_FILE_BLAINE: {
+      value: 468,
+      sourceParameter: 'Blaine',
+      importedAt: '2026-08-04T01:00:00.000Z',
+    },
+  };
   assert.equal(getPsdParameterValue(row, dx10), row.dx10Um);
   assert.equal(getPsdParameterValue(row, size01), row.resultSizes['0.1']);
+  assert.equal(getPsdParameterValue(row, qaBlaine), 468);
+  assert.notEqual(getPsdParameterValue(row, qaBlaine), row.sourceBlaine);
+  assert.equal(qaBlaine.displayName, 'Blaine (File PSD)');
+  assert.equal(getPsdReportParameterDisplayName(qaBlaine), 'Blaine (QA)');
+  const [qaExport] = buildPsdExportRows([row], [qaBlaine]);
+  assert.equal(qaExport['Blaine (QA)'], 468);
+  assert.equal('Blaine (File PSD)' in qaExport, false);
 });
 
 test('PSD cumulative curve sorts sizes and normalizes the final Q3 value to 100 percent', () => {

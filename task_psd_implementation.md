@@ -10,9 +10,9 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | M1–M6 selesai; PSD Data Entry menjadi child Dashboard; migration tabular dan batch Agustus sudah production-verified; total production 181 active row dalam tiga batch |
+| Status | M1–M6 selesai; PSD Data Entry menjadi child Dashboard; standalone Quality Link memakai QA `lab_results`; migration tabular dan batch Agustus production-verified; total production 181 active row dalam tiga batch |
 | Terakhir diperbarui | 2026-08-11 (Asia/Makassar) |
-| Milestone aktif | PSD tabular entry Dashboard, migration provenance, authenticated commit Agustus, idempotency, dan report postflight selesai production |
+| Milestone aktif | PSD tabular entry Dashboard dan QA-context hydration standalone selesai lokal; migration provenance, authenticated commit Agustus, idempotency, dan report postflight selesai production |
 | Task berikutnya | Jalankan postflight/UAT combined M8 dan controlled-unit review |
 | Workbook baseline | `06. Hasil Uji PSD Sample SEMEN (JUNI 2026).xlsx` |
 | Area workbook | Sheet produk, range `A1:BQ34`; `Sheet1` dan kolom setelah `BQ` dikecualikan |
@@ -878,6 +878,10 @@ Status:
 - [x] `PSD-613` Rekonsiliasi manual apply migration tabular pada remote history.
   - Version `20260810100000` ditandai applied tanpa menjalankan ulang DDL;
     checksum lokal, constraint 2–32767, dan 181 row analisis terverifikasi.
+- [x] `PSD-614` Ambil konteks Quality Link standalone dari QA `lab_results`.
+  - Direct Supabase dan REST menghidrasi KT3D/7D/28D, Res45, Blaine, BTL,
+    dan LOI dengan exact key tanggal + nama produk; raw workbook C:I tetap
+    provenance dan missing product tidak memakai fallback.
 
 ---
 
@@ -1106,6 +1110,11 @@ termasuk scope rollback PSD.
   `264be8dfb71a0ea3aff68dfa9efbdcacc550f20f38b4f72fa4e733800296aaeb`.
   Dry-run ulang menghasilkan 0 insert/8 skip dan report menampilkan kedelapan
   row tanggal 2026-08-01 sampai 2026-08-02.
+- Standalone preset Quality Link sekarang menampilkan konteks QA dari
+  `lab_results` berdasarkan exact `sampleDate + cementSampleName`. Nilai mentah
+  C:I tetap disimpan pada PSD untuk audit, sedangkan produk/date tanpa pasangan
+  QA tampil null. Implementasi provider parity dan pure hydration lulus 97 test,
+  focused PSD typecheck, serta server TypeScript no-emit.
 
 ### Task berikutnya
 
@@ -1286,6 +1295,7 @@ evidence.
 | `PSD-DEC-027` | 2026-08-03 | Grafik detail PSD memakai histogram distribusi dan kurva kumulatif Q₃ yang dinormalisasi terhadap total 42 bin, sumbu-X logaritmik, serta panduan d10/d50/d90 dari metric authoritative record. | Permintaan eksplisit user dan referensi visual; normalisasi menjaga endpoint kumulatif 100% saat total bin valid berada dalam toleransi 99,5–100,5%. | Accepted and UI/model-tested locally |
 | `PSD-DEC-028` | 2026-08-10 | Flat instrument export 62 kolom diterima melalui Configuration grid/paste/CSV/XLSX lalu memakai review/commit existing; natural Sample Name menentukan canonical product secara exact, context C:I menjadi null/warning, range 3–30 derived, dan business date tetap suffix Sample Name. Record Number/Measurement Date Time tidak menjadi authority atau typed persistence field. | Reference Agustus berbeda dari legacy A:BQ dan mencampur produk dalam satu sheet; adapter eksplisit mempertahankan provider/RLS/idempotency guardrail tanpa fuzzy mapping atau schema metric baru. | Accepted and implemented locally; provenance-row migration remote pending |
 | `PSD-DEC-029` | 2026-08-10 | PSD Data Entry dipindahkan dari Configuration menjadi child Dashboard `/dashboard/input/psd`, sejajar dengan Input Data dan Analysis; menu, route, dan page tetap admin/manager-only. Migration provenance kemudian diterapkan dan snapshot Agustus di-commit melalui import RPC existing. | Entry data adalah workflow operasi harian, bukan konfigurasi master; pemindahan route tidak boleh melemahkan role, scope, dry-run, RLS, idempotency, atau audit boundary. | Accepted, production-applied, and authenticated-smoke-tested |
+| `PSD-DEC-030` | 2026-08-11 | Tujuh kolom context pada report standalone memakai authority QA `lab_results`, dijoin exact pada tanggal sampel + nama produk semen. Raw workbook C:I tidak ditimpa; kode legacy `PSD_FILE_*` dipertahankan untuk kompatibilitas import dan tidak ada fallback lintas produk. | Memenuhi permintaan agar KT/Res45/Blaine/BTL/LOI berasal dari data QA tanpa merusak provenance, business key, atau audit import existing. | Accepted, implemented, and authenticated-browser-verified |
 
 ---
 
@@ -1797,4 +1807,24 @@ Pada setiap sesi implementasi PSD:
   lokal, constraint tetap 2–32767, dan jumlah row analisis tetap 181.
 - Dampak data/schema: tidak ada DDL, DML hanya satu record migration history;
   tidak ada perubahan measurement, batch, target, mapping, atau permission.
+- Next: postflight/UAT combined M8 dan controlled-unit review.
+
+### 2026-08-11 — `PSD-614` — Quality Link memakai konteks QA lab_results
+
+- Report standalone direct Supabase dan REST menghidrasi `KT3D`, `KT7D`,
+  `KT28D`, `Res45`, `Blaine`, `BTL`, dan `LOI` dari `lab_results` berdasarkan
+  exact `sampleDate + cementSampleName` pada row PSD yang sudah lolos scope.
+- Nilai mentah workbook C:I tetap disimpan sebagai provenance; UI/export memakai
+  read-model QA, kode legacy `PSD_FILE_*` tetap kompatibel, missing/invalid value
+  menjadi null, dan tidak ada fallback antarproduk.
+- File utama: `types/psdCementAnalysis.ts`, domain `qaContext.ts`, `uiModel.ts`,
+  kedua parameter catalog/provider, detail drawer, test PSD, `SYSTEM_MAP.md`,
+  `docs/psd-analysis.md`, dan kedua implementation plan.
+- Migration/remote status: tidak ada schema migration, DDL, atau DML remote.
+  Inspeksi production dilakukan read-only untuk memastikan nama parameter dan
+  unit QA aktual.
+- Verification: 97/97 test, focused PSD typecheck, server TypeScript no-emit,
+  production build, dan authenticated browser UAT lulus. Quality Link menampilkan
+  contoh CM553 2026-08-03: Res45 10,99; Blaine 468; BTL 4,21; LOI 14,16,
+  sementara CM3 SPK tanpa pasangan QA tetap `—`; console warning/error kosong.
 - Next: postflight/UAT combined M8 dan controlled-unit review.

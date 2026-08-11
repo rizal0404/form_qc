@@ -6,6 +6,7 @@ import type {
 } from '../../types/psdCementAnalysis';
 import {
     getPsdParameterValue,
+    getPsdReportParameterDisplayName,
     groupPsdParameters,
     PSD_PARAMETER_GROUP_LABELS,
 } from '../../services/domain/psdCementAnalysis';
@@ -98,7 +99,7 @@ export const PsdReportTable: React.FC<PsdReportTableProps> = ({
                                 title={`${parameter.code} • sumber ${parameter.sourceColumnLetter}`}
                                 className="min-w-[126px] border-b border-r border-slate-200 px-2 py-1.5 text-center text-[10px] dark:border-slate-800"
                             >
-                                <span className="block">{parameter.displayName}</span>
+                                <span className="block">{getPsdReportParameterDisplayName(parameter)}</span>
                                 <span className="font-normal text-slate-400">
                                     {parameter.unit ?? (parameter.unitSource === 'CONTROLLED_SPEC_PENDING' ? 'unit pending' : '—')}
                                 </span>

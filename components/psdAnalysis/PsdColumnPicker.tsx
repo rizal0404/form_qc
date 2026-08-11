@@ -7,6 +7,7 @@ import type {
 } from '../../types/psdCementAnalysis';
 import {
     groupPsdParameters,
+    getPsdReportParameterDisplayName,
     PSD_PARAMETER_GROUP_LABELS,
     PSD_PRESET_LABELS,
     type PsdColumnPreset,
@@ -173,7 +174,7 @@ export const PsdColumnPicker: React.FC<PsdColumnPickerProps> = ({
                                                         </span>
                                                         <span className="min-w-0">
                                                             <span className="block text-xs font-medium text-slate-700 dark:text-slate-200">
-                                                                {parameter.displayName}
+                                                                {getPsdReportParameterDisplayName(parameter)}
                                                                 {parameter.unit ? ` (${parameter.unit})` : ''}
                                                             </span>
                                                             <span className="block text-[10px] text-slate-400">
