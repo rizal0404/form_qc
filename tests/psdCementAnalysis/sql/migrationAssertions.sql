@@ -112,6 +112,46 @@ END;
 $$;
 COMMIT;
 
+-- Flat CSV/XLSX provenance starts directly below its row-1 header.
+BEGIN;
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+    'request.jwt.claim.sub',
+    '00000000-0000-4000-8000-000000000002',
+    true
+);
+SELECT public.commit_psd_cement_import(
+    public.test_psd_payload(
+        repeat('5', 64),
+        repeat('6', 64),
+        public.test_psd_row(
+            '20000000-0000-4000-8000-000000000553',
+            'PCC FM 5.53/96 16/06',
+            DATE '2026-06-16',
+            16,
+            2,
+            repeat('0', 64),
+            NULL
+        ),
+        'TONASA 5',
+        'CM 553 PCC'
+    )
+);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.psd_cements_analysis
+        WHERE record_hash = repeat('0', 64)
+          AND source_excel_row = 2
+    ) THEN
+        RAISE EXCEPTION 'Flat source row 2 was not accepted';
+    END IF;
+END;
+$$;
+ROLLBACK;
+
 -- Direct authenticated mutation remains disabled while scoped reads work.
 BEGIN;
 SET LOCAL ROLE authenticated;

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
     AlertCircle,
     CheckCircle2,
@@ -22,7 +23,7 @@ import {
     buildPsdImportDryRun,
     buildPsdImportDryRunInput,
     inferPsdImportPeriod,
-    parsePsdWorkbook,
+    parsePsdImportSource,
     PSD_BASELINE_APPROVED_CORRECTIONS,
     resolvePsdSampleMappings,
 } from '../../services/domain/psdCementAnalysis';
@@ -44,6 +45,7 @@ interface PsdImportDialogProps {
     }) => Promise<PsdImportCommitResult>;
     onClose: () => void;
     onCommitted: (result: PsdImportCommitResult) => void;
+    initialFile?: File | null;
 }
 
 const currentPeriod = (): string => new Date().toISOString().slice(0, 7);
@@ -72,9 +74,14 @@ export const PsdImportDialog: React.FC<PsdImportDialogProps> = ({
     commitImport,
     onClose,
     onCommitted,
+    initialFile = null,
 }) => {
-    const [file, setFile] = useState<File | null>(null);
-    const [periodValue, setPeriodValue] = useState(currentPeriod);
+    const initialSourceName = String((initialFile as { name?: unknown } | null)?.name ?? '');
+    const inferredInitialPeriod = initialSourceName ? inferPsdImportPeriod(initialSourceName) : null;
+    const [file, setFile] = useState<File | null>(initialFile);
+    const [periodValue, setPeriodValue] = useState(() => inferredInitialPeriod
+        ? `${inferredInitialPeriod.year}-${String(inferredInitialPeriod.month).padStart(2, '0')}`
+        : currentPeriod());
     const [isReviewing, setIsReviewing] = useState(false);
     const [isCommitting, setIsCommitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -144,7 +151,7 @@ export const PsdImportDialog: React.FC<PsdImportDialogProps> = ({
 
     const runDryRun = async (corrections: PsdApprovedSourceCorrection[]) => {
         if (!file) {
-            setError('Pilih workbook .xlsx terlebih dahulu.');
+            setError('Pilih sumber .xlsx, .csv, atau .tsv terlebih dahulu.');
             return;
         }
         const [yearText, monthText] = periodValue.split('-');
@@ -174,7 +181,7 @@ export const PsdImportDialog: React.FC<PsdImportDialogProps> = ({
                 resolvedAt: new Date().toISOString(),
                 canAccessPlant,
             });
-            const parsed = await parsePsdWorkbook(await file.arrayBuffer(), {
+            const parsed = await parsePsdImportSource(await file.arrayBuffer(), {
                 sourceWorkbookName: file.name,
                 period: { year, month, timezone: 'Asia/Makassar' },
                 mappings: resolution.mappings,
@@ -261,7 +268,7 @@ export const PsdImportDialog: React.FC<PsdImportDialogProps> = ({
         }
     };
 
-    return (
+    return createPortal(
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm" role="presentation">
             <section
                 role="dialog"
@@ -275,10 +282,10 @@ export const PsdImportDialog: React.FC<PsdImportDialogProps> = ({
                             <Upload size={15} /> Import PSD
                         </div>
                         <h2 id="psd-import-title" className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
-                            Upload, dry-run, lalu commit workbook
+                            Import tabular, dry-run, lalu commit
                         </h2>
                         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                            File diparse di browser. Commit hanya mengirim data ter-normalisasi, hash, mapping live, dan provenance.
+                            Sumber diparse di browser. Commit hanya mengirim data ter-normalisasi, hash, mapping live, dan provenance.
                         </p>
                     </div>
                     <button
@@ -295,14 +302,14 @@ export const PsdImportDialog: React.FC<PsdImportDialogProps> = ({
                 <div className="min-h-0 flex-1 overflow-y-auto p-5">
                     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.7fr)]">
                         <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-                            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">1. Workbook dan periode</h3>
+                            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">1. Sumber data dan periode</h3>
                             <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_170px]">
                                 <label className="block text-xs font-bold text-slate-500">
-                                    Workbook .xlsx
+                                    Sumber .xlsx / .csv / .tsv
                                     <span className="mt-1 flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-blue-300 bg-blue-50 px-3 py-2 text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-300">
                                         <FileSpreadsheet size={16} className="shrink-0" />
-                                        <span className="truncate">{file?.name ?? 'Pilih file workbook'}</span>
-                                        <input type="file" accept=".xlsx" onChange={handleFileChange} className="sr-only" />
+                                        <span className="truncate">{file?.name ?? 'Pilih sumber data'}</span>
+                                        <input type="file" accept=".xlsx,.csv,.tsv,text/csv,text/tab-separated-values" onChange={handleFileChange} className="sr-only" />
                                     </span>
                                 </label>
                                 <label className="block text-xs font-bold text-slate-500">
@@ -363,7 +370,7 @@ export const PsdImportDialog: React.FC<PsdImportDialogProps> = ({
                             className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {isReviewing ? <Loader2 size={15} className="animate-spin" /> : <FileSpreadsheet size={15} />}
-                            {isReviewing ? 'Memeriksa workbook…' : 'Parse & dry-run'}
+                            {isReviewing ? 'Memeriksa sumber…' : 'Parse & dry-run'}
                         </button>
                         {review ? (
                             <span className="text-[11px] text-slate-400">
@@ -542,6 +549,7 @@ export const PsdImportDialog: React.FC<PsdImportDialogProps> = ({
                     </div>
                 </footer>
             </section>
-        </div>
+        </div>,
+        document.body,
     );
 };

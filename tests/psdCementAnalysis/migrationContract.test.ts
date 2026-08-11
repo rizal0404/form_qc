@@ -10,6 +10,10 @@ const nullableContextMigrationPath = new URL(
   '../../supabase/migrations/20260803170000_allow_nullable_psd_context.sql',
   import.meta.url,
 );
+const tabularEntryMigrationPath = new URL(
+  '../../supabase/migrations/20260810100000_allow_tabular_psd_entry.sql',
+  import.meta.url,
+);
 const initPath = new URL('../../server/src/db/init.sql', import.meta.url);
 
 test('PSD migration defines versioned rows, strict constraints, RLS, audit, and indexes', async () => {
@@ -95,4 +99,17 @@ test('follow-up migration permits null context C:I without weakening PSD J:BQ va
     /\('sourceLoi'\), \('dx10Um'\)/,
     'nullable context fields must not remain in the required numeric list',
   );
+});
+
+test('tabular entry migration permits source rows from flat CSV/XLSX while preserving legacy rows', async () => {
+  const [migrationSql, initSql] = await Promise.all([
+    readFile(tabularEntryMigrationPath, 'utf8'),
+    readFile(initPath, 'utf8'),
+  ]);
+
+  assert.match(migrationSql, /DROP CONSTRAINT IF EXISTS psd_cements_analysis_source_excel_row_check/);
+  assert.match(migrationSql, /CHECK \(source_excel_row BETWEEN 2 AND 32767\)/);
+  assert.match(initSql, /CHECK \(source_excel_row BETWEEN 2 AND 32767\)/);
+  assert.doesNotMatch(migrationSql, /UPDATE\s+public\.psd_cements_analysis/i);
+  assert.doesNotMatch(migrationSql, /DELETE\s+FROM\s+public\.psd_cements_analysis/i);
 });

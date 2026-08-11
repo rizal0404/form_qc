@@ -25,7 +25,7 @@ const SPAN_TOLERANCE = 0.001;
 const DISTRIBUTION_MIN_SUM = 99.5;
 const DISTRIBUTION_MAX_SUM = 100.5;
 
-type NumericMetrics = Partial<PsdCementAnalysisMetrics>;
+export type NumericMetrics = Partial<PsdCementAnalysisMetrics>;
 
 interface NumericCellCorrection {
   value: number | null;
@@ -59,7 +59,7 @@ const expectedTechnicalHeader = (columnNumber: number): string => {
   return `COLUMN${columnNumber <= 14 ? columnNumber : columnNumber - 1}`;
 };
 
-const issue = (
+export const issue = (
   input: Omit<PsdValidationIssue, 'severity'> & {
     severity?: PsdValidationIssue['severity'];
   },
@@ -193,7 +193,7 @@ const numericCell = (
   return value;
 };
 
-const parseDateSuffix = (sourceSampleName: string): { day: number; month: number } | null => {
+export const parseDateSuffix = (sourceSampleName: string): { day: number; month: number } | null => {
   const match = sourceSampleName.match(/(?:^|\s)(\d{1,2})\s*\/\s*(\d{1,2})\s*$/);
   if (!match) return null;
   const day = Number(match[1]);
@@ -204,7 +204,7 @@ const parseDateSuffix = (sourceSampleName: string): { day: number; month: number
   return { day, month };
 };
 
-const formatIsoDate = (year: number, month: number, day: number): string | null => {
+export const formatIsoDate = (year: number, month: number, day: number): string | null => {
   const candidate = new Date(Date.UTC(year, month - 1, day));
   if (
     candidate.getUTCFullYear() !== year ||
@@ -216,7 +216,7 @@ const formatIsoDate = (year: number, month: number, day: number): string | null 
   return `${year.toString().padStart(4, '0')}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
 };
 
-const correctionFor = (
+export const correctionFor = (
   corrections: PsdApprovedSourceCorrection[],
   sheetName: string,
   rowNumber: number,
@@ -239,7 +239,7 @@ const correctionFor = (
   }), matches[0]);
 };
 
-const resolveMapping = (
+export const resolveMapping = (
   mappings: PsdResolvedSampleMapping[],
   sheetName: string,
   rowNumber: number,
@@ -284,7 +284,7 @@ const resolveMapping = (
   return { mapping, issues: [] };
 };
 
-const addValidationIssues = (
+export const addValidationIssues = (
   metrics: NumericMetrics,
   resultSizes: Partial<Record<PsdDistributionSize, number>>,
   location: { sourceSheetName: string; sourceExcelRow: number },
@@ -379,10 +379,10 @@ const addValidationIssues = (
   }
 };
 
-const hasErrors = (issues: PsdValidationIssue[]): boolean =>
+export const hasErrors = (issues: PsdValidationIssue[]): boolean =>
   issues.some(candidate => candidate.severity === 'ERROR');
 
-const isCompleteMetrics = (
+export const isCompleteMetrics = (
   metrics: NumericMetrics,
 ): metrics is PsdCementAnalysisMetrics => PSD_PARAMETER_CATALOG
   .filter(parameter => parameter.storage.kind === 'TYPED_COLUMN')
@@ -394,7 +394,7 @@ const isCompleteMetrics = (
     ),
   );
 
-const isCompleteResultSizes = (
+export const isCompleteResultSizes = (
   resultSizes: Partial<Record<PsdDistributionSize, number>>,
 ): resultSizes is PsdResultSizes => PSD_DISTRIBUTION_SIZES.every(
   size => typeof resultSizes[size] === 'number',
@@ -584,7 +584,7 @@ const normalizedSequence = (row: PsdParsedWorkbookRow): string =>
     .trim()
     .toUpperCase();
 
-const addCrossRowIssues = (rows: PsdParsedWorkbookRow[]): void => {
+export const addCrossRowIssues = (rows: PsdParsedWorkbookRow[]): void => {
   const businessKeys = new Map<string, PsdParsedWorkbookRow[]>();
   const sequences = new Map<string, PsdParsedWorkbookRow[]>();
 

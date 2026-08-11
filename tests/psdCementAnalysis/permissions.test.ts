@@ -22,3 +22,13 @@ test('PSD Analysis is default-off for non-admin and explicit permission remains 
   assert.equal(new PermissionService(profile('admin')).canAccessAnalysis('psd_analysis'), true);
   assert.equal(new PermissionService(profile('analyst')).canAccessAnalysis('trends'), true);
 });
+
+test('PSD Data Entry role gate permits only admin and manager', () => {
+  const allowedRoles: UserProfile['role'][] = ['admin', 'manager'];
+
+  assert.equal(new PermissionService(profile('admin')).hasAnyRole(allowedRoles), true);
+  assert.equal(new PermissionService(profile('manager')).hasAnyRole(allowedRoles), true);
+  assert.equal(new PermissionService(profile('operator')).hasAnyRole(allowedRoles), false);
+  assert.equal(new PermissionService(profile('analyst')).hasAnyRole(allowedRoles), false);
+  assert.equal(new PermissionService(null).hasAnyRole(allowedRoles), false);
+});

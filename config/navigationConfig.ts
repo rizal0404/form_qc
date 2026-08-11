@@ -12,7 +12,7 @@ import {
     FlaskConical, ScanLine,
     type LucideIcon,
 } from 'lucide-react';
-import type { FeaturePermissions, ReportPermissions, AnalysisPermissions } from '../types';
+import type { FeaturePermissions, ReportPermissions, AnalysisPermissions, UserRole } from '../types';
 import type { PermissionService } from '../services/permissions';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -21,6 +21,7 @@ export interface NavItemPermission {
     feature?: keyof FeaturePermissions;
     report?: keyof ReportPermissions;
     analysis?: keyof AnalysisPermissions;
+    roles?: UserRole[];
 }
 
 export interface NavItem {
@@ -73,6 +74,15 @@ export const NAVIGATION_CONFIG: NavItem[] = [
         section: 'platform',
         permission: { feature: 'input_data_daily' },
         dynamicChildren: 'daily-tree',
+    },
+    {
+        id: 'psd-entry',
+        label: 'PSD Data Entry',
+        icon: FileSpreadsheet,
+        path: '/dashboard/input/psd',
+        section: 'platform',
+        permission: { roles: ['admin', 'manager'] },
+        badge: { text: 'New', variant: 'new' },
     },
     {
         id: 'analysis',
@@ -293,6 +303,7 @@ export function filterNavByPermissions(
             if (permission.feature && !permissions.canView(permission.feature)) return acc;
             if (permission.report && !permissions.canAccessReport(permission.report)) return acc;
             if (permission.analysis && !permissions.canAccessAnalysis(permission.analysis)) return acc;
+            if (permission.roles && !permissions.hasAnyRole(permission.roles)) return acc;
         }
 
         const filtered: NavItem = { ...item };

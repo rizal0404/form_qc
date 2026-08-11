@@ -57,7 +57,8 @@ try {
     foreach ($sqlFile in @(
         'tests/psdCementAnalysis/sql/migrationPrerequisites.sql',
         'supabase/migrations/20260803160000_create_psd_cements_analysis.sql',
-        'supabase/migrations/20260803170000_allow_nullable_psd_context.sql'
+        'supabase/migrations/20260803170000_allow_nullable_psd_context.sql',
+        'supabase/migrations/20260810100000_allow_tabular_psd_entry.sql'
     )) {
         & (Join-Path $PostgresBin 'psql.exe') `
             -h 127.0.0.1 -p $Port -U postgres -d postgres `

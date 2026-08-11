@@ -9,7 +9,8 @@ import {
     FeaturePermissions,
     ReportPermissions,
     ConfigPermissions,
-    AnalysisPermissions
+    AnalysisPermissions,
+    UserRole
 } from '../types';
 
 export class PermissionService {
@@ -27,6 +28,10 @@ export class PermissionService {
     // Check if user is manager (elevated read access)
     isManager(): boolean {
         return this.profile?.role === 'manager';
+    }
+
+    hasAnyRole(roles: readonly UserRole[]): boolean {
+        return this.profile ? roles.includes(this.profile.role) : false;
     }
 
     // Get feature permission level with role-based defaults

@@ -10,6 +10,7 @@
     "services/domain/psdCementAnalysis/**/*.ts",
     "services/providers/types.ts",
     "components/psdAnalysis/**/*.tsx",
+    "components/dashboard/PsdDataEntry.tsx",
     "tests/psdCementAnalysis/**/*.ts"
   ],
   "exclude": [

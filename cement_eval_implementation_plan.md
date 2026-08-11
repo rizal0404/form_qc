@@ -5,12 +5,12 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | Selector/profile/mapping Tonasa 5/4/2/3 aktif production; target/UAT pending; standalone PSD baseline production selesai, migration nullable user-reported applied, editor REJECT selesai lokal, dan PSD combined integration selesai dengan migration M5 user-reported applied |
-| Terakhir diperbarui | 2026-08-04 (Asia/Makassar) |
-| Milestone aktif | Extension PSD M8 selesai lokal; postflight/UAT combined evaluation serta target/UAT lintas plant masih pending |
-| Task berikutnya | Jalankan postflight remote untuk migration `20260804100000_integrate_psd_cement_evaluation.sql`, lalu authenticated UAT PSD combined evaluation |
+| Status | Selector/profile/mapping Tonasa 5/4/2/3 aktif production; target/UAT pending; PSD combined selesai lokal; tabular PSD Dashboard/migration/batch Agustus production-verified |
+| Terakhir diperbarui | 2026-08-11 (Asia/Makassar) |
+| Milestone aktif | Standalone tabular ingest selesai production dengan 181 active PSD row; postflight/UAT combined, controlled-unit review, serta target/UAT lintas plant masih pending |
+| Task berikutnya | Jalankan postflight migration PSD combined M8 dan authenticated UAT lintas provider/plant |
 | Baseline Git yang diaudit | `205f0ae` |
-| Database terakhir diverifikasi | 2026-08-03 16:17 WITA melalui Supabase Dashboard SQL Editor dan browser terautentikasi production |
+| Database terakhir diverifikasi | 2026-08-11 09:49 WITA melalui Supabase Dashboard SQL Editor production |
 | Pemilik keputusan mutu | QA/QC process owner |
 | Pemilik implementasi | Tim pengembang CemLab QC |
 
@@ -931,8 +931,20 @@ Status:
 - [!] `CEM-EVAL-806` Provider parity, migration, reconciliation, UAT, dan
   controlled rollout extension PSD.
   - Provider parity, migration lokal, executable assertion, dan UI contract
-    selesai; remote apply/reconciliation/authenticated UAT menunggu review dan
-    otorisasi eksplisit.
+  selesai; remote apply/reconciliation/authenticated UAT menunggu review dan
+  otorisasi eksplisit.
+- [x] `CEM-EVAL-807` Sinkronkan standalone PSD tabular entry dengan supporting
+  source contract tanpa mengubah combined outcome/completeness.
+  - Dashboard grid/paste/CSV/flat XLSX memakai canonical catalog dan import
+    boundary existing; context tidak tersedia tetap null/warning, daily
+    combined source tetap membaca row committed yang sama, dan tidak ada
+    perubahan target/insight/outcome.
+  - Migration provenance row, authenticated UAT, batch Agustus, idempotency,
+    dan report smoke production selesai; combined outcome tetap tidak berubah.
+- [x] `CEM-EVAL-808` Relokasi entry PSD ke child Dashboard dan production
+  commit standalone tanpa mengubah source type/map/target/outcome/completeness.
+- [x] `CEM-EVAL-809` Rekonsiliasi history migration tabular PSD sebagai applied
+  tanpa menjalankan ulang DDL atau mengubah source/target/outcome/completeness.
 
 SSOT rinci untuk seluruh task PSD tetap `task_psd_implementation.md`; task M8
 hanya melacak dampaknya pada Evaluasi Mutu Semen.
@@ -1073,6 +1085,8 @@ Decision Log bersifat append-only. Koreksi keputusan lama dengan entry baru yang
 | `DEC-034` | 2026-08-03 | Fondasi persistence PSD memakai tabel batch + tabel analysis, satu versi aktif per business key, explicit `supersedes_id` untuk koreksi, direct authenticated DML dicabut, dan commit dilakukan melalui transactional `SECURITY DEFINER` RPC. | Import file harus idempotent, conflict/correction auditabel, scoped oleh sample/plant, dan atomic pada direct Supabase provider tanpa mengubah authority atau runtime Evaluasi Mutu Semen. | Implemented and executable-tested locally; no remote apply/data upload; evaluation integration pending |
 | `DEC-035` | 2026-08-03 | Context workbook PSD C:I boleh `null` dengan data-quality warning; missing context tidak menjadi zero/FAIL dan nilai PSD J:BQ tetap required numeric. | Workbook Juli mempunyai hasil maturity/context yang belum tersedia, sedangkan PSD measurement lengkap; konteks file bukan authority outcome QA/QC. | Accepted in standalone contract; remote apply user-reported, postflight unverified; M5 semantics synchronized |
 | `DEC-036` | 2026-08-04 | Extension PSD dapat berjalan dengan unit controlled-spec yang belum tersedia tetap `null`; sembilan parameter default di-map effective-dated mulai 2026-06-01, PSD tidak masuk denominator completeness, dan missing PSD tidak mengubah PASS/FAIL. | Instruksi user untuk melanjutkan M5 dan `DEC-033` memberi jalur implementasi fail-safe tanpa label unit tebakan atau perubahan authority outcome. | Accepted and implemented locally; migration user-reported applied manually; postflight pending |
+| `DEC-037` | 2026-08-10 | Entry flat PSD dari Configuration/paste/CSV/XLSX harus berakhir pada normalized PSD import contract dan row committed yang sama; format input baru tidak membuat source authority, target, completeness, atau insight path baru pada Cement Evaluation. | Menjaga combined provider parity dan outcome guardrail ketika source instrumen berbeda dari workbook legacy. | Accepted and implemented locally; tabular provenance migration/UAT pending remote |
+| `DEC-038` | 2026-08-10 | Relokasi PSD Data Entry ke child Dashboard `/dashboard/input/psd` dan commit batch Agustus tidak mengubah kontrak combined: Cement Evaluation tetap membaca active standalone PSD row melalui mapping effective-dated dengan agregasi `MEAN`+count dan semantics supporting-only. | Memisahkan workflow operasi entry dari konfigurasi master sambil mempertahankan provider parity, target authority, completeness, insight, dan RLS boundary. | Accepted and production-verified for standalone ingest; combined postflight/UAT pending |
 
 ---
 
@@ -1100,12 +1114,9 @@ Decision Log bersifat append-only. Koreksi keputusan lama dengan entry baru yang
   mean, dan missing semantics sudah diputuskan. Sepuluh live mapping telah
   exactly-one verified. Unit controlled-spec tetap pending, tetapi `DEC-036`
   menetapkan unit tersebut `null` sehingga tidak lagi memblokir implementasi.
-- Follow-up standalone Juli menerima 125 blank context cells C:I sebagai
-  warning/`null` tanpa mengubah outcome, confidence, atau runtime evaluation.
-  Satu mismatch `FM2(PCC) SM!6` A=`3` vs suffix `02/07` tetap REJECT dan
-  memerlukan keputusan process owner. Action **Perbaiki** kini dapat membuat
-  audited row overlay dan re-run dry-run; migration nullable dilaporkan sudah
-  diterapkan user, tetapi postflight tidak diverifikasi sesi ini.
+- Follow-up standalone Juli terverifikasi existing di production sebagai batch
+  70 row. Mismatch `FM2(PCC) SM!6` disimpan auditabel sebagai source day 3,
+  sample date 2026-07-03, normalized name `03/07`, dan raw name `02/07`.
 - Implementasi lokal selesai untuk seluruh scope yang tidak memerlukan angka resmi, stakeholder, atau apply remote.
 - Paket eksekusi `CEM-EVAL-201` kini tersedia di `docs/cement-evaluation-schema-review.md`; paket ini membedakan review/sign-off dari otorisasi apply remote.
 - M. Rizal M., Manager of QC 4/5, telah menyelesaikan sign-off `SR-01`–`SR-10` sebagai QA/QC Process Owner; co-sign teknis lintas peran masih pending.
@@ -1146,18 +1157,30 @@ Decision Log bersifat append-only. Koreksi keputusan lama dengan entry baru yang
 - Postflight production: `SECURITY DEFINER=true`, owner `postgres`, collision false, repair true, execute authenticated true, execute anon false, dan admin helper untuk CM552 true.
 - Authenticated browser smoke setelah apply: account `rizal` berhasil memuat 8/8 baris CM552 tanggal 2026-07-23 sampai 2026-07-30; error RLS hilang dan Export Excel aktif.
 - Percobaan apply pertama gagal parse `42601` karena batch tersisip pada query preflight; seluruh batch ditolak sebelum transaksi/DDL dimulai. Rerun dari query kosong berhasil.
+- Standalone PSD kini menerima flat instrument export melalui child route
+  **Dashboard → PSD Data Entry** (`/dashboard/input/psd`): paste Excel atau load CSV/TSV/XLSX
+  menghasilkan normalized import payload yang sama dengan workbook legacy.
+- Reference Agustus 2026 terverifikasi 8/8 row insert-ready dan 0 reject.
+  Context legacy yang tidak tersedia tetap null/warning; product routing exact
+  dari Sample Name dan combined source tetap membaca row committed yang sama.
+- Migration `20260810100000_allow_tabular_psd_entry.sql` hanya memperluas batas
+  provenance source row ke 2–32767. Rollback-only dry-run dan apply production
+  lulus tanpa mengubah 173 row existing; version `20260810100000` direkonsiliasi
+  sebagai applied pada 2026-08-11 tanpa menjalankan ulang DDL.
+- Batch Agustus `88a15c43-f594-42bb-9a69-075465306990` committed 8 insert,
+  0 supersede; production menjadi 181 active row/3 batch. Dry-run ulang 8 skip
+  dan report standalone menampilkan seluruh row Agustus. Tidak ada target,
+  mapping combined, outcome, completeness, atau insight yang dimutasi.
 
 ### Task berikutnya
 
 1. Audit 5 target production existing melalui UI/RPC dan verifikasi status, reference, period, audit row, serta attribution tanpa membuat duplikat.
 2. Lengkapi unit setting, periode efektif, specification reference/revision, dan approval resmi CEM-EVAL-205 untuk Tonasa 5; masukkan target resmi Tonasa 4 dan Tonasa 2/3 saat dokumen terkendali diberikan.
 3. Jalankan authenticated UAT CM553, CM419/420, CM2/3 MERDEKA/PCC, serta behavior no-feeder CM2/CM3 SPK.
-4. Rekonsiliasi manual SQL Editor apply CEM-EVAL-210/211/212 sebelum future `supabase db push`, lalu lanjutkan co-sign teknis dan transactional RPC profile/mapping sesuai `SR-10`.
+4. Rekonsiliasi manual SQL Editor apply CEM-EVAL-210/211/212 sebelum future `supabase db push`, lalu lanjutkan co-sign teknis dan transactional RPC profile/mapping sesuai `SR-10`. Migration PSD tabular `20260810100000` sudah direkonsiliasi.
 5. Jalankan postflight migration PSD M8, checksum/reconciliation/RLS, lalu UAT
    combined table pada provider Supabase dan REST. Controlled-unit review tetap
    diperlukan untuk melengkapi label unit yang sekarang sengaja `null`.
-6. Process owner memilih koreksi final row PSD Juli melalui action **Perbaiki**;
-   verifikasi postflight/dry-run dan commit hanya bila 70/70 row bersih.
 
 ### Blocker
 
@@ -1172,9 +1195,8 @@ Decision Log bersifat append-only. Koreksi keputusan lama dengan entry baru yang
   belum tersedia. OPC tidak menghalangi baseline karena kedua sheet kosong dan
   tetap fail-closed; unit tidak memblokir runtime karena tetap `null`, tetapi
   memblokir pelabelan unit resmi. Postflight remote M8 belum dijalankan sesi ini.
-- Upload PSD Juli menunggu keputusan business date satu row serta review
-  dry-run/commit; migration nullable dilaporkan sudah diterapkan user tetapi
-  postflight belum diverifikasi sesi ini.
+- Database existing belum menerima flat source row 2 sampai migration tabular
+  diterapkan pada named environment; remote apply tidak diotorisasi sesi ini.
 
 ### File yang perlu dibuka untuk task berikutnya
 
@@ -2218,3 +2240,69 @@ Jangan menghapus entry lama. Jika entry salah, append koreksi.
     inspeksi tersedia;
   - authenticated UAT combined evaluation lintas provider/plant dan verifikasi
     unit pending tampil tanpa label tebakan.
+
+### 2026-08-10 — `CEM-EVAL-807` — Sinkronisasi PSD tabular entry
+
+- Standalone input:
+  - Configuration mempunyai PSD Data Entry 62 kolom dengan paste Excel dan
+    load CSV/TSV/flat XLSX;
+  - adapter mengubah flat source menjadi normalized PSD payload yang sama,
+    memakai exact natural-product routing, context null/warning, dan existing
+    all-or-nothing dry-run/commit boundary.
+- Combined contract:
+  - tidak ada source type/map/aggregation/target/outcome/completeness/insight
+    baru; Cement Evaluation tetap membaca active committed PSD row dan memakai
+    semantics optional `MEAN`+count yang sudah ada;
+  - Record Number/Measurement Date Time flat source tidak menjadi QA/QC
+    authority atau typed combined field.
+- Schema:
+  - migration `20260810100000_allow_tabular_psd_entry.sql` hanya memperluas
+    check provenance source row 2–32767 tanpa memutasi PSD/QC/QA/target;
+  - SHA-256
+    `c10525a28146afd85e17986aa93ecfd01caf65fc9c1322c7b64fbd2ccf515447`;
+  - migration executable-tested local dan belum diterapkan remote.
+- Verification: full suite 93/93 termasuk PSD/Cement integration, focused PSD
+  typecheck, server no-emit typecheck, production build terisolasi, actual
+  August reference 8/8, disposable PostgreSQL rollback `ok`, serta local
+  authenticated browser QA tanpa console warning/error.
+- Next: apply/UAT tabular hanya setelah explicit authorization, kemudian tetap
+  lanjutkan postflight/UAT combined M8 dan controlled-unit review.
+
+### 2026-08-10 — `CEM-EVAL-808` — Dashboard PSD entry dan production ingest Agustus
+
+- Standalone UI dipindahkan dari Configuration ke child Dashboard
+  `/dashboard/input/psd`; navigation, route, dan page wrapper tetap
+  admin/manager-only. Parser, provider, RPC, RLS, dan canonical record contract
+  tidak berubah.
+- Migration provenance `20260810100000_allow_tabular_psd_entry.sql` diterapkan
+  manual ke production setelah preflight dan rollback-only dry-run. Constraint
+  menjadi 2–32767, 173 active row existing tidak berubah, dan version belum
+  tercatat pada Supabase migration history.
+- Authenticated import batch `88a15c43-f594-42bb-9a69-075465306990` menambah
+  8 active row Agustus, 0 supersede/reject/conflict, sehingga production menjadi
+  181 active row dalam tiga batch. Dry-run ulang menghasilkan 8 skip dan report
+  standalone menampilkan seluruh row baru.
+- Dampak combined: tidak ada perubahan source type, effective mapping,
+  aggregation, target, outcome, denominator completeness, confidence, insight,
+  atau data QC/QA. Cement Evaluation tetap membaca active committed row yang
+  sama dengan semantics PSD optional `MEAN`+count.
+- File: route/navigation/Dashboard/page/component entry, permission helper,
+  PSD UI contract/typecheck config, `SYSTEM_MAP.md`, `docs/psd-analysis.md`, dan
+  kedua implementation plan.
+- Verification: focused PSD UI/parser/migration 9/9, full suite 94/94, focused
+  PSD typecheck, server TypeScript no-emit, production build, authenticated
+  Dashboard/file/modal smoke, remote migration rollback/apply/postflight,
+  import/idempotency, dan report smoke lulus. Warning build tetap baseline.
+- Next: postflight/UAT combined M8 dan controlled-unit review.
+
+### 2026-08-11 — `CEM-EVAL-809` — Rekonsiliasi history migration PSD tabular
+
+- Version `20260810100000` ditandai applied pada production
+  `hbdpqdqtmgvcefrlrgki` tanpa menjalankan ulang migration DDL.
+- Fail-closed preflight memverifikasi constraint provenance 2–32767 sebelum
+  menulis history. Record menyimpan nama `allow_tabular_psd_entry` dan SHA-256
+  `c10525a28146afd85e17986aa93ecfd01caf65fc9c1322c7b64fbd2ccf515447`.
+- Postflight mempertahankan 181 row analisis dan constraint yang sama. Tidak ada
+  perubahan pada combined source type, mapping, target, outcome, completeness,
+  confidence, insight, atau data QC/QA.
+- Next: postflight/UAT combined M8 dan controlled-unit review.

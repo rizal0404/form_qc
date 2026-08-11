@@ -5,7 +5,7 @@ import test from 'node:test';
 const read = (path: string) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('PSD Analysis UI exposes guarded navigation, upload review, filters, grouped table, detail, export, and accessible states', async () => {
-  const [page, importDialog, rejectEditor, table, detail, picker, states, uiModel, router, navigation, modal] = await Promise.all([
+  const [page, importDialog, rejectEditor, table, detail, picker, states, uiModel, router, navigation, modal, dataEntry, dataEntryPage, dashboard] = await Promise.all([
     read('../../pages/PsdAnalysisPage.tsx'),
     read('../../components/psdAnalysis/PsdImportDialog.tsx'),
     read('../../components/psdAnalysis/PsdRejectEditor.tsx'),
@@ -17,6 +17,9 @@ test('PSD Analysis UI exposes guarded navigation, upload review, filters, groupe
     read('../../router.tsx'),
     read('../../config/navigationConfig.ts'),
     read('../../components/configuration/PermissionConfigModal.tsx'),
+    read('../../components/dashboard/PsdDataEntry.tsx'),
+    read('../../pages/PsdDataEntryPage.tsx'),
+    read('../../pages/Dashboard.tsx'),
   ]);
 
   assert.match(router, /path: '\/analysis\/psd-analysis'/);
@@ -41,7 +44,7 @@ test('PSD Analysis UI exposes guarded navigation, upload review, filters, groupe
   }
 
   for (const fragment of [
-    'Workbook .xlsx',
+    'Sumber .xlsx / .csv / .tsv',
     'Parse & dry-run',
     'Review per sheet',
     'Perbaiki',
@@ -53,6 +56,25 @@ test('PSD Analysis UI exposes guarded navigation, upload review, filters, groupe
     'idempotent no-op',
   ]) {
     assert.ok(importDialog.includes(fragment), `missing PSD import contract fragment: ${fragment}`);
+  }
+
+  assert.match(router, /path: '\/input\/psd'/);
+  assert.match(router, /role !== 'admin' && role !== 'manager'/);
+  assert.match(navigation, /label: 'PSD Data Entry'/);
+  assert.match(navigation, /permission: \{ roles: \['admin', 'manager'\] \}/);
+  assert.match(dashboard, /path\.includes\('\/input\/psd'\)/);
+  assert.match(dataEntryPage, /permissions\.hasAnyRole\(\['admin', 'manager'\]\)/);
+  assert.match(dataEntryPage, /useQueryMetadata/);
+  for (const fragment of [
+    'Paste dari Excel atau muat CSV/XLSX',
+    'onPaste={handlePaste}',
+    'readPsdTabularSource',
+    'buildPsdTabularCsv',
+    'Review & dry-run',
+    'PsdImportDialog',
+    'all-or-nothing',
+  ]) {
+    assert.ok(dataEntry.includes(fragment), `missing PSD data-entry contract fragment: ${fragment}`);
   }
 
   for (const fragment of [

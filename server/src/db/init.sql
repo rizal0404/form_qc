@@ -843,7 +843,7 @@ CREATE TABLE IF NOT EXISTS psd_cements_analysis (
     source_sample_name TEXT NOT NULL CHECK (btrim(source_sample_name) <> ''),
     normalized_sample_name TEXT,
     source_sheet_name TEXT NOT NULL CHECK (btrim(source_sheet_name) <> ''),
-    source_excel_row SMALLINT NOT NULL CHECK (source_excel_row BETWEEN 4 AND 34),
+    source_excel_row SMALLINT NOT NULL CHECK (source_excel_row BETWEEN 2 AND 32767),
     source_workbook_name TEXT NOT NULL CHECK (btrim(source_workbook_name) <> ''),
     source_file_sha256 TEXT NOT NULL CHECK (source_file_sha256 ~ '^[0-9a-f]{64}$'),
     record_hash TEXT NOT NULL CHECK (record_hash ~ '^[0-9a-f]{64}$'),
@@ -939,6 +939,12 @@ ALTER TABLE psd_cements_analysis
     ALTER COLUMN source_blaine DROP NOT NULL,
     ALTER COLUMN source_btl DROP NOT NULL,
     ALTER COLUMN source_loi DROP NOT NULL;
+
+ALTER TABLE psd_cements_analysis
+    DROP CONSTRAINT IF EXISTS psd_cements_analysis_source_excel_row_check;
+ALTER TABLE psd_cements_analysis
+    ADD CONSTRAINT psd_cements_analysis_source_excel_row_check
+    CHECK (source_excel_row BETWEEN 2 AND 32767);
 
 CREATE INDEX IF NOT EXISTS idx_psd_cements_analysis_sample_date
     ON psd_cements_analysis(cement_sample_id, sample_date DESC);

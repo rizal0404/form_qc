@@ -211,8 +211,8 @@ const assertImportRowShape = (row: PsdNormalizedImportRow, index: number): void 
     || !row.sourceSheetName?.trim()
     || !SHA256_PATTERN.test(row.recordHash)
     || !Number.isInteger(row.sourceExcelRow)
-    || row.sourceExcelRow < 4
-    || row.sourceExcelRow > 34
+    || row.sourceExcelRow < 2
+    || row.sourceExcelRow > 32_767
   ) {
     throw new Error(`Identity/provenance row PSD ke-${index + 1} tidak valid.`);
   }

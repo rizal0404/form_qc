@@ -6,3 +6,4 @@ export * from './workbookSchema';
 export * from './providerContract';
 export * from './uiModel';
 export * from './importModel';
+export * from './tabularParser';

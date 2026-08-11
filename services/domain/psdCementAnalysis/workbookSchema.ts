@@ -33,6 +33,35 @@ export const PSD_WORKBOOK_SHEET_NAMES: readonly string[] = Object.freeze(
   PSD_WORKBOOK_SHEETS.map(sheet => sheet.sourceSheetName),
 );
 
+const normalizeSourceSampleIdentity = (value: string): string =>
+  value
+    .trim()
+    .toUpperCase()
+    .replace(/\/{2,}/g, '/')
+    .replace(/\s+/g, ' ');
+
+/**
+ * Resolves the product sheet represented by a natural sample name from the
+ * flat Malvern-style export. The match is intentionally exact/fail-closed;
+ * unknown product identities must be reviewed instead of fuzzy-mapped.
+ */
+export const inferPsdWorkbookSheetName = (sourceSampleName: string): string | null => {
+  const normalized = normalizeSourceSampleIdentity(sourceSampleName);
+  const isSpk = /\sSM\s+\d{1,2}\s*\/\s*\d{1,2}\s*$/.test(normalized);
+
+  if (/^OPC\s+FM\s*2\//.test(normalized)) return 'FM2(OPC)';
+  if (/^OPC\s+FM\s*3\//.test(normalized)) return 'FM3(OPC)';
+  if (/^OPC\s+FM\s*4[.]19\//.test(normalized)) return 'FM419(OPC)';
+  if (/^OPC\s+FM\s*4[.]20\//.test(normalized)) return 'FM420(OPC)';
+  if (/^PCC\s+FM\s*2\//.test(normalized)) return isSpk ? 'FM2(PCC) SM' : 'FM2(PCC)';
+  if (/^PCC\s+FM\s*3\//.test(normalized)) return isSpk ? 'FM3(PCC) SM' : 'FM3(PCC)';
+  if (/^PCC\s+FM\s*4[.]19\//.test(normalized)) return 'FM419(PCC)';
+  if (/^PCC\s+FM\s*4[.]20\//.test(normalized)) return 'FM420(PCC)';
+  if (/^PCC\s+FM\s*5[.]52\//.test(normalized)) return 'FM552(PCC)';
+  if (/^PCC\s+FM\s*5[.]53\//.test(normalized)) return 'FM553(PCC)';
+  return null;
+};
+
 /**
  * Explicit corrections approved in PSD-Q-003/004. They are matched by raw
  * source name, logged as warnings, and never replace the preserved raw value.

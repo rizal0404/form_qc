@@ -3,6 +3,7 @@ import type { PsdResolvedSampleMapping } from '../../types/psdCementAnalysis';
 import {
   PSD_DISTRIBUTION_SIZES,
   PSD_PARAMETER_CATALOG,
+  PSD_TABULAR_COLUMNS,
 } from '../../services/domain/psdCementAnalysis';
 
 export interface PsdFixtureRow {
@@ -11,7 +12,7 @@ export interface PsdFixtureRow {
   overrides?: Partial<Record<string, number | null>>;
 }
 
-const defaultValue = (code: string): number => {
+export const defaultPsdFixtureValue = (code: string): number => {
   const values: Record<string, number> = {
     PSD_FILE_KT3D: 120,
     PSD_FILE_KT7D: 180,
@@ -95,7 +96,7 @@ export const createPsdWorkbookFixture = async (input: {
         parameter.code,
       );
       worksheet.getCell(rowNumber, parameter.sourceColumnNumber).value =
-        hasOverride ? fixtureRow.overrides![parameter.code]! : defaultValue(parameter.code);
+        hasOverride ? fixtureRow.overrides![parameter.code]! : defaultPsdFixtureValue(parameter.code);
     });
     worksheet.getCell(rowNumber, 70).value = 999_999;
   });
@@ -110,4 +111,25 @@ export const createPsdWorkbookFixture = async (input: {
   summary.getCell('K5').value = { formula: '1/0', error: '#DIV/0!' };
 
   return new Uint8Array(await workbook.xlsx.writeBuffer());
+};
+
+export const createPsdTabularFixture = (input: {
+  sampleName?: string;
+  overrides?: Partial<Record<string, string | number | null>>;
+} = {}): string[][] => {
+  const sampleName = input.sampleName ?? 'PCC FM 5.53/133 01/08';
+  const row = PSD_TABULAR_COLUMNS.map(column => {
+    if (Object.prototype.hasOwnProperty.call(input.overrides ?? {}, column.key)) {
+      return input.overrides![column.key] ?? '';
+    }
+    if (column.key === 'record-number') return 1;
+    if (column.key === 'sample-name') return sampleName;
+    if (column.key === 'measurement-date-time') return '2026-08-05 15:22:00';
+    if (column.parameterCode) return defaultPsdFixtureValue(column.parameterCode);
+    return '';
+  });
+  return [
+    PSD_TABULAR_COLUMNS.map(column => column.header),
+    row.map(value => String(value)),
+  ];
 };

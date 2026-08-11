@@ -64,6 +64,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
 
     if (path.includes('/input/hourly')) items.push({ label: 'Data Entry' }, { label: 'Hourly' });
     else if (path.includes('/input/daily')) items.push({ label: 'Data Entry' }, { label: 'Daily' });
+    else if (path.includes('/input/psd')) items.push({ label: 'Data Entry' }, { label: 'PSD' });
     else if (path.includes('/analysis/trends')) items.push({ label: 'Analysis' }, { label: 'Trends' });
     else if (path.includes('/analysis/histogram')) items.push({ label: 'Analysis' }, { label: 'Histogram' });
     else if (path.includes('/analysis/lab-comparison')) items.push({ label: 'Analysis' }, { label: 'Lab Comparison' });

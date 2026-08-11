@@ -41,6 +41,7 @@ const PsdAnalysisPage = lazy(() => import('./pages/PsdAnalysisPage').then(m => (
 // Dashboard child views
 const MainDashboard = lazy(() => import('./components/dashboard/MainDashboard').then(m => ({ default: m.MainDashboard })));
 const InputData = lazy(() => import('./components/dashboard/InputData').then(m => ({ default: m.InputData })));
+const PsdDataEntryPage = lazy(() => import('./pages/PsdDataEntryPage').then(m => ({ default: m.PsdDataEntryPage })));
 const Analysis = lazy(() => import('./components/dashboard/Analysis').then(m => ({ default: m.Analysis })));
 const SampleBrowserView = lazy(() => import('./components/dashboard/SampleBrowserView').then(m => ({ default: m.SampleBrowserView })));
 const SampelKontrolViewDash = lazy(() => import('./components/dashboard/SampelKontrolView').then(m => ({ default: m.SampelKontrolView })));
@@ -304,6 +305,17 @@ const analysisCoatingBehaviorRoute = createRoute({
     },
 });
 
+/** PSD Data Entry — tabular Excel/CSV import for admin and manager. */
+const inputPsdRoute = createRoute({
+    getParentRoute: () => dashboardRoute,
+    path: '/input/psd',
+    component: () => <Wrap><PsdDataEntryPage /></Wrap>,
+    beforeLoad: () => {
+        const role = getAuth().userProfile?.role;
+        if (role !== 'admin' && role !== 'manager') throw redirect({ to: '/dashboard' });
+    },
+});
+
 /** Analysis — Combined cement evaluation. */
 const analysisCementEvaluationRoute = createRoute({
     getParentRoute: () => dashboardRoute,
@@ -535,6 +547,7 @@ const routeTree = rootRoute.addChildren([
             dashboardIndexRoute,
             inputHourlyRoute,
             inputDailyRoute,
+            inputPsdRoute,
             analysisTrendsRoute,
             analysisHistogramRoute,
             analysisLabComparisonRoute,

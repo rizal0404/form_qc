@@ -10,16 +10,16 @@
 
 | Metadata | Nilai |
 |---|---|
-| Status | M1–M5 selesai lokal; M6 baseline production selesai; migration nullable dan migration M5 dilaporkan sudah diterapkan user manual di Supabase; action koreksi REJECT selesai lokal; upload Juli masih pending |
-| Terakhir diperbarui | 2026-08-04 (Asia/Makassar) |
-| Milestone aktif | M5 Cement Evaluation integration selesai lokal dengan unit pending tetap `null`; postflight/UAT dan keputusan business date/upload Juli masih pending |
-| Task berikutnya | Jalankan postflight migration M5 dan authenticated UAT combined evaluation; process owner tetap perlu menyelesaikan koreksi/upload Juli |
+| Status | M1–M6 selesai; PSD Data Entry menjadi child Dashboard; migration tabular dan batch Agustus sudah production-verified; total production 181 active row dalam tiga batch |
+| Terakhir diperbarui | 2026-08-11 (Asia/Makassar) |
+| Milestone aktif | PSD tabular entry Dashboard, migration provenance, authenticated commit Agustus, idempotency, dan report postflight selesai production |
+| Task berikutnya | Jalankan postflight/UAT combined M8 dan controlled-unit review |
 | Workbook baseline | `06. Hasil Uji PSD Sample SEMEN (JUNI 2026).xlsx` |
 | Area workbook | Sheet produk, range `A1:BQ34`; `Sheet1` dan kolom setelah `BQ` dikecualikan |
 | Tabel database yang diminta | `public.psd_cements_analysis` |
 | Route standalone | `/dashboard/analysis/psd-analysis` (implemented local, permission default-off) |
 | Integrasi | Sumber pendukung baru pada `/dashboard/analysis/cement-evaluation` |
-| Remote status | Baseline migration/upload Juni tetap production; user melaporkan `20260803170000_allow_nullable_psd_context.sql` sudah diterapkan (belum diverifikasi independen pada sesi ini); workbook Juli belum di-upload |
+| Remote status | Project `hbdpqdqtmgvcefrlrgki`: batch Juni/Juli/Agustus committed, 181 active row; migration provenance 2–32767 applied manual 2026-08-10 dan history version `20260810100000` direkonsiliasi sebagai applied 2026-08-11 |
 | Pemilik keputusan mutu/data | QA/QC process owner dan Data Owner |
 | Pemilik implementasi | Tim pengembang CemLab QC |
 
@@ -168,13 +168,14 @@ Daftar ukuran pada S:BH:
 | `PSD-ISSUE-005` | `PCC FM 5.53/96` digunakan pada 16/06 dan 17/06 | Nomor sampel tidak unik tanpa tanggal | Business key wajib menyertakan `sample_date`; tampilkan warning | Open/expected handling |
 | `PSD-ISSUE-006` | Header `FM553(PCC)` berbeda pada A, C, F, O | Parser berbasis text exact dapat salah | Parser memakai posisi C:BQ, menerima A=`NO`/`Tanggal`, memvalidasi Sample Name, technical header, dan 42 ukuran | Implemented locally |
 | `PSD-ISSUE-013` | Workbook Juli mempunyai 125 cell kosong pada konteks C:I karena strength/context belum tersedia | Parser lama menolak seluruh 70 row sebagai `VALUE_NOT_NUMERIC` | C:I nullable + warning `CONTEXT_VALUE_MISSING`; J:BQ tetap required numeric; schema/RPC follow-up additive | Implemented/tested; remote apply user-reported, postflight unverified |
-| `PSD-ISSUE-014` | `FM2(PCC) SM!6` mempunyai kolom A=`3`, tetapi Sample Name `PCC FM 2/119 SM 02/07` | Business date ambigu; satu row Juli tetap REJECT | Jangan auto-correct; process owner memilih suffix `03/07` atau source day `2` lewat action **Perbaiki**; correction warning/raw provenance wajib direview | Editor implemented; business decision/upload still blocking |
+| `PSD-ISSUE-014` | `FM2(PCC) SM!6` mempunyai kolom A=`3`, tetapi Sample Name `PCC FM 2/119 SM 02/07` | Business date ambigu; satu row Juli semula REJECT | Jangan auto-correct; correction warning/raw provenance wajib direview | Resolved production: source day 3/sample date 2026-07-03, normalized name `03/07`, raw name `02/07` dipertahankan; batch Juli terverifikasi existing |
 | `PSD-ISSUE-007` | Tiga sheet kosong masih mempunyai formula kolom O yang menghasilkan nol | Dapat membuat 93 row palsu | Row gate adalah `Sample Name` nonblank; bukan `any cell nonblank` | Accepted guardrail |
 | `PSD-ISSUE-008` | `Sheet1!K5/K6/K8` mempunyai `#DIV/0!` | Error summary, bukan data pengukuran | Seluruh `Sheet1` dikecualikan | Accepted guardrail |
 | `PSD-ISSUE-009` | Beberapa used range melampaui BQ | Helper/target/chart data dapat ikut terimpor | Range parser hard-stop di BQ; data BR:EM tidak masuk payload | Accepted/implemented locally |
 | `PSD-ISSUE-010` | Nama sheet tidak identik dengan natural key database | FK dapat salah/cross-plant | Gunakan mapping manifest + live preflight exactly-one; tidak boleh fuzzy auto-commit | Resolved for 10 non-empty/live candidates in production; empty OPC remains fail-closed |
 | `PSD-ISSUE-011` | Unit beberapa kolom belum dikonfirmasi dari controlled method | Label/API dapat menyesatkan | Unit yang belum terverifikasi tetap `null`; tidak boleh ditebak. Evidence controlled specification tetap diperlukan untuk melengkapi label | Open/non-blocking untuk M5 sesuai `DEC-036` |
 | `PSD-ISSUE-012` | KT/Blaine/LOI juga tersedia pada source lain | Risiko mengganti authority QA/QC | Namespace `PSD_FILE_*`; tidak menjadi outcome/target authority | Accepted in contract |
+| `PSD-ISSUE-015` | Export instrumen Agustus berbentuk satu flat sheet 62 kolom, row data mulai 2, tanpa context C:I, dan mencampur beberapa produk | Parser legacy A:BQ tidak dapat membaca file/paste/CSV dan constraint provenance lama hanya menerima row 4–34 | Auto-detect flat source; route natural Sample Name ke product canonical secara fail-closed; context null/warning; range 3–30 derived; migration lokal melonggarkan source row ke 2–32767 | Implemented/executable-tested local; remote migration pending explicit authorization |
 
 ---
 
@@ -455,12 +456,21 @@ dua rejected row, transaksi tidak dijalankan sampai data dikoreksi/diotorisasi.
 - `PsdImportDialog` melakukan file selection, period inference, live mapping,
   local parse, remote dry-run, per-sheet review, explicit supersede approval,
   dan commit melalui provider/RPC.
+- `tabularParser.ts` mendeteksi flat `.xlsx`/`.csv`/`.tsv` 62 kolom seperti
+  export instrumen Agustus, memetakan header, mengarahkan setiap natural Sample
+  Name ke product canonical, mengisi context C:I sebagai null/warning, dan
+  menghitung range 3–30 dari below30-below3.
+- `Dashboard → PSD Data Entry` pada `/dashboard/input/psd` menyediakan Glide grid yang mendukung
+  Ctrl+V dari Excel, file load, editing cell, snapshot CSV, lalu memakai
+  `PsdImportDialog` yang sama; tidak ada bypass dry-run atau commit boundary.
 - Kolom konteks non-authoritative C:I boleh kosong dan dipertahankan sebagai
   `null` dengan warning; hanya nilai kosong yang diterima, sedangkan text
   non-numeric tetap error. Kolom PSD J:BQ tetap required numeric.
 - Baseline aktual direkonsiliasi menjadi 103 row, 7 warning, 0 reject, dan 0
   conflict; commit production menghasilkan 103 active row. Upload ulang
   menghasilkan 103 `SKIP_IDENTICAL` dan idempotent no-op.
+- Production 2026-08-10 mempunyai tiga batch Juni/Juli/Agustus dengan 181
+  active row; dry-run ulang snapshot tabular Agustus menghasilkan 8 skip.
 
 ### 9.3 Upload
 
@@ -585,6 +595,19 @@ Preset:
 - config/mapping missing;
 - import dry-run warning/rejected/conflict;
 - stale/import freshness.
+
+### 11.5 Entry tabular pada Dashboard
+
+- child route **Dashboard → PSD Data Entry** berada pada
+  `/dashboard/input/psd`, sejajar dengan Input Data dan Analysis;
+- menu, route, dan page wrapper fail-closed untuk role selain admin/manager;
+- grid canonical mengikuti urutan 62 kolom export instrumen;
+- paste Excel menerima blok dengan atau tanpa header;
+- load menerima `.csv`, `.tsv`, dan flat `.xlsx`;
+- Record Number dan Measurement Date Time tidak mengganti business date dari
+  suffix Sample Name dan belum menjadi typed persistence field;
+- tombol **Review & dry-run** membuat snapshot CSV lalu meneruskan ke workflow
+  import all-or-nothing yang sama.
 
 ---
 
@@ -794,6 +817,11 @@ Status:
   logaritmik, histogram distribusi, panduan d10/d50/d90, dan tabel kumulatif.
   - Evidence refinement: helper prefix-sum teruji, full suite 85/85, PSD
     typecheck, production build terisolasi, dan visual browser smoke lulus.
+- [x] `PSD-410` Tambah **PSD Data Entry** dengan grid 62
+  kolom, copy-paste Excel, load CSV/TSV/flat XLSX, cell review, dan handoff ke
+  import dry-run/commit existing.
+  - Evidence: actual August reference 8/8 row `READY_FOR_REVIEW`, browser QA
+    grid/file/modal, focused typecheck, full test, dan production build lulus.
 
 ### M5 — Cement Evaluation integration
 
@@ -826,16 +854,30 @@ Status:
 - [x] `PSD-606` Dokumentasi user/admin/import operator.
 - [x] `PSD-607` Perbaiki parser/API/report/schema lokal agar context C:I nullable
   tanpa melemahkan validasi numeric PSD J:BQ.
-- [!] `PSD-608` Rekonsiliasi dan rollout workbook Juli.
-  - Local: 70 source row, 69 insert-ready, 70 warning row, satu REJECT karena
-    `FM2(PCC) SM!6` source-day mismatch.
-  - Remote: migration nullable dilaporkan sudah diterapkan user; postflight
-    belum diverifikasi independen dan upload Juli belum dilakukan.
+- [x] `PSD-608` Rekonsiliasi dan rollout workbook Juli.
+  - Production preflight 2026-08-10 menemukan batch Juli sudah committed
+    dengan 70 row. Row `FM2(PCC) SM!6` memakai source day 3/sample date
+    2026-07-03 dan normalized name `03/07` dengan warning audit; raw name
+    `02/07` dipertahankan.
 - [x] `PSD-609` Tambah action **Perbaiki** pada row REJECT, editor identity +
   seluruh parameter, overlay correction audit, dan parse/dry-run ulang otomatis.
   - Actual July verification: koreksi source day `3→2` pada row bermasalah
     menghasilkan 70/70 insert-ready, 0 REJECT/CONFLICT tanpa mengubah raw name
     atau source file hash.
+- [x] `PSD-610` Implement adapter flat 62 kolom dan schema provenance lokal.
+  - Parser/header/product routing/provider guard/server bootstrap/migration dan
+    disposable PostgreSQL row-2 assertion selesai lokal.
+- [x] `PSD-611` Apply migration provenance row dan authenticated tabular UAT.
+  - Migration applied manual ke production setelah read-only preflight dan
+    rollback-only dry-run; constraint menjadi 2–32767 tanpa mengubah 173 row
+    existing. Batch Agustus committed 8 insert/0 supersede dan dry-run ulang
+    menghasilkan 8 skip.
+- [x] `PSD-612` Pindahkan entry tabular dari Configuration menjadi child route
+  Dashboard `/dashboard/input/psd`, top-level navigation sibling Input Data dan
+  Analysis, dengan guard admin/manager pada navigation, route, dan page.
+- [x] `PSD-613` Rekonsiliasi manual apply migration tabular pada remote history.
+  - Version `20260810100000` ditandai applied tanpa menjalankan ulang DDL;
+    checksum lokal, constraint 2–32767, dan 181 row analisis terverifikasi.
 
 ---
 
@@ -852,6 +894,10 @@ Gunakan daftar ini sebelum melakukan pencarian repository luas.
 | `types/users.ts` | Permission `psd_analysis` |
 | `services/permissions.ts` | Default-off dan permission listing |
 | `components/configuration/PermissionConfigModal.tsx` | Label/toggle permission |
+| `router.tsx` | Child route `/dashboard/input/psd` dan guard admin/manager |
+| `config/navigationConfig.ts` | Top-level navigation PSD Data Entry |
+| `pages/Dashboard.tsx` | Breadcrumb Data Entry → PSD |
+| `pages/PsdDataEntryPage.tsx` | Metadata/provider/toast wrapper dan role guard |
 | `services/providers/types.ts` | Provider interface |
 | `services/providers/rest/index.ts` | REST provider |
 | `services/providers/supabase/index.ts` | Direct provider |
@@ -877,8 +923,12 @@ server/src/routes/psdCementAnalysis.ts
 server/src/services/psdCementAnalysis.ts
 pages/PsdAnalysisPage.tsx
 components/psdAnalysis/*
+components/dashboard/PsdDataEntry.tsx
+pages/PsdDataEntryPage.tsx
+services/domain/psdCementAnalysis/tabularParser.ts
 supabase/migrations/<timestamp>_create_psd_cements_analysis.sql
 supabase/migrations/<timestamp>_add_psd_to_cement_evaluation.sql
+supabase/migrations/<timestamp>_allow_tabular_psd_entry.sql
 tests/psdCementAnalysis/*
 docs/psd-analysis.md
 ```
@@ -1015,8 +1065,8 @@ termasuk scope rollback PSD.
   logaritmik + panduan d10/d50/d90 + tabel distribusi/kumulatif, filter-wide
   export, freshness/partial/error states, keyboard/screen-reader affordances,
   serta admin/manager workbook upload + dry-run/review/commit dialog.
-- Production mempunyai satu batch baseline Juni 2026 dengan 103 active row, 7
-  warning, 0 supersede, dan hash file
+- Production mempunyai tiga batch Juni/Juli/Agustus dengan 181 active row.
+  Baseline Juni tetap 103 row dan hash file
   `59510aa6ce663270e9a84477b151b5548d5000e96830b658257be02c81582055`.
 - Upload ulang terautentikasi menghasilkan 103 skip dan idempotent no-op pada
   batch yang sama; tidak ada batch/row tambahan.
@@ -1027,43 +1077,54 @@ termasuk scope rollback PSD.
 - Migration M5 dilaporkan user sudah diterapkan manual di Supabase; postflight
   remote belum diverifikasi sesi ini. Unit controlled-spec tetap pending;
   Span/SSA/Uniformity disajikan tanpa unit (`null`) dan tidak ditebak.
-- Workbook Juli terverifikasi mempunyai 70 measurement row dan mapping 10/10
-  resolved. Sebanyak 125 cell kosong C:I kini menjadi warning/null, bukan
-  `VALUE_NOT_NUMERIC`; satu row tetap fail-closed karena mismatch hari.
-- Follow-up migration nullable context telah lulus PostgreSQL disposable dan
-  dilaporkan sudah diterapkan oleh user; sesi ini tidak melakukan atau
-  memverifikasi remote mutation/postflight. Workbook Juli belum di-upload.
+- Workbook Juli terverifikasi production sebagai batch
+  `89a3db8c-01df-4208-b221-e5bc395c4ea4` dengan 70 row. Row mismatch
+  `FM2(PCC) SM!6` memakai source day 3/sample date 2026-07-03 dan normalized
+  name `03/07`; raw name `02/07` serta warning koreksi tetap tersimpan.
 - Row REJECT sekarang mempunyai action **Perbaiki**. Editor dapat mengoreksi
   hari sumber, nama sample, dan seluruh parameter C:BQ, lalu memparse ulang
   workbook asli dan meneruskan ke remote dry-run hanya ketika local review siap.
 - Koreksi disimpan sebagai overlay audit: raw source name dan file hash tetap,
   sedangkan nilai koreksi menghasilkan warning `SOURCE_VALUE_CORRECTED`.
+- Reference baru `Hasil data analisa PSD Agustus 2026.xlsx` adalah flat export
+  satu sheet dengan 62 kolom dan delapan row, bukan workbook legacy A:BQ.
+- `/dashboard/input/psd` selesai sebagai child Dashboard: grid Glide mendukung
+  paste Excel, load CSV/TSV/flat XLSX, edit cell, period selection, snapshot
+  CSV, dan handoff ke review/dry-run/commit existing. Navigation, route, dan
+  page wrapper membatasi akses ke admin/manager.
+- Adapter tabular mengarahkan natural Sample Name ke product canonical secara
+  exact/fail-closed, menyimpan tujuh context legacy sebagai null/warning, dan
+  menghitung range 3–30. Actual reference lulus 8/8 insert-ready, 56 context
+  warning, 0 error/reject.
+- Migration `20260810100000_allow_tabular_psd_entry.sql` diterapkan manual ke
+  production pada 2026-08-10 melalui SQL Editor role `postgres`, setelah
+  rollback-only dry-run. Constraint 2–32767 terverifikasi dan 173 row existing
+  tidak berubah. Version `20260810100000` direkonsiliasi sebagai applied pada
+  2026-08-11 tanpa menjalankan ulang DDL; checksum dan 181 row final cocok.
+- Batch Agustus `88a15c43-f594-42bb-9a69-075465306990` committed dengan 8
+  insert, 0 skip, 0 supersede, lima routing produk, source row 2–9, dan hash
+  `264be8dfb71a0ea3aff68dfa9efbdcacc550f20f38b4f72fa4e733800296aaeb`.
+  Dry-run ulang menghasilkan 0 insert/8 skip dan report menampilkan kedelapan
+  row tanggal 2026-08-01 sampai 2026-08-02.
 
 ### Task berikutnya
 
-1. Process owner memilih apakah `FM2(PCC) SM!6` harus memakai tanggal `03/07`
-   atau source day `2` melalui action **Perbaiki**; aplikasi tidak memilih
-   business date otomatis.
-2. Verifikasi postflight migration nullable pada named environment, ulangi
-   dry-run Juli, lalu commit hanya jika 70/70 row tidak REJECT/CONFLICT.
-3. Jalankan postflight migration
+1. Jalankan postflight migration
    `20260804100000_integrate_psd_cement_evaluation.sql`, reconciliation count,
    dan authenticated UAT REST/Supabase parity.
-4. Dapatkan unit resmi dari controlled method/instrument specification; katalog
+2. Dapatkan unit resmi dari controlled method/instrument specification; katalog
    sengaja mempertahankan unit yang belum terverifikasi sebagai `null`.
-5. Dapatkan sample definition resmi sebelum sheet OPC FM2/FM3 berisi row.
+4. Dapatkan sample definition resmi sebelum sheet OPC FM2/FM3 berisi row.
 
 ### Blocker
 
 - Sample OPC FM2/FM3 belum terdaftar dan tidak boleh diarahkan ke MERDEKA.
 - Unit resmi KT, Residu45, Blaine, BTL, LOI, ASD/GSD, SSA, uniformity, dan
   metric terkait masih harus diambil dari controlled specification.
-- Upload Juli diblokir satu keputusan source-day mismatch; migration nullable
-  dilaporkan sudah diterapkan user tetapi postflight belum diverifikasi sesi ini.
 
-Blocker di atas tidak menghalangi implementasi lokal M5. Unit tetap memblokir
-pelabelan unit resmi, OPC memblokir future row kedua sheet tersebut, dan remote
-rollout M5 memerlukan review serta otorisasi eksplisit terpisah.
+Blocker di atas tidak menghalangi standalone PSD entry/report. Unit tetap
+memblokir pelabelan unit resmi, OPC memblokir future row kedua sheet tersebut,
+dan remote rollout combined M5 memerlukan review terpisah.
 
 ### File yang perlu dibuka untuk task berikutnya
 
@@ -1223,6 +1284,8 @@ evidence.
 | `PSD-DEC-025` | 2026-08-03 | Source-day mismatch tetap fail-closed dan tidak dikoreksi otomatis. | Tanggal adalah bagian business key; workbook Juli mempunyai satu konflik A=`3` vs suffix `02/07` yang memerlukan keputusan process owner. | Reaffirmed; July upload blocked pending confirmation |
 | `PSD-DEC-026` | 2026-08-03 | Row REJECT dapat dikoreksi melalui overlay manual saat dry-run; workbook asli, raw source name, dan file hash tidak diubah, setiap numeric override menjadi warning audit, dan parse/local/remote dry-run harus diulang sebelum commit. | Memberi operator jalur perbaikan langsung tanpa silent workbook mutation atau melemahkan all-or-nothing/import provenance. | Accepted and actual-workbook verified locally |
 | `PSD-DEC-027` | 2026-08-03 | Grafik detail PSD memakai histogram distribusi dan kurva kumulatif Q₃ yang dinormalisasi terhadap total 42 bin, sumbu-X logaritmik, serta panduan d10/d50/d90 dari metric authoritative record. | Permintaan eksplisit user dan referensi visual; normalisasi menjaga endpoint kumulatif 100% saat total bin valid berada dalam toleransi 99,5–100,5%. | Accepted and UI/model-tested locally |
+| `PSD-DEC-028` | 2026-08-10 | Flat instrument export 62 kolom diterima melalui Configuration grid/paste/CSV/XLSX lalu memakai review/commit existing; natural Sample Name menentukan canonical product secara exact, context C:I menjadi null/warning, range 3–30 derived, dan business date tetap suffix Sample Name. Record Number/Measurement Date Time tidak menjadi authority atau typed persistence field. | Reference Agustus berbeda dari legacy A:BQ dan mencampur produk dalam satu sheet; adapter eksplisit mempertahankan provider/RLS/idempotency guardrail tanpa fuzzy mapping atau schema metric baru. | Accepted and implemented locally; provenance-row migration remote pending |
+| `PSD-DEC-029` | 2026-08-10 | PSD Data Entry dipindahkan dari Configuration menjadi child Dashboard `/dashboard/input/psd`, sejajar dengan Input Data dan Analysis; menu, route, dan page tetap admin/manager-only. Migration provenance kemudian diterapkan dan snapshot Agustus di-commit melalui import RPC existing. | Entry data adalah workflow operasi harian, bukan konfigurasi master; pemindahan route tidak boleh melemahkan role, scope, dry-run, RLS, idempotency, atau audit boundary. | Accepted, production-applied, and authenticated-smoke-tested |
 
 ---
 
@@ -1630,3 +1693,108 @@ Pada setiap sesi implementasi PSD:
   cleanup cluster lulus.
 - Next: jalankan checksum/reconciliation/RLS postflight, lalu authenticated
   combined-evaluation UAT lintas plant.
+
+### 2026-08-10 — `PSD-410` / `PSD-610` — Entry tabular PSD dari Excel/CSV
+
+- Reference inspection:
+  - `Hasil data analisa PSD Agustus 2026.xlsx` terverifikasi read-only sebagai
+    satu flat sheet `A1:BJ9`, 62 kolom, dan delapan measurement row;
+  - kolom terdiri dari Record Number, Sample Name, Measurement Date Time,
+    17 metric, serta 42 size bin 0.1–250 µm.
+- Parser/domain:
+  - menambahkan `tabularParser.ts` untuk auto-detect flat XLSX/CSV/TSV,
+    header alias resolution, decimal-comma numeric parsing, canonical product
+    routing dari Sample Name, context-null warnings, range 3–30 derivation,
+    file/record hash, dan CSV snapshot;
+  - actual reference menghasilkan 8 row, lima canonical product source, 56
+    context warning, 0 error/reject, dan status `READY_FOR_REVIEW`.
+- UI:
+  - menambahkan tab **Configuration → PSD Data Entry** dan Glide grid 62 kolom
+    dengan paste Excel, file load, inline invalid-cell state, period selector,
+    reset, serta **Review & dry-run**;
+  - import dialog kini menerima `.xlsx/.csv/.tsv`, auto-detect legacy/flat,
+    menerima initial grid snapshot, dan dirender melalui portal agar tidak
+    terjepit container Configuration yang bertransformasi.
+- Schema/provider:
+  - guard REST/direct provider dan bootstrap menerima provenance row 2–32767;
+  - migration baru
+    `supabase/migrations/20260810100000_allow_tabular_psd_entry.sql` hanya
+    mengganti check constraint row provenance dan tidak memutasi data.
+- File utama: `components/configuration/PsdDataEntry.tsx`,
+  `components/configuration/redesign/ConfigNavigation.tsx`,
+  `pages/Configuration.tsx`, `components/psdAnalysis/PsdImportDialog.tsx`,
+  `services/domain/psdCementAnalysis/tabularParser.ts`, parser/schema/provider
+  helpers, server service/bootstrap, migration, tests, `docs/psd-analysis.md`,
+  `SYSTEM_MAP.md`, dan kedua implementation plan.
+- Migration status: executable-tested local; belum diterapkan atau diuji pada
+  remote environment karena tidak ada otorisasi remote pada sesi ini.
+- Migration SHA-256:
+  `c10525a28146afd85e17986aa93ecfd01caf65fc9c1322c7b64fbd2ccf515447`.
+- Verification: focused tabular/migration/UI 13/13, full suite 93/93, focused
+  PSD typecheck, server TypeScript no-emit, production Vite build terisolasi,
+  actual-file parse 8/8, disposable PostgreSQL forward/assertion/rollback
+  (`rollback=ok`), dan authenticated local browser QA grid/file/modal tanpa
+  console warning/error lulus.
+- Next: review dan apply migration provenance hanya setelah instruksi explicit,
+  lalu lakukan authenticated dry-run/UAT tabular tanpa melewati all-or-nothing
+  dan conflict/supersede approval guardrail.
+
+### 2026-08-10 — `PSD-611` / `PSD-612` — Dashboard relocation dan production commit Agustus
+
+- UI/route:
+  - memindahkan `PsdDataEntry` ke `components/dashboard/PsdDataEntry.tsx`;
+  - menambahkan page wrapper `pages/PsdDataEntryPage.tsx`, child route
+    `/dashboard/input/psd`, top-level navigation sibling Input Data/Analysis,
+    breadcrumb, dan role guard admin/manager pada navigation/route/page;
+  - menghapus tab/import dependency dari Configuration.
+- Remote preflight dan migration:
+  - project production terkonfirmasi `hbdpqdqtmgvcefrlrgki`;
+  - preflight: constraint 4–34, 173 active row, dua batch existing, 0 row
+    Agustus, dan migration version belum tercatat;
+  - rollback-only dry-run mengubah constraint sementara ke 2–32767 lalu kembali
+    ke 4–34; apply final mempertahankan 173 row existing dan menghasilkan
+    constraint 2–32767;
+  - migration `20260810100000_allow_tabular_psd_entry.sql` diterapkan manual
+    melalui Supabase SQL Editor role `postgres`; SHA-256
+    `c10525a28146afd85e17986aa93ecfd01caf65fc9c1322c7b64fbd2ccf515447`;
+  - karena apply melalui SQL Editor, version tidak tercatat pada
+    `supabase_migrations.schema_migrations`; future CLI push harus direkonsiliasi.
+- Production data:
+  - authenticated dry-run snapshot Agustus: 8 insert, 0 skip/reject/conflict,
+    lima exact product routing, dan warning hanya context legacy nullable;
+  - commit batch `88a15c43-f594-42bb-9a69-075465306990`: 8 insert, 0 skip,
+    0 supersede, source row 2–9, sample date 2026-08-01 sampai 2026-08-02;
+  - source SHA-256
+    `264be8dfb71a0ea3aff68dfa9efbdcacc550f20f38b4f72fa4e733800296aaeb`,
+    manifest commit SHA-256
+    `606f744c67450961ba2572f867b438616cf4274beca853f5ca79da09f42443a4`;
+  - postflight: tiga batch, 181 total/active row, 8 distinct record hash dan
+    business key; dry-run ulang menghasilkan 0 insert/8 skip;
+  - report PSD terautentikasi menampilkan seluruh delapan row Agustus. Preflight
+    juga mengonfirmasi batch Juli existing 70 row dan provenance koreksi
+    `FM2(PCC) SM!6` tetap auditabel.
+- File utama: `router.tsx`, `config/navigationConfig.ts`, `pages/Dashboard.tsx`,
+  `pages/PsdDataEntryPage.tsx`, `components/dashboard/PsdDataEntry.tsx`,
+  `services/permissions.ts`, UI contract/typecheck config, `SYSTEM_MAP.md`,
+  `docs/psd-analysis.md`, dan kedua implementation plan.
+- Verification: focused PSD UI/parser/migration 9/9, full suite 94/94, focused
+  PSD typecheck, server TypeScript no-emit, production build, local Dashboard
+  route/file/modal QA, serta remote rollback/apply/dry-run/commit/postflight/
+  idempotency/report smoke lulus tanpa console error. Warning build tetap pada
+  kategori dependency/eval/dynamic-import/chunk-size baseline.
+- Next: postflight dan UAT combined M8 serta controlled-unit review.
+
+### 2026-08-11 — `PSD-613` — Rekonsiliasi migration history tabular
+
+- Project production: `hbdpqdqtmgvcefrlrgki` (`main`).
+- Preflight memastikan version `20260810100000` belum ada pada
+  `supabase_migrations.schema_migrations`, sedangkan constraint production sudah
+  `source_excel_row BETWEEN 2 AND 32767` dan 181 row analisis tetap tersedia.
+- History ditandai applied tanpa menjalankan ulang DDL, dengan nama
+  `allow_tabular_psd_entry`, actor `codex-sql-editor`, dan provenance checksum
+  `sha256:c10525a28146afd85e17986aa93ecfd01caf65fc9c1322c7b64fbd2ccf515447`.
+- Postflight mengonfirmasi tepat satu record history, checksum cocok dengan file
+  lokal, constraint tetap 2–32767, dan jumlah row analisis tetap 181.
+- Dampak data/schema: tidak ada DDL, DML hanya satu record migration history;
+  tidak ada perubahan measurement, batch, target, mapping, atau permission.
+- Next: postflight/UAT combined M8 dan controlled-unit review.
