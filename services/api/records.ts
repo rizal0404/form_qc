@@ -25,21 +25,41 @@ export const recordService = {
     },
 
     /**
-     * Fetch raw records by date range - direct query to Supabase
-     * No more Hot/Cold split since all data stays in Supabase (redundant backup mode)
+     * Fetch raw records by date range - direct query to Supabase with automatic batch pagination
+     * Overcomes PostgREST 1000-row default limit for long date ranges.
      */
     getRawByDateRange: async (sampleDefinitionId: string, startDate: Date, endDate: Date) => {
         try {
-            const { data, error } = await supabase
-                .from('analysis_records')
-                .select('*')
-                .eq('sample_definition_id', sampleDefinitionId)
-                .gte('scheduled_time', startDate.toISOString())
-                .lt('scheduled_time', endDate.toISOString())
-                .order('scheduled_time', { ascending: false });
+            let allRecords: AnalysisRecord[] = [];
+            let from = 0;
+            const pageSize = 1000;
+            let hasMore = true;
 
-            if (error) throw error;
-            return data as AnalysisRecord[];
+            while (hasMore) {
+                const { data, error } = await supabase
+                    .from('analysis_records')
+                    .select('*')
+                    .eq('sample_definition_id', sampleDefinitionId)
+                    .gte('scheduled_time', startDate.toISOString())
+                    .lt('scheduled_time', endDate.toISOString())
+                    .order('scheduled_time', { ascending: false })
+                    .range(from, from + pageSize - 1);
+
+                if (error) throw error;
+
+                if (!data || data.length === 0) {
+                    hasMore = false;
+                } else {
+                    allRecords = allRecords.concat(data as AnalysisRecord[]);
+                    if (data.length < pageSize) {
+                        hasMore = false;
+                    } else {
+                        from += pageSize;
+                    }
+                }
+            }
+
+            return allRecords;
         } catch (error) {
             console.error("Fetch Error:", error);
             throw error;
@@ -48,18 +68,36 @@ export const recordService = {
 
 
     getAggregatedReport: async (sampleId: string, startDate: Date, endDate: Date, interval: 'hourly' | 'daily' | 'monthly', changeoverTime: string) => {
-        const { data, error } = await supabase.rpc('get_aggregated_report', {
-            p_sample_id: sampleId,
-            p_start_date: startDate.toISOString(),
-            p_end_date: endDate.toISOString(),
-            p_interval: interval,
-            p_changeover_time: changeoverTime
-        });
+        let allData: any[] = [];
+        let from = 0;
+        const pageSize = 1000;
+        let hasMore = true;
 
-        if (error) throw error;
+        while (hasMore) {
+            const { data, error } = await supabase.rpc('get_aggregated_report', {
+                p_sample_id: sampleId,
+                p_start_date: startDate.toISOString(),
+                p_end_date: endDate.toISOString(),
+                p_interval: interval,
+                p_changeover_time: changeoverTime
+            }).range(from, from + pageSize - 1);
+
+            if (error) throw error;
+
+            if (!data || data.length === 0) {
+                hasMore = false;
+            } else {
+                allData = allData.concat(data);
+                if (data.length < pageSize) {
+                    hasMore = false;
+                } else {
+                    from += pageSize;
+                }
+            }
+        }
 
         // Map the RPC result to our frontend types
-        return data.map((row: any) => ({
+        return allData.map((row: any) => ({
             id: row.time_bucket,
             _timeLabel: row.time_bucket,
             scheduled_time: row.time_bucket,
