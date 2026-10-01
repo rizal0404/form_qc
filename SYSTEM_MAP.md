@@ -11,7 +11,7 @@
 |---|---|---|
 | Evaluasi Mutu Semen | `cement_eval_implementation_plan.md` | PSD combined integration selesai lokal; migration M8 user-reported applied manual; postflight/UAT, target resmi lintas plant, dan UAT masih pending |
 | PSD Cement Analysis | `task_psd_implementation.md` | M1–M6 selesai; PSD Data Entry aktif sebagai child Dashboard; standalone Quality Link menghidrasi konteks QA dari `lab_results`; batch Juni/Juli/Agustus berjumlah 181 active row di production; postflight combined dan controlled-unit review pending |
-| Smart Assistant | `smart_assistant_implementation_plan.md` | SA-101 fondasi portable dibuat; tests/Node/Deno PASS, container CI/Preview pending. Default disabled, belum ada gateway/UI/DB executor; dev branch `codex/smart-assistant-dev`; next SA-102 setelah gate SA-101 |
+| Smart Assistant | `smart_assistant_implementation_plan.md` | SA-101 VERIFIED: full suite/typechecks, actual Node/Deno/container CI dan Vercel Preview PASS. Default disabled, belum ada gateway/UI/DB executor; dev branch `codex/smart-assistant-dev`; production tetap main b3af58e; next SA-102 |
 
 Sesi Codex baru wajib membaca `AGENTS.md`. Untuk pekerjaan Evaluasi Mutu Semen
 atau PSD Cement Analysis, baca Current Handoff, Task Board, Open Questions, dan

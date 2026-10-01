@@ -5,8 +5,8 @@
 | Status dokumen | Rencana implementasi / SSOT modul `smart_assistant` |
 | Dibuat / diperbarui | 2026-10-02 (Asia/Makassar) |
 | Status fitur | `IN_PROGRESS`; fondasi SA-101 dibuat, chatbot/gateway/database belum aktif |
-| Milestone selesai | SA-M0; fondasi SA-101 lulus lokal Node/Deno, container CI dan Preview masih pending |
-| Task berikutnya | Tutup gate CI/Preview SA-101, kemudian SA-102 — migration lokal dan authorization minimum |
+| Milestone selesai | SA-M0 dan SA-101 — fondasi portable; lokal/full suite, CI Node/Deno/container dan Vercel Preview PASS |
+| Task berikutnya | SA-102 — migration lokal dan authorization minimum pada disposable DB |
 | Backend utama | Supabase Edge Function untuk aplikasi dengan provider Supabase |
 | Backend sekunder | Express untuk provider REST, dengan core dan acceptance contract yang sama |
 | Provider LLM MVP | OpenAI dan Gemini |
@@ -269,7 +269,7 @@ Task baru dapat dikerjakan bila dependency selesai. Setiap task harus meninggalk
 | ID | Task | Dependency | Status | Acceptance / bukti utama |
 |---|---|---|---|---|
 | SA-001 | Audit source dan rencana | — | `VERIFIED` (planning lokal) | Auth/runtime/data paths dicatat; requirement user dan batas write eksplisit |
-| SA-101 | Kontrak dan fondasi portable core | SA-001 | `IMPLEMENTED_WITH_GAPS` | Core/test typecheck dan full suite PASS; actual Node artifact + native Deno source import PASS; Docker lokal BLOCKED, container CI/Preview pending. Scope/status/provider/data contracts selesai, belum ada runtime gateway |
+| SA-101 | Kontrak dan fondasi portable core | SA-001 | `VERIFIED` | Full suite 184/184 lokal, CI foundation 87/87, strict typechecks, actual Node artifact/Deno source/container smoke dan Vercel Preview PASS. Scope/status/provider/data contracts selesai; actual gateway Edge/Express belum dibuat (SA-401) |
 | SA-102 | Migration lokal dan authorization minimum | SA-101 | `NOT_STARTED` | Assistant tables + roles/policies; status authority nyata; reader/writer/maintenance privilege audit dan QC write-denial; restrictive scope + legacy compatibility matrix; exact rollback; existing workflow regression |
 | SA-201 | Bounded read tools dan analytics | SA-102 | `NOT_STARTED` | QC/trend/comparison/recorded abnormalities/candidates/evidence; fixture expected values + zero/null + half-open time + complete/partial; query performance |
 | SA-301 | OpenAI/Gemini orchestration | SA-201 | `NOT_STARTED` | Dua adapter, strict arguments/final validators, max tool loop, timeouts, budget, no arbitrary SQL/functions/URLs; provider mocks + capability smoke |
@@ -358,15 +358,18 @@ npm --prefix server run build
 
 Tambahkan local DB harness di SA-102. Native Deno source check/import tersedia melalui smoke, sedangkan actual gateway Edge/Express tetap gate SA-401/602. Test provider awal memakai mocks; live credentials hanya untuk named staging smoke setelah konfigurasi sah. Frontend build menggunakan output ignored karena `dist/` existing tracked. Tidak menjalankan migration runner atau `db push` terhadap remote sebagai bagian command tests.
 
-### 12.3 Gate saat rencana dibuat
+### 12.3 Gate aktual setelah SA-101
 
 | Gate | Status 2026-10-02 |
 |---|---|
 | Audit source/auth/runtime/data semantics dan dokumen perencanaan | `PASS` lokal/statis |
-| Implementasi/modul/browser runtime | `NOT_RUN` |
+| Fondasi core/typecheck/contracts/full suite | `PASS`; 184/184 full suite lokal, 87/87 foundation CI |
+| Actual Node artifact / native Deno source / isolated Docker artifact | `PASS`; container dibuktikan CI, daemon lokal tetap unavailable |
+| Vercel development Preview + production identity | `PASS` untuk implementation commit 6924265a; Production tetap b3af58e |
+| Chatbot gateway/UI/browser runtime | `NOT_RUN`; belum dibuat |
 | Migration/grants/RLS/rollback executable test | `NOT_RUN` |
-| Provider live test / numerical eval / integration / full suite | `NOT_RUN` |
-| Staging/production deploy/postflight | `NOT_RUN` |
+| Provider live test / numerical eval / DB integration | `NOT_RUN` |
+| Assistant staging DB/gateway atau production release/postflight | `NOT_RUN`; tidak ada remote apply/promotion |
 | UAT Manager | `NOT_RUN` |
 
 Release memerlukan review paket lokal, named staging/production, instruksi user eksplisit untuk apply/deploy remote, rollback owner/plan, provider data-handling settings, scope assignments, technical PASS, dan UAT. Otorisasi membuat rencana tidak mengizinkan apply remote. Kill switch default off; rollout terbatas Manager dalam scope yang sudah direview.
@@ -400,11 +403,12 @@ Keputusan kontrak SA-101 tersedia di atas. Schema/adapter account-active authori
 - Requirement user sudah dipetakan: analisis/komparasi/abnormalitas, keempat format output, Manager-only, OpenAI/Gemini extensible, konfigurasi/memory.
 - Klarifikasi persistence sudah diterima: auxiliary assistant tables boleh write; QC tetap read-only.
 - SA-101 core authorization/data/output/provider contracts dibuat; 184/184 full suite dan strict core/test + semen/PSD typecheck PASS. Frontend build isolated dan Express build existing PASS.
-- Actual emitted Node artifact, declaration consumer typecheck dan native Deno source check/import PASS. Docker daemon lokal unavailable; CI strict Node/Deno/container dan Vercel Preview belum selesai saat entry ini dibuat.
+- SA-101 `VERIFIED` sebagai fondasi, bukan chatbot operasional. Actual emitted Node artifact, declaration consumer typecheck dan native Deno source check/import PASS; strict CI actual Node/Deno/container PASS, foundation tests 87/87.
+- Implementation commit `6924265afae0df0222db1023e1ce29e7a0a97914` sudah di-push ke development; [CI 36906681928](https://github.com/rizal0404/form_qc/actions/runs/36906681928) success; [Vercel Preview](https://form-qc-git-codex-smart-assistant-dev-rizal0404s-projects.vercel.app) READY. Docker daemon lokal tetap unavailable dan tidak diubah.
 - Database production/grants/schema aktual dan kredensial provider belum diverifikasi; tidak ada migration, query QC, route/menu, executor, live LLM, atau persistence assistant. Semua tool executable=false; module default disabled.
-- Metadata Vercel read-only: project form-qc productionBranch=main, deployment `dpl_HfnP7T3QkgFM36p6FFJH2vPWgmf4`, SHA `b3af58e758edc6de1c5fd08f6d386c32278fb7e9`. Verifikasi ulang setelah push; jangan promote Preview.
+- Metadata Vercel read-only sebelum/sesudah implementation push identik: project form-qc productionBranch=main, deployment `dpl_HfnP7T3QkgFM36p6FFJH2vPWgmf4`, SHA `b3af58e758edc6de1c5fd08f6d386c32278fb7e9`. Jangan promote Preview.
 - Perubahan user `rbac_implementation_plan.md` dipertahankan. Guidance semen/PSD dipakai sebagai dependency read, tanpa mengubah engine/keputusan modul tersebut.
-- Tutup gate CI/container/Preview SA-101 lalu kerjakan SA-102 pada disposable DB. Siapkan environment Supabase development terpisah dan branch-specific Preview variables sebelum gateway aktif; jangan memakai data production untuk mutation/integration test.
+- Kerjakan SA-102 pada disposable DB. Siapkan environment Supabase development terpisah dan branch-specific Preview variables sebelum gateway aktif; jangan memakai data production untuk mutation/integration test. Seluruh perubahan berikutnya commit/push development; production release merupakan gate tersendiri.
 
 ## 15. Changelog append-only
 
@@ -427,3 +431,13 @@ Keputusan kontrak SA-101 tersedia di atas. Schema/adapter account-active authori
 - **Gap:** Docker lokal BLOCKED (daemon unavailable); GitHub strict container CI, push/Preview/post-push production identity pending pada entry ini. Database/grants/RLS/live-provider/numerical/browser/UAT NOT_RUN sesuai task berikutnya.
 - **Development:** branch `codex/smart-assistant-dev` dibuat dari main b3af58e; belum merge main. File user `rbac_implementation_plan.md` tidak diubah/dimasukkan commit.
 - **Next:** tutup gate CI/Preview, catat evidence aktual; SA-102 local migrations + active-status adapter + write-denial proof.
+
+### 2026-10-02 — SA-101 — CI dan Preview terverifikasi
+
+- **Implementation revision:** `6924265afae0df0222db1023e1ce29e7a0a97914` pada [branch development](https://github.com/rizal0404/form_qc/tree/codex/smart-assistant-dev); commit/push sukses tanpa merge main.
+- **CI:** [run 36906681928](https://github.com/rizal0404/form_qc/actions/runs/36906681928) success; foundation 87/87, strict core/test typechecks, artifact build 7 source files, Node import 34 exports, Deno source import dan actual Docker artifact semuanya PASS.
+- **Preview:** deployment `dpl_6zMHgVkfskSDUdHsYwSjhAx9LDuT` READY untuk implementation SHA; [deployment URL](https://form-g0xf3audr-rizal0404s-projects.vercel.app), [branch alias](https://form-qc-git-codex-smart-assistant-dev-rizal0404s-projects.vercel.app). GitHub Vercel status success. Ini static frontend existing, tanpa route chatbot.
+- **Production safety:** metadata Vercel sesudah push tetap productionBranch main/deployment `dpl_HfnP7T3QkgFM36p6FFJH2vPWgmf4`/SHA b3af58e; tidak ada promotion atau remote database apply.
+- **File follow-up:** SSOT, `SYSTEM_MAP.md`, `docs/smart-assistant-development.md` untuk hasil aktual dan handoff. Gate lokal Docker tetap BLOCKED; container CI PASS menutup acceptance portable artifact, bukan runtime gateway.
+- **Status:** SA-101 `VERIFIED`; fitur `IN_PROGRESS`; SA-102 dan seterusnya `NOT_STARTED`. Database/RLS/live-provider/numerical/browser/UAT belum dijalankan.
+- **Next:** SA-102 disposable database, status authority adapter, restricted roles/grants/RLS dan negative mutation tests; tidak apply remote tanpa instruksi eksplisit.
