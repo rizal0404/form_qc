@@ -30,11 +30,36 @@ CREATE TABLE IF NOT EXISTS user_profiles (
     role TEXT NOT NULL DEFAULT 'guest'
         CHECK (role IN ('admin', 'manager', 'analyst', 'operator', 'viewer', 'guest')),
     access_rules JSONB DEFAULT '{}',
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'active', 'suspended', 'deactivated')),
+    permission_version BIGINT NOT NULL DEFAULT 1 CHECK (permission_version > 0),
     avatar_url TEXT,
     last_sign_in_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+CREATE OR REPLACE FUNCTION smart_assistant_bump_permission_version()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $$
+BEGIN
+    IF NEW.role IS DISTINCT FROM OLD.role
+       OR NEW.status IS DISTINCT FROM OLD.status
+       OR NEW.access_rules IS DISTINCT FROM OLD.access_rules THEN
+        NEW.permission_version := OLD.permission_version + 1;
+    ELSE
+        NEW.permission_version := OLD.permission_version;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS smart_assistant_permission_version_trigger ON user_profiles;
+CREATE TRIGGER smart_assistant_permission_version_trigger
+BEFORE UPDATE ON user_profiles
+FOR EACH ROW EXECUTE FUNCTION smart_assistant_bump_permission_version();
 
 CREATE TABLE IF NOT EXISTS user_login_history (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

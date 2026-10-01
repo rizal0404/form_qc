@@ -8,6 +8,7 @@
     "build": "vite build",
     "build:smart-assistant-preview": "node scripts/smartAssistant/assertPreviewTarget.mjs && vite build",
     "test:smart-assistant": "tsx --test tests/smartAssistant/*.test.ts",
+    "test:smart-assistant-db": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smartAssistant/testDisposableDatabase.ps1",
     "typecheck:smart-assistant": "tsc -p tsconfig.smart-assistant.json",
     "typecheck:smart-assistant-tests": "tsc -p tsconfig.smart-assistant-tests.json",
     "build:smart-assistant-core": "node scripts/smartAssistant/buildCore.mjs",

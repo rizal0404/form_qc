@@ -11,7 +11,7 @@
 |---|---|---|
 | Evaluasi Mutu Semen | `cement_eval_implementation_plan.md` | PSD combined integration selesai lokal; migration M8 user-reported applied manual; postflight/UAT, target resmi lintas plant, dan UAT masih pending |
 | PSD Cement Analysis | `task_psd_implementation.md` | M1–M6 selesai; PSD Data Entry aktif sebagai child Dashboard; standalone Quality Link menghidrasi konteks QA dari `lab_results`; batch Juni/Juli/Agustus berjumlah 181 active row di production; postflight combined dan controlled-unit review pending |
-| Smart Assistant | `smart_assistant_implementation_plan.md` | SA-101 VERIFIED: full suite/typechecks, actual Node/Deno/container CI dan Vercel Preview PASS. Default disabled, belum ada gateway/UI/DB executor; dev branch `codex/smart-assistant-dev`; production tetap main b3af58e; next SA-102 |
+| Smart Assistant | `smart_assistant_implementation_plan.md` | SA-101 VERIFIED; SA-102 schema/authorization VERIFIED pada PostgreSQL disposable. Migration belum remote-applied; gateway/UI/DB executor belum ada; default disabled; dev branch `codex/smart-assistant-dev`; production tetap main b3af58e; next SA-201 |
 
 Sesi Codex baru wajib membaca `AGENTS.md`. Untuk pekerjaan Evaluasi Mutu Semen
 atau PSD Cement Analysis, baca Current Handoff, Task Board, Open Questions, dan
@@ -19,8 +19,9 @@ Decision Log pada guidance aktif sebelum membuka source lain. Pekerjaan PSD yang
 menyentuh combined evaluation wajib membaca kedua guidance.
 Untuk Smart Assistant, baca metadata, Current Handoff, Task Board, dan Decision
 Log pada guidance-nya; fondasi role/status/scope juga mengikuti dependency
-`rbac_implementation_plan.md`. Kontrak baru berada di `shared/smartAssistant/`;
-route/gateway/schema belum dibuat. Build/runtime dan isolasi Preview dijelaskan
+`rbac_implementation_plan.md`. Kontrak berada di `shared/smartAssistant/`;
+SA-102 migration/schema hanya diuji pada database disposable, belum diterapkan
+remote. Route/gateway belum dibuat. Build/runtime dan isolasi Preview dijelaskan
 di `docs/smart-assistant-development.md`.
 
 ---
@@ -258,9 +259,10 @@ Status dan guardrail:
 
 ```
 form_qc/
-├── smart_assistant_implementation_plan.md # SSOT Smart Assistant; SA-101 foundation, default disabled
+├── smart_assistant_implementation_plan.md # SSOT Smart Assistant; SA-101/102, default disabled
 ├── shared/smartAssistant/          # Portable auth/scope/data/provider/output contracts; tanpa I/O
-├── scripts/smartAssistant/         # Isolated Node/Deno/container smoke dan Preview build guard
+├── scripts/smartAssistant/         # Isolated Node/Deno/container, disposable PostgreSQL, Preview build guard
+├── supabase/migrations/20261002120000_sa102_smart_assistant_database_foundation.sql # Local-only SA-102 schema
 ├── docs/smart-assistant-development.md # Development branch/runtime commands dan gap
 ├── task_psd_implementation.md      # SSOT PSD upload/report/cement-evaluation integration
 ├── tsconfig.psd-analysis.json      # Typecheck terisolasi fondasi PSD
@@ -678,7 +680,9 @@ plants (1)
 
 user_profiles (N)
   → role: admin | manager | operator | analyst | guest
-  → access_rules: { permissions: { features, reports, config_tabs, analysis, scope } }
+  → status: pending | active | suspended | deactivated; legacy/new profiles pending until explicit activation; assistant requires active
+  → permission_version increments for role/status/access_rules changes
+  → access_rules: { permissions: { features, reports, config_tabs, analysis, scope, smart_assistant } }
 
 user_shift_assignments (1:1) ← DEPRECATED (Phase 1)
   → user_id → user_profiles.id
@@ -736,6 +740,21 @@ sample_definitions (1)
       → source context C:I nullable; missing dicatat sebagai warning, bukan zero
       → satu versi aktif per business key; correction melalui supersedes_id
       → optional source group PSD untuk cement evaluation daily grain
+
+-- SA-102 disposable-tested; migration belum diterapkan pada staging/production --
+smart_assistant (schema)
+  ├─ smart_assistant_configs (1) ← singleton; disabled, versioned, no secret
+  ├─ smart_assistant_config_audit (N) ← append-only actor/version/field diff
+  ├─ smart_assistant_conversations (N) ← Manager owner + scope fingerprint
+  │   ├─ smart_assistant_messages (N) ← composite conversation/owner FK
+  │   └─ smart_assistant_runs (N) ← unique owner/client request id
+  └─ purge_expired_history() ← maintenance-only expiry routine
+
+smart_assistant_reader (NOLOGIN)
+  → column SELECT only: sample_definitions, parameters, analysis_records
+  → restrictive RLS checks fresh Manager/status/module grant and resolved sample scope
+smart_assistant_store_writer (NOLOGIN)
+  → DML only in smart_assistant schema; RLS enforces Manager capability and owner
 ```
 
 ### 5.3 Migration & Seed
@@ -745,7 +764,8 @@ sample_definitions (1)
 - **Status repair helper read/RLS:** CEM-EVAL-211 diterapkan production `hbdpqdqtmgvcefrlrgki` pada 2026-07-30 19:44 WITA; postflight helper/grant dan browser smoke CM552 8/8 row lulus
 - **Status profile/mapping lintas plant:** CEM-EVAL-212 diterapkan production `hbdpqdqtmgvcefrlrgki` pada 2026-07-31 15:20 WITA; postflight 12 profile/539 mapping/5 target, RLS tetap aktif, dan migration tidak memutasi target
 - **Status PSD Cement Analysis:** M1–M6 selesai; child route Dashboard/tabular migration/upload Agustus production-verified; tiga batch berisi 181 active row; remote UAT combined dan unit controlled-spec pending
-- **Schema init backend:** `server/src/db/init.sql` (44KB — full DDL, termasuk schema PSD lokal)
+- **Status SA-102:** `20261002120000_sa102_smart_assistant_database_foundation.sql` PASS migration, privilege/RLS, workflow regression dan rollback pada PostgreSQL 16.13 disposable; tidak applied remote; role tetap `NOLOGIN` sampai preflight schema/function/grant di environment development bernama
+- **Schema init backend:** `server/src/db/init.sql` (termasuk PSD lokal dan field `user_profiles.status`/`permission_version` untuk bootstrap REST)
 - **Migration runner:** `scripts/migrate.ts`
 - **Seed data:** Tidak ada file seed terpisah; mock data di `constants.ts`
 

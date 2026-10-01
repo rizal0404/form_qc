@@ -30,6 +30,13 @@ export type ScopePermissions = {
     plants?: string[];
     units?: string[];
     sub_units?: string[];
+    samples?: string[];
+    categories?: string[];
+};
+
+export type SmartAssistantActionPermissions = {
+    use?: boolean | 'allow' | 'deny';
+    configure?: boolean | 'allow' | 'deny';
 };
 
 export type ReportPermissions = {
@@ -69,6 +76,7 @@ export type AnalysisPermissions = {
 export type GranularPermissions = {
     features?: FeaturePermissions;
     scope?: ScopePermissions;
+    smart_assistant?: SmartAssistantActionPermissions;
     reports?: ReportPermissions;
     config_tabs?: ConfigPermissions;
     analysis?: AnalysisPermissions;
@@ -90,6 +98,10 @@ export type UserProfile = {
     full_name: string;
     role: UserRole;
     access_rules?: AccessRules;
+    /** Fresh database field; optional while older cached profiles expire. */
+    status?: 'pending' | 'active' | 'suspended' | 'deactivated';
+    /** Increased when role, status, or access rules change. */
+    permission_version?: number;
     updated_at?: string;
     last_sign_in_at?: string;
 };

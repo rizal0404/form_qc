@@ -1,10 +1,15 @@
-# Smart Assistant — pengembangan terisolasi SA-101
+# Smart Assistant — pengembangan terisolasi SA-101/SA-102
 
-Fondasi ini hanya berisi kontrak, authorization/scope normalizer, katalog,
-validator, provider capability metadata, dan packaging core portable. Belum ada
-route/menu, gateway, executor query, panggilan LLM, credential, maupun migration
-assistant. Default konfigurasi tetap disabled; katalog tool tidak mengaktifkan
-executor. Guidance utama: `smart_assistant_implementation_plan.md`.
+SA-101 menyediakan kontrak, authorization/scope normalizer, katalog, validator,
+provider capability metadata, dan packaging core portable. SA-102 menambah
+Migration additive, profil lama/new profile `pending` hingga diaktifkan eksplisit,
+role/policy read-write terpisah,
+column-limited QC SELECT dengan restrictive scope RLS, assistant store, dan
+pengujian PostgreSQL disposable. Belum ada route/menu,
+gateway, executor query, panggilan LLM, atau credential database login. Default
+assistant tetap disabled; katalog tool tidak mengaktifkan executor. Migration
+belum diterapkan pada staging atau production. Guidance utama:
+`smart_assistant_implementation_plan.md`.
 
 ## Branch dan deployment
 
@@ -34,10 +39,31 @@ import dan actual Docker artifact PASS. Full suite lokal 184/184 PASS.
 READY; production deployment ID/revision di atas tetap identik sesudah push.
 Pemeriksaan ini belum menjadi UAT chatbot; gateway/UI/database module belum ada.
 
-Sebelum gateway atau test database aktif, siapkan Supabase development terpisah
-dan environment variables Preview khusus branch ini. SA-101 belum memerlukan
-koneksi database/provider; Preview pada tahap ini hanya frontend existing dan
-fondasi inactive. Jangan menguji write-denial/migration dengan database production.
+Sebelum gateway atau pengujian terhadap Supabase development aktif, siapkan
+environment database terpisah dan environment variables Preview khusus branch
+ini. SA-101 belum memerlukan koneksi database/provider; Preview pada tahap ini
+hanya frontend existing dan fondasi inactive. Jangan menguji write-denial/migration
+dengan database production.
+
+## SA-102 disposable PostgreSQL
+
+`npm run test:smart-assistant-db` membuat cluster PostgreSQL private di folder
+temporary Windows, bind ke loopback, membuat database bernama tetap
+`smart_assistant_sa102_disposable`, lalu menjalankan baseline fixture, migration,
+authorization/privilege/workflow assertions, dan rollback. Cluster dihentikan dan
+folder temporary dihapus pada akhir run. Database layanan lokal dan project
+Supabase tidak digunakan. PostgreSQL bin dapat diarahkan dengan
+`SMART_ASSISTANT_POSTGRES_BIN` atau argumen `-PostgresBin`.
+
+Harness membuktikan model dan kontrak SA-102 pada schema disposable yang
+memodelkan tabel dan policy existing yang diperlukan. Fixture turut memodelkan
+`SECURITY DEFINER` yang executable oleh `PUBLIC` dan membuktikan transaksi
+`READ ONLY` menolak write melalui function tersebut. Harness tidak memverifikasi
+policy/function/grant aktual pada Supabase manapun. Sebelum provisioning LOGIN
+principal atau mengaktifkan reader, lakukan inspeksi read-only pada database
+development bernama dan audit seluruh `PUBLIC EXECUTE`/`SECURITY DEFINER` function
+yang dapat dijangkau. Role yang dibuat migration tetap `NOLOGIN`; credential tidak
+disediakan oleh migration atau harness.
 
 ## Node artifact dan TypeScript portable
 
@@ -143,7 +169,9 @@ Container gate dapat dijalankan melalui
 provider credentials. PASS container hanya boleh dicatat setelah run CI aktual
 menyelesaikan strict runtime command; adanya file workflow belum memenuhi gate.
 
-SA-101 belum membuktikan database reader/writer grants, RLS, current profile
-lookup, bounded SQL, LLM orchestration, live providers, atau UAT. Catat hasil
-aktual masing-masing gate pada SSOT; tidak boleh mengganti missing runtime
-dengan pemeriksaan source dan menyebutnya PASS runtime.
+SA-102 membuktikan role/table privilege, current status/scope RLS, owner-only
+assistant store, expiry routine, existing authenticated fixture workflow, dan
+rollback pada disposable PostgreSQL. Ia belum membuktikan schema/grants production,
+bounded SQL executor, LLM orchestration, live providers, gateway, atau UAT. Catat
+hasil aktual masing-masing gate pada SSOT; pemeriksaan lokal tidak setara dengan
+staging/production postflight.
