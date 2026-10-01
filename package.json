@@ -6,6 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:smart-assistant-preview": "node scripts/smartAssistant/assertPreviewTarget.mjs && vite build",
+    "test:smart-assistant": "tsx --test tests/smartAssistant/*.test.ts",
+    "typecheck:smart-assistant": "tsc -p tsconfig.smart-assistant.json",
+    "typecheck:smart-assistant-tests": "tsc -p tsconfig.smart-assistant-tests.json",
+    "build:smart-assistant-core": "node scripts/smartAssistant/buildCore.mjs",
+    "smoke:smart-assistant-core": "node scripts/smartAssistant/smokeCore.mjs --container",
+    "verify:smart-assistant-runtime": "node scripts/smartAssistant/smokeCore.mjs --require-deno --require-container",
     "preview": "vite preview",
     "test": "tsx --test tests/**/*.test.ts",
     "psd:reconcile": "tsx scripts/psd/reconcileWorkbook.ts",

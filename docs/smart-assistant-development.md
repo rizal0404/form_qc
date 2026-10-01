@@ -1,0 +1,142 @@
+# Smart Assistant — pengembangan terisolasi SA-101
+
+Fondasi ini hanya berisi kontrak, authorization/scope normalizer, katalog,
+validator, provider capability metadata, dan packaging core portable. Belum ada
+route/menu, gateway, executor query, panggilan LLM, credential, maupun migration
+assistant. Default konfigurasi tetap disabled; katalog tool tidak mengaktifkan
+executor. Guidance utama: `smart_assistant_implementation_plan.md`.
+
+## Branch dan deployment
+
+Pekerjaan berlangsung pada `codex/smart-assistant-dev`. Metadata Vercel yang
+diverifikasi pada 2026-10-02 oleh sesi ini: project `form-qc`, production branch
+`main`, production deployment `dpl_HfnP7T3QkgFM36p6FFJH2vPWgmf4`, revision
+`b3af58e`. Informasi ini merupakan snapshot, bukan pemeriksaan keadaan terbaru.
+
+Preview branch memakai `build:smart-assistant-preview` dan guard lokal yang
+menolak target Vercel production. Jangan mempromosikan deployment branch ini
+ke production. `server/Dockerfile.smart-assistant-dev` hanya artifact smoke;
+tidak menjalankan Express atau mengubah konfigurasi static production.
+Production Dockerfile, server entrypoint, dan deployment workflows existing
+tidak menjadi consumer core pada SA-101.
+
+Workflow `.github/workflows/smart-assistant-development.yml` hanya berjalan untuk
+branch development tersebut. CI memeriksa typecheck/test dan actual artifact
+Node, source Deno, serta non-root Docker container dengan network none. Workflow
+tidak memakai kredensial aplikasi, melakukan migration, atau deploy produksi.
+Push Git branch development menggunakan integrasi Vercel existing untuk Preview.
+Hasil CI/Preview dan pemeriksaan ulang production dicatat dalam Changelog SSOT.
+
+Sebelum gateway atau test database aktif, siapkan Supabase development terpisah
+dan environment variables Preview khusus branch ini. SA-101 belum memerlukan
+koneksi database/provider; Preview pada tahap ini hanya frontend existing dan
+fondasi inactive. Jangan menguji write-denial/migration dengan database production.
+
+## Node artifact dan TypeScript portable
+
+Source authority berada di `shared/smartAssistant/`. Import relatif memakai
+ekstensi `.ts` agar native Deno dapat memuat source. `tsconfig.smart-assistant.json`
+menggunakan `types: []`, library ES2022/DOM, strict checking, dan tidak memberi
+core akses type globals Node. Auth/database/secrets/clock runtime harus
+disuntikkan oleh adapter tahap berikutnya.
+
+Build menjalankan TypeScript terpasang, saat sesi ini versi 5.8.3, dengan
+`rewriteRelativeImportExtensions`; output CommonJS mendapat import `.js`,
+declaration files, `package.json` dengan `type: commonjs`, dan manifest hash source.
+Seluruh artifact berada di `.tmp/smart-assistant-core/` yang gitignored. Script
+memastikan target absolute tetap di direktori temporary repo sebelum membuang
+artifact lama. Source tidak diubah saat emit. Smoke menolak hash source yang
+berbeda agar artifact stale tidak menghasilkan PASS.
+
+```powershell
+npm run typecheck:smart-assistant
+npx tsc -p tsconfig.smart-assistant-tests.json
+npm run test:smart-assistant
+npm run build:smart-assistant-core
+node scripts/smartAssistant/smokeCore.mjs --node-only
+npm run smoke:smart-assistant-core
+```
+
+Smoke Node menggunakan `require()` pada emitted artifact asli, kemudian memeriksa
+scope valid/missing, kontrak request, policy validation QC, katalog READ,
+default disabled, dan penolakan executor SA-101. Ini bukan tes gateway atau
+jaminan enforcement database.
+
+`tsconfig.smart-assistant-tests.json` memeriksa test fixtures dan type facade
+secara strict dengan Node test types. Konfigurasi ini terpisah agar globals Node
+pada test runner tidak melonggarkan batas portable core `types: []`.
+
+## Native Deno source check dan import
+
+Jika `deno` tersedia di PATH, smoke memanggil runtime tersebut. Override binary
+dapat menggunakan `SMART_ASSISTANT_DENO_BIN`. Sesi ini memperoleh official npm
+runtime Deno 2.9.6 hanya dalam temporary directory; script otomatis mengenali
+binary temporary berikut dan tidak memerlukan perubahan PATH/global setup:
+
+```powershell
+npm install --prefix .tmp/smart-assistant-deno-runtime --no-save --package-lock=false --cache .tmp/npm-smart-assistant-runtime deno@2.9.6
+npm run smoke:smart-assistant-core
+```
+
+Instalasi npm ini adalah langkah persiapan lokal optional, membutuhkan jaringan;
+bukan bagian smoke runtime. Metode npm didukung pada
+[dokumentasi instalasi Deno](https://docs.deno.com/runtime/getting_started/installation/).
+Smoke source memakai `deno check --no-config --no-npm --no-remote`, kemudian
+`deno run` dengan opsi yang sama dan explicit deny network/environment/read/write/run.
+Tidak ada izin network, database, secrets, atau proses anak untuk source core.
+Cache CLI Deno diarahkan ke `.tmp/smart-assistant-deno-cache/`, bukan profil user.
+Native Deno smoke membuktikan source import; deployment Supabase Edge sebenarnya
+masih merupakan gate SA-401/602.
+
+## Artifact container yang terpisah
+
+```powershell
+docker build --file server/Dockerfile.smart-assistant-dev --tag cemlab-smart-assistant-core:sa101-dev .
+docker run --rm --network none cemlab-smart-assistant-core:sa101-dev
+```
+
+Dockerfile memakai root build context tetapi memiliki whitelist khusus di
+`server/Dockerfile.smart-assistant-dev.dockerignore`. File env, Git metadata,
+data QC, node_modules host, dan artifact lama tidak menjadi input image. Compiler
+stage menginstal hanya TypeScript pinned 5.8.3, mengompilasi source core, lalu
+runtime stage Node 22 menjalankan emitted artifact sebagai non-root dan tanpa
+network. Runtime stage tidak membawa source/compiler; `--artifact-only` digunakan
+untuk menguji package distribusi yang mandiri.
+
+Root `.dockerignore` dan Dockerfile existing tidak diubah. Tidak ada copy
+cross-root ke `server/src`, import mentah yang melanggar `rootDir` server,
+atau perubahan build produksi. Integrasi consumer Express/Edge nyata tetap
+task berikutnya, menggunakan adapter runtime dan acceptance contract yang sama.
+
+## Arti hasil verification
+
+Script normal mencetak gate `PASS`, `FAIL`, atau `BLOCKED` secara eksplisit.
+Runtime yang tidak tersedia menghasilkan `IMPLEMENTED_WITH_GAPS`, bukan
+PASS penuh. Strict gate gagal dengan exit nonzero bila Deno atau Docker tidak
+tersedia atau smoke gagal:
+
+```powershell
+npm run build:smart-assistant-core
+npm run verify:smart-assistant-runtime
+```
+
+Snapshot verifikasi lokal 2026-10-02:
+
+| Gate | Hasil aktual |
+|---|---|
+| CommonJS emit, TypeScript 5.8.3 | PASS; 7 file source dalam artifact manifest |
+| Node 24.15.0 require artifact | PASS; 34 exports, fixture scope/contract/policy/catalog/default disabled/executor absent |
+| Deno 2.9.6 native check + import | PASS; source smoke tanpa izin network/env/read/write/run |
+| Local Docker artifact runtime | BLOCKED; daemon Docker tidak tersedia, termasuk pada pemeriksaan di luar sandbox |
+| Supabase Edge deploy / live provider / database grants / UAT | NOT_RUN pada SA-101 |
+
+Container gate dapat dijalankan melalui
+`.github/workflows/smart-assistant-development.yml`, yang hanya memproses branch
+`codex/smart-assistant-dev` dan tidak mempunyai langkah deploy, migration, atau
+provider credentials. PASS container hanya boleh dicatat setelah run CI aktual
+menyelesaikan strict runtime command; adanya file workflow belum memenuhi gate.
+
+SA-101 belum membuktikan database reader/writer grants, RLS, current profile
+lookup, bounded SQL, LLM orchestration, live providers, atau UAT. Catat hasil
+aktual masing-masing gate pada SSOT; tidak boleh mengganti missing runtime
+dengan pemeriksaan source dan menyebutnya PASS runtime.

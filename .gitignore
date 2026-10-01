@@ -30,6 +30,7 @@ dist-ssr
 
 # Custom
 /.tmp/
+.vercel/
 **/export_data/
 *.tar
 tsc_output.txt

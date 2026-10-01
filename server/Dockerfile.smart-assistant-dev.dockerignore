@@ -1,0 +1,20 @@
+# Dockerfile-specific context; include only reproducible core/compiler/smoke inputs.
+**
+!tsconfig.smart-assistant.json
+!shared/
+!shared/smartAssistant/
+!shared/smartAssistant/**
+!scripts/
+!scripts/smartAssistant/
+!scripts/smartAssistant/buildCore.mjs
+!scripts/smartAssistant/smokeCore.mjs
+!scripts/smartAssistant/runtimeAssertions.mjs
+# Never include nested credentials or generated dependency/data files either.
+**/.env
+**/.env.*
+**/node_modules
+**/.git
+**/*.xlsx
+**/*.xls
+**/*.csv
+**/*.sql

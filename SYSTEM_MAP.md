@@ -1,6 +1,6 @@
 # SYSTEM_MAP.md — CemLab QC
 
-> **Terakhir diperbarui:** 2026-08-11
+> **Terakhir diperbarui:** 2026-10-02
 > Gunakan file ini sebagai "daftar isi" proyek. AI cukup baca file ini untuk mengetahui lokasi kode, alur logika, dan struktur data tanpa harus scan seluruh codebase.
 
 ---
@@ -11,11 +11,17 @@
 |---|---|---|
 | Evaluasi Mutu Semen | `cement_eval_implementation_plan.md` | PSD combined integration selesai lokal; migration M8 user-reported applied manual; postflight/UAT, target resmi lintas plant, dan UAT masih pending |
 | PSD Cement Analysis | `task_psd_implementation.md` | M1–M6 selesai; PSD Data Entry aktif sebagai child Dashboard; standalone Quality Link menghidrasi konteks QA dari `lab_results`; batch Juni/Juli/Agustus berjumlah 181 active row di production; postflight combined dan controlled-unit review pending |
+| Smart Assistant | `smart_assistant_implementation_plan.md` | SA-101 fondasi portable dibuat; tests/Node/Deno PASS, container CI/Preview pending. Default disabled, belum ada gateway/UI/DB executor; dev branch `codex/smart-assistant-dev`; next SA-102 setelah gate SA-101 |
 
 Sesi Codex baru wajib membaca `AGENTS.md`. Untuk pekerjaan Evaluasi Mutu Semen
 atau PSD Cement Analysis, baca Current Handoff, Task Board, Open Questions, dan
 Decision Log pada guidance aktif sebelum membuka source lain. Pekerjaan PSD yang
 menyentuh combined evaluation wajib membaca kedua guidance.
+Untuk Smart Assistant, baca metadata, Current Handoff, Task Board, dan Decision
+Log pada guidance-nya; fondasi role/status/scope juga mengikuti dependency
+`rbac_implementation_plan.md`. Kontrak baru berada di `shared/smartAssistant/`;
+route/gateway/schema belum dibuat. Build/runtime dan isolasi Preview dijelaskan
+di `docs/smart-assistant-development.md`.
 
 ---
 
@@ -252,6 +258,10 @@ Status dan guardrail:
 
 ```
 form_qc/
+├── smart_assistant_implementation_plan.md # SSOT Smart Assistant; SA-101 foundation, default disabled
+├── shared/smartAssistant/          # Portable auth/scope/data/provider/output contracts; tanpa I/O
+├── scripts/smartAssistant/         # Isolated Node/Deno/container smoke dan Preview build guard
+├── docs/smart-assistant-development.md # Development branch/runtime commands dan gap
 ├── task_psd_implementation.md      # SSOT PSD upload/report/cement-evaluation integration
 ├── tsconfig.psd-analysis.json      # Typecheck terisolasi fondasi PSD
 ├── index.html                    # HTML shell
@@ -760,7 +770,7 @@ sample_definitions (1)
 | **Google OAuth** | Login via Google | `services/providers/supabase/index.ts` (signInWithGoogle) |
 | **PowerBI** | Push data ke PowerBI dataset | `supabase/functions/sync-powerbi/` |
 | **LIMS Database** | Sync data lab (VBA + Python) | `scripts/sync_lims.py`, `scripts/LIMSSync.bas` |
-| **Gemini API** | AI features (optional) | `vite.config.ts` (env: `GEMINI_API_KEY`) |
+| **OpenAI / Gemini API** | Smart Assistant registry contract tersedia; live adapter/gateway belum dibuat | `shared/smartAssistant/providers.ts`, `smart_assistant_implementation_plan.md`; registry model kosong sampai capability smoke. Key server-side direncanakan |
 | **Neon DB** | Backup/read views (FDW) | `scripts/setup_neon_views.py`, `scripts/refresh_neon_views.py` |
 
 ---
