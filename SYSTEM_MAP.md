@@ -11,7 +11,7 @@
 |---|---|---|
 | Evaluasi Mutu Semen | `cement_eval_implementation_plan.md` | PSD combined integration selesai lokal; migration M8 user-reported applied manual; postflight/UAT, target resmi lintas plant, dan UAT masih pending |
 | PSD Cement Analysis | `task_psd_implementation.md` | M1–M6 selesai; PSD Data Entry aktif sebagai child Dashboard; standalone Quality Link menghidrasi konteks QA dari `lab_results`; batch Juni/Juli/Agustus berjumlah 181 active row di production; postflight combined dan controlled-unit review pending |
-| Smart Assistant | `smart_assistant_implementation_plan.md` | SA-101 VERIFIED; SA-102 schema/authorization VERIFIED disposable; SA-201 deterministic analytics core partial. No named dev DB access; bounded SQL reader/gateway/UI remain unimplemented and tools non-executable; migration not remote-applied; default disabled; branch `codex/smart-assistant-dev`; production main b3af58e |
+| Smart Assistant | `smart_assistant_implementation_plan.md` | SA-101 VERIFIED; SA-102 schema/authorization VERIFIED disposable; SA-201 analytics + fixed Node reader source partial. Reader catalog/observations belum dijalankan atau dihubungkan; no named dev DB access; evidence/gateway/UI remain unimplemented and tools non-executable; migration not remote-applied; default disabled; branch `codex/smart-assistant-dev`; production main b3af58e |
 
 Sesi Codex baru wajib membaca `AGENTS.md`. Untuk pekerjaan Evaluasi Mutu Semen
 atau PSD Cement Analysis, baca Current Handoff, Task Board, Open Questions, dan
@@ -21,9 +21,11 @@ Untuk Smart Assistant, baca metadata, Current Handoff, Task Board, dan Decision
 Log pada guidance-nya; fondasi role/status/scope juga mengikuti dependency
 `rbac_implementation_plan.md`. Kontrak berada di `shared/smartAssistant/`;
 SA-102 migration/schema hanya diuji pada database disposable, belum diterapkan
-remote. SA-201 memiliki analytics core tapi query executor belum ada dan tidak
-ada koneksi read-only development di workspace. Route/gateway belum dibuat. Build/runtime dan isolasi Preview dijelaskan
-di `docs/smart-assistant-development.md`.
+remote. SA-201 memiliki analytics core dan source query reader katalog/observasi
+di `server/src/services/smartAssistant/qcReader.ts`, tetapi belum dijalankan
+terhadap PostgreSQL atau dihubungkan ke route/tool. Tidak ada koneksi read-only
+development di workspace; evidence/gateway/UI belum dibuat. Build/runtime dan
+isolasi Preview dijelaskan di `docs/smart-assistant-development.md`.
 
 ---
 
@@ -262,6 +264,7 @@ Status dan guardrail:
 form_qc/
 ├── smart_assistant_implementation_plan.md # SSOT Smart Assistant; SA-101/102, default disabled
 ├── shared/smartAssistant/          # Portable auth/scope/data/provider/output contracts; tanpa I/O
+├── server/src/services/smartAssistant/qcReader.ts # SA-201 fixed Node catalog/observations; belum terhubung/DB-tested
 ├── scripts/smartAssistant/         # Isolated Node/Deno/container, disposable PostgreSQL, Preview build guard
 ├── supabase/migrations/20261002120000_sa102_smart_assistant_database_foundation.sql # Local-only SA-102 schema
 ├── docs/smart-assistant-development.md # Development branch/runtime commands dan gap

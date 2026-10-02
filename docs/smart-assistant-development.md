@@ -9,10 +9,14 @@ pengujian PostgreSQL disposable. SA-201 menambah pure analytics core untuk
 classification zero/null/blank/invalid, summary/trend/compare, MAD anomaly
 candidates, dan deduplikasi link abnormalitas. Contract v2 memisahkan `invalid`
 dari `missing`/`excluded` dan melaporkan jumlah `provisional` sebagai subset.
-Belum ada route/menu,
-gateway, executor query, panggilan LLM, atau credential database login. Default
-assistant tetap disabled; katalog tool tidak mengaktifkan executor. Migration
-belum diterapkan pada staging atau production. Guidance utama:
+Source reader Node SA-201 kini menyediakan query katalog sampel dan observasi
+yang fixed, dibatasi RLS, transaction-local actor, `READ ONLY`, dan timeout.
+Reader wajib menerima pool terpisah, mengasumsikan role `smart_assistant_reader`,
+dan memeriksa login session yang diharapkan. Source baru lolos compile; SQL belum
+dijalankan di database disposable. Belum ada route/menu, gateway, evidence
+reader, panggilan LLM, atau credential database login. Default assistant tetap
+disabled; katalog tool tidak mengaktifkan executor. Migration belum diterapkan
+pada staging atau production. Guidance utama:
 `smart_assistant_implementation_plan.md`.
 
 ## Branch dan deployment
@@ -185,12 +189,23 @@ core tidak mengambil koneksi atau menetapkan scope sendiri. Trend mengharuskan
 bucket resolver terpercaya agar timezone/changeover berasal dari konfigurasi
 plant. MAD memerlukan minimum 30 observasi sebanding dan hanya memberi kandidat;
 hasil itu tidak menulis `analysis_abnormalities`. Input core dibatasi 10.000
-baris. Reader SQL, evidence pagination, half-open database range, completeness,
-effective grants, dan query performance belum diuji karena tidak tersedia akses
-read-only ke database development bernama. Tools masih `executable=false`;
-jangan membuat LOGIN/credential/gateway sebelum preflight itu.
+baris. Fixed SQL reader source ada di `server/src/services/smartAssistant/qcReader.ts`.
+Ia memeriksa semua sample melalui RLS, mensyaratkan satu definisi parameter per
+sample/code, menerapkan UTC `[from,to)`, dan menggunakan sentinel 10.001 agar
+analytics tidak memakai prefix di atas 10.000 observasi. Catalog menandai
+`isActive: null` karena SA-102 tidak memberi grant kolom `is_active`.
+SQL/RLS/pool cleanup, evidence pagination, effective grants, dan query
+performance masih `NOT_RUN`: belum tersedia koneksi read-only ke database
+development bernama dan service belum dimasukkan ke disposable harness. Tools
+masih `executable=false`; jangan membuat LOGIN/credential/gateway sebelum
+preflight itu.
 
 Verifikasi SA-201 core lokal (2026-10-02): full suite 191/191, strict core/test
 typechecks, core artifact build, Node artifact import (44 exports), dan Deno
 source check/import PASS. `npm run test:smart-assistant-db` tetap menjadi bukti
 SA-102 disposable saja; SQL query workload/performance belum termasuk.
+
+Verifikasi SA-201 reader source lokal (2026-10-02): `npm --prefix server run
+build` PASS. Query database, RLS session, half-open interval, row-cap sentinel,
+timeout, dan pool cleanup belum diverifikasi; tidak ada login atau remote DB
+yang dibuat/dipakai.
