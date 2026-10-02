@@ -9,14 +9,15 @@ pengujian PostgreSQL disposable. SA-201 menambah pure analytics core untuk
 classification zero/null/blank/invalid, summary/trend/compare, MAD anomaly
 candidates, dan deduplikasi link abnormalitas. Contract v2 memisahkan `invalid`
 dari `missing`/`excluded` dan melaporkan jumlah `provisional` sebagai subset.
-Source reader Node SA-201 kini menyediakan query katalog sampel dan observasi
-yang fixed, dibatasi RLS, transaction-local actor, `READ ONLY`, dan timeout.
-Reader wajib menerima pool terpisah, mengasumsikan role `smart_assistant_reader`,
-dan memeriksa login session yang diharapkan. Source baru lolos compile; SQL belum
-dijalankan di database disposable. Belum ada route/menu, gateway, evidence
-reader, panggilan LLM, atau credential database login. Default assistant tetap
-disabled; katalog tool tidak mengaktifkan executor. Migration belum diterapkan
-pada staging atau production. Guidance utama:
+Source reader Node SA-201 menyediakan query katalog sampel dan observasi yang
+fixed, dibatasi RLS, transaction-local actor, `READ ONLY`, dan timeout. Reader
+wajib menerima pool terpisah, mengasumsikan role `smart_assistant_reader`, dan
+memeriksa login session yang diharapkan. Compile dan acceptance SQL/RLS pada
+PostgreSQL 16.13 disposable PASS; harness menggunakan test-only login dan
+membersihkannya sebelum rollback. Belum ada route/menu, gateway, evidence reader,
+panggilan LLM, atau credential database login. Default assistant tetap disabled;
+katalog tool tidak mengaktifkan executor. Migration belum diterapkan pada staging
+atau production. Guidance utama:
 `smart_assistant_implementation_plan.md`.
 
 ## Branch dan deployment
@@ -53,14 +54,14 @@ ini. SA-101 belum memerlukan koneksi database/provider; Preview pada tahap ini
 hanya frontend existing dan fondasi inactive. Jangan menguji write-denial/migration
 dengan database production.
 
-## SA-102 disposable PostgreSQL
+## SA-102/SA-201 disposable PostgreSQL
 
 `npm run test:smart-assistant-db` membuat cluster PostgreSQL private di folder
-temporary Windows, bind ke loopback, membuat database bernama tetap
+temporary Windows (`$env:TEMP`), bind ke loopback, membuat database bernama tetap
 `smart_assistant_sa102_disposable`, lalu menjalankan baseline fixture, migration,
-authorization/privilege/workflow assertions, dan rollback. Cluster dihentikan dan
-folder temporary dihapus pada akhir run. Database layanan lokal dan project
-Supabase tidak digunakan. PostgreSQL bin dapat diarahkan dengan
+authorization/privilege/workflow assertions, SA-201 reader acceptance, dan
+rollback. Cluster dihentikan dan folder cluster temporary dihapus pada akhir
+run. Database layanan lokal dan project Supabase tidak digunakan. PostgreSQL bin dapat diarahkan dengan
 `SMART_ASSISTANT_POSTGRES_BIN` atau argumen `-PostgresBin`.
 
 Harness membuktikan model dan kontrak SA-102 pada schema disposable yang
@@ -179,10 +180,13 @@ menyelesaikan strict runtime command; adanya file workflow belum memenuhi gate.
 
 SA-102 membuktikan role/table privilege, current status/scope RLS, owner-only
 assistant store, expiry routine, existing authenticated fixture workflow, dan
-rollback pada disposable PostgreSQL. Ia belum membuktikan schema/grants production,
-bounded SQL executor, LLM orchestration, live providers, gateway, atau UAT. Catat
-hasil aktual masing-masing gate pada SSOT; pemeriksaan lokal tidak setara dengan
-staging/production postflight.
+rollback pada disposable PostgreSQL. SA-201 fixture menjalankan reader aktual
+lewat test-only `NOINHERIT/NOBYPASSRLS` login yang hanya menjadi member reader role;
+fixture memverifikasi direct QC SELECT/INSERT ditolak, scope actor, rollback,
+dan pembersihan login. Acceptance ini belum membuktikan schema/grants production,
+LLM orchestration, live providers, gateway, atau UAT. Catat hasil aktual masing-
+masing gate pada SSOT; pemeriksaan lokal tidak setara dengan staging/production
+postflight.
 
 SA-201 analytics menerima baris yang sudah dibatasi oleh trusted reader; fungsi
 core tidak mengambil koneksi atau menetapkan scope sendiri. Trend mengharuskan
@@ -194,18 +198,21 @@ Ia memeriksa semua sample melalui RLS, mensyaratkan satu definisi parameter per
 sample/code, menerapkan UTC `[from,to)`, dan menggunakan sentinel 10.001 agar
 analytics tidak memakai prefix di atas 10.000 observasi. Catalog menandai
 `isActive: null` karena SA-102 tidak memberi grant kolom `is_active`.
-SQL/RLS/pool cleanup, evidence pagination, effective grants, dan query
-performance masih `NOT_RUN`: belum tersedia koneksi read-only ke database
-development bernama dan service belum dimasukkan ke disposable harness. Tools
-masih `executable=false`; jangan membuat LOGIN/credential/gateway sebelum
-preflight itu.
+Disposable acceptance SA-201 membuktikan actor RLS, interval half-open UTC,
+zero/missing/JSON null/invalid/provisional/scheduled, pool context cleanup,
+statement timeout, dan row cap. Fixture 10.007 rows dikembalikan sebagai
+`PARTIAL` tanpa prefix; satu run reader end-to-end terukur 3.229s dengan timeout
+5s. Ini bukti synthetic disposable saja. Evidence pagination/source, effective
+grants, query plan/indexes, dan latency di database development bernama masih
+`NOT_RUN`; belum tersedia koneksi read-only bernama. Tools masih
+`executable=false`; jangan membuat LOGIN/credential/gateway sebelum preflight.
 
 Verifikasi SA-201 core lokal (2026-10-02): full suite 191/191, strict core/test
 typechecks, core artifact build, Node artifact import (44 exports), dan Deno
-source check/import PASS. `npm run test:smart-assistant-db` tetap menjadi bukti
-SA-102 disposable saja; SQL query workload/performance belum termasuk.
+source check/import PASS. `npm run test:smart-assistant-db` kini menjalankan
+SA-102 dan SA-201 disposable acceptance; ia tidak mengakses remote.
 
-Verifikasi SA-201 reader source lokal (2026-10-02): `npm --prefix server run
-build` PASS. Query database, RLS session, half-open interval, row-cap sentinel,
-timeout, dan pool cleanup belum diverifikasi; tidak ada login atau remote DB
-yang dibuat/dipakai.
+Verifikasi SA-201 reader (2026-10-02): `npm --prefix server run build` PASS dan
+`npm run test:smart-assistant-db` PASS pada PostgreSQL 16.13 disposable. RLS,
+half-open interval, row-cap sentinel, timeout, serta pool cleanup lulus; test-only
+login di-drop dan tidak ada remote DB yang dibuat/dipakai.

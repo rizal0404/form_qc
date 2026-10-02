@@ -20,6 +20,14 @@ foreach ($binary in @($InitDb, $PgCtl, $Psql, $IsReady)) {
 }
 
 $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
+$node = (Get-Command node -ErrorAction Stop).Source
+$tsxCli = Join-Path $repoRoot 'node_modules\tsx\dist\cli.mjs'
+$qcReaderRunner = Join-Path $repoRoot 'server\scripts\smartAssistant\testQcReaderDisposable.ts'
+foreach ($runnerPath in @($tsxCli, $qcReaderRunner)) {
+    if (-not (Test-Path -LiteralPath $runnerPath -PathType Leaf)) {
+        throw "SA-201 disposable reader runner file was not found: $runnerPath"
+    }
+}
 $tempRoot = (Resolve-Path -LiteralPath $env:TEMP).Path.TrimEnd('\')
 $clusterPath = Join-Path $tempRoot ("codex-sa102-" + [guid]::NewGuid().ToString('N'))
 $dataPath = Join-Path $clusterPath 'data'
@@ -35,6 +43,28 @@ function Invoke-PsqlFile([string]$Database, [string]$FilePath) {
     & $Psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -p $script:port -U postgres -d $Database -f $fullFile
     if ($LASTEXITCODE -ne 0) {
         throw "psql failed for $([System.IO.Path]::GetFileName($fullFile))"
+    }
+}
+
+function Invoke-QcReaderRunner([switch]$RowCap) {
+    $previousDatabase = $env:SA201_DISPOSABLE_DATABASE
+    $previousPort = $env:SA201_DISPOSABLE_PORT
+    try {
+        $env:SA201_DISPOSABLE_DATABASE = $script:databaseName
+        $env:SA201_DISPOSABLE_PORT = [string]$script:port
+        if ($RowCap) {
+            & $script:node $script:tsxCli $script:qcReaderRunner '--row-cap'
+        } else {
+            & $script:node $script:tsxCli $script:qcReaderRunner
+        }
+        if ($LASTEXITCODE -ne 0) {
+            throw 'SA-201 disposable QC reader runner failed'
+        }
+    } finally {
+        if ($null -eq $previousDatabase) { Remove-Item Env:SA201_DISPOSABLE_DATABASE -ErrorAction SilentlyContinue }
+        else { $env:SA201_DISPOSABLE_DATABASE = $previousDatabase }
+        if ($null -eq $previousPort) { Remove-Item Env:SA201_DISPOSABLE_PORT -ErrorAction SilentlyContinue }
+        else { $env:SA201_DISPOSABLE_PORT = $previousPort }
     }
 }
 
@@ -77,9 +107,14 @@ try {
     Invoke-PsqlFile $databaseName (Join-Path $repoRoot 'tests\smartAssistant\sql\sa102_disposable_fixture.sql')
     Invoke-PsqlFile $databaseName (Join-Path $repoRoot 'supabase\migrations\20261002120000_sa102_smart_assistant_database_foundation.sql')
     Invoke-PsqlFile $databaseName (Join-Path $repoRoot 'tests\smartAssistant\sql\sa102_disposable_assert.sql')
+    Invoke-PsqlFile $databaseName (Join-Path $repoRoot 'tests\smartAssistant\sql\sa201_disposable_fixture.sql')
+    Invoke-QcReaderRunner
+    Invoke-PsqlFile $databaseName (Join-Path $repoRoot 'tests\smartAssistant\sql\sa201_rowcap_fixture.sql')
+    Invoke-QcReaderRunner -RowCap
+    Invoke-PsqlFile $databaseName (Join-Path $repoRoot 'tests\smartAssistant\sql\sa201_disposable_cleanup.sql')
     Invoke-PsqlFile $databaseName (Join-Path $repoRoot 'supabase\rollback\20261002120000_sa102_smart_assistant_database_foundation.sql')
     Invoke-PsqlFile $databaseName (Join-Path $repoRoot 'tests\smartAssistant\sql\sa102_rollback_assert.sql')
-    Write-Output 'SA-102 disposable PostgreSQL migration, authorization, privilege, workflow, and rollback checks passed.'
+    Write-Output 'SA-102 foundation and SA-201 reader PostgreSQL disposable checks passed.'
 }
 finally {
     if ($serverStarted) {

@@ -296,8 +296,12 @@ export class SmartAssistantQcReader {
   constructor(
     private readonly readerPool: Pick<Pool, 'connect'>,
     private readonly expectedSessionUser: string,
+    private readonly queryTimeoutMs: number = QUERY_TIMEOUT_MS,
   ) {
-    if (!ROLE_NAME_PATTERN.test(expectedSessionUser)) fail('INVALID_QUERY');
+    if (!ROLE_NAME_PATTERN.test(expectedSessionUser)
+        || !Number.isSafeInteger(queryTimeoutMs)
+        || queryTimeoutMs < 1
+        || queryTimeoutMs > QUERY_TIMEOUT_MS) fail('INVALID_QUERY');
   }
 
   async getDataCatalog(actorUserId: string, requestedSampleIds: readonly string[]): Promise<SmartAssistantQcCatalogResult> {
@@ -425,12 +429,13 @@ export class SmartAssistantQcReader {
       throw toReaderError(error);
     }
     let transactionOpen = false;
+    let destroyClient = false;
     try {
       await client.query('BEGIN READ ONLY');
       transactionOpen = true;
       await client.query('SET LOCAL ROLE smart_assistant_reader');
       await client.query('SET LOCAL row_security = on');
-      await client.query(`SET LOCAL statement_timeout = '${QUERY_TIMEOUT_MS}ms'`);
+      await client.query(`SET LOCAL statement_timeout = '${this.queryTimeoutMs}ms'`);
       await client.query("SELECT set_config('smart_assistant.actor_id', $1, true)", [actorUserId]);
 
       const context = await client.query<{ role_name: string; login_name: string; read_only: string }>(
@@ -452,11 +457,12 @@ export class SmartAssistantQcReader {
           await client.query('ROLLBACK');
         } catch {
           // Preserve the original, sanitized error.
+          destroyClient = true;
         }
       }
       throw toReaderError(error);
     } finally {
-      client.release();
+      client.release(destroyClient);
     }
   }
 }
