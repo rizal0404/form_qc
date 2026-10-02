@@ -323,9 +323,10 @@ function validateDataset(input: unknown, evidenceById: Map<string, Evidence>, pa
   const completeness = choice(dataset.completeness, ['COMPLETE', 'PARTIAL', 'EMPTY', 'ERROR'], `${path}.completeness`);
   let total: number | null = null;
   if (dataset.counts !== null) {
-    const counts = object(dataset.counts, ['total', 'valid', 'missing', 'excluded'], `${path}.counts`);
-    const parsed = ['total', 'valid', 'missing', 'excluded'].map(key => integer(counts[key], 0, Number.MAX_SAFE_INTEGER, `${path}.counts.${key}`));
-    if (parsed[0] !== parsed[1] + parsed[2] + parsed[3]) return fail(path, 'population counts do not reconcile');
+    const counts = object(dataset.counts, ['total', 'valid', 'missing', 'invalid', 'excluded', 'provisional'], `${path}.counts`);
+    const parsed = ['total', 'valid', 'missing', 'invalid', 'excluded', 'provisional'].map(key => integer(counts[key], 0, Number.MAX_SAFE_INTEGER, `${path}.counts.${key}`));
+    if (parsed[0] !== parsed[1] + parsed[2] + parsed[3] + parsed[4]) return fail(path, 'population counts do not reconcile');
+    if (parsed[5] > parsed[1] + parsed[2] + parsed[3]) return fail(path, 'provisional count exceeds included population');
     total = parsed[0];
   }
   if (completeness === 'COMPLETE' && (total === null || total === 0 || rows.length === 0)) return fail(path, 'complete dataset requires known nonempty population');

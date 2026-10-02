@@ -1,5 +1,5 @@
 /** Portable data contracts only. No database, provider, or rendering side effects. */
-export const SMART_ASSISTANT_CONTRACT_VERSION = 'smart-assistant-contract-v1' as const;
+export const SMART_ASSISTANT_CONTRACT_VERSION = 'smart-assistant-contract-v2' as const;
 
 export const SMART_ASSISTANT_LIMITS = Object.freeze({
   maxQuestionCharacters: 4_000,
@@ -76,7 +76,10 @@ export interface PopulationCounts {
   total: number;
   valid: number;
   missing: number;
+  invalid: number;
   excluded: number;
+  /** Included rows classified as provisional; subset of valid/missing/invalid. */
+  provisional: number;
 }
 
 export interface DatasetColumn {

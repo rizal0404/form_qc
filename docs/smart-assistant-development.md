@@ -1,11 +1,15 @@
-# Smart Assistant — pengembangan terisolasi SA-101/SA-102
+# Smart Assistant — pengembangan terisolasi SA-101/SA-102/SA-201
 
 SA-101 menyediakan kontrak, authorization/scope normalizer, katalog, validator,
 provider capability metadata, dan packaging core portable. SA-102 menambah
 Migration additive, profil lama/new profile `pending` hingga diaktifkan eksplisit,
 role/policy read-write terpisah,
 column-limited QC SELECT dengan restrictive scope RLS, assistant store, dan
-pengujian PostgreSQL disposable. Belum ada route/menu,
+pengujian PostgreSQL disposable. SA-201 menambah pure analytics core untuk
+classification zero/null/blank/invalid, summary/trend/compare, MAD anomaly
+candidates, dan deduplikasi link abnormalitas. Contract v2 memisahkan `invalid`
+dari `missing`/`excluded` dan melaporkan jumlah `provisional` sebagai subset.
+Belum ada route/menu,
 gateway, executor query, panggilan LLM, atau credential database login. Default
 assistant tetap disabled; katalog tool tidak mengaktifkan executor. Migration
 belum diterapkan pada staging atau production. Guidance utama:
@@ -153,7 +157,7 @@ npm run build:smart-assistant-core
 npm run verify:smart-assistant-runtime
 ```
 
-Snapshot verifikasi lokal 2026-10-02:
+Snapshot verifikasi SA-101 lokal 2026-10-02:
 
 | Gate | Hasil aktual |
 |---|---|
@@ -175,3 +179,18 @@ rollback pada disposable PostgreSQL. Ia belum membuktikan schema/grants producti
 bounded SQL executor, LLM orchestration, live providers, gateway, atau UAT. Catat
 hasil aktual masing-masing gate pada SSOT; pemeriksaan lokal tidak setara dengan
 staging/production postflight.
+
+SA-201 analytics menerima baris yang sudah dibatasi oleh trusted reader; fungsi
+core tidak mengambil koneksi atau menetapkan scope sendiri. Trend mengharuskan
+bucket resolver terpercaya agar timezone/changeover berasal dari konfigurasi
+plant. MAD memerlukan minimum 30 observasi sebanding dan hanya memberi kandidat;
+hasil itu tidak menulis `analysis_abnormalities`. Input core dibatasi 10.000
+baris. Reader SQL, evidence pagination, half-open database range, completeness,
+effective grants, dan query performance belum diuji karena tidak tersedia akses
+read-only ke database development bernama. Tools masih `executable=false`;
+jangan membuat LOGIN/credential/gateway sebelum preflight itu.
+
+Verifikasi SA-201 core lokal (2026-10-02): full suite 191/191, strict core/test
+typechecks, core artifact build, Node artifact import (44 exports), dan Deno
+source check/import PASS. `npm run test:smart-assistant-db` tetap menjadi bukti
+SA-102 disposable saja; SQL query workload/performance belum termasuk.

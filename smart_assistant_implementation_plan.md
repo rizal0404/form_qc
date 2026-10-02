@@ -4,13 +4,13 @@
 |---|---|
 | Status dokumen | Rencana implementasi / SSOT modul `smart_assistant` |
 | Dibuat / diperbarui | 2026-10-02 (Asia/Makassar) |
-| Status fitur | `IN_PROGRESS`; SA-101 dan SA-102 fondasi terverifikasi lokal, chatbot/gateway belum aktif |
+| Status fitur | `IN_PROGRESS`; SA-101/SA-102 terverifikasi lokal; SA-201 analytics core `IMPLEMENTED_WITH_GAPS`, chatbot/gateway belum aktif |
 | Milestone selesai | SA-M0, SA-101, SA-102 — core portable, disposable DB schema/authorization, CI Node/Deno/container dan Vercel Preview PASS |
-| Task berikutnya | SA-201 — bounded QC reader tools dan deterministic analytics |
+| Task berikutnya | Lanjutkan SA-201 — preflight read-only DB development bernama, bounded SQL reader, evidence, dan completeness/performance gates |
 | Backend utama | Supabase Edge Function untuk aplikasi dengan provider Supabase |
 | Backend sekunder | Express untuk provider REST, dengan core dan acceptance contract yang sama |
 | Provider LLM MVP | OpenAI dan Gemini |
-| Remote database | Tidak diinspeksi atau diubah; SA-102 hanya diuji pada PostgreSQL 16.13 disposable |
+| Remote database | Tidak diinspeksi atau diubah; SA-102 hanya diuji pada PostgreSQL 16.13 disposable; SA-201 tidak memiliki konektor/credential development di workspace |
 | Batas write yang disetujui user | Hanya storage khusus konfigurasi, riwayat, dan metadata operasional assistant; data QC tetap read-only |
 | Branch development | `codex/smart-assistant-dev`; Vercel project `form-qc`, production branch tetap `main` |
 
@@ -271,7 +271,7 @@ Task baru dapat dikerjakan bila dependency selesai. Setiap task harus meninggalk
 | SA-001 | Audit source dan rencana | — | `VERIFIED` (planning lokal) | Auth/runtime/data paths dicatat; requirement user dan batas write eksplisit |
 | SA-101 | Kontrak dan fondasi portable core | SA-001 | `VERIFIED` | Full suite 184/184 lokal, CI foundation 87/87, strict typechecks, actual Node artifact/Deno source/container smoke dan Vercel Preview PASS. Scope/status/provider/data contracts selesai; actual gateway Edge/Express belum dibuat (SA-401) |
 | SA-102 | Migration lokal dan authorization minimum | SA-101 | `VERIFIED` (PostgreSQL 16.13 disposable) | Assistant tables + NOLOGIN roles/policies; status authority nyata; reader/writer/maintenance privilege audit dan QC write-denial; restrictive scope + legacy compatibility matrix; exact rollback; bootstrap REST dan existing workflow regression. Remote schema/function/grant audit tetap preflight gate sebelum credentials |
-| SA-201 | Bounded read tools dan analytics | SA-102 | `NOT_STARTED` | QC/trend/comparison/recorded abnormalities/candidates/evidence; fixture expected values + zero/null + half-open time + complete/partial; query performance |
+| SA-201 | Bounded read tools dan analytics | SA-102 | `IMPLEMENTED_WITH_GAPS` | Analytics core dan numeric/status fixture PASS; SQL reader, catalog/evidence query, half-open DB filtering, completeness, effective grants, exact disposable SQL fixture, dan query performance belum dibuat/diuji; read-only preflight bernama diperlukan |
 | SA-301 | OpenAI/Gemini orchestration | SA-201 | `NOT_STARTED` | Dua adapter, strict arguments/final validators, max tool loop, timeouts, budget, no arbitrary SQL/functions/URLs; provider mocks + capability smoke |
 | SA-302 | Config/history/memory services | SA-102, SA-301 | `NOT_STARTED` | Config validation/audit, owner-only history, sanitized bounded memory, cleanup, idempotency and shared rate/budget reservation; no QC writes |
 | SA-401 | Edge + Express + frontend provider contract | SA-302 | `NOT_STARTED` | Equivalent API operations, verified auth modes, fresh role/scope, abort/retry behavior, final reauth; response and denied-case parity |
@@ -292,7 +292,7 @@ Daftar berikut membedakan fondasi yang telah dibuat dari integrasi tahap berikut
 | Lokasi | Perubahan / fungsi |
 |---|---|
 | `types/smartAssistant.ts` | Kontrak frontend/provider answer/config/history/capability |
-| `shared/smartAssistant/` | SA-101 dibuat: authorization, contracts, catalog, validation, providers, errors dan index. Orchestration/analytics/adapters berikutnya belum dibuat |
+| `shared/smartAssistant/` | SA-101 authorization/contracts/catalog/validation/providers/errors; SA-201 `qcAnalytics.ts` berisi klasifikasi nilai, summary/trend/compare, MAD candidates, dan recorded abnormality dedup. Query executor dan orchestrator belum dibuat |
 | `services/providers/types.ts`, kedua `index.ts` adapter | `ApiProvider.smartAssistant` dan equivalent transports |
 | `services/api/smartAssistant.ts` | Dedicated Supabase Edge client adapter |
 | `server/src/routes/smartAssistant.ts` | REST gateway, exact Manager auth, writer endpoints |
@@ -305,7 +305,7 @@ Daftar berikut membedakan fondasi yang telah dibuat dari integrasi tahap berikut
 | `pages/SmartAssistantPage.tsx`, `pages/SmartAssistantConfigPage.tsx` | Chat/settings UI |
 | `components/smartAssistant/` | Conversation, answer blocks, evidence, chart/image builders dan state panels |
 | `router.tsx`, `config/navigationConfig.ts`, `services/permissions.ts`, `types/users.ts` | Exact Manager guard/menu/capabilities; tanpa admin fallback |
-| `tests/smartAssistant/` | SA-101 core tests dan SA-102 SQL fixture/assertions untuk status, scope, grants, ownership, write-denial, existing workflow, dan rollback |
+| `tests/smartAssistant/` | SA-101 core, SA-102 disposable SQL, dan SA-201 deterministic analytics tests; bounded DB query fixture masih pending preflight |
 | `scripts/smartAssistant/testDisposableDatabase.ps1`, `package.json` | Membuat cluster loopback PostgreSQL temporary, memverifikasi bootstrap REST dan SA-102 fixture, lalu menghentikan/menghapus cluster |
 | `scripts/smartAssistant/` | SA-101 guarded Preview build, artifact compiler/hash manifest dan actual Node/Deno/container smoke |
 | `server/Dockerfile.smart-assistant-dev`, file `.dockerignore` khusus | SA-101 isolated non-root artifact container smoke; bukan deployment Express production |
@@ -361,7 +361,7 @@ npm --prefix server run build
 
 Disposable PostgreSQL harness menjalankan bootstrap REST, migrasi SA-102, authorization/privilege/workflow assertions, dan exact rollback. Native Deno source check/import tersedia melalui smoke, sedangkan actual gateway Edge/Express tetap gate SA-401/602. Test provider awal memakai mocks; live credentials hanya untuk named staging smoke setelah konfigurasi sah. Frontend build menggunakan output ignored karena `dist/` existing tracked. Tidak menjalankan migration runner atau `db push` terhadap remote sebagai bagian command tests.
 
-### 12.3 Gate aktual setelah SA-102
+### 12.3 Gate aktual setelah SA-201 core slice
 
 | Gate | Status 2026-10-02 |
 |---|---|
@@ -371,13 +371,15 @@ Disposable PostgreSQL harness menjalankan bootstrap REST, migrasi SA-102, author
 | Vercel development Preview + production identity | `PASS` untuk implementation commit 6924265a; Production tetap b3af58e |
 | Chatbot gateway/UI/browser runtime | `NOT_RUN`; belum dibuat |
 | Migration/grants/RLS/rollback executable test | `PASS` pada PostgreSQL 16.13 disposable; staging/production schema postflight `NOT_RUN` |
+| SA-201 deterministic analytics core | `PASS` lokal; full suite 191/191, zero/null/invalid/provisional, trend buckets, comparison, MAD dan duplicate abnormality fixtures |
+| SA-201 bounded SQL/evidence reader, effective grants dan query performance | `NOT_RUN`; tidak ada akses read-only database development bernama; tools tetap non-executable |
 | Provider live test / numerical eval / DB integration | `NOT_RUN` |
 | Assistant staging DB/gateway atau production release/postflight | `NOT_RUN`; tidak ada remote apply/promotion |
 | UAT Manager | `NOT_RUN` |
 
 Release memerlukan review paket lokal, named staging/production, instruksi user eksplisit untuk apply/deploy remote, rollback owner/plan, provider data-handling settings, scope assignments, technical PASS, dan UAT. Otorisasi membuat rencana tidak mengizinkan apply remote. Kill switch default off; rollout terbatas Manager dalam scope yang sudah direview.
 
-Risiko utama: active-status/scope contract belum diintegrasikan gateway; public `SECURITY DEFINER` functions tidak diaudit pada database development bernama; privileged service-role reuse; silent cache writes; unknown QA/PSD units/name mapping; stale memory/history scope; sensitive provider egress; hallucinated values; Edge CPU/connection/deadline; global config conflict; double charge saat retry. Reader/writer/maintenance roles tetap `NOLOGIN`; tidak provision credential/login sampai read-only preflight dan effective function/grant audit selesai. Edge direct Postgres mengikuti [panduan resmi](https://supabase.com/docs/guides/functions/connect-to-postgres); batas runtime harus diperiksa lagi saat deploy melalui [Edge limits](https://supabase.com/docs/guides/functions/limits).
+Risiko utama: active-status/scope contract belum diintegrasikan gateway; SA-201 belum mempunyai fixed SQL/evidence reader atau bukti performance; public `SECURITY DEFINER` functions dan grants belum diaudit pada database development bernama; privileged service-role reuse; silent cache writes; unknown QA/PSD units/name mapping; stale memory/history scope; sensitive provider egress; hallucinated values; Edge CPU/connection/deadline; global config conflict; double charge saat retry. Reader/writer/maintenance roles tetap `NOLOGIN`; tidak provision credential/login sampai read-only preflight dan effective function/grant audit selesai. Edge direct Postgres mengikuti [panduan resmi](https://supabase.com/docs/guides/functions/connect-to-postgres); batas runtime harus diperiksa lagi saat deploy melalui [Edge limits](https://supabase.com/docs/guides/functions/limits).
 
 ## 13. Decision Log
 
@@ -402,8 +404,9 @@ Risiko utama: active-status/scope contract belum diintegrasikan gateway; public 
 | SA-D017 | 2026-10-02 | Migration menambah `user_profiles.status` dan `permission_version`; semua profil existing yang belum memiliki sumber status dipercaya serta profil baru backfill/default `pending`, versi naik saat role/status/access_rules berubah | Schema lama tidak mempunyai status akun yang authoritative; aktivasi harus eksplisit dan berbasis database |
 | SA-D018 | 2026-10-02 | Reader, store writer, maintenance tetap `NOLOGIN`; reader mendapat column SELECT pada tiga QC tables dengan restrictive scope RLS, writer DML hanya assistant store | Tidak ada gateway/login; bounded query wajib memakai transaksi READ ONLY dan current actor transaction-local |
 | SA-D019 | 2026-10-02 | `PUBLIC EXECUTE`/`SECURITY DEFINER` aktual di database deployment harus diaudit sebelum provision LOGIN; fixture membuktikan READ ONLY mencegah mutasi QC melalui SECURITY DEFINER | Effective privileges produksi/staging belum diinspeksi; migrasi tidak mengubah grants/functions legacy |
+| SA-D020 | 2026-10-02 | Contract v2 melaporkan `invalid` terpisah dari `missing` dan `excluded`, serta menghitung `provisional` sebagai subset eksplisit; komparasi menolak unit unknown/mismatch dan MAD hanya menghasilkan candidate | Nilai QC tidak boleh dicoerce ke angka; completeness tetap ditentukan reader query, bukan analytics core |
 
-Kontrak SA-101 dan fondasi schema/status/scope SA-102 tersedia di atas. Gateway dan current-authorization adapter belum dibuat; database remote tidak diinspeksi atau diubah. Domain acceptance validation policy, approved live model/provider data handling, serta budget/anomaly thresholds berdasarkan volume nyata tetap menjadi gate aktivasi berikutnya.
+Kontrak SA-101, schema/status/scope SA-102, dan deterministic analytics core SA-201 tersedia di atas. Bounded SQL reader, completeness/evidence pagination, gateway, dan current-authorization adapter belum dibuat; database remote tidak diinspeksi atau diubah. Domain acceptance validation policy, approved live model/provider data handling, serta query/anomaly thresholds berdasarkan volume nyata tetap menjadi gate aktivasi berikutnya.
 
 ## 14. Current Handoff
 
@@ -413,10 +416,12 @@ Kontrak SA-101 dan fondasi schema/status/scope SA-102 tersedia di atas. Gateway 
 - SA-101 `VERIFIED` sebagai fondasi, bukan chatbot operasional. Actual emitted Node artifact, declaration consumer typecheck dan native Deno source check/import PASS; strict CI actual Node/Deno/container PASS, foundation tests 87/87.
 - Implementation commit `6924265afae0df0222db1023e1ce29e7a0a97914` sudah di-push ke development; [CI 36906681928](https://github.com/rizal0404/form_qc/actions/runs/36906681928) success; [Vercel Preview](https://form-qc-git-codex-smart-assistant-dev-rizal0404s-projects.vercel.app) READY. Docker daemon lokal tetap unavailable dan tidak diubah.
 - SA-102 migration dijalankan lalu rollback pada PostgreSQL 16.13 disposable. Bootstrap `server/src/db/init.sql`, role/status/version, current Manager/status/scope RLS, column-limited reader, assistant store ownership/write policies, no-QC-write, authenticated workflow regression, maintenance retention, dan rollback lulus.
+- SA-201 `qcAnalytics.ts` menambah numeric classification, reconciled summary counts (`valid/missing/invalid/excluded` + `provisional` subset), timezone-injected trend buckets, unit-safe comparison, MAD candidate detection (minimum 30 observasi), dan deduplikasi junction abnormality. Full suite 191/191, typechecks, dan core artifact build PASS.
+- SA-201 masih `IMPLEMENTED_WITH_GAPS`: belum ada query SQL/evidence executor atau bukti query performance. Tidak ditemukan Supabase/PostgreSQL connector atau konfigurasi koneksi development di workspace; named development DB preflight belum dapat dilakukan.
 - Tidak ada migration apply atau inspeksi pada remote; `PUBLIC EXECUTE`/`SECURITY DEFINER` aktual, credential provisioning, query executor, route/menu, LLM, dan UI masih belum ada. Semua tool executable=false; module default disabled; semua DB roles tetap `NOLOGIN`.
 - Metadata Vercel read-only sebelum/sesudah implementation push identik: project form-qc productionBranch=main, deployment `dpl_HfnP7T3QkgFM36p6FFJH2vPWgmf4`, SHA `b3af58e758edc6de1c5fd08f6d386c32278fb7e9`. Jangan promote Preview.
 - Perubahan user `rbac_implementation_plan.md` dipertahankan. Guidance semen/PSD dipakai sebagai dependency read, tanpa mengubah engine/keputusan modul tersebut.
-- Kerjakan SA-201 bounded QC tools setelah SA-102. Sebelum membuat LOGIN/credential/gateway, inspeksi database development bernama secara read-only untuk schema/policy/grants dan seluruh function/RPC reachability, lalu update migration bila perlu. Jangan memakai data production untuk mutation/integration test. Seluruh perubahan berikutnya commit/push development; production release merupakan gate tersendiri.
+- Lanjutkan SA-201 dengan read-only preflight pada database development bernama: schema/policy/column/function grants, seluruh `PUBLIC EXECUTE`/`SECURITY DEFINER` reachability dan indexes. Setelah itu buat fixed SQL query adapter, uji RLS/half-open range/population completeness/evidence/timeout pada disposable DB, serta ukur beban tanpa menggunakan QC production untuk mutation. Jangan membuat LOGIN/credential/gateway sebelum audit lulus. Seluruh perubahan berikutnya commit/push development; production release merupakan gate tersendiri.
 
 ## 15. Changelog append-only
 
@@ -459,3 +464,13 @@ Kontrak SA-101 dan fondasi schema/status/scope SA-102 tersedia di atas. Gateway 
 - **Verifikasi PASS:** `npm run test:smart-assistant-db` (bootstrap, migrasi, authorization/grants/RLS, QC mutation denial termasuk `SECURITY DEFINER` dalam `READ ONLY`, workflow authenticated lama, cleanup, exact rollback); `npm test` (184/184); `npm run typecheck:smart-assistant`; `npm run typecheck:smart-assistant-tests`; `npm --prefix server run build`; `npm run typecheck:cement-evaluation`; `npm run typecheck:psd-analysis`; `git diff --check`.
 - **Gate tersisa:** effective `PUBLIC EXECUTE`/`SECURITY DEFINER` dan schema/grants deployment harus diinspeksi secara read-only pada database development bernama sebelum membuat LOGIN/credential/gateway. Gateway, adapter current-authorization, live provider, domain numerical acceptance, staging, production, dan UAT belum dijalankan.
 - **Next:** SA-201 bounded QC tools setelah preflight read-only terhadap database development bernama; jangan apply remote migration atau provision LOGIN/credential sebelum preflight selesai.
+
+### 2026-10-02 — SA-201 — Deterministic QC analytics core (partial)
+
+- **File:** `shared/smartAssistant/qcAnalytics.ts`; `shared/smartAssistant/{contracts,validation,index}.ts`; `tests/smartAssistant/qcAnalytics.test.ts`; `tests/smartAssistant/contracts.test.ts`; `docs/smart-assistant-development.md`; `smart_assistant_implementation_plan.md`; `SYSTEM_MAP.md`.
+- **Status:** `IMPLEMENTED_WITH_GAPS`; pure analytics/contract slice selesai. Seluruh tool tetap `executable=false`; chatbot dan database executor tidak aktif.
+- **Perubahan:** contract v2 menambahkan jumlah `invalid` dan subset `provisional`; nilai blank/null/zero/non-finite tidak dicoerce; summary dan bucket aggregation memakai unit/source namespace terpisah; comparison mensyaratkan unit yang diketahui dan cocok; median/MAD minimum 30 menghasilkan kandidat, bukan event QC; duplicate junction abnormality dihitung sekali.
+- **Migration:** tidak ada migration baru dan tidak ada database remote yang diinspeksi/diubah.
+- **Verifikasi PASS:** `npm test` (191/191); `npm run typecheck:smart-assistant`; `npm run typecheck:smart-assistant-tests`; `npm run build:smart-assistant-core`; `node scripts/smartAssistant/smokeCore.mjs` (Node artifact 44 exports + Deno source import); `npm run typecheck:cement-evaluation`; `npm run typecheck:psd-analysis`; `git diff --check`.
+- **Gate tersisa:** tidak ada connector/kredensial read-only ke database development bernama, sehingga schema/function/grant preflight, fixed SQL, RLS/evidence/half-open-range assertions dan query performance `NOT_RUN`. Tidak provision LOGIN/credential; data production tidak digunakan.
+- **Next:** lanjutkan SA-201 setelah database development bernama tersedia read-only; verifikasi effective grants/functions/indexes sebelum membuat query executor. Pertahankan branch development dan jangan apply migration ke remote.

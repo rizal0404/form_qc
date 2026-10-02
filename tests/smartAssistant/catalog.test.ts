@@ -58,7 +58,7 @@ test('MVP catalog contains only read definitions, minimal operational columns an
     assert.equal(entry.executable, false);
     assert.equal(entry.implementationStatus, 'NOT_STARTED');
     assert.equal(entry.operation, 'READ');
-    assert.throws(() => resolveEnabledTool(entry.name), /not implemented/u);
+    assert.throws(() => resolveEnabledTool(entry.name), /not enabled/u);
     for (const id of entry.sourceIds) assert.ok(SOURCE_CATALOG.some(source => source.id === id));
   }
   const operational = getMvpSourceDefinition('analysis_records')!.allowedColumns;

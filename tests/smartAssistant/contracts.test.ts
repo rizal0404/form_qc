@@ -47,7 +47,7 @@ const answer = (): AnswerResponse => ({
       { id: 'zero', values: { date: '2026-09-01', SO3: 0 }, evidenceIds: ['e_zero'] },
       { id: 'missing', values: { date: '2026-09-02', SO3: null }, evidenceIds: ['e_missing'] },
     ],
-    counts: { total: 2, valid: 1, missing: 1, excluded: 0 }, completeness: 'COMPLETE',
+    counts: { total: 2, valid: 1, missing: 1, invalid: 0, excluded: 0, provisional: 0 }, completeness: 'COMPLETE',
     display: { truncated: false, reason: null }, evidenceIds: ['e_zero', 'e_missing'],
     evidencePage: { totalCount: 2, nextCursor: null },
     provenance: {
@@ -71,7 +71,7 @@ test('four answer formats preserve finite zero, missing null, units, grain and s
   assert.equal(checked.datasets[0].rows[0].values.SO3, 0);
   assert.equal(checked.datasets[0].rows[1].values.SO3, null);
   assert.equal(checked.evidence[0].observedValue, 0);
-  assert.deepEqual(checked.datasets[0].counts, { total: 2, valid: 1, missing: 1, excluded: 0 });
+  assert.deepEqual(checked.datasets[0].counts, { total: 2, valid: 1, missing: 1, invalid: 0, excluded: 0, provisional: 0 });
   assert.notEqual(checked.datasets[0].provenance.queriedAt, checked.datasets[0].provenance.sourceUpdatedAt);
   assert.deepEqual(checked.blocks.map(block => block.type), ['text', 'table', 'chart', 'image']);
 });
@@ -162,13 +162,19 @@ test('chart options, executable formatters, external image sources and unsupport
 
 test('population and evidence counts reconcile without pretending downsampled display is the population', () => {
   const response = answer();
-  response.datasets[0].counts = { total: 1_000, valid: 800, missing: 100, excluded: 100 };
+  response.datasets[0].counts = { total: 1_000, valid: 800, missing: 100, invalid: 0, excluded: 100, provisional: 0 };
   response.datasets[0].display = { truncated: true, reason: 'DOWNSAMPLED' };
   response.datasets[0].evidencePage = { totalCount: 1_000, nextCursor: 'page_2' };
   assert.equal(validateAnswerResponse(response).datasets[0].counts!.total, 1_000);
   response.datasets[0].counts.excluded = 99;
   assert.throws(() => validateAnswerResponse(response), /counts do not reconcile/u);
   response.datasets[0].counts.excluded = 100;
+  response.datasets[0].counts.invalid = 1;
+  assert.throws(() => validateAnswerResponse(response), /counts do not reconcile/u);
+  response.datasets[0].counts.invalid = 0;
+  response.datasets[0].counts.provisional = 901;
+  assert.throws(() => validateAnswerResponse(response), /provisional count exceeds/u);
+  response.datasets[0].counts.provisional = 0;
   response.datasets[0].evidencePage.nextCursor = null;
   assert.throws(() => validateAnswerResponse(response), /pagination does not reconcile/u);
 });
@@ -184,11 +190,11 @@ test('partial/error/empty states preserve unknowns rather than turn query failur
   failed.warnings = [{ code: 'QUERY_TIMEOUT', message: 'Query melewati batas waktu', retryable: true }];
   Object.assign(failed.datasets[0], { completeness: 'ERROR', rows: [], evidenceIds: [], evidencePage: { totalCount: 0, nextCursor: null }, counts: null });
   assert.equal(validateAnswerResponse(failed).status, 'ERROR');
-  failed.datasets[0].counts = { total: 0, valid: 0, missing: 0, excluded: 0 };
+  failed.datasets[0].counts = { total: 0, valid: 0, missing: 0, invalid: 0, excluded: 0, provisional: 0 };
   assert.throws(() => validateAnswerResponse(failed), /failed query/u);
   const empty = answer();
   empty.status = 'EMPTY'; empty.blocks = []; empty.evidence = [];
-  Object.assign(empty.datasets[0], { completeness: 'EMPTY', rows: [], evidenceIds: [], evidencePage: { totalCount: 0, nextCursor: null }, counts: { total: 0, valid: 0, missing: 0, excluded: 0 } });
+  Object.assign(empty.datasets[0], { completeness: 'EMPTY', rows: [], evidenceIds: [], evidencePage: { totalCount: 0, nextCursor: null }, counts: { total: 0, valid: 0, missing: 0, invalid: 0, excluded: 0, provisional: 0 } });
   assert.equal(validateAnswerResponse(empty).status, 'EMPTY');
 });
 

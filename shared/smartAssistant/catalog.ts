@@ -173,7 +173,7 @@ export function getMvpSourceDefinition(id: unknown): Readonly<SourceCatalogEntry
   return SOURCE_CATALOG.find(entry => entry.id === id && entry.phase === 'MVP') ?? null;
 }
 
-/** SA-101 deliberately cannot execute even registered MVP tools. */
+/** Tool definitions stay inactive until the bounded reader adapters pass their database gates. */
 export function resolveEnabledTool(_name: unknown): never {
-  throw new Error('SOURCE_NOT_ENABLED: tool executors are not implemented in SA-101.');
+  throw new Error('SOURCE_NOT_ENABLED: bounded tool executors are not enabled.');
 }

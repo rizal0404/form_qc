@@ -76,7 +76,7 @@ async function build() {
     throw new Error('Core sources changed during compilation; rebuild before smoke testing.');
   }
   await writeFile(path.join(artifactRoot, 'package.json'), JSON.stringify({
-    name: '@cemlab/smart-assistant-core', version: '0.1.0-sa101', private: true,
+    name: '@cemlab/smart-assistant-core', version: '0.2.0-sa201', private: true,
     type: 'commonjs', main: './index.js', types: './index.d.ts',
   }, null, 2) + '\n');
   await writeFile(path.join(artifactRoot, 'artifact-manifest.json'), JSON.stringify({

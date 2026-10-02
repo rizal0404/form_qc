@@ -11,7 +11,7 @@
 |---|---|---|
 | Evaluasi Mutu Semen | `cement_eval_implementation_plan.md` | PSD combined integration selesai lokal; migration M8 user-reported applied manual; postflight/UAT, target resmi lintas plant, dan UAT masih pending |
 | PSD Cement Analysis | `task_psd_implementation.md` | M1–M6 selesai; PSD Data Entry aktif sebagai child Dashboard; standalone Quality Link menghidrasi konteks QA dari `lab_results`; batch Juni/Juli/Agustus berjumlah 181 active row di production; postflight combined dan controlled-unit review pending |
-| Smart Assistant | `smart_assistant_implementation_plan.md` | SA-101 VERIFIED; SA-102 schema/authorization VERIFIED pada PostgreSQL disposable. Migration belum remote-applied; gateway/UI/DB executor belum ada; default disabled; dev branch `codex/smart-assistant-dev`; production tetap main b3af58e; next SA-201 |
+| Smart Assistant | `smart_assistant_implementation_plan.md` | SA-101 VERIFIED; SA-102 schema/authorization VERIFIED disposable; SA-201 deterministic analytics core partial. No named dev DB access; bounded SQL reader/gateway/UI remain unimplemented and tools non-executable; migration not remote-applied; default disabled; branch `codex/smart-assistant-dev`; production main b3af58e |
 
 Sesi Codex baru wajib membaca `AGENTS.md`. Untuk pekerjaan Evaluasi Mutu Semen
 atau PSD Cement Analysis, baca Current Handoff, Task Board, Open Questions, dan
@@ -21,7 +21,8 @@ Untuk Smart Assistant, baca metadata, Current Handoff, Task Board, dan Decision
 Log pada guidance-nya; fondasi role/status/scope juga mengikuti dependency
 `rbac_implementation_plan.md`. Kontrak berada di `shared/smartAssistant/`;
 SA-102 migration/schema hanya diuji pada database disposable, belum diterapkan
-remote. Route/gateway belum dibuat. Build/runtime dan isolasi Preview dijelaskan
+remote. SA-201 memiliki analytics core tapi query executor belum ada dan tidak
+ada koneksi read-only development di workspace. Route/gateway belum dibuat. Build/runtime dan isolasi Preview dijelaskan
 di `docs/smart-assistant-development.md`.
 
 ---
@@ -765,6 +766,7 @@ smart_assistant_store_writer (NOLOGIN)
 - **Status profile/mapping lintas plant:** CEM-EVAL-212 diterapkan production `hbdpqdqtmgvcefrlrgki` pada 2026-07-31 15:20 WITA; postflight 12 profile/539 mapping/5 target, RLS tetap aktif, dan migration tidak memutasi target
 - **Status PSD Cement Analysis:** M1–M6 selesai; child route Dashboard/tabular migration/upload Agustus production-verified; tiga batch berisi 181 active row; remote UAT combined dan unit controlled-spec pending
 - **Status SA-102:** `20261002120000_sa102_smart_assistant_database_foundation.sql` PASS migration, privilege/RLS, workflow regression dan rollback pada PostgreSQL 16.13 disposable; tidak applied remote; role tetap `NOLOGIN` sampai preflight schema/function/grant di environment development bernama
+- **Status SA-201:** pure analytics core partial tersedia di `shared/smartAssistant/qcAnalytics.ts`; bounded SQL/evidence reader, query completeness/performance, dan named development database preflight belum dilakukan. Tool catalog tetap non-executable.
 - **Schema init backend:** `server/src/db/init.sql` (termasuk PSD lokal dan field `user_profiles.status`/`permission_version` untuk bootstrap REST)
 - **Migration runner:** `scripts/migrate.ts`
 - **Seed data:** Tidak ada file seed terpisah; mock data di `constants.ts`
