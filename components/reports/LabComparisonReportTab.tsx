@@ -326,10 +326,10 @@ export const LabComparisonReportTab: React.FC = () => {
     // --- Render ---
 
     return (
-        <div className="flex flex-col h-full bg-slate-50/50 p-6">
+        <div className="qc-analytics-lab flex flex-col h-full bg-slate-50/50 p-6">
 
             {/* 1. Header & Controls */}
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-6 sticky top-0 z-20">
+            <div className="qc-analytics-filters bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-6 sticky top-0 z-20">
                 <div className="flex flex-col gap-4">
                     {/* Top Row: Title & Main Actions */}
                     <div className="flex flex-wrap items-center justify-between gap-4">
@@ -338,7 +338,7 @@ export const LabComparisonReportTab: React.FC = () => {
                                 <GitCompare size={24} />
                             </div>
                             <div>
-                                <h1 className="text-lg font-bold text-slate-800">Komparasi QA vs QC</h1>
+                                <h1 className="qc-analytics-heading text-lg font-bold text-slate-800">Komparasi QA vs QC</h1>
                                 <p className="text-xs text-slate-500 font-medium">
                                     {matchingSamples.length} sampel tersedia • {selectedSample?.name || '-'}
                                 </p>
@@ -394,11 +394,12 @@ export const LabComparisonReportTab: React.FC = () => {
                         </div>
 
                         {/* Date Range */}
-                        <div className="flex items-center bg-slate-50 rounded-lg p-1 border border-slate-100">
+                        <div className="qc-analytics-date-range flex items-center bg-slate-50 rounded-lg p-1 border border-slate-100">
                             <div className="px-3 flex items-center gap-2 border-r border-slate-200">
                                 <Calendar size={14} className="text-slate-400" />
                                 <input
                                     type="date"
+                                    aria-label="Tanggal awal komparasi"
                                     value={startDate}
                                     onChange={e => setStartDate(e.target.value)}
                                     className="bg-transparent text-xs font-medium text-slate-600 outline-none"
@@ -407,6 +408,7 @@ export const LabComparisonReportTab: React.FC = () => {
                             <div className="px-3">
                                 <input
                                     type="date"
+                                    aria-label="Tanggal akhir komparasi"
                                     value={endDate}
                                     onChange={e => setEndDate(e.target.value)}
                                     className="bg-transparent text-xs font-medium text-slate-600 outline-none"
@@ -506,9 +508,9 @@ export const LabComparisonReportTab: React.FC = () => {
                 )}
 
                 {!loading && !error && viewMode === 'table' && (
-                    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div className="qc-analytics-surface bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                         <div className="overflow-x-auto">
-                            <table className="w-full text-sm text-left">
+                            <table className="qc-analytics-table w-full text-sm text-left">
                                 <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
                                     <tr>
                                         <th className="px-4 py-3 font-semibold text-slate-700 w-[120px]">Grup</th>
@@ -547,13 +549,13 @@ export const LabComparisonReportTab: React.FC = () => {
 
                 {/* Pivot View Idea */}
                 {!loading && !error && viewMode === 'pivot' && (
-                    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div className="qc-analytics-surface bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                         <div className="p-4 border-b border-slate-100 bg-slate-50/50">
                             <h3 className="text-sm font-bold text-slate-700">Detail Harian (Bias)</h3>
                             <p className="text-xs text-slate-500">Menampilkan nilai Bias (QA - QC). Max 8 parameter ditampilkan.</p>
                         </div>
                         <div className="overflow-x-auto">
-                            <table className="w-full text-sm text-left">
+                            <table className="qc-analytics-table w-full text-sm text-left">
                                 <thead className="bg-slate-50 border-b border-slate-200">
                                     <tr>
                                         <th className="px-4 py-3 font-semibold text-slate-700 w-[120px] sticky left-0 bg-slate-50 z-10 border-r border-slate-200">Tanggal</th>
@@ -620,7 +622,7 @@ export const LabComparisonReportTab: React.FC = () => {
 
                 {/* Chart View */}
                 {!loading && !error && viewMode === 'chart' && chartOption && (
-                    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                    <div className="qc-analytics-surface bg-white rounded-xl shadow-sm border border-slate-200 p-6">
                         <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4">
                             <div>
                                 <h3 className="font-bold text-slate-800 text-lg">{selectedChartParam}</h3>

@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import './InputData.css';
 import { DataEntryView } from './DataEntryView';
 import { SpreadsheetView } from './SpreadsheetView';
 import { HourlyReportModal } from '../HourlyReportModal';
@@ -28,6 +29,17 @@ export const InputData: React.FC<InputDataProps> = ({ sampleTypeFilter }) => {
     // Modal state
     const [editingRecord, setEditingRecord] = useState<AnalysisRecord | null>(null);
     const [editingSample, setEditingSample] = useState<SampleDefinition | null>(null);
+
+    const [saving, setSaving] = useState(false);
+    const [saveError, setSaveError] = useState(false);
+    const savingRef = useRef(false);
+    const slotTrigger = useRef<HTMLElement | null>(null);
+
+    const closeEditor = () => {
+        setEditingRecord(null);
+        setEditingSample(null);
+        requestAnimationFrame(() => slotTrigger.current?.focus());
+    };
 
     // Auth/selection state
     const userProfile = useAuthStore((s) => s.userProfile);
@@ -86,6 +98,8 @@ export const InputData: React.FC<InputDataProps> = ({ sampleTypeFilter }) => {
     // Handle slot click — open a modal
     const handleSlotClick = useCallback(
         (record: AnalysisRecord, sample: SampleDefinition) => {
+            slotTrigger.current = document.activeElement as HTMLElement | null;
+            setSaveError(false);
             setEditingRecord(record);
             setEditingSample(sample);
         },
@@ -93,14 +107,22 @@ export const InputData: React.FC<InputDataProps> = ({ sampleTypeFilter }) => {
     );
 
     const handleSaveRecord = async (updatedRecord: AnalysisRecord) => {
+        if (savingRef.current) return false;
+        savingRef.current = true;
+        setSaving(true);
+        setSaveError(false);
         try {
             await api.records.save(updatedRecord);
-            setEditingRecord(null);
-            setEditingSample(null);
+            closeEditor();
             handleRefresh();
+            return true;
         } catch (error) {
             console.error('Failed to save record:', error);
-            alert('Gagal menyimpan data');
+            setSaveError(true);
+            return false;
+        } finally {
+            savingRef.current = false;
+            setSaving(false);
         }
     };
 
@@ -140,69 +162,21 @@ export const InputData: React.FC<InputDataProps> = ({ sampleTypeFilter }) => {
                 : 'Input Data';
 
     const headerControls = (
-        <div className="flex flex-wrap items-center gap-2">
-            <div className="flex bg-slate-50 dark:bg-slate-900/50 rounded-xl p-1 border border-slate-200 dark:border-slate-700 transition-colors">
-                <button
-                    onClick={() => setDataEntryMode((prev) => (prev === 'entry' ? 'spreadsheet' : 'entry'))}
-                    className="px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide transition-all flex items-center gap-2 bg-slate-800 dark:bg-slate-700 text-white shadow-sm hover:bg-slate-700 dark:hover:bg-slate-600"
-                >
-                    {dataEntryMode === 'entry' ? (
-                        <>
-                            <Settings size={14} className="text-blue-400" />
-                            <span>Card View</span>
-                        </>
-                    ) : (
-                        <>
-                            <FileText size={14} className="text-emerald-400" />
-                            <span>Spreadsheet</span>
-                        </>
-                    )}
-                </button>
-            </div>
-
-            <button
-                onClick={handleRefresh}
-                className="w-8 h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600 transition-all"
-                title="Refresh"
-            >
-                <RefreshCw size={14} />
+        <div className="qc-entry-actions">
+            <button type="button" className="qc-entry-button" onClick={() => setDataEntryMode(mode => mode === 'entry' ? 'spreadsheet' : 'entry')}>
+                {dataEntryMode === 'entry' ? <FileText size={16} aria-hidden="true" /> : <Settings size={16} aria-hidden="true" />}
+                {dataEntryMode === 'entry' ? 'Buka tabel' : 'Buka kartu slot'}
             </button>
-            
-            <div className="h-5 w-px bg-slate-200 dark:bg-slate-700 opacity-80 mx-1 hidden sm:block" />
-            
-            <button
-                onClick={() => setIsHourlyReportOpen(true)}
-                className="w-8 h-8 rounded-xl border border-blue-200 dark:border-blue-900/50 bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-all"
-                title="Hourly Report"
-            >
-                <Clock size={14} />
-            </button>
-            
-            <button
-                onClick={() => setIsShiftReportOpen(true)}
-                className="w-8 h-8 rounded-xl border border-purple-200 dark:border-purple-900/50 bg-purple-50 dark:bg-purple-900/20 flex items-center justify-center text-purple-600 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-900/40 transition-all"
-                title="Shift Report"
-            >
-                <Calendar size={14} />
-            </button>
+            <button type="button" className="qc-entry-button" onClick={handleRefresh} aria-label="Muat ulang" title="Muat ulang"><RefreshCw size={16} /></button>
+            <button type="button" className="qc-entry-button" onClick={() => setIsHourlyReportOpen(true)} aria-label="Laporan hourly" title="Laporan hourly"><Clock size={16} /></button>
+            <button type="button" className="qc-entry-button" onClick={() => setIsShiftReportOpen(true)} aria-label="Laporan shift" title="Laporan shift"><Calendar size={16} /></button>
         </div>
     );
 
     return (
-        <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">{pageTitle}</h2>
-                    <p className="text-slate-500 dark:text-slate-400 text-sm">
-                        {sampleTypeFilter === 'hourly' && 'Manage hourly sample analysis data.'}
-                        {sampleTypeFilter === 'composite' && 'Manage daily composite sample analysis data.'}
-                        {!sampleTypeFilter && 'Manage and record quality analysis data.'}
-                    </p>
-                </div>
-                {/* Controls moved to inner view 'filter bar' */}
-            </div>
-
-            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+        <div className="qc-entry" data-qc-theme="refero">
+            <h1>{pageTitle}</h1>
+            <div className="qc-entry-body">
                 {dataEntryMode === 'spreadsheet' ? (
                     <SpreadsheetView
                         units={currentUnits}
@@ -252,10 +226,9 @@ export const InputData: React.FC<InputDataProps> = ({ sampleTypeFilter }) => {
             {editingSample && editingRecord && (
                 <AnalysisModal
                     isOpen={true}
-                    onClose={() => {
-                        setEditingRecord(null);
-                        setEditingSample(null);
-                    }}
+                    onClose={closeEditor}
+                    saving={saving}
+                    saveError={saveError}
                     record={editingRecord}
                     sampleDef={editingSample}
                     parameters={parameters.filter((p: any) => p.sample_definition_id === editingSample.id)}

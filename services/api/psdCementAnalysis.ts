@@ -22,6 +22,7 @@ import {
     validatePsdImportDryRunInput,
 } from '../domain/psdCementAnalysis';
 import { supabase } from '../supabaseClient';
+import { requireSupabaseUser } from '../supabaseSession';
 
 type DatabaseRow = Record<string, any>;
 const UUID_PATTERN =
@@ -148,22 +149,11 @@ const requireVerifiedPsdUser = async (managerOnly = false): Promise<VerifiedPsdU
     if (!supabase) {
         throw new Error('Supabase provider tidak dikonfigurasi pada deployment ini.');
     }
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !sessionData.session) {
-        throw new Error('Sesi Supabase tidak aktif atau sudah kedaluwarsa. Silakan login ulang.');
-    }
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (
-        authError
-        || !authData.user
-        || authData.user.id !== sessionData.session.user.id
-    ) {
-        throw new Error('Identitas sesi Supabase tidak dapat diverifikasi. Silakan login ulang.');
-    }
+    const user = await requireSupabaseUser(supabase.auth);
     const { data: profile, error: profileError } = await supabase
         .from('user_profiles')
         .select('role, access_rules')
-        .eq('id', authData.user.id)
+        .eq('id', user.id)
         .maybeSingle();
     if (profileError) throw new Error(`Profil user gagal diverifikasi: ${profileError.message}`);
     if (!profile) throw new Error('Profil database untuk sesi aktif tidak ditemukan.');
@@ -178,7 +168,7 @@ const requireVerifiedPsdUser = async (managerOnly = false): Promise<VerifiedPsdU
             'Akses PSD Analysis ditolak. Aktifkan permission analysis.psd_analysis untuk user ini.',
         );
     }
-    return { id: authData.user.id, role, accessRules };
+    return { id: user.id, role, accessRules };
 };
 
 const assertSupabaseSampleAccess = async (

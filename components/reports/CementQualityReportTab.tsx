@@ -17,9 +17,10 @@ interface CementReportConfig {
 
 interface Props {
     userProfile: UserProfile | null;
+    hideTitle?: boolean;
 }
 
-export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
+export const CementQualityReportTab: React.FC<Props> = ({ userProfile, hideTitle = false }) => {
     // Admin-only access check for configuration
     const isAdmin = userProfile?.role === 'admin';
     const [loading, setLoading] = useState(false);
@@ -688,16 +689,16 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
     }, [records, selectedDate, showAllHourlyData, viewMode]);
 
     return (
-        <div className="flex-1 flex flex-col min-h-0 space-y-4 w-full h-full">
+        <div className="qc-special-report flex-1 flex flex-col min-h-0 space-y-4 w-full h-full">
             {/* Header & Controls */}
-            <div className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-2xl border border-white/40 dark:border-slate-800/40 shadow-lg shadow-slate-200/50 dark:shadow-none p-4 transition-colors">
+            <div className="qc-special-toolbar bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-2xl border border-white/40 dark:border-slate-800/40 shadow-lg shadow-slate-200/50 dark:shadow-none p-4 transition-colors">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 rounded-xl transition-colors">
                             <TestTube size={20} className="text-emerald-600 dark:text-emerald-400" />
                         </div>
                         <div>
-                            <h3 className="font-bold text-slate-800 dark:text-slate-100 transition-colors">Laporan Mutu Semen</h3>
+                            {!hideTitle && <h3 className="font-bold text-slate-800 dark:text-slate-100 transition-colors">Laporan Mutu Semen</h3>}
                             <p className="text-xs text-slate-500 dark:text-slate-400 transition-colors">
                                 {viewMode === 'hourly'
                                     ? (isMonthlyHourlyView ? 'Hourly Quality Report (Semua data bulan terpilih)' : 'Hourly Quality Report (00:00 - 23:00)')
@@ -706,7 +707,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="qc-special-actions flex items-center gap-3">
                         {viewMode === 'hourly' && (
                             <label className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm transition-colors cursor-pointer select-none">
                                 <input
@@ -724,14 +725,14 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                         {/* Toggle Mode */}
                         <div className="flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-1 mr-2 shadow-sm transition-colors">
                             <button
-                                onClick={() => setViewMode('hourly')}
-                                className={`px-2 py-1 text-xs font-medium rounded-md transition-colors ${viewMode === 'hourly' ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
+                                aria-pressed={viewMode === 'hourly'} onClick={() => setViewMode('hourly')}
+                                className="qc-report-button"
                             >
                                 Hourly
                             </button>
                             <button
-                                onClick={() => setViewMode('daily')}
-                                className={`px-2 py-1 text-xs font-medium rounded-md transition-colors ${viewMode === 'daily' ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
+                                aria-pressed={viewMode === 'daily'} onClick={() => setViewMode('daily')}
+                                className="qc-report-button"
                             >
                                 Daily
                             </button>
@@ -739,19 +740,16 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
 
                         {/* Date/Month Picker */}
                         <div className="relative group">
-                            <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
-                                <Calendar size={14} className="text-slate-400 dark:text-slate-500" />
-                            </div>
                             {viewMode === 'hourly' ? (
                                 <input
-                                    type="date"
+                                    type="date" aria-label="Tanggal laporan"
                                     value={selectedDate}
                                     onChange={(e) => setSelectedDate(e.target.value)}
                                     className="pl-8 pr-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-emerald-500/20 outline-none hover:border-slate-300 dark:hover:border-slate-600 transition-colors"
                                 />
                             ) : (
                                 <input
-                                    type="month"
+                                    type="month" aria-label="Bulan laporan"
                                     value={selectedMonth}
                                     onChange={(e) => setSelectedMonth(e.target.value)}
                                     className="pl-8 pr-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-emerald-500/20 outline-none hover:border-slate-300 dark:hover:border-slate-600 transition-colors"
@@ -771,19 +769,19 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                             </button>
                         )}
 
-                        <button
+                        <button type="button" aria-label="Ekspor XLSX"
                             onClick={handleExportExcel}
                             disabled={loading || exporting || samples.length === 0}
-                            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 hover:border-emerald-300 dark:hover:border-emerald-800 transition-all shadow-sm disabled:opacity-50"
+                            className="qc-report-button qc-report-primary flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 hover:border-emerald-300 dark:hover:border-emerald-800 transition-all shadow-sm disabled:opacity-50"
                         >
-                            <FileDown size={14} className={exporting ? 'animate-bounce' : ''} />
-                            <span className="text-xs font-medium">{exporting ? 'Exporting...' : 'Excel'}</span>
+                            <FileDown size={14} aria-hidden="true" />
+                            <span className="text-xs font-medium">{exporting ? 'Mengekspor…' : 'Ekspor XLSX'}</span>
                         </button>
 
-                        <button
+                        <button type="button" aria-label="Muat ulang"
                             onClick={handleRefresh}
                             disabled={loading || !activeSampleId}
-                            className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:border-emerald-100 dark:hover:border-emerald-900/30 transition-all shadow-sm disabled:opacity-50"
+                            className="qc-report-button p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:border-emerald-100 dark:hover:border-emerald-900/30 transition-all shadow-sm disabled:opacity-50"
                         >
                             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
                         </button>
@@ -792,11 +790,11 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
 
                 {/* Sample Tabs */}
                 {samples.length > 0 && (
-                    <div className="flex gap-2 mt-6 border-b border-slate-200 dark:border-slate-800 overflow-x-auto transition-colors">
+                    <div className="qc-special-tabs flex gap-2 mt-6 border-b border-slate-200 dark:border-slate-800 overflow-x-auto transition-colors">
                         {samples.map(sample => (
                             <button
                                 key={sample.id}
-                                onClick={() => setActiveSampleId(sample.id)}
+                                aria-pressed={activeSampleId === sample.id} onClick={() => setActiveSampleId(sample.id)}
                                 className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeSampleId === sample.id
                                     ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
                                     : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:border-slate-300 dark:hover:border-slate-700'
@@ -810,7 +808,7 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
             </div>
 
             {/* Content */}
-            <div className="flex-1 min-h-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden flex flex-col relative transition-colors">
+            <div className="qc-special-panel flex-1 min-h-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden flex flex-col relative transition-colors">
                 {error && (
                     <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm">
                         <div className="p-4 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg flex items-center gap-2 border border-red-100 dark:border-red-900/30 transition-colors">
@@ -835,8 +833,8 @@ export const CementQualityReportTab: React.FC<Props> = ({ userProfile }) => {
                     </div>
                 )}
 
-                <div className="overflow-auto flex-1 transition-colors">
-                    <table className="w-full text-left border-collapse">
+                <div className="qc-special-scroll overflow-auto flex-1 transition-colors">
+                    <table className="qc-special-table w-full text-left border-collapse">
                         <thead className="bg-slate-50 dark:bg-slate-800 sticky top-0 z-10 shadow-sm transition-colors">
                             <tr>
                                 {viewMode === 'hourly' && (

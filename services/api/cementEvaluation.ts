@@ -16,6 +16,7 @@ import {
 } from '../domain/cementEvaluation';
 import { getProductionDateRangeUtc, shiftDateKey } from '../timeUtils';
 import { supabase } from '../supabaseClient';
+import { requireSupabaseUser } from '../supabaseSession';
 import { systemService } from './system';
 import { PSD_PARAMETER_CATALOG } from '../domain/psdCementAnalysis';
 
@@ -24,28 +25,12 @@ const CALCULATION_VERSION = 'cement-evaluation-m5-psd-v1';
 type DatabaseRow = Record<string, any>;
 
 const requireSupabaseEvaluationReader = async (sampleId: string): Promise<void> => {
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !sessionData.session) {
-        throw new Error(
-            'Sesi Supabase tidak aktif atau sudah kedaluwarsa. Silakan login ulang untuk memuat evaluasi.',
-        );
-    }
-
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (
-        authError ||
-        !authData.user ||
-        authData.user.id !== sessionData.session.user.id
-    ) {
-        throw new Error(
-            'Identitas sesi Supabase tidak dapat diverifikasi. Silakan login ulang untuk memuat evaluasi.',
-        );
-    }
+    const user = await requireSupabaseUser(supabase.auth);
 
     const { data: profile, error: profileError } = await supabase
         .from('user_profiles')
         .select('role')
-        .eq('id', authData.user.id)
+        .eq('id', user.id)
         .maybeSingle();
 
     if (profileError) {
@@ -73,28 +58,12 @@ const requireSupabaseEvaluationReader = async (sampleId: string): Promise<void> 
 };
 
 const requireSupabaseConfigManager = async (): Promise<string> => {
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !sessionData.session) {
-        throw new Error(
-            'Sesi Supabase tidak aktif atau sudah kedaluwarsa. Silakan login ulang sebelum menyimpan target.',
-        );
-    }
-
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (
-        authError ||
-        !authData.user ||
-        authData.user.id !== sessionData.session.user.id
-    ) {
-        throw new Error(
-            'Sesi Supabase tidak dapat diverifikasi. Silakan login ulang sebelum menyimpan target.',
-        );
-    }
+    const user = await requireSupabaseUser(supabase.auth);
 
     const { data: profile, error: profileError } = await supabase
         .from('user_profiles')
         .select('role')
-        .eq('id', authData.user.id)
+        .eq('id', user.id)
         .maybeSingle();
 
     if (profileError) {
@@ -106,7 +75,7 @@ const requireSupabaseConfigManager = async (): Promise<string> => {
         );
     }
 
-    return authData.user.id;
+    return user.id;
 };
 
 const nullableNumber = (value: unknown): number | null =>

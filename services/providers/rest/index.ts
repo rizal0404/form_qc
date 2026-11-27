@@ -1,5 +1,4 @@
 /**
-/**
  * REST API Provider Implementation
  * 
  * Implements ApiProvider interface using REST API calls to Express backend.
@@ -20,15 +19,8 @@ import type {
 } from '../types';
 
 import { http, tokenManager, authEmitter } from './httpClient';
+import { restSmartAssistant } from './smartAssistant';
 import { qafClinkerService } from '../../api/qafClinker';
-import { abnormalityService } from '../../api/abnormality';
-import { supabase } from '../../supabaseClient';
-import { APP_URL } from '../../../constants';
-
-const getAuthRedirectUrl = (path: string) => {
-    const baseUrl = APP_URL || window.location.origin;
-    return new URL(path, baseUrl).toString();
-};
 
 // ============================================================================
 // AUTH PROVIDER
@@ -76,20 +68,31 @@ const restAuth: AuthProvider = {
     },
 
     async signOut(): Promise<void> {
-        if (supabase) {
-            await supabase.auth.signOut();
-        }
         tokenManager.removeToken();
         authEmitter.emit('SIGNED_OUT', null);
     },
 
     async getSession() {
         const session = tokenManager.getSession();
-        return { data: { session } };
+        return { data: { session: session?.access_token === tokenManager.getToken() ? session : null } };
     },
 
     onAuthStateChange(callback) {
-        return authEmitter.subscribe(callback);
+        const { data: { subscription } } = authEmitter.subscribe(callback);
+        const onStorage = (event: StorageEvent) => {
+            if (event.key !== 'cemlab_auth_session' && event.key !== null) return;
+            const session = tokenManager.getSession();
+            if (session?.access_token && session.access_token === tokenManager.getToken()) {
+                callback('SIGNED_IN', session);
+            } else {
+                callback('SIGNED_OUT', null);
+            }
+        };
+        window.addEventListener('storage', onStorage);
+        return { data: { subscription: { unsubscribe: () => {
+            subscription.unsubscribe();
+            window.removeEventListener('storage', onStorage);
+        } } } };
     },
 
     async getUser() {
@@ -127,24 +130,27 @@ const restAuth: AuthProvider = {
     },
 
     /**
-     * Send password reset email via Supabase Auth.
-     * Works regardless of REST/Supabase data provider.
+     * Request password reset via local REST API.
      */
     async resetPassword(email: string) {
-        if (!supabase) return { error: 'Supabase client not initialized' };
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
-            redirectTo: getAuthRedirectUrl('/login?type=recovery'),
-        });
-        return { error };
+        try {
+            await http.postPublic('/auth/reset-password', { email });
+            return { error: null };
+        } catch (err: any) {
+            return { error: err };
+        }
     },
 
     /**
-     * Update password for the currently authenticated user via Supabase Auth.
+     * Update password for the currently authenticated user via local REST API.
      */
     async updatePassword(newPassword: string) {
-        if (!supabase) return { error: 'Supabase client not initialized' };
-        const { error } = await supabase.auth.updateUser({ password: newPassword });
-        return { error };
+        try {
+            await http.post('/auth/change-password', { new_password: newPassword });
+            return { error: null };
+        } catch (err: any) {
+            return { error: err };
+        }
     },
 };
 
@@ -180,26 +186,22 @@ const restOrg: OrgProvider = {
     createShift: (shift) => http.post('/org/shifts', shift),
     updateShift: (id, updates) => http.patch(`/org/shifts/${id}`, updates),
     deleteShift: (id) => http.delete(`/org/shifts/${id}`),
-    getOperators: () => http.get('/org/operators'),
-    getActiveOperators: () => http.get('/org/operators', { is_active: true }),
+    getOperators: (plantId) => http.get('/org/operators', { plant_id: plantId }),
     createOperator: (op) => http.post('/org/operators', op),
-    updateOperator: (id, updates) => http.patch(`/org/operators/${id}`, updates),
     deleteOperator: (id) => http.delete(`/org/operators/${id}`),
     getSampleCategories: () => http.get('/org/sample-categories'),
-    createSampleCategory: (name) => http.post('/org/sample-categories', { name }),
-    updateSampleCategory: (id, name) => http.patch(`/org/sample-categories/${id}`, { name }),
+    createSampleCategory: (cat) => http.post('/org/sample-categories', cat),
+    updateSampleCategory: (id, updates) => http.patch(`/org/sample-categories/${id}`, updates),
     deleteSampleCategory: (id) => http.delete(`/org/sample-categories/${id}`),
     getProductTypes: () => http.get('/org/product-types'),
-    createProductType: (name) => http.post('/org/product-types', { name }),
-    updateProductType: (id, name) => http.patch(`/org/product-types/${id}`, { name }),
+    createProductType: (pt) => http.post('/org/product-types', pt),
+    updateProductType: (id, updates) => http.patch(`/org/product-types/${id}`, updates),
     deleteProductType: (id) => http.delete(`/org/product-types/${id}`),
 };
 
 const restSamples: SampleProvider = {
     getAll: () => http.get('/samples'),
     getBySubUnit: (subUnitId) => http.get('/samples', { sub_unit_id: subUnitId }),
-    getByUnit: (unitId) => http.get('/samples', { unit_id: unitId }),
-    getByIds: (ids) => http.post('/samples/by-ids', { ids }),
     create: (sample) => http.post('/samples', sample),
     update: (id, updates) => http.patch(`/samples/${id}`, updates),
     delete: (id) => http.delete(`/samples/${id}`),
@@ -207,7 +209,8 @@ const restSamples: SampleProvider = {
 
 const restParameters: ParameterProvider = {
     getAll: () => http.get('/parameters'),
-    getBySampleId: (sampleId) => http.get('/parameters', { sample_definition_id: sampleId }),
+    getBySample: (sampleId) => http.get('/parameters', { sample_id: sampleId }),
+    getBySampleId: (sampleId) => http.get('/parameters', { sample_id: sampleId }),
     create: (param) => http.post('/parameters', param),
     createBulk: (params) => http.post('/parameters/bulk', { params }),
     update: (id, updates) => http.patch(`/parameters/${id}`, updates),
@@ -279,8 +282,8 @@ const restSystem: SystemProvider = {
         return data.value || null;
     },
     runManualBackupSync: () => http.post('/system/backup-sync'),
-    getArchivingLogs: () => http.get('/system/backup-sync-logs'),
-    runManualArchiver: () => http.post('/system/backup-sync'),
+    getArchivingLogs: () => http.get('/system/archiving-logs'),
+    runManualArchiver: () => http.post('/system/archiver'),
     getRecordsToDeleteCount: (beforeDate, sampleId) =>
         http.post('/system/records-to-delete-count', {
             before_date: beforeDate.toISOString(),
@@ -468,29 +471,65 @@ const restAbnormality: AbnormalityProvider = {
     update: (id, data) => http.patch(`/abnormality/${id}`, data),
     delete: (id) => http.delete(`/abnormality/${id}`),
     getCategories: () => http.get('/abnormality/categories'),
-    getKategoriList: async () => [],
-    getAbnormalDescList: async () => [],
-    getAnalysisAbnormalities: (recordId) => abnormalityService.getAnalysisAbnormalities(recordId),
-    getAnalysisAbnormalityDescriptionsMap: (recordIds) => abnormalityService.getAnalysisAbnormalityDescriptionsMap(recordIds),
-    saveAnalysisAbnormalities: async () => { },
-    createAbnormalityRecord: async (record) => record,
-    getNotesAbnormalities: async () => [],
-    getStartStopData: async () => ({
-        entityType: 'sample', entityId: '', entityName: '',
-        stopCount: 0, startCount: 0, totalStopDurationHours: 0, avgStopDurationHours: 0, stops: []
-    }),
-    getControlSampleValidation: async () => [],
-    calculateQAF: async () => ({ qaf: 100 }),
-    calculateStdDev: async () => ({ avgStdDev: 0 }),
-    getSpiderConfig: async () => [],
-    upsertSpiderConfig: async () => { },
-    getAbnormalityRecords: async () => [],
-    getAbnormalityCountsByKategori: async () => [],
-    updateAbnormalityRecord: async (id, record) => record as any,
-    deleteAbnormalityRecord: async () => { },
-    getAbnormalitySummaryForReport: async () => ({
-        period: 'daily', dateFrom: '', dateTo: '', totalCount: 0, byKategori: [], bySample: [], topAbnormalities: []
-    })
+    getKategoriList: (sampleCategory) =>
+        http.get('/abnormality/kategori-list', { sample_category: sampleCategory }),
+    getAbnormalDescList: (sampleCategory, kategori) =>
+        http.get('/abnormality/desc-list', { sample_category: sampleCategory, kategori }),
+    getAnalysisAbnormalities: (recordId) =>
+        http.get(`/abnormality/analysis/${recordId}`),
+    getAnalysisAbnormalityDescriptionsMap: (recordIds) =>
+        http.post('/abnormality/analysis-map', { record_ids: recordIds }),
+    saveAnalysisAbnormalities: (analysisRecordId, abnormalityRecordIds) =>
+        http.post('/abnormality/analysis-save', {
+            analysis_record_id: analysisRecordId,
+            abnormality_record_ids: abnormalityRecordIds,
+        }),
+    createAbnormalityRecord: (record) => http.post('/abnormality', record),
+    getNotesAbnormalities: (filter) => http.post('/abnormality/notes', filter),
+    getStartStopData: (entityType, entityId, startDate, endDate) =>
+        http.post('/abnormality/start-stop', {
+            entity_type: entityType,
+            entity_id: entityId,
+            start_date: startDate,
+            end_date: endDate,
+        }),
+    getControlSampleValidation: (filter) =>
+        http.post('/abnormality/control-sample-validation', filter),
+    calculateQAF: (sampleId, parameters, dateFrom, dateTo) =>
+        http.post('/abnormality/calculate-qaf', {
+            sample_id: sampleId,
+            parameter_codes: parameters,
+            start_date: dateFrom,
+            end_date: dateTo,
+        }),
+    calculateStdDev: (sampleId, parameters, dateFrom, dateTo) =>
+        http.post('/abnormality/calculate-stddev', {
+            sample_id: sampleId,
+            parameter_codes: parameters,
+            start_date: dateFrom,
+            end_date: dateTo,
+        }),
+    getSpiderConfig: (entityType, entityId) =>
+        http.get('/abnormality/spider-config', { entity_type: entityType, entity_id: entityId }),
+    upsertSpiderConfig: (configs) =>
+        http.put('/abnormality/spider-config', { configs }),
+    getAbnormalityRecords: (sampleCategory) =>
+        http.get('/abnormality/records', sampleCategory ? { sample_category: sampleCategory } : {}),
+    getAbnormalityCountsByKategori: (sampleId, dateFrom, dateTo) =>
+        http.post('/abnormality/counts-by-kategori', {
+            sample_id: sampleId,
+            date_from: dateFrom,
+            date_to: dateTo,
+        }),
+    updateAbnormalityRecord: (id, record) => http.patch(`/abnormality/${id}`, record),
+    deleteAbnormalityRecord: (id) => http.delete(`/abnormality/${id}`),
+    getAbnormalitySummaryForReport: (sampleIds, dateFrom, dateTo, period = 'daily') =>
+        http.post('/abnormality/summary', {
+            sample_ids: sampleIds,
+            date_from: dateFrom,
+            date_to: dateTo,
+            period,
+        }),
 };
 
 const restFunctions: FunctionsProvider = {
@@ -592,6 +631,8 @@ const restQafReport = {
         getByYear: (year: number) => http.get('/qaf-report/tonnage', { year }),
         upsert: (data: any) => http.post('/qaf-report/tonnage', data),
         bulkUpsert: (items: any[]) => http.post('/qaf-report/tonnage/bulk', { items }),
+        deleteByYearSampleMonth: (year: number, sampleId: string, month: number) =>
+            http.delete('/qaf-report/tonnage', { year, sample_id: sampleId, month }),
     },
     calculate: (year: number, plantId: string) => http.get('/qaf-report/calculate', { year, plant_id: plantId }),
     recalculateMonths: (year: number, plantId: string, months: number[]) => http.post('/qaf-report/recalculate', { year, plant_id: plantId, months }),
@@ -665,6 +706,7 @@ const restCorrectionFactors: CorrectionFactorProvider = {
 // ============================================================================
 
 export const restApiProvider: ApiProvider = {
+    smartAssistant: restSmartAssistant,
     auth: restAuth,
     plants: restPlants,
     units: restUnits,

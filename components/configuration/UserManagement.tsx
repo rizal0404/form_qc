@@ -315,10 +315,12 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage, curren
 
             {/* Filters & Search */}
             <div className="bg-white dark:bg-slate-900 p-4 rounded-lg border dark:border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4 shadow-sm transition-colors">
-                <div className="flex items-center bg-gray-100 dark:bg-slate-800 rounded-lg p-1">
+                <div className="qc-config-section-switch flex flex-wrap items-center bg-gray-100 dark:bg-slate-800 rounded-lg p-1">
                     {['all', 'admin', 'manager', 'operator', 'analyst', 'guest'].map((role) => (
                         <button
                             key={role}
+                            type="button"
+                            aria-pressed={roleFilter === role}
                             onClick={() => setRoleFilter(role as UserRole | 'all')}
                             className={`px-3 py-1.5 rounded-md text-xs font-bold capitalize transition-all ${roleFilter === role
                                 ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm'

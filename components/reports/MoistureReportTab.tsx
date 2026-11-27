@@ -10,7 +10,7 @@ import ExcelJS from 'exceljs';
  * Displays moisture (Kadar Air) report with multiple blocks in a grid layout
  * Each block shows daily moisture data for materials associated with that block
  */
-export const MoistureReportTab: React.FC = () => {
+export const MoistureReportTab: React.FC<{ hideTitle?: boolean }> = ({ hideTitle = false }) => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [exporting, setExporting] = useState(false);
@@ -334,30 +334,27 @@ export const MoistureReportTab: React.FC = () => {
     };
 
     return (
-        <div className="flex-1 flex flex-col min-h-0 w-full h-full">
+        <div className="qc-special-report flex-1 flex flex-col min-h-0 w-full h-full">
             {/* Header & Filters */}
-            <div className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-2xl border border-white/40 dark:border-slate-800/40 shadow-lg shadow-slate-200/50 dark:shadow-none p-4 mb-6 transition-colors">
+            <div className="qc-special-toolbar bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-2xl border border-white/40 dark:border-slate-800/40 shadow-lg shadow-slate-200/50 dark:shadow-none p-4 mb-6 transition-colors">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-xl transition-colors">
                             <Droplets size={20} className="text-blue-600 dark:text-blue-400" />
                         </div>
                         <div>
-                            <h3 className="font-bold text-slate-800 dark:text-slate-100 transition-colors">Laporan Moisture Bahan</h3>
+                            {!hideTitle && <h3 className="font-bold text-slate-800 dark:text-slate-100 transition-colors">Laporan Moisture Bahan</h3>}
                             <p className="text-xs text-slate-500 dark:text-slate-400 transition-colors">
                                 {blockConfigs.length} blok • {selectedMonth}/{selectedYear}
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="qc-special-actions flex items-center gap-3">
                         {/* Year selector */}
-                        <div className="relative">
-                            <div className="absolute inset-y-0 left-2 flex items-center pointer-events-none">
-                                <Calendar size={14} className="text-slate-400 dark:text-slate-500" />
-                            </div>
+                        <div>
                             <select
-                                value={selectedYear}
+                                aria-label="Tahun" value={selectedYear}
                                 onChange={(e) => setSelectedYear(Number(e.target.value))}
                                 className="pl-8 pr-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer transition-colors"
                             >
@@ -369,7 +366,7 @@ export const MoistureReportTab: React.FC = () => {
 
                         {/* Month selector */}
                         <select
-                            value={selectedMonth}
+                            aria-label="Bulan" value={selectedMonth}
                             onChange={(e) => setSelectedMonth(Number(e.target.value))}
                             className="px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500/20 outline-none appearance-none hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer min-w-[100px] transition-colors"
                         >
@@ -379,21 +376,21 @@ export const MoistureReportTab: React.FC = () => {
                         </select>
 
                         {/* Export Excel button */}
-                        <button
+                        <button type="button" aria-label="Ekspor XLSX"
                             onClick={handleExportExcel}
                             disabled={loading || exporting || blockData.length === 0}
-                            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-900/30 text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/30 hover:border-green-300 dark:hover:border-green-800 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="qc-report-button qc-report-primary flex items-center gap-2 px-3 py-1.5 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-900/30 text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/30 hover:border-green-300 dark:hover:border-green-800 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                             title="Ekspor ke Excel"
                         >
-                            <Download size={14} className={exporting ? 'animate-bounce' : ''} />
-                            <span className="text-xs font-medium">{exporting ? 'Mengekspor...' : 'Excel'}</span>
+                            <Download size={14} aria-hidden="true" />
+                            <span className="text-xs font-medium">{exporting ? 'Mengekspor…' : 'Ekspor XLSX'}</span>
                         </button>
 
                         {/* Refresh button */}
-                        <button
+                        <button type="button" aria-label="Muat ulang"
                             onClick={handleRefresh}
                             disabled={loading}
-                            className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-100 dark:hover:border-blue-900/30 transition-all shadow-sm disabled:opacity-50"
+                            className="qc-report-button p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-100 dark:hover:border-blue-900/30 transition-all shadow-sm disabled:opacity-50"
                             title="Refresh Data"
                         >
                             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
@@ -447,9 +444,9 @@ export const MoistureReportTab: React.FC = () => {
                 {/* Blocks Grid */}
                 {blockData.length > 0 && (
                     <div
-                        className="grid gap-6"
+                        className="qc-special-blocks grid gap-6"
                         style={{
-                            gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))'
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))'
                         }}
                     >
                         {blockData.map((block) => (

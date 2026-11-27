@@ -276,11 +276,11 @@ export const SampleBrowserView: React.FC = () => {
     const totalPages = Math.ceil(searchResult.count / pageSize);
 
     return (
-        <div className="space-y-6">
+        <div className="qc-analytics-standalone space-y-6">
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                    <h2 className="qc-analytics-heading text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                         <Database className="text-blue-500" size={24} />
                         Browser Sampel
                     </h2>
@@ -291,7 +291,7 @@ export const SampleBrowserView: React.FC = () => {
             </div>
 
             {/* Search Filters */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 transition-colors">
+            <div className="qc-analytics-filters bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 transition-colors">
                 <h3 className="font-semibold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2">
                     <Search size={18} className="text-blue-500" />
                     Filter Pencarian
@@ -513,7 +513,7 @@ export const SampleBrowserView: React.FC = () => {
                     <button
                         onClick={handleSearch}
                         disabled={loading}
-                        className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold rounded-xl shadow-lg shadow-blue-600/20 transition-all"
+                        className="qc-analytics-primary flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold rounded-xl shadow-lg shadow-blue-600/20 transition-all"
                     >
                         {loading ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />}
                         Cari Data
@@ -522,7 +522,7 @@ export const SampleBrowserView: React.FC = () => {
             </div>
 
             {/* Results Table */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden transition-colors">
+            <div className="qc-analytics-surface bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden transition-colors">
                 <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
                     <h3 className="font-semibold text-slate-700 dark:text-slate-200">
                         Hasil Pencarian
@@ -555,7 +555,7 @@ export const SampleBrowserView: React.FC = () => {
                 ) : (
                     <>
                         <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
+                            <table className="qc-analytics-table w-full text-sm">
                                 <thead className="bg-slate-50 dark:bg-slate-700/50">
                                     <tr>
                                         <th className="px-4 py-3 text-left font-bold text-slate-600 dark:text-slate-300 uppercase text-xs tracking-wide">Waktu</th>

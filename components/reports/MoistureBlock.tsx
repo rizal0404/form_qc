@@ -23,8 +23,8 @@ export const MoistureBlock: React.FC<MoistureBlockProps> = ({ block, year, month
     const totalColumns = 1 + block.materials.length + 1 + (block.isCement ? 1 : 0); // Tgl + materials + outlet + [IKest]
 
     return (
-        <div className="moisture-block bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg shadow-sm overflow-hidden transition-colors">
-            <table className="w-full border-collapse text-xs">
+        <div className="qc-special-panel qc-special-scroll moisture-block bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg shadow-sm overflow-hidden transition-colors">
+            <table className="qc-special-table w-full border-collapse text-xs">
                 <thead>
                     {/* Row 1: Block Title */}
                     <tr className="bg-slate-200 dark:bg-slate-800/80 transition-colors">
@@ -111,7 +111,7 @@ export const MoistureBlock: React.FC<MoistureBlockProps> = ({ block, year, month
                                 })}
 
                                 <td className="px-1.5 py-0.5 text-center border border-slate-200 dark:border-slate-800 font-mono bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-slate-100 transition-colors">
-                                    {isValidDay && dayData?.outletValue !== null ? dayData.outletValue.toFixed(2) : ''}
+                                    {isValidDay && dayData?.outletValue != null ? dayData.outletValue.toFixed(2) : ''}
                                 </td>
 
                                 {block.isCement && (

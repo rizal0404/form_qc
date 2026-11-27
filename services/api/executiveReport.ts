@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient';
+import { http } from '../providers/rest/httpClient';
 
 // Report period type
 export type ReportPeriod = 'daily' | 'weekly' | 'monthly';
@@ -53,6 +54,10 @@ export interface ExecutiveReportNote {
 export const executiveReport = {
     // Fetch config for a plant
     getConfig: async (plantId: string): Promise<ExecutiveReportConfigItem[]> => {
+        if (!supabase) {
+            return http.get<ExecutiveReportConfigItem[]>('/reports/executive/config', { plant_id: plantId });
+        }
+
         const { data, error } = await supabase
             .from('executive_report_config')
             .select('*')
@@ -64,6 +69,10 @@ export const executiveReport = {
 
     // Save config (upsert)
     saveConfig: async (config: Partial<ExecutiveReportConfigItem>) => {
+        if (!supabase) {
+            return http.put<ExecutiveReportConfigItem>('/reports/executive/config', config);
+        }
+
         // We match on plant_id and section as unique constraint
         const { data, error } = await supabase
             .from('executive_report_config')
@@ -77,6 +86,12 @@ export const executiveReport = {
 
     // Fetch notes for a plant and date range
     getNotes: async (plantId: string, startDate: string, endDate: string): Promise<ExecutiveReportNote[]> => {
+        if (!supabase) {
+            return http.get<ExecutiveReportNote[]>('/reports/executive/notes', {
+                plant_id: plantId, start_date: startDate, end_date: endDate,
+            });
+        }
+
         const { data, error } = await supabase
             .from('executive_report_notes')
             .select('*')
@@ -90,6 +105,10 @@ export const executiveReport = {
 
     // Upsert note
     saveNote: async (note: { plant_id: string; date: string; section: string; content: string }) => {
+        if (!supabase) {
+            return http.put<ExecutiveReportNote>('/reports/executive/notes', note);
+        }
+
         const { data, error } = await supabase
             .from('executive_report_notes')
             .upsert(
@@ -116,6 +135,14 @@ export const executiveReport = {
      */
     getRecordNotes: async (sampleIds: string[], date: Date, dayChangeover: string): Promise<Record<string, string[]>> => {
         if (sampleIds.length === 0) return {};
+
+        if (!supabase) {
+            return http.post<Record<string, string[]>>('/reports/executive/record-notes', {
+                sample_ids: sampleIds,
+                date: date.toISOString(),
+                day_changeover: dayChangeover,
+            });
+        }
 
         const [coH, coM] = (dayChangeover || '00:00').split(':').map(Number);
 
@@ -154,4 +181,3 @@ export const executiveReport = {
         return grouped;
     }
 };
-

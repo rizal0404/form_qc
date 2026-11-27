@@ -136,3 +136,31 @@
       animation: pageEnter 300ms ease-out forwards;
    }
 }
+
+/* Ventriloc pilot — scoped to the dashboard overview. */
+[data-qc-theme="refero"] {
+   --qc-canvas: #ffffff;
+   --qc-ash: #efefef;
+   --qc-fog: #f5f5f5;
+   --qc-ivory: #ebe6dd;
+   --qc-border: #e8e8e8;
+   --qc-text: #202020;
+   --qc-muted: #4d4d4d;
+   --qc-accent: #ae3c10;
+   --qc-focus: #816729;
+   --qc-track: #d3ccc0;
+   --qc-display: Manrope, Inter, sans-serif;
+}
+
+.dark [data-qc-theme="refero"] {
+   --qc-canvas: #171614;
+   --qc-ash: #27241f;
+   --qc-fog: #211e1a;
+   --qc-ivory: #322b22;
+   --qc-border: #463f36;
+   --qc-text: #f4f0e8;
+   --qc-muted: #c5bdb0;
+   --qc-accent: #ff9b75;
+   --qc-focus: #d5b375;
+   --qc-track: #52493b;
+}

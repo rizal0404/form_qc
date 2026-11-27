@@ -37,6 +37,8 @@ const NcqrIncidentPage = lazy(() => import('./pages/NcqrIncidentPage').then(m =>
 const NcqrConfigPage = lazy(() => import('./components/ncqr/NcqrConfigPage').then(m => ({ default: m.NcqrConfigPage })));
 const CementEvaluationPage = lazy(() => import('./pages/CementEvaluationPage').then(m => ({ default: m.CementEvaluationPage })));
 const PsdAnalysisPage = lazy(() => import('./pages/PsdAnalysisPage').then(m => ({ default: m.PsdAnalysisPage })));
+const SmartAssistantPage = lazy(() => import('./pages/SmartAssistantPage').then(m => ({ default: m.SmartAssistantPage })));
+const SmartAssistantConfigPage = lazy(() => import('./pages/SmartAssistantConfigPage').then(m => ({ default: m.SmartAssistantConfigPage })));
 
 // Dashboard child views
 const MainDashboard = lazy(() => import('./components/dashboard/MainDashboard').then(m => ({ default: m.MainDashboard })));
@@ -64,8 +66,8 @@ const needsShiftSetup = () => {
 };
 
 const canEnterProtectedApp = () => {
-    const { session, userProfile } = getAuth();
-    return !!session && !!userProfile && !needsShiftSetup();
+    const { session, userProfile, loading } = getAuth();
+    return !loading && !!session && userProfile?.id === session.user.id && !needsShiftSetup();
 };
 
 const isPasswordRecoveryUrl = () => {
@@ -140,12 +142,12 @@ const mobileRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/mobile',
     component: function MobileDashboardWrapper() {
-        const userProfile = useAuthStore(s => s.userProfile);
+        const { session, userProfile, loading, requiresShiftSetup } = useAuthStore();
+        if (loading || !session || userProfile?.id !== session.user.id || requiresShiftSetup) return <PageSkeleton />;
         return <Wrap><MobileDashboard userProfile={userProfile} /></Wrap>;
     },
     beforeLoad: () => {
-        const { session, userProfile } = getAuth();
-        if (!session || !userProfile || needsShiftSetup()) throw redirect({ to: '/mobile/login' });
+        if (!canEnterProtectedApp()) throw redirect({ to: '/mobile/login' });
     },
 });
 
@@ -156,8 +158,25 @@ const appLayoutRoute = createRoute({
     id: '_app',
     component: AppLayout,
     beforeLoad: () => {
-        const { session } = getAuth();
-        if (!session) throw redirect({ to: '/login' });
+        if (!canEnterProtectedApp()) throw redirect({ to: '/login' });
+    },
+});
+
+const smartAssistantRoute = createRoute({
+    getParentRoute: () => appLayoutRoute,
+    path: '/smart-assistant',
+    component: () => <Wrap><SmartAssistantPage /></Wrap>,
+    beforeLoad: () => {
+        // AppLayout refreshes the current profile before rendering; the page repeats the dedicated gate.
+        if (!getAuth().loading && !getPermissions().canAccessSmartAssistant()) throw redirect({ to: '/dashboard' });
+    },
+});
+const smartAssistantConfigRoute = createRoute({
+    getParentRoute: () => appLayoutRoute,
+    path: '/smart-assistant/config',
+    component: () => <Wrap><SmartAssistantConfigPage /></Wrap>,
+    beforeLoad: () => {
+        if (!getAuth().loading && !getPermissions().canAccessSmartAssistant('configure')) throw redirect({ to: '/dashboard' });
     },
 });
 
@@ -542,6 +561,8 @@ const routeTree = rootRoute.addChildren([
     mobileLoginRoute,
     mobileRoute,
     appLayoutRoute.addChildren([
+        smartAssistantRoute,
+        smartAssistantConfigRoute,
         // Dashboard with nested child routes
         dashboardRoute.addChildren([
             dashboardIndexRoute,

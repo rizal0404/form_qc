@@ -220,8 +220,13 @@ export const MobileReportView: React.FC<Props> = ({ userProfile }) => {
 
     return (
         <div className="animate-fade-in">
-            <div className="mobile-header">
-                <h1 className="mobile-h1">Reports</h1>
+            <div className="mobile-header mobile-report-header">
+                <nav aria-label="Lokasi halaman laporan">
+                    <ol className="mobile-report-breadcrumb">
+                        <li>Laporan</li>
+                        <li><ChevronRight size={14} aria-hidden="true" /><span aria-current="page">Data tabular</span></li>
+                    </ol>
+                </nav>
                 <button
                     onClick={() => setShowFilters(!showFilters)}
                     style={{

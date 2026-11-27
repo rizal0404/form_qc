@@ -786,23 +786,23 @@ export const QAFReportTab: React.FC = () => {
   return (
     <>
       {/* Toolbar */}
-      <div className="relative z-50 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm rounded-3xl border border-white/40 dark:border-slate-700/40 shadow-xl shadow-slate-200/50 dark:shadow-black/20 p-4 flex flex-row items-center justify-between gap-4 flex-wrap">
+      <div className="qc-special-toolbar relative z-50 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm rounded-3xl border border-white/40 dark:border-slate-700/40 shadow-xl shadow-slate-200/50 dark:shadow-black/20 p-4 flex flex-row items-center justify-between gap-4 flex-wrap">
         <div className="flex flex-wrap gap-2 items-center">
-          <div className={`flex items-center gap-1 bg-white dark:bg-slate-700 px-2 py-1.5 rounded-lg border shadow-sm transition-opacity ${showAllPlants ? 'border-slate-100 dark:border-slate-700 opacity-40 pointer-events-none' : 'border-slate-200 dark:border-slate-600'}`}>
+          <div className={`qc-special-control flex items-center gap-1 bg-white dark:bg-slate-700 px-2 py-1.5 rounded-lg border shadow-sm transition-opacity ${showAllPlants ? 'border-slate-100 dark:border-slate-700 opacity-40 pointer-events-none' : 'border-slate-200 dark:border-slate-600'}`}>
             <Factory size={14} className="text-slate-400" />
-            <select value={selectedPlantId} onChange={e => setSelectedPlantId(e.target.value)} disabled={showAllPlants} className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none w-28 disabled:cursor-not-allowed">
+            <select aria-label="Plant" value={selectedPlantId} onChange={e => setSelectedPlantId(e.target.value)} disabled={showAllPlants} className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none w-28 disabled:cursor-not-allowed">
               {plants.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </div>
 
-          <div className="flex items-center gap-1 bg-white dark:bg-slate-700 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 shadow-sm">
+          <div className="qc-special-control flex items-center gap-1 bg-white dark:bg-slate-700 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 shadow-sm">
             <Calendar size={14} className="text-slate-400" />
-            <select value={selectedYear} onChange={e => setSelectedYear(Number(e.target.value))} className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none w-16">
+            <select aria-label="Tahun" value={selectedYear} onChange={e => setSelectedYear(Number(e.target.value))} className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none w-16">
               {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - 2 + i).map(y => <option key={y} value={y}>{y}</option>)}
             </select>
           </div>
 
-          <label className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 shadow-sm cursor-pointer hover:border-blue-300 dark:hover:border-blue-500 transition-colors select-none">
+          <label className="qc-special-toggle flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 shadow-sm cursor-pointer hover:border-blue-300 dark:hover:border-blue-500 transition-colors select-none">
             <input
               type="checkbox"
               checked={showAllPlants}
@@ -813,7 +813,7 @@ export const QAFReportTab: React.FC = () => {
           </label>
         </div>
 
-        <div className="flex gap-2 items-center">
+        <div className="qc-special-actions flex gap-2 items-center">
           {/* Timestamp */}
           {reportData?.last_calculated_at && (
             <div className="hidden sm:flex items-center gap-1 text-[10px] text-slate-400 dark:text-slate-500 mr-1" title="Waktu kalkulasi terakhir">
@@ -822,16 +822,16 @@ export const QAFReportTab: React.FC = () => {
             </div>
           )}
 
-          <button onClick={() => setShowConfig(true)} className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium hover:border-blue-300 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all shadow-sm">
+          <button onClick={() => setShowConfig(true)} className="qc-report-button flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium hover:border-blue-300 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all shadow-sm">
             <Settings size={14} className="text-slate-400" /> Konfigurasi
           </button>
 
           {/* Refresh Dropdown */}
           <div className="relative">
             <button
-              onClick={() => setRefreshMenuOpen(prev => !prev)}
+              aria-expanded={refreshMenuOpen} onClick={() => setRefreshMenuOpen(prev => !prev)}
               disabled={loading || refreshing}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 text-xs font-medium hover:border-blue-300 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all shadow-sm disabled:opacity-50"
+              className="qc-report-button flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 text-xs font-medium hover:border-blue-300 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all shadow-sm disabled:opacity-50"
             >
               <RefreshCw size={14} className={(loading || refreshing) ? 'animate-spin' : ''} />
               {refreshing ? 'Memproses...' : 'Refresh'}
@@ -840,7 +840,7 @@ export const QAFReportTab: React.FC = () => {
             {refreshMenuOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setRefreshMenuOpen(false)} />
-                <div className="absolute right-0 top-full mt-1 z-50 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg shadow-xl py-1 min-w-[200px]">
+                <div className="qc-special-menu absolute right-0 top-full mt-1 z-50 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg shadow-xl py-1 min-w-[200px]">
                   <button
                     onClick={() => handleRefresh([new Date().getMonth() + 1])}
                     className="w-full text-left px-3 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-900/20 flex items-center gap-2"
@@ -872,14 +872,14 @@ export const QAFReportTab: React.FC = () => {
             )}
           </div>
 
-          <button onClick={handleExport} disabled={showAllPlants ? allPlantsData.length === 0 : !reportData} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-600 text-white text-xs font-medium hover:bg-slate-800 dark:hover:bg-slate-500 transition-all shadow-sm disabled:opacity-50">
-            <FileDown size={14} /> Export XLSX
+          <button type="button" onClick={handleExport} disabled={showAllPlants ? allPlantsData.length === 0 : !reportData} className="qc-report-button qc-report-primary flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-600 text-white text-xs font-medium hover:bg-slate-800 dark:hover:bg-slate-500 transition-all shadow-sm disabled:opacity-50">
+            <FileDown size={14} /> Ekspor XLSX
           </button>
         </div>
       </div>
 
       {/* Report Content */}
-      <div className="flex-1 min-h-0 overflow-auto rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg">
+      <div className="qc-special-panel qc-special-scroll flex-1 min-h-0 overflow-auto rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg">
         {loading ? (
           <div className="flex items-center justify-center h-full py-20">
             <div className="flex flex-col items-center gap-3">
@@ -901,7 +901,7 @@ export const QAFReportTab: React.FC = () => {
               {allPlantsData.map(pd => (
                 <div key={pd.plant_id}>
                   {/* Plant Header */}
-                  <div className="px-5 py-2.5 bg-gradient-to-r from-slate-100 to-slate-50 dark:from-slate-700 dark:to-slate-700/60 border-b border-slate-200 dark:border-slate-600">
+                  <div className="qc-special-band px-5 py-2.5 bg-gradient-to-r from-slate-100 to-slate-50 dark:from-slate-700 dark:to-slate-700/60 border-b border-slate-200 dark:border-slate-600">
                     <div className="flex items-center gap-2">
                       <Factory size={15} className="text-blue-500" />
                       <span className="font-bold text-sm text-slate-800 dark:text-slate-100">{pd.plant_name}</span>
@@ -970,7 +970,7 @@ const BusinessUnitSection: React.FC<BUSectionProps> = ({ bu, isExpanded, onToggl
   return (
     <div>
       {/* Unit Header */}
-      <button onClick={onToggle} className="w-full flex items-center gap-3 px-5 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-700/60 dark:to-slate-700/30 hover:from-blue-100 hover:to-indigo-100 dark:hover:from-slate-700 dark:hover:to-slate-700/50 transition-colors">
+      <button type="button" aria-expanded={isExpanded} onClick={onToggle} className="qc-special-band qc-special-accordion w-full flex items-center gap-3 px-5 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-700/60 dark:to-slate-700/30 hover:from-blue-100 hover:to-indigo-100 dark:hover:from-slate-700 dark:hover:to-slate-700/50 transition-colors">
         {isExpanded ? <ChevronDown size={16} className="text-blue-500" /> : <ChevronRight size={16} className="text-blue-500" />}
         <span className="font-bold text-sm text-slate-800 dark:text-slate-100">{bu.business_unit_name}</span>
         <span className="text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-2 py-0.5 rounded-full">Target: {bu.target_qaf}%</span>
@@ -987,12 +987,12 @@ const BusinessUnitSection: React.FC<BUSectionProps> = ({ bu, isExpanded, onToggl
       </button>
 
       {isExpanded && (
-        <div className="overflow-x-auto">
+        <div className="qc-special-scroll overflow-x-auto">
           {/* Section 1: Komponen QAF */}
           <div className="px-4 pt-3 pb-1">
             <h4 className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-2">Komponen QAF — Attribute Performance</h4>
           </div>
-          <table className="w-full text-xs border-collapse min-w-[900px]">
+          <table className="qc-special-table w-full text-xs border-collapse min-w-[900px]">
             <thead>
               <tr className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-600">
                 <th className="text-left py-2 px-3 font-semibold text-slate-600 dark:text-slate-300 sticky left-0 bg-slate-50 dark:bg-slate-700/50 min-w-[120px]">Sampel</th>
@@ -1035,7 +1035,7 @@ const BusinessUnitSection: React.FC<BUSectionProps> = ({ bu, isExpanded, onToggl
           <div className="px-4 pt-4 pb-1">
             <h4 className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-2">Produksi (Ton)</h4>
           </div>
-          <table className="w-full text-xs border-collapse min-w-[900px]">
+          <table className="qc-special-table w-full text-xs border-collapse min-w-[900px]">
             <thead>
               <tr className="bg-emerald-50/50 dark:bg-emerald-900/10 border-b border-slate-200 dark:border-slate-600">
                 <th className="text-left py-2 px-3 font-semibold text-slate-600 dark:text-slate-300 sticky left-0 bg-emerald-50/50 dark:bg-emerald-900/10 min-w-[120px]">Sampel</th>
@@ -1063,7 +1063,7 @@ const BusinessUnitSection: React.FC<BUSectionProps> = ({ bu, isExpanded, onToggl
           <div className="px-4 pt-4 pb-1">
             <h4 className="text-xs font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider mb-2">QAF Proporsional & Fulfillment</h4>
           </div>
-          <table className="w-full text-xs border-collapse min-w-[900px] mb-4">
+          <table className="qc-special-table w-full text-xs border-collapse min-w-[900px] mb-4">
             <thead>
               <tr className="bg-purple-50/50 dark:bg-purple-900/10 border-b border-slate-200 dark:border-slate-600">
                 <th className="text-left py-2 px-3 font-semibold text-slate-600 dark:text-slate-300 sticky left-0 bg-purple-50/50 dark:bg-purple-900/10 min-w-[120px]">Metrik</th>
@@ -1074,14 +1074,14 @@ const BusinessUnitSection: React.FC<BUSectionProps> = ({ bu, isExpanded, onToggl
               </tr>
             </thead>
             <tbody>
-              <tr className="border-b border-slate-200 dark:border-slate-600 bg-purple-50/30 dark:bg-purple-900/5">
-                <td className="py-2 px-3 font-bold text-slate-700 dark:text-slate-200 sticky left-0 bg-purple-50/30 dark:bg-purple-900/5" colSpan={3}>QAF Proporsional</td>
+              <tr className="border-b border-slate-200 dark:border-slate-600 qc-special-emphasis">
+                <td className="py-2 px-3 font-bold text-slate-700 dark:text-slate-200 sticky left-0 qc-special-emphasis" colSpan={3}>QAF Proporsional</td>
                 {bu.monthly_qaf_prop.map((v, mi) => (
                   <td key={mi} className={`py-2 px-1.5 text-center font-bold ${getQafColor(v, bu.target_qaf)}`}>{fmtPct(v)}</td>
                 ))}
                 <td className={`py-2 px-2 text-center font-extrabold text-sm ${getQafColor(bu.ytd_qaf_prop, bu.target_qaf)}`}>{fmtPct(bu.ytd_qaf_prop)}</td>
               </tr>
-              <tr className="border-b-2 border-slate-300 dark:border-slate-500 bg-gradient-to-r from-purple-50/50 to-indigo-50/50 dark:from-purple-900/10 dark:to-indigo-900/10">
+              <tr className="border-b-2 border-slate-300 dark:border-slate-500 qc-special-emphasis">
                 <td className="py-2 px-3 font-bold text-slate-700 dark:text-slate-200 sticky left-0" colSpan={3}>
                   Fulfillment <span className="text-slate-400 font-normal">(Target: 100%)</span>
                 </td>

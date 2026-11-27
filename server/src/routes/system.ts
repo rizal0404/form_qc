@@ -19,6 +19,7 @@ import { Router } from 'express';
 import { queryAll, queryOne, insertReturning, query } from '../config/database';
 import { auditSecurityEvent, requireAuth, requireRole, requireRoleForMethods } from '../middleware/auth';
 import { asyncHandler } from '../middleware/errorHandler';
+import { runArchiverJob, runReplicatorJob } from './functions';
 
 const router = Router();
 router.use(requireRoleForMethods(['admin', 'manager']));
@@ -103,36 +104,42 @@ router.get('/system/last-backup-sync', requireAuth, requireRole('admin', 'manage
     res.json({ value: r?.executed_at || null });
 }));
 
-// Manual backup — pg_dump based for local deployment
-router.post('/system/backup-sync', requireAuth, asyncHandler(async (_req, res) => {
-    const startTime = Date.now();
-    try {
-        // Count total records
-        const countResult = await queryOne<{ count: number }>('SELECT COUNT(*)::int AS count FROM analysis_records');
-        const recordCount = countResult?.count || 0;
+// Manual backup — runs incremental replicator sync
+router.post('/system/backup-sync', requireAuth, asyncHandler(async (req, res) => {
+    const result = await runReplicatorJob();
+    await auditSecurityEvent(req, 'system.backup.sync', 'backup_sync_logs', null, { synced: result.synced });
+    res.json(result);
+}));
 
-        // Log successful backup
-        await insertReturning(
-            `INSERT INTO backup_sync_logs (status, records_moved, records_deleted, message, duration_ms)
-       VALUES ('success', $1, 0, 'Local backup sync completed', $2) RETURNING *`,
-            [recordCount, Date.now() - startTime]
-        );
-        await auditSecurityEvent(_req, 'system.backup.sync', 'backup_sync_logs', null, { records_count: recordCount });
-        res.json({ success: true, records_count: recordCount });
-    } catch (err: any) {
-        await query(
-            `INSERT INTO backup_sync_logs (status, records_moved, records_deleted, message, duration_ms)
-       VALUES ('error', 0, 0, $1, $2)`,
-            [err.message, Date.now() - startTime]
-        );
-        throw err;
-    }
+router.get('/system/archiving-logs', requireAuth, requireRole('admin', 'manager'), asyncHandler(async (_req, res) => {
+    res.json(await queryAll('SELECT * FROM archiving_logs ORDER BY executed_at DESC LIMIT 100'));
+}));
+
+router.post('/system/archiver', requireAuth, requireRole('admin', 'manager'), asyncHandler(async (req, res) => {
+    const result = await runArchiverJob();
+    await auditSecurityEvent(req, 'system.archiver.run', 'archiving_logs', null, { archived: result.archived });
+    res.json(result);
+}));
+
+router.get('/system/backup-metadata', requireAuth, requireRole('admin', 'manager'), asyncHandler(async (_req, res) => {
+    const [lastConfigBackup, lastDataBackup, restoreLogs, snapshots] = await Promise.all([
+        getSetting('last_config_backup'),
+        getSetting('last_data_backup_sync'),
+        queryAll('SELECT * FROM restore_logs ORDER BY executed_at DESC LIMIT 20'),
+        queryAll('SELECT id, snapshot_type, created_at, tables_affected, record_count, is_used FROM restore_snapshots ORDER BY created_at DESC LIMIT 10'),
+    ]);
+    res.json({
+        lastConfigBackup,
+        lastDataBackup,
+        restoreLogs: restoreLogs || [],
+        snapshots: snapshots || [],
+    });
 }));
 
 // ──────────────────────────────────────────────
 // DATA CLEANUP
 // ──────────────────────────────────────────────
-router.post('/system/records-to-delete-count', requireAuth, asyncHandler(async (req, res) => {
+router.post('/system/records-to-delete-count', requireAuth, requireRole('admin'), asyncHandler(async (req, res) => {
     const { before_date, sample_id } = req.body;
     let sql = `SELECT COUNT(*)::int as count, MIN(scheduled_time) as oldest_date
              FROM analysis_records WHERE scheduled_time < $1`;
@@ -145,21 +152,20 @@ router.post('/system/records-to-delete-count', requireAuth, asyncHandler(async (
     res.json({ count: r?.count || 0, oldestDate: r?.oldest_date || null });
 }));
 
-router.post('/system/delete-old-records', requireAuth, asyncHandler(async (req, res) => {
+router.post('/system/delete-old-records', requireAuth, requireRole('admin'), asyncHandler(async (req, res) => {
     const { before_date, sample_id } = req.body;
-    let sql = 'DELETE FROM analysis_records WHERE scheduled_time < $1';
-    const params: any[] = [before_date];
-    if (sample_id) {
-        sql += ' AND sample_definition_id = $2';
-        params.push(sample_id);
-    }
-    const result = await query(sql, params);
+    const result = await queryOne<{ deleted_count: number }>(
+        `SELECT (public.delete_old_records($1::timestamptz, $2::uuid)->>'deleted_count')::int AS deleted_count`,
+        [before_date, sample_id || null]
+    );
+    const deletedCount = result?.deleted_count ?? 0;
+
     await auditSecurityEvent(req, 'system.records.delete_old', 'analysis_records', sample_id || null, {
         before_date,
         sample_id,
-        deleted: result.rowCount,
+        deleted: deletedCount,
     });
-    res.json({ deleted: result.rowCount });
+    res.json({ deleted: deletedCount, deleted_count: deletedCount });
 }));
 
 // ──────────────────────────────────────────────

@@ -24,7 +24,7 @@ export const QAFClinkerBlock: React.FC<QAFClinkerBlockProps> = ({ block, year, m
     };
 
     const renderStatRow = (label: string, stats: QAFClinkerStats, className: string = '') => (
-        <tr className={`bg-slate-800 dark:bg-black/40 transition-colors ${className}`}>
+        <tr className={`qc-special-total bg-slate-800 dark:bg-black/40 transition-colors ${className}`}>
             <td className="px-2 py-1.5 text-xs font-bold text-slate-300 dark:text-slate-500 border border-slate-700 dark:border-slate-800 sticky left-0 bg-slate-800 dark:bg-slate-900/90 z-10 transition-colors">
                 {label}
             </td>
@@ -40,15 +40,15 @@ export const QAFClinkerBlock: React.FC<QAFClinkerBlockProps> = ({ block, year, m
     );
 
     return (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-colors">
+        <div className="qc-special-panel bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-colors">
             {/* Block Header */}
-            <div className="bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-3">
+            <div className="qc-special-band bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-3">
                 <h3 className="text-white font-bold text-sm">{block.sampleName}</h3>
             </div>
 
             {/* Table */}
-            <div className="overflow-auto max-h-[600px]">
-                <table className="w-full text-left border-collapse min-w-[500px]">
+            <div className="qc-special-scroll overflow-auto max-h-[600px]">
+                <table className="qc-special-table w-full text-left border-collapse min-w-[500px]">
                     <thead className="bg-slate-50 dark:bg-slate-800 sticky top-0 z-20 transition-colors">
                         {/* Header Row 1: Tgl + QAF group */}
                         <tr className="transition-colors">

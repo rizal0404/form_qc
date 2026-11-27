@@ -8,7 +8,6 @@ import {
     Database,
     Download,
     Filter,
-    FlaskConical,
     Info,
     RefreshCw,
     SlidersHorizontal,
@@ -526,12 +525,14 @@ export const CementEvaluationPage: React.FC = () => {
     }), [rows, selectedPsdCodes]);
 
     const handleRefresh = async () => {
+        const version = useAuthStore.getState().sessionVersion;
         try {
             const { data } = await api.auth.getUser();
             if (!data.user) {
                 throw new Error('Sesi login tidak aktif. Silakan login ulang.');
             }
             const freshProfile = await api.auth.getUserProfile(data.user.id, true);
+            if (useAuthStore.getState().sessionVersion !== version) return;
             setUserProfile(freshProfile);
             await evaluation.refetch();
         } catch (error) {
@@ -675,15 +676,11 @@ export const CementEvaluationPage: React.FC = () => {
     };
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-6 pb-6">
-            <section className="shrink-0 rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="qc-analytics-standalone flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-6 pb-6">
+            <section className="qc-analytics-filters shrink-0 rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
                 <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                     <div>
-                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-400">
-                            <FlaskConical size={15} />
-                            Evaluasi Mutu Semen
-                        </div>
-                        <h1 className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+                        <h1 className="qc-analytics-heading text-xl font-bold text-slate-900 dark:text-white">
                             Outcome, QC, QA, feeder, dan XRD dalam satu grain harian
                         </h1>
                         <p className="mt-1 max-w-3xl text-xs text-slate-500 dark:text-slate-400">
@@ -720,7 +717,7 @@ export const CementEvaluationPage: React.FC = () => {
                                 type="button"
                                 onClick={() => setIsTargetEditorOpen(true)}
                                 disabled={!sampleId}
-                                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                                className="qc-analytics-primary inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
                             >
                                 <Database size={14} />
                                 Input target
@@ -729,7 +726,7 @@ export const CementEvaluationPage: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-7">
+                <div className="qc-analytics-filter-grid mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-7">
                     <label className="text-[11px] font-bold text-slate-500">
                         Plant
                         <select
@@ -905,7 +902,7 @@ export const CementEvaluationPage: React.FC = () => {
                 </div>
             </section>
 
-            <section className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
+            <section className="qc-analytics-surface qc-analytics-results min-h-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
                 {evaluation.isLoading || metadataLoading ? (
                     <div className="flex h-full items-center justify-center gap-3 text-sm text-slate-500">
                         <RefreshCw size={18} className="animate-spin" /> Memuat evaluasi…
@@ -925,8 +922,8 @@ export const CementEvaluationPage: React.FC = () => {
                         </p>
                     </div>
                 ) : (
-                    <div className="h-full overflow-auto">
-                        <table className="min-w-max border-separate border-spacing-0 text-left text-xs">
+                    <div className="h-full overflow-auto" role="region" tabIndex={0} aria-label="Tabel Evaluasi Mutu Semen">
+                        <table className="qc-analytics-table min-w-max border-separate border-spacing-0 text-left text-xs">
                             <thead className="sticky top-0 z-30 bg-slate-50 text-slate-600 shadow-sm dark:bg-slate-900 dark:text-slate-300">
                                 <tr>
                                     <th rowSpan={2} className="sticky left-0 z-40 min-w-[112px] border-b border-r border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900">Tanggal</th>

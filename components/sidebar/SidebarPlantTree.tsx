@@ -22,12 +22,14 @@ interface SidebarPlantTreeProps {
     /** Filter: 'hourly' = hide composite-only, 'composite' = hide hourly-only */
     sampleTypeFilter: 'hourly' | 'composite';
     isCollapsed?: boolean;
+    onNavigate?: () => void;
 }
 
 export const SidebarPlantTree: React.FC<SidebarPlantTreeProps> = ({
     basePath,
     parentMenuId,
     isCollapsed = false,
+    onNavigate,
 }) => {
     const navigate = useNavigate();
     const { selectedPlantId, selectedSubUnitId, setSelectedSubUnitId } = useAppStore();
@@ -66,10 +68,11 @@ export const SidebarPlantTree: React.FC<SidebarPlantTreeProps> = ({
         setSelectedSubUnitId(subUnitId);
         setExpandedMenus({ [parentMenuId]: true, [`tree-unit-${unitId}`]: true });
         navigate({ to: basePath });
+        onNavigate?.();
     };
 
     return (
-        <div className="ml-4 mt-1 space-y-0.5 border-l border-slate-700/50 pl-3">
+        <div className="qc-nav-tree">
             {plantUnits.map((unit: ProductionUnit) => {
                 const unitKey = `tree-unit-${unit.id}`;
                 const isUnitExpanded = expandedMenus[unitKey] ?? false;
@@ -79,41 +82,39 @@ export const SidebarPlantTree: React.FC<SidebarPlantTreeProps> = ({
                     <div key={unit.id}>
                         <button
                             onClick={() => toggleUnit(unit.id)}
-                            className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-white/5 transition-all text-xs font-semibold group"
+                            type="button"
+                            aria-expanded={isUnitExpanded}
                         >
-                            <Layers size={12} className="flex-shrink-0 text-slate-500 group-hover:text-slate-300" />
-                            <span className="flex-1 text-left truncate">{unit.name}</span>
+                            <Layers size={12} aria-hidden="true" />
+                            <span className="qc-nav-item-label">{unit.name}</span>
                             <ChevronRight
                                 size={10}
-                                className={`flex-shrink-0 transition-transform duration-200 text-slate-600 ${isUnitExpanded ? 'rotate-90' : ''}`}
+                                className={`flex-shrink-0 transition-transform duration-200 ${isUnitExpanded ? 'rotate-90' : ''}`}
                             />
                         </button>
 
                         {isUnitExpanded && (
-                            <div className="ml-3 mt-0.5 space-y-0.5 border-l border-slate-700/50 pl-2">
+                            <div className="qc-nav-tree">
                                 {subUnits.map((su: SubUnit) => {
                                     const isActive = selectedSubUnitId === su.id;
                                     return (
                                         <button
                                             key={su.id}
                                             onClick={() => handleSubUnitClick(unit.id, su.id)}
-                                            className={[
-                                                'w-full flex items-center gap-2 px-2 py-1.5 rounded-lg transition-all text-xs group',
-                                                isActive
-                                                    ? 'bg-blue-600/20 text-blue-300 font-semibold'
-                                                    : 'text-slate-400 hover:bg-white/5 hover:text-slate-200 font-medium',
-                                            ].join(' ')}
+                                            type="button"
+                                            data-active={isActive}
+                                            aria-current={isActive ? "true" : undefined}
                                         >
                                             <Circle
                                                 size={5}
-                                                className={`flex-shrink-0 ${isActive ? 'text-blue-400 fill-current' : 'text-slate-600'}`}
+                                                className={isActive ? "fill-current" : undefined} aria-hidden="true"
                                             />
-                                            <span className="flex-1 text-left truncate">{su.name}</span>
+                                            <span className="qc-nav-item-label">{su.name}</span>
                                         </button>
                                     );
                                 })}
                                 {subUnits.length === 0 && (
-                                    <p className="text-slate-600 text-[10px] italic px-2 py-1">No sub-units</p>
+                                    <p className="qc-nav-empty">Subunit belum tersedia.</p>
                                 )}
                             </div>
                         )}

@@ -1,13 +1,16 @@
-import React, { useMemo } from 'react';
-import { Outlet, useNavigate, useMatches } from '@tanstack/react-router';
-import { Factory, ChevronRight } from 'lucide-react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Link, Outlet, useMatches } from '@tanstack/react-router';
 import { User, Briefcase } from 'lucide-react';
 import { t } from '../utils/i18n';
 import { UserProfile } from '../types';
 import { useAppStore } from '../stores/appStore';
 import { useQueryPlants } from '../hooks';
-import { useAuthStore } from '../stores/authStore';
 import { Breadcrumb } from '../components/layout/Breadcrumb';
+import { NAVIGATION_CONFIG, filterNavByPermissions } from '../config/navigationConfig';
+import { usePermissions } from '../services/permissions';
+import '../components/dashboard/Analysis.css';
+
+const analysisNavigation = NAVIGATION_CONFIG.find(item => item.id === 'analysis');
 
 interface DashboardProps {
   userProfile: UserProfile | null;
@@ -22,8 +25,14 @@ interface DashboardProps {
  * All per-view data fetching is done inside the child route components via custom hooks.
  */
 export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
-  const navigate = useNavigate();
   const matches = useMatches();
+  const path = matches[matches.length - 1]?.pathname.replace(/\/$/, '') ?? '';
+  const analysisItem = analysisNavigation?.children?.find(item => item.path === path);
+  const permissions = usePermissions(userProfile);
+  const analysisLinks = useMemo(() => analysisNavigation
+    ? filterNavByPermissions([analysisNavigation], permissions)[0]?.children ?? []
+    : [], [permissions]);
+  const analysisNavRef = useRef<HTMLElement>(null);
   const { selectedPlantId, setSelectedPlantId } = useAppStore();
   const { data: allPlants = [] } = useQueryPlants();
 
@@ -57,93 +66,71 @@ export const Dashboard: React.FC<DashboardProps> = ({ userProfile }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plants]);
 
+  useEffect(() => {
+    const nav = analysisNavRef.current;
+    const activeLink = nav?.querySelector('[aria-current="page"]');
+    if (!nav || !activeLink || nav.scrollWidth <= nav.clientWidth) return;
+
+    const navBounds = nav.getBoundingClientRect();
+    const linkBounds = activeLink.getBoundingClientRect();
+    if (linkBounds.left < navBounds.left) nav.scrollLeft += linkBounds.left - navBounds.left - 4;
+    else if (linkBounds.right > navBounds.right) nav.scrollLeft += linkBounds.right - navBounds.right + 4;
+  }, [analysisItem, analysisLinks]);
+
   // Build breadcrumb from current route matches
   const breadcrumbItems = useMemo(() => {
     const items: { label: string; href?: string }[] = [{ label: 'Dashboard', href: '/dashboard' }];
-    const path = matches[matches.length - 1]?.pathname ?? '';
 
     if (path.includes('/input/hourly')) items.push({ label: 'Data Entry' }, { label: 'Hourly' });
     else if (path.includes('/input/daily')) items.push({ label: 'Data Entry' }, { label: 'Daily' });
     else if (path.includes('/input/psd')) items.push({ label: 'Data Entry' }, { label: 'PSD' });
-    else if (path.includes('/analysis/trends')) items.push({ label: 'Analysis' }, { label: 'Trends' });
-    else if (path.includes('/analysis/histogram')) items.push({ label: 'Analysis' }, { label: 'Histogram' });
-    else if (path.includes('/analysis/lab-comparison')) items.push({ label: 'Analysis' }, { label: 'Lab Comparison' });
-    else if (path.includes('/analysis/cement-evaluation')) items.push({ label: 'Analysis' }, { label: 'Evaluasi Mutu Semen' });
-    else if (path.includes('/analysis/psd-analysis')) items.push({ label: 'Analysis' }, { label: 'PSD Analysis' });
-    else if (path.includes('/analysis/executive-summary')) items.push({ label: 'Analysis' }, { label: 'Executive Summary' });
-    else if (path.includes('/analysis/browser-sampel')) items.push({ label: 'Analysis' }, { label: 'Browser Sampel' });
-    else if (path.includes('/analysis/abnormality')) items.push({ label: 'Analysis' }, { label: 'Abnormalitas' });
 
+    if (analysisItem) items.push({ label: 'Analysis' }, { label: analysisItem.label });
     return items;
-  }, [matches]);
+  }, [analysisItem, path]);
 
-  const [isSidebarOpen, setIsSidebarOpen] = React.useState(false);
   const [activeSession] = React.useState(() => ({
     operator: localStorage.getItem('cemlab_operator') || (userProfile?.role === 'operator' ? userProfile.full_name : ''),
     shift: localStorage.getItem('cemlab_shift') || '',
   }));
 
   return (
-    <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden relative">
-      <div className="absolute top-0 left-0 w-full h-64 bg-gradient-to-b from-blue-50 to-transparent dark:from-blue-900/10 dark:to-transparent pointer-events-none" />
-
-      {/* Header Area */}
-      <header className="px-6 pt-4 pb-2 flex flex-col gap-2 relative z-10 shrink-0">
-        <div className="flex items-center justify-between w-full">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setIsSidebarOpen(true)}
-              className="md:hidden w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20"
-            >
-              <Factory size={20} />
-            </button>
-
-            {/* Plant Selector */}
-            {matches.some(m => m.pathname.includes('/input/')) && (
-              <div>
-                <div className="flex items-center gap-2 text-slate-400 text-sm font-medium mb-1">
-                  <span>{t('dashboard.plants')}</span>
-                  <ChevronRight size={14} />
-                  <select
-                    value={selectedPlantId ?? ''}
-                    onChange={(e) => setSelectedPlantId(e.target.value)}
-                    className="text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-2 py-0.5 rounded-md outline-none cursor-pointer font-bold transition-colors"
-                  >
-                    {plants.map((p: any) => (
-                      <option key={p.id} value={p.id} className="dark:bg-slate-800 dark:text-slate-200">
-                        {p.name}
-                      </option>
-                    ))}
-                    {plants.length === 0 && (
-                      <option value="" className="dark:bg-slate-800 dark:text-slate-200">
-                        No Plants
-                      </option>
-                    )}
-                  </select>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3 ml-auto">
-            {/* Session Info */}
-            <div className="flex bg-white dark:bg-slate-800 rounded-xl p-1 shadow-sm border border-slate-200 dark:border-slate-700 items-center px-3 gap-3 transition-colors">
-              <div className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 border-r border-slate-200 dark:border-slate-700 pr-3">
-                <User size={16} className={activeSession.operator ? 'text-emerald-500' : 'text-slate-400'} />
-                {activeSession.operator || <span className="italic text-slate-400">{t('dashboard.noOperator')}</span>}
-              </div>
-              <div className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400">
-                <Briefcase size={16} className={activeSession.shift ? 'text-blue-500' : 'text-slate-400'} />
-                {activeSession.shift || <span className="italic text-slate-400">{t('dashboard.noShift')}</span>}
-              </div>
-            </div>
+    <main className="qc-dashboard-shell flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+      <header className="qc-dashboard-header px-4 md:px-6 py-3 shrink-0" data-qc-theme="refero">
+        <Breadcrumb items={breadcrumbItems} variant="refero" />
+        <div className="qc-dashboard-context">
+          {matches.some(match => match.pathname.includes('/input/')) && (
+            <label>
+              {t('dashboard.plants')}
+              <select value={selectedPlantId ?? ''} onChange={event => setSelectedPlantId(event.target.value)}
+                disabled={!plants.length}>
+                {plants.map(plant => <option key={plant.id} value={plant.id}>{plant.name}</option>)}
+                {!plants.length && <option value="">Plant belum tersedia</option>}
+              </select>
+            </label>
+          )}
+          <div className="qc-session-context ml-auto">
+            <span><User size={15} aria-hidden="true" />{activeSession.operator || t('dashboard.noOperator')}</span>
+            <span><Briefcase size={15} aria-hidden="true" />{activeSession.shift || t('dashboard.noShift')}</span>
           </div>
         </div>
-        <Breadcrumb items={breadcrumbItems} />
       </header>
 
       {/* Child Route Content */}
-      <div className="flex-1 overflow-y-auto px-6 pb-6 relative z-10 scroll-smooth page-transition">
+      <div
+        className={analysisItem ? "qc-analytics relative z-10 flex-1 min-h-0 min-w-0 overflow-y-auto" : "flex-1 overflow-y-auto px-6 pb-6 relative z-10 scroll-smooth page-transition"}
+        data-qc-theme={analysisItem ? "refero" : undefined}
+      >
+        {analysisItem && analysisLinks.length > 1 && (
+          <nav ref={analysisNavRef} className="qc-analytics-nav" aria-label="Halaman Analysis">
+            {analysisLinks.map(({ id, path: linkPath, icon: Icon, label }) => (
+              <Link key={id} to={linkPath} activeOptions={{ exact: true, includeSearch: false }} className="qc-analytics-link">
+                <Icon size={15} aria-hidden="true" />
+                {label}
+              </Link>
+            ))}
+          </nav>
+        )}
         <Outlet />
       </div>
     </main>

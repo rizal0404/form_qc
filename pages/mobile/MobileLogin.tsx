@@ -57,8 +57,9 @@ export const MobileLogin = () => {
 
             if (!profile) {
                 try {
-                    profile = await api.auth.getUserProfile(session.user.id);
-                    if (cancelled) return;
+                    const version = useAuthStore.getState().sessionVersion;
+                    profile = await api.auth.getUserProfile(session.user.id, true);
+                    if (cancelled || useAuthStore.getState().sessionVersion !== version) return;
                     setUserProfile(profile);
                 } catch {
                     return;
@@ -113,7 +114,9 @@ export const MobileLogin = () => {
             setSession(result.session);
             setShiftSession(null);
 
+            const version = useAuthStore.getState().sessionVersion;
             const profile = await api.auth.getUserProfile(result.session.user.id, true);
+            if (useAuthStore.getState().sessionVersion !== version) return;
             setUserProfile(profile);
             setLoading(false);
 

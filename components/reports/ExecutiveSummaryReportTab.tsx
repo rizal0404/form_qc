@@ -414,7 +414,7 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
             />
 
             {/* Header Controls */}
-            <div className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-2xl border border-white/40 dark:border-slate-800 shadow-lg shadow-slate-200/50 dark:shadow-none p-4 sticky top-0 z-20 transition-colors">
+            <div className="qc-analytics-filters bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-2xl border border-white/40 dark:border-slate-800 shadow-lg shadow-slate-200/50 dark:shadow-none p-4 sticky top-0 z-20 transition-colors">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-indigo-100 dark:bg-indigo-900/30 rounded-xl">
@@ -547,7 +547,7 @@ export const ExecutiveSummaryReportTab: React.FC<Props> = ({ userProfile }) => {
 
 
             {/* Report Content */}
-            <div className="flex-1 overflow-auto bg-slate-50/50 dark:bg-slate-900/50 rounded-3xl pb-12 transition-colors">
+            <div className="qc-analytics-surface flex-1 overflow-auto bg-slate-50/50 dark:bg-slate-900/50 rounded-3xl pb-12 transition-colors">
 
                 {/* Printable Container */}
                 <div ref={printRef} className="mx-auto max-w-7xl bg-white dark:bg-slate-900 min-h-screen p-8 shadow-sm dark:shadow-none print:shadow-none print:w-full transition-colors">

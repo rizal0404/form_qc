@@ -127,12 +127,8 @@ async function request<T = any>(path: string, options: RequestOptions = {}): Pro
         ...headers,
     };
 
-    if (!skipAuth) {
-        const token = tokenManager.getToken();
-        if (token) {
-            finalHeaders['Authorization'] = `Bearer ${token}`;
-        }
-    }
+    const token = skipAuth ? null : tokenManager.getToken();
+    if (token) finalHeaders['Authorization'] = `Bearer ${token}`;
 
     // Execute request
     const response = await fetch(url.toString(), {
@@ -143,9 +139,11 @@ async function request<T = any>(path: string, options: RequestOptions = {}): Pro
 
     // Handle 401 — token expired
     if (response.status === 401) {
-        tokenManager.removeToken();
-        authEmitter.emit('SIGNED_OUT', null);
-        throw new HttpClientError('Unauthorized', 401);
+        if (!skipAuth && token === tokenManager.getToken()) {
+            tokenManager.removeToken();
+            authEmitter.emit('SIGNED_OUT', null);
+        }
+        if (!skipAuth) throw new HttpClientError('Sesi tidak aktif. Silakan login ulang.', 401);
     }
 
     // Parse response

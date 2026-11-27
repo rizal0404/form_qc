@@ -305,9 +305,9 @@ export const AbnormalityView: React.FC = () => {
     };
 
     return (
-        <div className="p-6 space-y-6">
+        <div className="qc-analytics-abnormality p-6 space-y-6">
             {/* Filter Bar */}
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-wrap gap-4 items-end">
+            <div className="qc-analytics-filters bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-wrap gap-4 items-end">
                 <div>
                     <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Start Date</label>
                     <input
@@ -385,7 +385,7 @@ export const AbnormalityView: React.FC = () => {
                     <button
                         onClick={fetchData}
                         disabled={!isFilterComplete || loading}
-                        className={`flex items-center gap-1.5 px-2.5 py-2 rounded-lg font-bold text-xs transition-all shadow-lg ${isFilterComplete
+                        className={`qc-analytics-primary flex items-center gap-1.5 px-2.5 py-2 rounded-lg font-bold text-xs transition-all shadow-lg ${isFilterComplete
                             ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20'
                             : 'bg-slate-300 dark:bg-slate-700 text-slate-500 cursor-not-allowed shadow-none'
                             }`}
@@ -403,7 +403,7 @@ export const AbnormalityView: React.FC = () => {
 
             {/* Content Area */}
             {!dataFetched ? (
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 flex flex-col items-center justify-center text-center min-h-[400px]">
+                <div className="qc-analytics-empty bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 flex flex-col items-center justify-center text-center min-h-[400px]">
                     <AlertCircle size={48} className="text-slate-300 dark:text-slate-600 mb-4" />
                     <h3 className="text-lg font-bold text-slate-500 dark:text-slate-400 mb-2">
                         Pilih Filter untuk Menampilkan Data
@@ -415,7 +415,7 @@ export const AbnormalityView: React.FC = () => {
             ) : (
                 <>
                     {/* Dashboard Row */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="qc-analytics-chart-grid grid grid-cols-1 lg:grid-cols-2 gap-6">
                         <ParetoChart data={paretoData} loading={loading} />
                         <SpiderChart
                             data={spiderData!}

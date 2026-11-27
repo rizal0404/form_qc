@@ -1,0 +1,337 @@
+.qc-analytics {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 clamp(12px, 2vw, 24px) 20px;
+  background: var(--qc-canvas);
+  color: var(--qc-text);
+}
+
+.dark .qc-analytics {
+  color-scheme: dark;
+}
+
+.qc-analytics-nav {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--qc-border);
+  padding-block: 4px 8px;
+}
+
+.qc-analytics-link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding-inline: 8px;
+  color: var(--qc-muted);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.qc-analytics-link:hover {
+  background: var(--qc-fog);
+  color: var(--qc-text);
+}
+
+.qc-analytics-link[aria-current="page"] {
+  border-color: var(--qc-ivory);
+  background: var(--qc-ivory);
+  color: var(--qc-text);
+  box-shadow: inset 0 -2px var(--qc-accent);
+  font-weight: 600;
+}
+
+.qc-analytics :is(a, button, select, input, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--qc-focus);
+  outline-offset: 2px;
+}
+
+.qc-analytics > :is(.qc-analytics-content, .qc-analytics-standalone) {
+  flex: 1 0 auto;
+  min-width: 0;
+  padding: 0;
+  container-type: inline-size;
+}
+
+.qc-analytics > .qc-analytics-standalone:has(.qc-analytics-results) {
+  flex: 1 0 auto;
+  overflow: visible;
+}
+
+.qc-analytics .qc-analytics-results {
+  min-height: 16rem;
+}
+
+.qc-analytics .qc-analytics-results > .overflow-auto,
+.qc-analytics .qc-analytics-results .overflow-auto:has(> .qc-analytics-table) {
+  max-height: min(65vh, 44rem);
+}
+
+.qc-analytics .qc-analytics-trends {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.qc-analytics .qc-analytics-switcher {
+  margin-block-end: 8px;
+}
+
+.qc-analytics .qc-analytics-switcher > div {
+  border-color: var(--qc-border);
+  border-radius: 4px;
+  padding: 3px;
+  background: var(--qc-fog);
+  box-shadow: none;
+}
+
+.qc-analytics .qc-analytics-switcher button {
+  border-radius: 2px;
+  color: var(--qc-muted);
+}
+
+.qc-analytics .qc-analytics-switcher button[aria-pressed="true"] {
+  background: var(--qc-ivory);
+  color: var(--qc-text);
+  box-shadow: inset 0 -2px var(--qc-accent);
+}
+
+.qc-analytics .qc-analytics-filters {
+  position: relative;
+  top: auto;
+  gap: 8px;
+  border-color: var(--qc-border);
+  border-radius: 4px;
+  padding: 10px;
+  background: var(--qc-ash);
+  color: var(--qc-text);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.qc-analytics :is(.qc-analytics-content, .qc-analytics-standalone) .qc-analytics-filters {
+  margin-bottom: 0;
+}
+
+.qc-analytics .qc-analytics-trends .qc-analytics-filters {
+  margin-bottom: 12px;
+}
+
+.qc-analytics .qc-analytics-filters :is(label, legend) {
+  color: var(--qc-muted);
+}
+
+.qc-analytics .qc-analytics-filters :is(select, input:not([type="checkbox"], [type="radio"], [type="range"])) {
+  max-width: 100%;
+  min-height: 28px;
+  border-color: var(--qc-muted);
+  border-radius: 2px;
+  color: var(--qc-text);
+}
+
+.qc-analytics .qc-analytics-filters :is(select, input):not(.bg-transparent, [type="checkbox"], [type="radio"], [type="range"]),
+.qc-analytics .qc-analytics-filters select option,
+.qc-analytics .qc-analytics-filters :has(> select.bg-transparent) {
+  background-color: var(--qc-canvas);
+}
+
+.qc-analytics .qc-analytics-filters :has(> select.bg-transparent) {
+  border-color: var(--qc-muted);
+  border-radius: 2px;
+  padding-block: 0;
+  box-shadow: none;
+}
+
+.qc-analytics .qc-analytics-filters :is(select, input)[disabled] {
+  opacity: 0.7;
+}
+
+.qc-analytics .qc-analytics-heading {
+  color: var(--qc-text);
+  font-family: var(--qc-display);
+  font-size: clamp(1.125rem, 2vw, 1.5rem);
+  letter-spacing: -0.025em;
+}
+
+.qc-analytics .qc-analytics-chart-grid {
+  gap: 12px;
+}
+
+.qc-analytics .qc-analytics-chart-grid.grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 760px) {
+  .qc-analytics .qc-analytics-chart-grid.grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.qc-analytics :is(.qc-analytics-surface, .qc-analytics-empty, .qc-analytics-chart-grid > :not(.qc-analytics-chart-loading)) {
+  min-width: 0;
+  border-color: var(--qc-border);
+  border-radius: 4px;
+  background: var(--qc-canvas);
+  box-shadow: none;
+}
+
+.qc-analytics .qc-analytics-empty {
+  margin-inline: 0;
+  color: var(--qc-muted);
+}
+
+.qc-analytics .qc-analytics-chart-loading {
+  background: color-mix(in srgb, var(--qc-canvas) 85%, transparent);
+}
+
+.qc-analytics .qc-analytics-table {
+  font-variant-numeric: tabular-nums;
+}
+
+.qc-analytics .qc-analytics-table thead :is(tr, th) {
+  border-color: var(--qc-border);
+  background: var(--qc-ash);
+  color: var(--qc-text);
+}
+
+.qc-analytics .qc-analytics-table tbody td {
+  border-color: var(--qc-border);
+  padding-block: 6px;
+}
+
+.qc-analytics .qc-analytics-table tbody td.sticky {
+  background: var(--qc-canvas);
+  color: var(--qc-text);
+}
+
+.qc-analytics :is(.qc-analytics-trend-filters, .qc-analytics-period, .qc-analytics-range) {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.qc-analytics .qc-analytics-trend-filters {
+  display: flex;
+  align-items: start;
+}
+
+.qc-analytics .qc-analytics-location {
+  flex-basis: 100%;
+  gap: 8px;
+}
+
+.qc-analytics .qc-analytics-parameters {
+  min-width: min(100%, 17rem);
+}
+
+.qc-analytics .qc-analytics-period {
+  flex-shrink: 1;
+  min-width: 0;
+  margin-inline-start: 0;
+}
+
+.qc-analytics .qc-analytics-date-range {
+  padding: 0 6px;
+  border-color: var(--qc-muted);
+  border-radius: 2px;
+  background: var(--qc-canvas);
+  box-shadow: none;
+}
+
+.qc-analytics .qc-analytics-date-range input {
+  min-width: 0;
+}
+
+.qc-analytics .qc-analytics-trend-filters .qc-analytics-filter-label {
+  color: var(--qc-muted);
+}
+
+.qc-analytics .qc-analytics-period button[aria-pressed="true"] {
+  background: var(--qc-ivory);
+  color: var(--qc-text);
+  box-shadow: inset 0 -2px var(--qc-accent);
+}
+
+.qc-analytics :is(.qc-analytics-abnormality, .qc-analytics-lab) {
+  padding: 0;
+}
+
+.qc-analytics .qc-analytics-lab {
+  background: transparent;
+}
+
+.qc-analytics .qc-analytics-lab .qc-analytics-date-range > div {
+  min-width: 0;
+  padding-inline: 6px;
+}
+
+.qc-analytics .qc-analytics-primary {
+  border-radius: 3px;
+  padding: 6px 10px;
+  font-size: 0.8125rem;
+  box-shadow: none;
+}
+
+.qc-analytics .qc-analytics-primary:not(:disabled) {
+  background: var(--qc-text);
+  color: var(--qc-canvas);
+}
+
+.qc-analytics .qc-analytics-primary:not(:disabled):hover {
+  background: var(--qc-muted);
+}
+
+@media (max-width: 640px) {
+  .qc-analytics-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-inline: 3px;
+  }
+
+  .qc-analytics :is(.qc-analytics-link, .qc-analytics-filters select, .qc-analytics-filters input[type="date"]) {
+    min-height: 36px;
+  }
+
+  .qc-analytics .qc-analytics-filters :is(.min-w-\[280px\], .min-w-\[300px\]) {
+    min-width: min(100%, 250px);
+  }
+
+  .qc-analytics .qc-analytics-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .qc-analytics .qc-analytics-filter-grid label {
+    min-width: 0;
+  }
+
+  .qc-analytics .qc-analytics-location {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .qc-analytics .qc-analytics-location > div {
+    min-width: 0;
+  }
+
+  .qc-analytics .qc-analytics-period select {
+    min-width: 96px;
+  }
+
+  .qc-analytics .qc-analytics-lab .qc-analytics-date-range {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .qc-analytics .qc-analytics-results .qc-analytics-table :is(td, th).sticky:not(:first-child) {
+    position: static;
+  }
+}

@@ -80,6 +80,19 @@
   align-items: center;
 }
 
+.mobile-report-header { padding-block: 6px; }
+.mobile-report-breadcrumb,.mobile-report-breadcrumb li {
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--ios-text-secondary);
+  font-size: 13px;
+}
+.mobile-report-breadcrumb [aria-current="page"] {
+  color: var(--ios-text-primary);
+  font-weight: 600;
+}
+
 .mobile-h1 {
   font-size: 34px;
   font-weight: 800;

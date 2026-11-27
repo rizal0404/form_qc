@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import {
     AlertTriangle,
     Download,
-    FlaskConical,
     RefreshCw,
     Search,
     SlidersHorizontal,
@@ -287,6 +286,10 @@ export const PsdAnalysisPage: React.FC = () => {
     const content = (() => {
         if (!hasPermission) return <PsdStatePanel kind="PERMISSION_DENIED" />;
         if (metadata.isLoading || catalogQuery.isLoading) return <PsdStatePanel kind="LOADING" />;
+        if (catalogQuery.isError) {
+            const kind = classifyPsdReportError(catalogQuery.error);
+            return <PsdStatePanel kind={kind} description={(catalogQuery.error as Error).message} actionLabel="Coba lagi" onAction={refreshAll} />;
+        }
         if (metadata.isError) {
             return <PsdStatePanel kind="ERROR" title="Metadata produk gagal dimuat" actionLabel="Coba lagi" onAction={refreshAll} />;
         }
@@ -299,10 +302,6 @@ export const PsdAnalysisPage: React.FC = () => {
                     onAction={refreshAll}
                 />
             );
-        }
-        if (catalogQuery.isError) {
-            const kind = classifyPsdReportError(catalogQuery.error);
-            return <PsdStatePanel kind={kind} description={(catalogQuery.error as Error).message} actionLabel="Coba lagi" onAction={refreshAll} />;
         }
         if (!dateRangeValid) {
             return <PsdStatePanel kind="ERROR" title="Rentang tanggal tidak valid" description="Tanggal mulai tidak boleh setelah tanggal akhir." />;
@@ -327,14 +326,11 @@ export const PsdAnalysisPage: React.FC = () => {
     })();
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden pb-6">
-            <section className="shrink-0 rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="qc-analytics-standalone flex min-h-0 flex-1 flex-col gap-4 overflow-hidden pb-6">
+            <section className="qc-analytics-filters shrink-0 rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
                 <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                     <div>
-                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-400">
-                            <FlaskConical size={15} aria-hidden="true" /> PSD Analysis
-                        </div>
-                        <h1 className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+                        <h1 className="qc-analytics-heading text-xl font-bold text-slate-900 dark:text-white">
                             Report distribusi ukuran partikel semen
                         </h1>
                         <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-500 dark:text-slate-400">
@@ -357,7 +353,7 @@ export const PsdAnalysisPage: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => setIsImportOpen(true)}
-                                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+                                className="qc-analytics-primary inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
                             >
                                 <Upload size={14} aria-hidden="true" /> Upload workbook
                             </button>
@@ -381,7 +377,7 @@ export const PsdAnalysisPage: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-6">
+                <div className="qc-analytics-filter-grid mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-6">
                     <label className="text-[11px] font-bold text-slate-500">
                         Plant
                         <select
@@ -500,7 +496,7 @@ export const PsdAnalysisPage: React.FC = () => {
                 </div>
             ) : null}
 
-            <section className="min-h-[360px] flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
+            <section className="qc-analytics-surface qc-analytics-results min-h-[360px] flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
                 {content}
             </section>
 

@@ -1,580 +1,449 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Activity, Database, Server, Calendar, TrendingUp, AlertCircle, CheckCircle2, HardDrive, Info, Clock, ArrowRight } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Activity, AlertCircle, CheckCircle2, Clock, Database, Server } from 'lucide-react';
+import type { EChartsOption, LineSeriesOption } from 'echarts';
 import { useTheme } from '../ThemeProvider';
 import { Chart } from '../ui/Chart';
-import type { EChartsOption } from 'echarts';
 import { supabase } from '../../services/supabaseClient';
+import { api } from '../../services/apiProvider';
 import { qafClinkerService } from '../../services/api/qafClinker';
+import './MainDashboard.css';
 
-interface SimpleStatCardProps {
-    label: string;
-    value: string | number;
-    trend?: string;
-    trendUp?: boolean;
-    icon?: any;
-    color?: string;
-    loading?: boolean;
+const MB = 1024 * 1024;
+const PROJECTION_DAYS = [1, 7, 30];
+const REFRESH_MS = 5 * 60 * 1000;
+const numberFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
+const dateFormat = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' });
+
+const STORAGE = [
+    { key: 'supabase_bytes', label: 'Penyimpanan utama', limit: 500 * MB, icon: Database, symbol: 'circle' },
+    { key: 'neon_bytes', label: 'Arsip (Neon)', limit: 512 * MB, icon: Server, symbol: 'diamond' },
+] as const;
+
+interface StorageDay {
+    date: string;
+    supabase_bytes: number;
+    neon_bytes: number;
 }
-
-const SimpleStatCard: React.FC<SimpleStatCardProps> = ({ label, value, trend, trendUp, icon: Icon, color = "blue", loading = false }) => (
-    <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md transition-all">
-        <div className="flex justify-between items-start mb-4">
-            <div className={`p-3 rounded-xl bg-${color}-50 dark:bg-${color}-900/20 text-${color}-600 dark:text-${color}-400`}>
-                {Icon && <Icon size={20} />}
-            </div>
-            {trend && (
-                <div className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-full ${trendUp ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'}`}>
-                    {trendUp ? <TrendingUp size={12} /> : <TrendingUp size={12} className="rotate-180" />}
-                    {trend}
-                </div>
-            )}
-        </div>
-        <div className="space-y-1">
-            <h4 className="text-slate-500 dark:text-slate-400 text-sm font-medium">{label}</h4>
-            {loading ? (
-                <div className="h-8 w-24 bg-slate-100 dark:bg-slate-700 rounded animate-pulse" />
-            ) : (
-                <div className="text-2xl font-bold text-slate-800 dark:text-slate-100">{value}</div>
-            )}
-        </div>
-    </div>
-);
 
 interface StorageStats {
     supabase_bytes: number | null;
-    supabase_size: string | null;
     neon_bytes: number | null;
-    neon_size: string | null;
     supabase_online: boolean;
     neon_online: boolean;
-    history?: {
-        date: string;
-        supabase_bytes: number;
-        neon_bytes: number;
-    }[];
+    history?: StorageDay[];
 }
 
-// Storage limits (in bytes)
-const SUPABASE_LIMIT_BYTES = 500 * 1024 * 1024; // 500 MB Free tier
-const NEON_LIMIT_BYTES = 512 * 1024 * 1024; // 512 MB Free tier
+type Result<T> =
+    | { status: 'loading' | 'error' }
+    | { status: 'ready'; value: T };
+
+type Connection = 'loading' | 'online' | 'offline' | 'unknown';
 
 const formatBytes = (bytes: number): string => {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    if (bytes < 1024) return `${numberFormat.format(bytes)} B`;
+    if (bytes < MB) return `${numberFormat.format(bytes / 1024)} KB`;
+    if (bytes < 1024 * MB) return `${numberFormat.format(bytes / MB)} MB`;
+    return `${numberFormat.format(bytes / (1024 * MB))} GB`;
 };
 
-const StorageBar = ({ label, icon: Icon, iconColor, usedBytes, limitBytes, isOnline }: {
-    label: string;
-    icon: any;
-    iconColor: string;
-    usedBytes: number | null;
-    limitBytes: number;
-    isOnline: boolean;
-}) => {
-    const percentage = usedBytes !== null ? Math.min((usedBytes / limitBytes) * 100, 100) : 0;
-    const barColor = percentage >= 90 ? 'bg-red-500' : percentage >= 70 ? 'bg-amber-500' : 'bg-emerald-500';
-
+function Status({ state }: { state: Connection }) {
+    const { label, Icon } = {
+        loading: { label: 'Memuat', Icon: Clock },
+        online: { label: 'Aktif', Icon: CheckCircle2 },
+        offline: { label: 'Tidak terhubung', Icon: AlertCircle },
+        unknown: { label: 'Status belum diketahui', Icon: Clock },
+    }[state];
     return (
-        <div className="space-y-2">
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300">
-                    <Icon size={14} className={iconColor} />
-                    {label}
-                </div>
-                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${isOnline ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'}`}>
-                    {isOnline ? 'Online' : 'Offline'}
-                </span>
-            </div>
-            {usedBytes !== null ? (
-                <>
-                    <div className="w-full h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
-                        <div
-                            className={`h-full ${barColor} transition-all duration-500 ease-out rounded-full`}
-                            style={{ width: `${percentage}%` }}
-                        />
-                    </div>
-                    <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
-                        <span>{formatBytes(usedBytes)} / {formatBytes(limitBytes)}</span>
-                        <span className="font-medium">{percentage.toFixed(1)}%</span>
-                    </div>
-                </>
-            ) : (
-                <div className="text-xs text-slate-400 dark:text-slate-500 italic">Memuat...</div>
-            )}
+        <span className="qc-dashboard__status" data-state={state}>
+            <Icon size={15} aria-hidden="true" />
+            {label}
+        </span>
+    );
+}
+
+function Metric({ label, period, result, suffix = '' }: {
+    label: string;
+    period: string;
+    result: Result<number | null>;
+    suffix?: string;
+}) {
+    return (
+        <div className="qc-dashboard__metric" aria-busy={result.status === 'loading'}>
+            <dt>{label}<span>{period}</span></dt>
+            <dd>
+                {result.status === 'loading' && <span className="qc-dashboard__skeleton" role="status" aria-label="Memuat" />}
+                {result.status === 'error' && <span className="qc-dashboard__metric-note" data-error>Gagal memuat</span>}
+                {result.status === 'ready' && (
+                    <>
+                        {result.value === null ? '—' : `${numberFormat.format(result.value)}${suffix}`}
+                        {result.value === null && <span className="qc-dashboard__metric-note">Belum ada data</span>}
+                    </>
+                )}
+            </dd>
         </div>
     );
-};
+}
 
-// Forecasting logic
-const calculateForecast = (history: any[], limit: number, service: 'supabase' | 'neon') => {
-    if (!history || history.length < 2) return null;
+function getForecast(history: StorageDay[], { key, limit }: typeof STORAGE[number]) {
+    const first = history[0];
+    const last = history[history.length - 1];
+    if (!first || !last) return null;
 
-    const sorted = [...history].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-    const oldest = sorted[0];
-    const newest = sorted[sorted.length - 1];
+    const days = (Date.parse(last.date) - Date.parse(first.date)) / 86_400_000;
+    if (days <= 0) return null;
 
-    const bytesKey = service === 'supabase' ? 'supabase_bytes' : 'neon_bytes';
+    const growthPerDay = (last[key] - first[key]) / days;
+    return {
+        growthPerDay,
+        daysUntilFull: growthPerDay > 0 ? Math.max(0, (limit - last[key]) / growthPerDay) : null,
+    };
+}
 
-    // Days between
-    const daysDiff = (new Date(newest.date).getTime() - new Date(oldest.date).getTime()) / (1000 * 60 * 60 * 24);
-    if (daysDiff === 0) return null;
+function StorageUsage({ service, stats, status, forecast }: {
+    service: typeof STORAGE[number];
+    stats: StorageStats | null;
+    status: Connection;
+    forecast: ReturnType<typeof getForecast>;
+}) {
+    const { icon: Icon, label, key, limit } = service;
+    const usedBytes = stats?.[key] ?? null;
+    const percentage = usedBytes === null ? null : (usedBytes / limit) * 100;
+    return (
+        <div className="qc-dashboard__storage-item">
+            <div className="qc-dashboard__storage-heading">
+                <h3><Icon size={17} aria-hidden="true" />{label}</h3>
+                <Status state={status} />
+            </div>
+            {usedBytes === null || percentage === null ? (
+                <p className="qc-dashboard__muted">
+                    {status === 'loading' ? 'Memuat kapasitas…' : 'Kapasitas belum tersedia'}
+                </p>
+            ) : (
+                <>
+                    <div className="qc-dashboard__usage">
+                        <span><strong>{formatBytes(usedBytes)}</strong> / {formatBytes(limit)}</span>
+                        <span>{numberFormat.format(percentage)}%</span>
+                    </div>
+                    <progress aria-label={`Pemakaian ${label.toLowerCase()}`} value={usedBytes} max={limit} />
+                    {percentage >= 70 && (
+                        <p className="qc-dashboard__warning">
+                            <AlertCircle size={14} aria-hidden="true" />
+                            {percentage >= 100 ? 'Kapasitas tercapai' : percentage >= 90 ? 'Mendekati batas' : 'Pemakaian tinggi'}
+                        </p>
+                    )}
+                </>
+            )}
+            <div className="qc-dashboard__forecast">
+                <div>
+                    <span>Estimasi hingga penuh</span>
+                    <strong>{forecast?.daysUntilFull != null ? `${Math.ceil(forecast.daysUntilFull)} hari` : forecast ? 'Tidak bertambah' : '—'}</strong>
+                </div>
+                <div>
+                    <span>Pertumbuhan</span>
+                    <strong>{forecast ? `${numberFormat.format(forecast.growthPerDay / 1024)} KB/hari` : '—'}</strong>
+                </div>
+            </div>
+        </div>
+    );
+}
 
-    const growthPerDay = (newest[bytesKey] - oldest[bytesKey]) / daysDiff;
-
-    if (growthPerDay <= 0) return { growthPerDay, daysUntilFull: Infinity, forecastDate: null };
-
-    const remaining = limit - newest[bytesKey];
-    const daysUntilFull = Math.max(0, remaining / growthPerDay);
-
-    const forecastDate = new Date();
-    forecastDate.setDate(forecastDate.getDate() + daysUntilFull);
-
-    return { growthPerDay, daysUntilFull, forecastDate };
-};
-
-export const MainDashboard: React.FC = () => {
-    const { resolvedTheme } = useTheme();
-    const isDark = resolvedTheme === 'dark';
-
-    const [supabaseStatus, setSupabaseStatus] = useState(true);
-    const [neonStatus, setNeonStatus] = useState(true);
-    const [storageStats, setStorageStats] = useState<StorageStats | null>(null);
-
-    // Data stats state
-    const [qafExport, setQafExport] = useState<number | null>(null);
-    const [qisiScore, setQisiScore] = useState<number | null>(null);
-    const [samplesToday, setSamplesToday] = useState<number | null>(null);
-    const [loadingData, setLoadingData] = useState(true);
+function useDashboardData() {
+    const [connection, setConnection] = useState<Connection>('loading');
+    const [storage, setStorage] = useState<Result<StorageStats | null>>({ status: 'loading' });
+    const [monthly, setMonthly] = useState<Result<{ qaf: number | null; qisi: number | null }>>({ status: 'loading' });
+    const [daily, setDaily] = useState<Result<number | null>>({ status: 'loading' });
 
     useEffect(() => {
-        const checkConnection = async () => {
-            if (!supabase) {
-                // In REST mode, check API health instead
+        let active = true;
+        const poll = (interval: number, request: () => Promise<void>) => {
+            let pending = false;
+            const run = async () => {
+                if (pending) return;
+                pending = true;
                 try {
-                    const res = await fetch('/api/health');
-                    setSupabaseStatus(res.ok);
-                    setNeonStatus(res.ok);
+                    await request();
+                } finally {
+                    pending = false;
+                }
+            };
+            void run();
+            return window.setInterval(run, interval);
+        };
+
+        const intervals = [
+            poll(30_000, async () => {
+                try {
+                    if (supabase) {
+                        const { error } = await supabase.from('plants').select('id').limit(1);
+                        if (error) throw error;
+                    } else {
+                        await api.plants.getAll();
+                    }
+                    if (active) setConnection('online');
                 } catch {
-                    setSupabaseStatus(false);
-                    setNeonStatus(false);
+                    if (active) setConnection('offline');
                 }
-                return;
-            }
-            const { error } = await supabase.from('plants').select('id').limit(1);
-            setSupabaseStatus(!error);
-            setNeonStatus(!error);
-        };
-        checkConnection();
-        const interval = setInterval(checkConnection, 30000);
-        return () => clearInterval(interval);
-    }, []);
-
-    // Fetch storage stats
-    useEffect(() => {
-        if (!supabase) return; // Skip in REST mode - no edge functions
-        const fetchStorageStats = async () => {
-            try {
-                const { data, error } = await supabase.functions.invoke('get-db-stats');
-                if (!error && data) {
-                    setStorageStats(data);
-                    setSupabaseStatus(data.supabase_online);
-                    setNeonStatus(data.neon_online);
+            }),
+            poll(REFRESH_MS, async () => {
+                try {
+                    const { data, error }: { data: StorageStats | null; error: unknown } = await api.functions.invoke('get-db-stats');
+                    if (error) throw error;
+                    if (active) setStorage({ status: 'ready', value: data ?? null });
+                } catch {
+                    if (active) setStorage({ status: 'error' });
                 }
-            } catch (err) {
-                console.error('Failed to fetch storage stats:', err);
-            }
-        };
-
-        fetchStorageStats();
-        // Refresh stats every 5 minutes
-        const interval = setInterval(fetchStorageStats, 5 * 60 * 1000);
-        return () => clearInterval(interval);
-    }, []);
-
-    // Fetch Dashboard Data (QAF, QISI, Samples)
-    useEffect(() => {
-        const fetchDashboardData = async () => {
-            setLoadingData(true);
-            try {
-                const now = new Date();
-                const year = now.getFullYear();
-                const month = now.getMonth() + 1;
-
-                // 1. Fetch QAF & QISI Data
-                const clinkerSamples = await qafClinkerService.getClinkerSamples();
-                const qafData = await qafClinkerService.getQAFClinkerData(clinkerSamples, year, month);
-
-                // Calculate weighted averages or simple averages across all kilns
-                let totalExport = 0;
-                let countExport = 0;
-                let totalQisi = 0;
-                let countQisi = 0;
-
-                qafData.forEach(item => {
-                    if (item.statistics.average.export !== null) {
-                        totalExport += item.statistics.average.export;
-                        countExport++;
-                    }
-                    if (item.statistics.average.qisi !== null) {
-                        totalQisi += item.statistics.average.qisi;
-                        countQisi++;
-                    }
-                });
-
-                setQafExport(countExport > 0 ? parseFloat((totalExport / countExport).toFixed(2)) : null);
-                setQisiScore(countQisi > 0 ? parseFloat((totalQisi / countQisi).toFixed(2)) : null);
-
-                // 2. Fetch Samples Processed Today
-                const startOfDay = new Date();
-                startOfDay.setHours(0, 0, 0, 0);
-
-                if (supabase) {
-                    const { count, error: samplesError } = await supabase
-                        .from('analysis_records')
-                        .select('*', { count: 'exact', head: true })
-                        .gte('scheduled_time', startOfDay.toISOString());
-
-                    if (!samplesError && count !== null) {
-                        setSamplesToday(count);
-                    }
-                } else {
-                    // In REST mode, try API endpoint
-                    try {
-                        const res = await fetch('/api/records/today-count');
-                        if (res.ok) {
-                            const data = await res.json();
-                            setSamplesToday(data.count ?? 0);
-                        }
-                    } catch {
-                        setSamplesToday(0);
-                    }
+            }),
+            poll(REFRESH_MS, async () => {
+                try {
+                    const now = new Date();
+                    const clinkerSamples = await qafClinkerService.getClinkerSamples();
+                    const rows = await qafClinkerService.getQAFClinkerData(clinkerSamples, now.getFullYear(), now.getMonth() + 1);
+                    const average = (field: 'export' | 'qisi') => {
+                        const values = rows.map(row => row.statistics.average[field]).filter(value => value !== null);
+                        return values.length
+                            ? Number((values.reduce((sum, value) => sum + value, 0) / values.length).toFixed(2))
+                            : null;
+                    };
+                    if (active) setMonthly({ status: 'ready', value: { qaf: average('export'), qisi: average('qisi') } });
+                } catch {
+                    if (active) setMonthly({ status: 'error' });
                 }
-
-            } catch (err) {
-                console.error('Error fetching dashboard data:', err);
-            } finally {
-                setLoadingData(false);
-            }
-        };
-
-        fetchDashboardData();
-        // Refresh every 5 minutes
-        const interval = setInterval(fetchDashboardData, 5 * 60 * 1000);
-        return () => clearInterval(interval);
-    }, []);
-
-    const chartOption = useMemo<EChartsOption>(() => {
-        if (!storageStats?.history || storageStats.history.length < 2) return {};
-
-        const historyLength = storageStats.history.length;
-        const labels = [
-            ...storageStats.history.map(h => new Date(h.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })),
-            'Besok', '+7 Hari', '+30 Hari'
+            }),
+            poll(REFRESH_MS, async () => {
+                try {
+                    let value: number | null;
+                    if (supabase) {
+                        const startOfDay = new Date();
+                        startOfDay.setHours(0, 0, 0, 0);
+                        const { count, error } = await supabase
+                            .from('analysis_records')
+                            .select('*', { count: 'exact', head: true })
+                            .gte('scheduled_time', startOfDay.toISOString());
+                        if (error) throw error;
+                        value = count;
+                    } else {
+                        const { http } = await import('../../services/providers/rest/httpClient');
+                        const data = await http.get<{ count: number | null }>('/records/today-count');
+                        value = data?.count ?? null;
+                    }
+                    if (active) setDaily({ status: 'ready', value });
+                } catch {
+                    if (active) setDaily({ status: 'error' });
+                }
+            }),
         ];
+        return () => {
+            active = false;
+            intervals.forEach(interval => window.clearInterval(interval));
+        };
+    }, []);
 
-        const supabaseData = [
-            ...storageStats.history.map(h => h.supabase_bytes),
-            ...[1, 7, 30].map(days => {
-                const fc = calculateForecast(storageStats.history || [], SUPABASE_LIMIT_BYTES, 'supabase');
-                if (!fc) return null;
-                return (storageStats.history![historyLength - 1].supabase_bytes + fc.growthPerDay * days);
+    return { connection, storage, monthly, daily };
+}
+
+function StorageTrend({ history, forecasts, storageStatus }: {
+    history: StorageDay[];
+    forecasts: ReturnType<typeof getForecast>[];
+    storageStatus: Result<StorageStats | null>['status'];
+}) {
+    const { resolvedTheme } = useTheme();
+    const [visible, setVisible] = useState({ supabase_bytes: true, neon_bytes: true });
+    const isDark = resolvedTheme === 'dark';
+    const chartData = useMemo(() => {
+        if (history.length < 2) return null;
+        const actualLabels = history.map(day => dateFormat.format(new Date(day.date)));
+        const labels = [...actualLabels, 'Besok', '+7 hari', '+30 hari'];
+        const actual = STORAGE.map(({ key }) => history.map(row => row[key] / MB));
+        const projected = actual.map((values, index) =>
+            PROJECTION_DAYS.map(days => {
+                const forecast = forecasts[index];
+                return forecast ? (values[values.length - 1] + forecast.growthPerDay * days / MB) : null;
             })
-        ];
-
-        const neonData = [
-            ...storageStats.history.map(h => h.neon_bytes),
-            ...[1, 7, 30].map(days => {
-                const fc = calculateForecast(storageStats.history || [], NEON_LIMIT_BYTES, 'neon');
-                if (!fc) return null;
-                return (storageStats.history![historyLength - 1].neon_bytes + fc.growthPerDay * days);
-            })
-        ];
-
+        );
+        return { labels, actual, projected };
+    }, [history, forecasts]);
+    const chart = useMemo<EChartsOption>(() => {
+        if (!chartData) return {};
+        const { labels, actual, projected } = chartData;
+        const ink = isDark ? '#f4f0e8' : '#202020';
+        const secondary = isDark ? '#c5bdb0' : '#4d4d4d';
+        const gridColor = isDark ? '#463f36' : '#e8e8e8';
+        const colors = [ink, isDark ? '#ff9b75' : '#ae3c10'];
+        const series = STORAGE.flatMap<LineSeriesOption>((service, index) => {
+            if (!visible[service.key]) return [];
+            const values = actual[index];
+            const style = { color: colors[index], width: 2 };
+            return [
+                {
+                    name: `${service.label} · Aktual`,
+                    type: 'line',
+                    symbol: service.symbol,
+                    symbolSize: 6,
+                    itemStyle: { color: colors[index] },
+                    lineStyle: style,
+                    data: values,
+                },
+                {
+                    name: `${service.label} · Proyeksi`,
+                    type: 'line',
+                    symbol: service.symbol,
+                    symbolSize: 6,
+                    itemStyle: { color: colors[index] },
+                    lineStyle: { ...style, type: 'dashed' },
+                    data: [...Array<number | null>(values.length - 1).fill(null), values[values.length - 1], ...projected[index]],
+                },
+            ];
+        });
         return {
+            animation: false,
+            backgroundColor: 'transparent',
+            textStyle: { fontFamily: 'Inter, sans-serif' },
             tooltip: {
                 trigger: 'axis',
-                backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                borderColor: '#e2e8f0',
-                textStyle: { color: '#f8fafc' },
-                formatter: (params: any) => {
-                    let html = `<div style="font-size: 11px; font-weight: bold; margin-bottom: 4px;">${params[0].axisValue}</div>`;
-                    params.forEach((param: any) => {
-                        if (param.value !== null && param.value !== undefined) {
-                            const mbValue = (param.value / (1024 * 1024)).toFixed(2);
-                            html += `
-                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px;">
-                                    <span>${param.marker} ${param.seriesName}:</span>
-                                    <span style="font-weight: bold; font-family: monospace;">${mbValue} MB</span>
-                                </div>
-                            `;
-                        }
-                    });
-                    return html;
-                }
+                confine: true,
+                backgroundColor: isDark ? '#27241f' : '#ffffff',
+                borderColor: gridColor,
+                textStyle: { color: ink, fontSize: 12 },
+                formatter: raw => {
+                    const points = Array.isArray(raw) ? raw : [raw];
+                    const isProjection = points[0]?.dataIndex >= history.length;
+                    const available = points.filter(point =>
+                        typeof point.value === 'number' && (point.seriesName?.endsWith('Proyeksi') === isProjection)
+                    );
+                    return [
+                        labels[points[0]?.dataIndex] ?? '',
+                        ...available.map(point => `${point.marker ?? ''} ${point.seriesName} <strong>${numberFormat.format(point.value as number)} MB</strong>`),
+                    ].join('<br>');
+                },
             },
-            legend: {
-                data: ['Supabase (Hot)', 'Neon (Archive)'],
-                top: 0,
-                textStyle: { color: isDark ? '#94a3b8' : '#64748b', fontSize: 10, fontWeight: 'bold' },
-                icon: 'circle'
-            },
-            grid: {
-                top: 30,
-                right: 20,
-                bottom: 20,
-                left: 10,
-                containLabel: true
-            },
+            grid: { top: 16, right: 12, bottom: 32, left: 8, containLabel: true },
             xAxis: {
                 type: 'category',
                 data: labels,
-                axisLine: { lineStyle: { color: isDark ? '#334155' : '#e2e8f0' } },
-                axisLabel: { color: isDark ? '#94a3b8' : '#64748b', fontSize: 10 },
-                splitLine: { show: false }
+                boundaryGap: true,
+                axisLine: { lineStyle: { color: gridColor } },
+                axisTick: { show: false },
+                axisLabel: { color: secondary, hideOverlap: true, showMinLabel: true, showMaxLabel: true },
             },
             yAxis: {
                 type: 'value',
-                axisLine: { show: false },
-                axisLabel: {
-                    color: isDark ? '#94a3b8' : '#64748b',
-                    fontSize: 10,
-                    formatter: (value: number) => (value / (1024 * 1024)).toFixed(0) + ' MB'
-                },
-                splitLine: { lineStyle: { type: 'dashed', color: isDark ? '#1e293b' : '#f1f5f9' } }
+                axisLabel: { color: secondary, formatter: '{value} MB' },
+                splitLine: { lineStyle: { color: gridColor } },
             },
-            series: [
-                {
-                    name: 'Supabase (Hot)',
-                    type: 'line',
-                    data: supabaseData.map((val, idx) => ({
-                        value: val,
-                        itemStyle: { opacity: idx >= historyLength ? 0 : 1 }
-                    })),
-                    itemStyle: { color: '#10b981' },
-                    lineStyle: {
-                        width: 2,
-                        color: '#10b981',
-                    },
-                    areaStyle: {
-                        color: {
-                            type: 'linear',
-                            x: 0, y: 0, x2: 0, y2: 1,
-                            colorStops: [
-                                { offset: 0, color: 'rgba(16, 185, 129, 0.2)' },
-                                { offset: 1, color: 'rgba(16, 185, 129, 0)' }
-                            ]
-                        }
-                    },
-                    symbol: 'circle',
-                    symbolSize: 6,
-                    connectNulls: true
-                },
-                {
-                    name: 'Neon (Archive)',
-                    type: 'line',
-                    data: neonData.map((val, idx) => ({
-                        value: val,
-                        itemStyle: { opacity: idx >= historyLength ? 0 : 1 }
-                    })),
-                    itemStyle: { color: '#3b82f6' },
-                    lineStyle: {
-                        width: 2,
-                        color: '#3b82f6',
-                    },
-                    areaStyle: {
-                        color: {
-                            type: 'linear',
-                            x: 0, y: 0, x2: 0, y2: 1,
-                            colorStops: [
-                                { offset: 0, color: 'rgba(59, 130, 246, 0.2)' },
-                                { offset: 1, color: 'rgba(59, 130, 246, 0)' }
-                            ]
-                        }
-                    },
-                    symbol: 'circle',
-                    symbolSize: 6,
-                    connectNulls: true
-                }
-            ]
+            series,
         };
-    }, [storageStats, isDark]);
+    }, [chartData, history.length, isDark, visible]);
 
     return (
-        <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            {/* Header Section */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <section className="qc-dashboard__chart" aria-labelledby="qc-storage-trend">
+            <h2 id="qc-storage-trend">Tren penyimpanan</h2>
+            {chartData ? (
+                <>
+                    <p className="qc-dashboard__muted">
+                        {chartData.labels[0]} – {chartData.labels[history.length - 1]} · MB · Proyeksi 30 hari
+                    </p>
+                    <ul className="qc-dashboard__legend" aria-label="Legenda grafik">
+                        {STORAGE.map(({ key, label }, index) => (
+                            <li key={key}>
+                                <button
+                                    type="button"
+                                    aria-pressed={visible[key]}
+                                    onClick={() => setVisible(current => ({ ...current, [key]: !current[key] }))}
+                                >
+                                    <span className={index === 0 ? 'qc-dashboard__point' : 'qc-dashboard__point qc-dashboard__point--archive'} />
+                                    {label}
+                                </button>
+                            </li>
+                        ))}
+                        <li><span className="qc-dashboard__line" />Aktual</li>
+                        <li><span className="qc-dashboard__line qc-dashboard__line--projected" />Proyeksi</li>
+                    </ul>
+                    <div className="qc-dashboard__plot" aria-hidden="true">
+                        <Chart option={chart} height="100%" />
+                    </div>
+                    <details className="qc-dashboard__chart-data">
+                        <summary>Lihat data grafik</summary>
+                        <div className="qc-dashboard__table-scroll" tabIndex={0} role="region" aria-label="Data grafik yang dapat digulir">
+                            <table aria-label="Tren penyimpanan dalam MB">
+                                <thead><tr><th scope="col">Periode</th><th scope="col">Jenis</th><th scope="col">Utama (MB)</th><th scope="col">Arsip (MB)</th></tr></thead>
+                                <tbody>
+                                    {chartData.labels.map((label, index) => {
+                                        const isProjection = index >= history.length;
+                                        const values = isProjection ? chartData.projected : chartData.actual;
+                                        const row = isProjection ? index - history.length : index;
+                                        return <tr key={index}>
+                                            <th scope="row">{label}</th>
+                                            <td>{isProjection ? 'Proyeksi' : 'Aktual'}</td>
+                                            {values.map((series, service) => <td key={STORAGE[service].key}>{series[row] == null ? '—' : numberFormat.format(series[row])}</td>)}
+                                        </tr>;
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                </>
+            ) : (
+                <div className="qc-dashboard__chart-placeholder" aria-busy={storageStatus === 'loading'}>
+                    {storageStatus === 'loading' ? <Clock size={22} aria-hidden="true" /> : <AlertCircle size={22} aria-hidden="true" />}
+                    <p>{storageStatus === 'error' ? 'Gagal memuat riwayat penyimpanan' : storageStatus === 'loading' ? 'Memuat riwayat penyimpanan…' : 'Belum ada data tren'}</p>
+                    {storageStatus === 'ready' && <span>Tren memerlukan minimal dua hari pencatatan.</span>}
+                </div>
+            )}
+        </section>
+    );
+}
+
+export function MainDashboard() {
+    const { connection, storage, monthly, daily } = useDashboardData();
+    const stats = storage.status === 'ready' ? storage.value : null;
+    const history = useMemo(() => [...(stats?.history ?? [])].sort((a, b) => Date.parse(a.date) - Date.parse(b.date)), [stats]);
+    const forecasts = useMemo(() => STORAGE.map(service => getForecast(history, service)), [history]);
+    const storageConnection = (state: boolean | undefined): Connection => {
+        if (storage.status === 'loading') return 'loading';
+        if (state === undefined) return 'unknown';
+        return state ? 'online' : 'offline';
+    };
+    const qaf: Result<number | null> = monthly.status === 'ready' ? { status: 'ready', value: monthly.value.qaf } : monthly;
+    const qisi: Result<number | null> = monthly.status === 'ready' ? { status: 'ready', value: monthly.value.qisi } : monthly;
+
+    return (
+        <div className="qc-dashboard" data-qc-theme="refero">
+            <header className="qc-dashboard__header">
                 <div>
-                    <h2 className="text-3xl font-bold text-slate-800 dark:text-slate-100 mb-2">Ringkasan Dasbor</h2>
-                    <p className="text-slate-500 dark:text-slate-400">Selamat datang kembali! Berikut adalah ringkasan aktivitas laboratorium hari ini.</p>
+                    <h1>Ringkasan Dasbor</h1>
+                    <p>Mutu klinker, aktivitas sampel, dan kapasitas penyimpanan.</p>
                 </div>
-                <div className="flex gap-2">
-                    {/* System Status Indicators moved here */}
-                    <div className="flex items-center gap-2 bg-white dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm transition-colors">
-                        <div className={`w-2 h-2 rounded-full ${supabaseStatus ? 'bg-emerald-500' : 'bg-red-500'}`} />
-                        <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Aktif</span>
-                    </div>
+                <div className="qc-dashboard__connection" role="status">
+                    <Activity size={16} aria-hidden="true" />
+                    <span>Status layanan:</span>
+                    <Status state={connection} />
                 </div>
-            </div>
+            </header>
 
-            {/* Status Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <SimpleStatCard
-                    label="QAF Clinker Export (Bulan)"
-                    value={qafExport !== null ? `${qafExport}%` : "0%"}
-                    icon={Activity}
-                    color="blue"
-                    loading={loadingData}
-                />
-                <SimpleStatCard
-                    label="QISI Score (Bulan)"
-                    value={qisiScore !== null ? `${qisiScore}%` : "0%"}
-                    icon={TrendingUp}
-                    color="violet"
-                    loading={loadingData}
-                />
-                <SimpleStatCard
-                    label="Sampel Diproses (Hari Ini)"
-                    value={samplesToday ?? 0}
-                    icon={Database}
-                    color="emerald"
-                    loading={loadingData}
-                />
-                {/* Storage Status Section with progress bars */}
-                <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm transition-colors">
-                    <div className="flex items-center gap-2 mb-4">
-                        <HardDrive size={16} className="text-slate-600 dark:text-slate-400" />
-                        <h4 className="text-slate-700 dark:text-slate-200 text-sm font-semibold">Penyimpanan Database</h4>
-                    </div>
-                    <div className="space-y-4">
-                        <StorageBar
-                            label="Penyimpanan Utama (Hot)"
-                            icon={Database}
-                            iconColor="text-emerald-500"
-                            usedBytes={storageStats?.supabase_bytes ?? null}
-                            limitBytes={SUPABASE_LIMIT_BYTES}
-                            isOnline={supabaseStatus}
+            <section className="qc-dashboard__metrics" aria-label="Indikator laboratorium">
+                <dl>
+                    <Metric label="QAF Klinker Ekspor" period="Bulan ini" result={qaf} suffix="%" />
+                    <Metric label="Skor QISI" period="Bulan ini" result={qisi} suffix="%" />
+                    <Metric label="Sampel diproses" period="Hari ini" result={daily} />
+                </dl>
+                <p>QAF dan QISI mencakup sampel klinker yang tersedia.</p>
+            </section>
+
+            <div className="qc-dashboard__storage-grid">
+                <StorageTrend history={history} forecasts={forecasts} storageStatus={storage.status} />
+                <section className="qc-dashboard__storage" aria-labelledby="qc-storage-heading">
+                    <h2 id="qc-storage-heading">Kapasitas penyimpanan</h2>
+                    {STORAGE.map((service, index) => (
+                        <StorageUsage
+                            key={service.key}
+                            service={service}
+                            stats={stats}
+                            status={storageConnection(index === 0 ? stats?.supabase_online : stats?.neon_online)}
+                            forecast={forecasts[index]}
                         />
-                        <StorageBar
-                            label="Arsip Lama (Cold)"
-                            icon={Server}
-                            iconColor="text-blue-500"
-                            usedBytes={storageStats?.neon_bytes ?? null}
-                            limitBytes={NEON_LIMIT_BYTES}
-                            isOnline={neonStatus}
-                        />
-                    </div>
-                </div>
-            </div>
-
-            {/* Storage Trend & Forecast Section */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Main Trend Chart */}
-                <div className="lg:col-span-2 bg-white dark:bg-slate-800 rounded-3xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm transition-colors">
-                    <div className="flex items-center justify-between mb-6">
-                        <div className="flex items-center gap-3">
-                            <div className="p-2 bg-slate-100 dark:bg-slate-700 rounded-xl transition-colors">
-                                <TrendingUp size={20} className="text-slate-600 dark:text-slate-300" />
-                            </div>
-                            <div>
-                                <h3 className="font-bold text-slate-800 dark:text-slate-100">Tren & Prognosa Penyimpanan</h3>
-                                <p className="text-xs text-slate-500 dark:text-slate-400">Pertumbuhan data dan prediksi kapasitas database.</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="h-72 w-full relative">
-                        {storageStats?.history && storageStats.history.length > 1 ? (
-                            <Chart option={chartOption} height="100%" />
-                        ) : (
-                            <div className="h-full flex items-center justify-center text-slate-400 dark:text-slate-500 italic bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 transition-colors">
-                                <div className="text-center">
-                                    <Clock size={24} className="mx-auto mb-2 opacity-20" />
-                                    <p>Menunggu data historis untuk forecast...</p>
-                                    <p className="text-[10px] mt-1">(Dibutuhkan minimal 2 hari pencatatan)</p>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                {/* Forecast Insights */}
-                <div className="space-y-6">
-                    <div className="bg-white dark:bg-slate-800 rounded-3xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm h-full transition-colors">
-                        <div className="flex items-center gap-2 mb-4">
-                            <Info size={16} className="text-slate-400 dark:text-slate-500" />
-                            <h4 className="text-slate-800 dark:text-slate-200 text-sm font-bold uppercase tracking-wider">Estimasi Kapasitas</h4>
-                        </div>
-
-                        <div className="space-y-6">
-                            {/* Supabase Forecast */}
-                            {(() => {
-                                const fc = calculateForecast(storageStats?.history || [], SUPABASE_LIMIT_BYTES, 'supabase');
-                                const percentUsed = storageStats?.supabase_bytes ? (storageStats.supabase_bytes / SUPABASE_LIMIT_BYTES) * 100 : 0;
-
-                                return (
-                                    <div className="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100/50 dark:border-emerald-800/20 transition-colors">
-                                        <div className="flex items-center gap-2 mb-3">
-                                            <Database size={14} className="text-emerald-600 dark:text-emerald-400" />
-                                            <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 uppercase">Supabase (Hot)</span>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <div className="text-2xl font-black text-emerald-900 dark:text-emerald-100 leading-none">
-                                                {fc?.daysUntilFull === Infinity ? 'Aman' :
-                                                    fc ? `${Math.ceil(fc.daysUntilFull)} Hari` : '--'}
-                                            </div>
-                                            <div className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 uppercase flex items-center gap-1">
-                                                <Clock size={10} /> Sisa Hingga Penuh
-                                            </div>
-                                        </div>
-                                        <div className="mt-4 pt-4 border-t border-emerald-100 dark:border-emerald-800/30 flex items-center justify-between">
-                                            <div className="text-[10px] text-emerald-700/60 dark:text-emerald-400/60 font-bold uppercase">Growth: <span className="text-emerald-800 dark:text-emerald-300">{(fc?.growthPerDay ? fc.growthPerDay / 1024 : 0).toFixed(1)} KB/Hr</span></div>
-                                            <div className="text-[10px] text-emerald-700/60 dark:text-emerald-400/60 font-bold uppercase">Limit: <span className="text-emerald-800 dark:text-emerald-300">500 MB</span></div>
-                                        </div>
-                                    </div>
-                                );
-                            })()}
-
-                            {/* Neon Forecast */}
-                            {(() => {
-                                const fc = calculateForecast(storageStats?.history || [], NEON_LIMIT_BYTES, 'neon');
-                                return (
-                                    <div className="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-900/10 border border-blue-100/50 dark:border-blue-800/20 transition-colors">
-                                        <div className="flex items-center gap-2 mb-3">
-                                            <Server size={14} className="text-blue-600 dark:text-blue-400" />
-                                            <span className="text-xs font-bold text-blue-800 dark:text-blue-300 uppercase">Neon (Archive)</span>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <div className="text-2xl font-black text-blue-900 dark:text-blue-100 leading-none">
-                                                {fc?.daysUntilFull === Infinity ? 'Aman' :
-                                                    fc ? `${Math.ceil(fc.daysUntilFull)} Hari` : '--'}
-                                            </div>
-                                            <div className="text-[10px] font-medium text-blue-600 dark:text-blue-400 uppercase flex items-center gap-1">
-                                                <Clock size={10} /> Sisa Hingga Penuh
-                                            </div>
-                                        </div>
-                                        <div className="mt-4 pt-4 border-t border-blue-100 dark:border-blue-800/30 flex items-center justify-between">
-                                            <div className="text-[10px] text-blue-700/60 dark:text-blue-400/60 font-bold uppercase">Growth: <span className="text-blue-800 dark:text-blue-300">{(fc?.growthPerDay ? fc.growthPerDay / 1024 : 0).toFixed(1)} KB/Hr</span></div>
-                                            <div className="text-[10px] text-blue-700/60 dark:text-blue-400/60 font-bold uppercase">Limit: <span className="text-blue-800 dark:text-blue-300">512 MB</span></div>
-                                        </div>
-                                    </div>
-                                );
-                            })()}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Additional content */}
-            <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-8 text-white relative overflow-hidden">
-                <div className="relative z-10 max-w-xl">
-                    <h3 className="text-2xl font-bold mb-4">Pusat Analisis Kualitas</h3>
-                    <p className="text-slate-300 mb-6">Akses tren waktu nyata, laporan histogram, dan metrik kualitas terperinci untuk semua unit produksi.</p>
-                </div>
-                <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-                <div className="absolute bottom-0 left-0 w-64 h-64 bg-violet-500/20 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2" />
+                    ))}
+                </section>
             </div>
         </div>
     );
-};
+}

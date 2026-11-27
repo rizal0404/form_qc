@@ -13,11 +13,12 @@ interface Props {
   exportLogs: ExportLog[];
   timeSettings: TimeSettings | null;
   samples: SampleDefinition[];
+  isAdmin: boolean;
   onRefresh: () => void;
   showMessage: (type: 'success' | 'error', text: string) => void;
 }
 
-export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettings, samples, onRefresh, showMessage }) => {
+export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettings, samples, isAdmin, onRefresh, showMessage }) => {
   const [backupSyncLogs, setBackupSyncLogs] = useState<ArchivingLog[]>([]);
   const [runningSync, setRunningSync] = useState(false);
 
@@ -155,11 +156,10 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
     }
 
     const confirmed = window.confirm(
-      `⚠️ PERINGATAN: Anda akan menghapus ${cleanupPreview.count.toLocaleString()} records dari Supabase.\n\n` +
+      `⚠️ PERINGATAN: Anda akan menghapus ${cleanupPreview.count.toLocaleString()} record dari database.\n\n` +
       `Data yang dihapus:\n` +
       `• Sebelum: ${new Date(cleanupDate).toLocaleDateString('id-ID')}\n` +
       `• Sample: ${cleanupSampleId ? samples.find(s => s.id === cleanupSampleId)?.name : 'Semua Sample'}\n\n` +
-      `Backup data tetap tersimpan di Neon database.\n\n` +
       `Lanjutkan penghapusan?`
     );
 
@@ -421,8 +421,8 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
         </div>
       </div>
 
-      {/* Data Cleanup Section - NEW */}
-      <div>
+      {/* Data Cleanup */}
+      <div hidden={!isAdmin}>
         <h3 className="text-lg font-bold text-gray-800 dark:text-white mb-3 flex items-center gap-2 transition-colors">
           <Trash2 size={20} className="text-rose-600 dark:text-rose-400" /> Data Cleanup
         </h3>
@@ -432,8 +432,7 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
               <AlertTriangle size={24} />
             </div>
             <div>
-              <p className="text-sm text-rose-800 dark:text-rose-200 font-bold transition-colors">Hati-hati: Menghapus data akan menghilangkannya dari Supabase secara permanen.</p>
-              <p className="text-xs text-rose-700/80 dark:text-rose-400/80 mt-1 transition-colors leading-relaxed">Backup data tetap tersimpan di Neon database untuk recovery operasional jika diperlukan.</p>
+              <p className="text-sm text-rose-800 dark:text-rose-200 font-bold transition-colors">Record yang dipilih akan dihapus permanen dari database aktif.</p>
             </div>
           </div>
 
@@ -477,7 +476,7 @@ export const System: React.FC<Props> = ({ googleSettings, exportLogs, timeSettin
             </div>
           )}
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <button
               onClick={handlePreviewCleanup}
               disabled={!cleanupDate || isPreviewing}

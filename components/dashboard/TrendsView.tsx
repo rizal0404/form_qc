@@ -701,7 +701,7 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
         });
     }, [comparisonMode, comparisonSampleOptions, parametersBySampleId]);
 
-    if (!activeSample) return <div className="p-8 text-gray-500 dark:text-slate-400 text-center bg-white dark:bg-slate-900/50 rounded-3xl m-6 border border-slate-200 dark:border-slate-800 transition-colors">Please select a sample stream to view trends.</div>;
+    if (!activeSample) return <div className="qc-analytics-empty p-8 text-gray-500 dark:text-slate-400 text-center bg-white dark:bg-slate-900/50 rounded-3xl m-6 border border-slate-200 dark:border-slate-800 transition-colors">Please select a sample stream to view trends.</div>;
 
     const currentVisibleParams = visibleParams[activeSample.id] || sampleParams.map(p => p.code);
 
@@ -810,10 +810,12 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
     })();
 
     return (
-        <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm m-6 animate-fade-in-up transition-colors">
-            <div className="mb-4 flex items-center">
+        <div className="qc-analytics-trends p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm m-6 transition-colors">
+            <div className="qc-analytics-switcher mb-4 flex items-center">
                 <div className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center gap-1 transition-colors">
                     <button
+                        type="button"
+                        aria-pressed={activeView === 'trend'}
                         onClick={() => setActiveView('trend')}
                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeView === 'trend'
                             ? 'bg-blue-600 text-white shadow-md'
@@ -824,6 +826,8 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                         Trend
                     </button>
                     <button
+                        type="button"
+                        aria-pressed={activeView === 'comparison'}
                         onClick={() => setActiveView('comparison')}
                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeView === 'comparison'
                             ? 'bg-blue-600 text-white shadow-md'
@@ -835,14 +839,15 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                     </button>
                 </div>
             </div>
-            <div className="mb-8 p-4 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-inner transition-colors">
+            <div className="qc-analytics-filters qc-analytics-trend-filters mb-8 p-4 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-inner transition-colors">
                 {/* Location Filters */}
-                <div className="flex flex-wrap items-start gap-3">
+                <div className="qc-analytics-location flex flex-wrap items-start gap-3">
                     <div className="flex flex-col min-w-[120px]">
-                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Plant</span>
+                        <span className="qc-analytics-filter-label text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Plant</span>
                         <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 shadow-sm">
                             <Factory size={14} className="text-slate-400 dark:text-slate-500 shrink-0" />
                             <select
+                                aria-label="Plant"
                                 value={selectedPlantId}
                                 onChange={e => setSelectedPlantId(e.target.value)}
                                 className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer w-full"
@@ -853,10 +858,11 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                     </div>
 
                     <div className="flex flex-col min-w-[120px]">
-                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Unit</span>
+                        <span className="qc-analytics-filter-label text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Unit</span>
                         <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 shadow-sm">
                             <Layers size={14} className="text-slate-400 dark:text-slate-500 shrink-0" />
                             <select
+                                aria-label="Unit"
                                 value={selectedUnitId}
                                 onChange={e => setSelectedUnitId(e.target.value)}
                                 className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer w-full"
@@ -867,9 +873,10 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                     </div>
 
                     <div className="flex flex-col min-w-[120px]">
-                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Sub-Unit</span>
+                        <span className="qc-analytics-filter-label text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Sub-Unit</span>
                         <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 shadow-sm">
                             <select
+                                aria-label="Subunit"
                                 value={selectedSubUnitId}
                                 onChange={e => setSelectedSubUnitId(e.target.value)}
                                 className="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer w-full"
@@ -880,10 +887,11 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                     </div>
 
                     <div className="flex flex-col min-w-[160px]">
-                        <span className="text-[10px] font-bold text-blue-400 dark:text-blue-500 uppercase tracking-wider ml-1">Sample Stream</span>
+                        <span className="qc-analytics-filter-label text-[10px] font-bold text-blue-400 dark:text-blue-500 uppercase tracking-wider ml-1">Sample Stream</span>
                         <div className="flex items-center gap-2 bg-blue-50/50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-900/30 rounded-lg px-2 py-1.5 shadow-sm">
                             <FlaskConical size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />
                             <select
+                                aria-label="Sampel"
                                 value={selectedSampleId}
                                 onChange={e => setSelectedSampleId(e.target.value)}
                                 className="bg-transparent text-xs font-bold text-blue-700 dark:text-blue-400 outline-none cursor-pointer w-full"
@@ -894,10 +902,10 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                     </div>
                 </div>
 
-                <div className="flex-1 min-w-[280px]">
+                <div className="qc-analytics-parameters flex-1 min-w-[280px]">
                     {activeView === 'trend' ? (
                         <div className="flex flex-col">
-                            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Parameters</span>
+                            <span className="qc-analytics-filter-label text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Parameters</span>
                             <MultiSelect
                                 options={sampleParams.map(p => ({ value: p.code, label: p.name }))}
                                 value={currentVisibleParams}
@@ -1102,13 +1110,14 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                 </div>
 
                 {/* Date Range & Chart Type Filters */}
-                <div className="flex items-start gap-3 shrink-0 ml-auto">
+                <div className="qc-analytics-period flex items-start gap-3 shrink-0 ml-auto">
                     <div className="flex flex-col">
-                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Horizon</span>
-                        <div className="flex items-center gap-2">
+                        <span className="qc-analytics-filter-label text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Horizon</span>
+                        <div className="qc-analytics-range flex items-center gap-2">
                             <div className="relative group flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 shadow-sm transition-colors h-[38px]">
                                 <Calendar size={14} className="text-slate-400 dark:text-slate-500" />
                                 <select
+                                    aria-label="Periode"
                                     value={dateRange}
                                     onChange={(e) => setDateRange(e.target.value as 'today' | 'week' | 'month' | 'custom')}
                                     className="bg-transparent text-xs font-medium text-slate-700 dark:text-slate-200 outline-none cursor-pointer min-w-[120px]"
@@ -1121,9 +1130,10 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                             </div>
 
                             {dateRange === 'custom' && (
-                                <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 shadow-sm animate-in fade-in slide-in-from-right-4 duration-300 transition-colors h-[38px]">
+                                <div className="qc-analytics-date-range flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 shadow-sm animate-in fade-in slide-in-from-right-4 duration-300 transition-colors h-[38px]">
                                     <input
                                         type="date"
+                                        aria-label="Tanggal awal tren"
                                         value={customStartDate}
                                         onChange={e => setCustomStartDate(e.target.value)}
                                         className="text-xs text-slate-600 dark:text-slate-300 bg-transparent outline-none"
@@ -1131,6 +1141,7 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                                     <span className="text-slate-300 dark:text-slate-600">-</span>
                                     <input
                                         type="date"
+                                        aria-label="Tanggal akhir tren"
                                         value={customEndDate}
                                         onChange={e => setCustomEndDate(e.target.value)}
                                         className="text-xs text-slate-600 dark:text-slate-300 bg-transparent outline-none"
@@ -1142,9 +1153,11 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
 
                     {activeView === 'trend' && (
                         <div className="flex flex-col">
-                            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Type</span>
+                            <span className="qc-analytics-filter-label text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Type</span>
                             <div className="flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-colors h-[38px]">
                                 <button
+                                    type="button"
+                                    aria-pressed={chartType === 'line'}
                                     onClick={() => setChartType('line')}
                                     className={`p-1.5 rounded-lg transition-all ${chartType === 'line'
                                         ? 'bg-blue-600 text-white shadow-md'
@@ -1155,6 +1168,8 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                                     <LineChart size={16} />
                                 </button>
                                 <button
+                                    type="button"
+                                    aria-pressed={chartType === 'boxplot'}
                                     onClick={() => setChartType('boxplot')}
                                     className={`p-1.5 rounded-lg transition-all ${chartType === 'boxplot'
                                         ? 'bg-blue-600 text-white shadow-md'
@@ -1343,10 +1358,10 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                 document.body
             )}
 
-            <div className={`${activeView === 'trend' ? 'grid grid-cols-1 md:grid-cols-2' : 'block'} gap-6 relative`}>
+            <div className={`qc-analytics-chart-grid ${activeView === 'trend' ? 'grid grid-cols-1 md:grid-cols-2' : 'block'} gap-6 relative`}>
                 {/* Loading overlay for extended date range fetch */}
                 {isLoadingExtended && (
-                    <div className="absolute inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-10 flex items-center justify-center rounded-2xl">
+                    <div className="qc-analytics-chart-loading absolute inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-10 flex items-center justify-center rounded-2xl">
                         <div className="flex flex-col items-center gap-3">
                             <Loader2 size={32} className="text-blue-500 animate-spin" />
                             <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Loading data...</span>
@@ -1368,7 +1383,7 @@ export const TrendsView: React.FC<Props> = ({ plants, units, subUnits, samples, 
                             height={420}
                         />
                     ) : (
-                        <div className="text-center py-14 text-slate-400 dark:text-slate-500 italic border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
+                        <div className="qc-analytics-empty text-center py-14 text-slate-400 dark:text-slate-500 italic border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
                             Pilih parameter atau tambahkan seri untuk menampilkan komparasi trend.
                         </div>
                     )

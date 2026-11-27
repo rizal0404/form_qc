@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Save, Activity, CheckCircle2, Clock, FlaskConical, AlertCircle, BarChart3, Lock, ShieldCheck, FileEdit, AlertTriangle, Plus, Trash2 } from 'lucide-react';
 import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator, UserRole, AccessRules, ParameterCategory, DirectionValues, SiloDestination, DustDestination, QualityTarget } from '../types';
@@ -14,7 +14,9 @@ interface Props {
     record: AnalysisRecord | null;
     sampleDef: SampleDefinition | null;
     parameters: AnalysisParameter[];
-    onSave: (record: AnalysisRecord) => void;
+    onSave: (record: AnalysisRecord) => boolean | Promise<boolean>;
+    saving?: boolean;
+    saveError?: boolean;
     defaultOperator?: string;
     defaultShift?: string;
     onSessionUpdate?: (operator: string, shift: string) => void;
@@ -43,6 +45,7 @@ interface ChemicalInputProps {
 const ChemicalInput = React.forwardRef<HTMLInputElement, ChemicalInputProps>(
     ({ label, value, onChange, onKeyDown, onPaste, placeholder, min, max, disabled }, ref) => {
 
+        const inputId = useId();
         // For validation visual cues only
         const numVal = parseFloat(value as string);
         const isInvalid = (min !== undefined && !isNaN(numVal) && numVal < min) || (max !== undefined && !isNaN(numVal) && numVal > max);
@@ -50,11 +53,13 @@ const ChemicalInput = React.forwardRef<HTMLInputElement, ChemicalInputProps>(
         return (
             <div className="flex flex-col gap-1.5">
                 <div className="flex justify-between items-center px-1">
-                    <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider transition-colors">{label}</label>
+                    <label htmlFor={inputId} className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider transition-colors">{label}</label>
                     {isInvalid && <span className="text-[9px] text-red-500 font-bold bg-red-50 dark:bg-red-900/30 px-1.5 py-0.5 rounded transition-colors">Range: {min}-{max}</span>}
                 </div>
                 <div className="relative group">
                     <input
+                        id={inputId}
+                        aria-invalid={isInvalid || undefined}
                         ref={ref}
                         type="text"
                         inputMode="decimal"
@@ -133,7 +138,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ label, value, unit, min, max })
 export const AnalysisModal: React.FC<Props> = ({
     isOpen, onClose, record, sampleDef, parameters, onSave,
     defaultOperator, defaultShift, onSessionUpdate, userRole, userFullName, userId, userAccessRules,
-    onNavigate
+    onNavigate, saving = false, saveError = false,
 }) => {
     const [qualityValues, setQualityValues] = useState<Record<string, number | string | null>>({});
     const [productionValues, setProductionValues] = useState<Record<string, number | string | null>>({});
@@ -143,7 +148,13 @@ export const AnalysisModal: React.FC<Props> = ({
     const [operator, setOperator] = useState('');
     const [shift, setShift] = useState('');
     const [notes, setNotes] = useState('');
-    const [animate, setAnimate] = useState(false);
+    const [validationMessage, setValidationMessage] = useState('');
+    const panel = useRef<HTMLDivElement>(null);
+    const closeButton = useRef<HTMLButtonElement>(null);
+    const titleId = useId();
+    useEffect(() => {
+        if (isOpen) closeButton.current?.focus();
+    }, [isOpen]);
 
     const [shifts, setShifts] = useState<Shift[]>([]);
     const [operators, setOperators] = useState<Operator[]>([]);
@@ -195,7 +206,6 @@ export const AnalysisModal: React.FC<Props> = ({
 
     useEffect(() => {
         if (isOpen) {
-            setTimeout(() => setAnimate(true), 10);
             const fetchOrgData = async () => {
                 const [sData, oData] = await Promise.all([
                     api.org.getShifts(),
@@ -226,8 +236,7 @@ export const AnalysisModal: React.FC<Props> = ({
             };
             fetchDirectionOptions();
         } else {
-            setAnimate(false);
-        }
+            }
     }, [isOpen]);
 
     useEffect(() => {
@@ -377,8 +386,38 @@ export const AnalysisModal: React.FC<Props> = ({
         }
     }, [qualityValues, productionValues, parameters]);
 
-    if (!isOpen && !animate) return null;
-    if (!record || !sampleDef) return null;
+    // Keyboard Navigation Listener
+    useEffect(() => {
+        if (!isOpen || !onNavigate) return;
+
+        const handleKeyDown = (e: KeyboardEvent) => {
+            // Ignore if focus is in an input/textarea/select
+            const target = e.target as HTMLElement;
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) && !e.ctrlKey && !e.altKey) return;
+
+            switch (e.key) {
+                case 'ArrowUp':
+                    e.preventDefault();
+                    onNavigate('up');
+                    break;
+                case 'ArrowDown':
+                    e.preventDefault();
+                    onNavigate('down');
+                    break;
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    onNavigate('left');
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    onNavigate('right');
+                    break;
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [isOpen, onNavigate]);
 
     const handleInputChange = (code: string, value: string, type: 'quality' | 'production') => {
         if (value === '' || /^-?\d*\.?\d*$/.test(value)) {
@@ -391,6 +430,8 @@ export const AnalysisModal: React.FC<Props> = ({
     const manualProdParams = useMemo(() => parameters.filter(p => p.parameter_type === 'production_input'), [parameters]);
     const calcQualityParams = useMemo(() => parameters.filter(p => (p.parameter_type === 'quality' || !p.parameter_type) && p.is_calculated), [parameters]);
     const calcProdParams = useMemo(() => parameters.filter(p => p.parameter_type === 'production_calculated'), [parameters]);
+
+    if (!isOpen || !record || !sampleDef) return null;
 
     // Category detection for direction inputs
     const category = sampleDef?.category?.toLowerCase() || '';
@@ -453,8 +494,7 @@ export const AnalysisModal: React.FC<Props> = ({
         });
     };
 
-    const executeSave = (abnormalitiesToSave: AbnormalityRecord[] = selectedAbnormalities) => {
-        setAnimate(false);
+    const executeSave = async (abnormalitiesToSave: AbnormalityRecord[] = selectedAbnormalities) => {
 
         const finalQualityValues: Record<string, number | null> = {};
         Object.entries(qualityValues).forEach(([k, v]) => {
@@ -476,43 +516,41 @@ export const AnalysisModal: React.FC<Props> = ({
             }
         });
 
-        if (onSessionUpdate && (operator !== defaultOperator || shift !== defaultShift)) {
-            onSessionUpdate(operator, shift);
+        // Auto-calculate shift from scheduled_time for consistency
+        const calculatedShift = getShiftNameForTime(new Date(record.scheduled_time), shifts);
+        const finalShift = calculatedShift || shift; // Fallback to manual selection if no match
+
+        const abnormalityIds = abnormalitiesToSave.map(a => a.id);
+
+        const payload = {
+            ...record,
+            values: finalQualityValues,
+            production_values: finalProductionValues,
+            direction_values: directionValues,
+            status: status as any,
+            shift: finalShift,
+            operator,
+            notes,
+            collected_time: new Date().toISOString(),
+            _abnormalityIds: abnormalityIds
+        };
+        if (await onSave(payload)) {
+            if (onSessionUpdate && (operator !== defaultOperator || shift !== defaultShift)) {
+                onSessionUpdate(operator, shift);
+            }
         }
 
-        setTimeout(() => {
-            // Auto-calculate shift from scheduled_time for consistency
-            const calculatedShift = getShiftNameForTime(new Date(record.scheduled_time), shifts);
-            const finalShift = calculatedShift || shift; // Fallback to manual selection if no match
-
-            const abnormalityIds = abnormalitiesToSave.map(a => a.id);
-
-            onSave({
-                ...record,
-                values: finalQualityValues,
-                production_values: finalProductionValues,
-                direction_values: directionValues,
-                status: status as any,
-                shift: finalShift,
-                operator,
-                notes,
-                collected_time: new Date().toISOString(),
-                _abnormalityIds: abnormalityIds as any
-            });
-
-            // Abnormality linkage is handled inside recordService.save() via _abnormalityIds
-
-            onClose();
-        }, 300);
     };
 
     const handleSave = () => {
+        if (saving) return;
+        setValidationMessage('');
         if (initialRecordStatus === 'validated' && !notes.trim()) {
-            alert("Because this record was previously validated, you must provide a reason in the 'Notes' field for any changes.");
+            setValidationMessage('Isi catatan untuk menjelaskan perubahan pada data yang sudah divalidasi.');
             return;
         }
         if (status === 'revision' && !notes.trim()) {
-            alert("Please provide a reason for the revision in the 'Notes' field.");
+            setValidationMessage('Isi alasan revisi di kolom catatan.');
             return;
         }
 
@@ -549,7 +587,7 @@ export const AnalysisModal: React.FC<Props> = ({
             });
 
             if (invalidParams.length > 0) {
-                alert(`Cannot save in Strict Mode. The following parameters are out of range:\n\n${invalidParams.join('\n')}\n\nPlease correct them or switch to Warning Only mode.`);
+                setValidationMessage('Nilai di luar batas valid: ' + invalidParams.join(', ') + '. Periksa nilai sebelum menyimpan.');
                 return;
             }
         }
@@ -586,7 +624,7 @@ export const AnalysisModal: React.FC<Props> = ({
             return;
         }
 
-        executeSave();
+        void executeSave();
     };
 
     const handleAbnormalityRequiredConfirm = (abnormality: AbnormalityRecord) => {
@@ -594,12 +632,11 @@ export const AnalysisModal: React.FC<Props> = ({
         const newList = exists ? selectedAbnormalities : [...selectedAbnormalities, abnormality];
         setSelectedAbnormalities(newList);
         setShowAbnormalityPopup(false);
-        executeSave(newList);
+        void executeSave(newList);
     };
 
     const handleClose = () => {
-        setAnimate(false);
-        setTimeout(onClose, 300);
+        if (!saving) onClose();
     }
 
     // Handler for saving new Kategori - only update local state, no DB record yet
@@ -662,50 +699,17 @@ export const AnalysisModal: React.FC<Props> = ({
     const renderOperatorInput = () => {
         if (isOperatorRole && userFullName) {
             return (
-                <input disabled className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 rounded-lg px-3 py-2.5 text-sm font-medium cursor-not-allowed transition-colors" value={operator} />
+                <input aria-label="Operator" disabled className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 rounded-lg px-3 py-2.5 text-sm font-medium cursor-not-allowed transition-colors" value={operator} />
             );
         }
         return (
-            <select disabled={isInputLocked} value={operator} onChange={(e) => setOperator(e.target.value)} className={`w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2.5 text-sm font-medium outline-none ${!operator && 'border-amber-300 bg-amber-50 dark:bg-amber-900/20'} disabled:bg-slate-50 dark:disabled:bg-slate-900/50 disabled:text-slate-500 dark:disabled:text-slate-500 hover:border-blue-400 dark:hover:border-blue-500 transition-colors`}>
+            <select aria-label="Operator" disabled={isInputLocked} value={operator} onChange={(e) => setOperator(e.target.value)} className={`w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2.5 text-sm font-medium outline-none ${!operator && 'border-amber-300 bg-amber-50 dark:bg-amber-900/20'} disabled:bg-slate-50 dark:disabled:bg-slate-900/50 disabled:text-slate-500 dark:disabled:text-slate-500 hover:border-blue-400 dark:hover:border-blue-500 transition-colors`}>
                 <option value="" className="dark:bg-slate-900">Select Operator</option>
                 {operators.map(op => <option key={op.id} value={op.name} className="dark:bg-slate-900">{op.name}</option>)}
                 {operator && !operators.find(o => o.name === operator) && <option value={operator} className="dark:bg-slate-900">{operator}</option>}
             </select>
         );
     };
-
-    // Keyboard Navigation Listener
-    useEffect(() => {
-        if (!isOpen || !onNavigate) return;
-
-        const handleKeyDown = (e: KeyboardEvent) => {
-            // Ignore if focus is in an input/textarea/select
-            const target = e.target as HTMLElement;
-            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) && !e.ctrlKey && !e.altKey) return;
-
-            switch (e.key) {
-                case 'ArrowUp':
-                    e.preventDefault();
-                    onNavigate('up');
-                    break;
-                case 'ArrowDown':
-                    e.preventDefault();
-                    onNavigate('down');
-                    break;
-                case 'ArrowLeft':
-                    e.preventDefault();
-                    onNavigate('left');
-                    break;
-                case 'ArrowRight':
-                    e.preventDefault();
-                    onNavigate('right');
-                    break;
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isOpen, onNavigate]);
 
     // Render Navigation Arrows
     const NavArrow = ({ direction, icon, onClick, styleClass }: { direction: string, icon: React.ReactNode, onClick: () => void, styleClass: string }) => (
@@ -722,9 +726,25 @@ export const AnalysisModal: React.FC<Props> = ({
     if (!portalTarget) return null;
 
     return createPortal(
-        <div className={`fixed inset-0 z-50 flex items-center justify-center p-0 md:p-4 transition-colors duration-500 font-sans ${animate ? 'bg-slate-900/60 backdrop-blur-sm' : 'bg-transparent pointer-events-none'}`}>
-
-            <div className={`relative bg-white dark:bg-slate-900 w-full max-w-6xl h-full md:h-[85vh] rounded-none md:rounded-[2rem] shadow-2xl flex flex-col md:flex-row overflow-y-auto md:overflow-hidden transform transition-all duration-500 ${animate ? 'scale-100 opacity-100 translate-y-0' : 'scale-95 opacity-0 translate-y-8'}`}>
+        <div className="qc-analysis-overlay" data-qc-theme="refero">
+            <div ref={panel} className="qc-analysis-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}
+                onKeyDown={event => {
+                    if (showAbnormalityPopup) return;
+                    if (event.key === 'Escape') handleClose();
+                    if (event.key !== 'Tab') return;
+                    const controls = [...(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)') ?? [])]
+                        .filter(element => element.getClientRects().length > 0);
+                    const first = controls[0];
+                    const last = controls[controls.length - 1];
+                    if (event.shiftKey && document.activeElement === first && last) {
+                        event.preventDefault();
+                        last.focus();
+                    } else if (!event.shiftKey && document.activeElement === last && first) {
+                        event.preventDefault();
+                        first.focus();
+                    }
+                }}>
+                <span id={titleId} className="sr-only">{sampleDef.name}</span>
 
                 {/* Navigation Controls */}
                 {onNavigate && (
@@ -737,7 +757,7 @@ export const AnalysisModal: React.FC<Props> = ({
                 )}
 
                 {/* Left Sidebar (Meta & Actions) - 320px Fixed (Desktop) / Full Width (Mobile) */}
-                <div className="w-full md:w-[380px] flex-shrink-0 bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-800 flex flex-col z-10 shadow-[4px_0_24px_rgba(0,0,0,0.02)] order-2 md:order-1 transition-colors">
+                <div className="qc-analysis-context">
 
                     {/* Header - Desktop Only */}
                     <div className="hidden md:block p-6 pb-4">
@@ -745,29 +765,24 @@ export const AnalysisModal: React.FC<Props> = ({
                         <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold text-[10px] uppercase tracking-wider transition-colors">{sampleDef.category}</span>
                     </div>
 
-                    <div className="px-6 space-y-4 md:overflow-y-auto flex-1 pb-6 scrollbar-hide pt-6 md:pt-0">
+                    <div className="qc-analysis-context-body px-4 md:px-6 space-y-4 flex-1 pb-5 pt-4 md:pt-0">
                         {/* Time Card */}
-                        <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-800/50 flex items-center gap-4 transition-colors">
-                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm flex items-center justify-center transition-colors"><Clock size={20} /></div>
+                        <div className="qc-analysis-schedule">
+                            <div className="qc-analysis-schedule-icon"><Clock size={20} /></div>
                             <div>
-                                <div className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-0.5 transition-colors">Scheduled Time</div>
+                                <div className="qc-entry-muted">Jadwal sampel</div>
                                 <div className="flex items-baseline gap-2">
                                     <div className="text-slate-800 dark:text-slate-100 font-bold text-base tracking-tight transition-colors">{new Date(record.scheduled_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })}</div>
-                                    <div className="text-[11px] text-slate-400 dark:text-slate-500 font-semibold transition-colors">{new Date(record.scheduled_time).toLocaleDateString()}</div>
+                                    <div className="qc-entry-muted">{new Date(record.scheduled_time).toLocaleDateString('id-ID')}</div>
                                 </div>
                             </div>
                         </div>
 
                         {/* Validation Mode Toggle */}
-                        <div className={`p-3 rounded-xl border-2 flex items-center justify-between cursor-pointer transition-all ${isStrictMode ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-900/50' : 'bg-slate-50 dark:bg-slate-800/50 border-slate-100 dark:border-slate-800'}`} onClick={() => setIsStrictMode(!isStrictMode)}>
-                            <div className="flex flex-col">
-                                <span className={`text-[9px] font-black uppercase tracking-wider ${isStrictMode ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}`}>Validation Mode</span>
-                                <span className={`text-xs font-bold ${isStrictMode ? 'text-blue-700 dark:text-blue-300' : 'text-slate-600 dark:text-slate-400'}`}>{isStrictMode ? 'Strict Constraint' : 'Warning Only'}</span>
-                            </div>
-                            <div className={`relative w-10 h-6 rounded-full transition-colors ${isStrictMode ? 'bg-blue-500 dark:bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'}`}>
-                                <div className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white dark:bg-slate-300 shadow-sm transition-transform ${isStrictMode ? 'translate-x-4' : 'translate-x-0'}`} />
-                            </div>
-                        </div>
+                        <button type="button" className="qc-entry-button qc-analysis-validation"
+                            aria-pressed={isStrictMode} onClick={() => setIsStrictMode(value => !value)}>
+                            Validasi ketat <span>{isStrictMode ? 'Aktif' : 'Nonaktif'}</span>
+                        </button>
 
                         {/* Status */}
                         <div className="space-y-2">
@@ -775,7 +790,7 @@ export const AnalysisModal: React.FC<Props> = ({
                             <div className="relative">
                                 <select
                                     disabled={isGuest}
-                                    value={status}
+                                    aria-label="Status hasil" value={status}
                                     onChange={(e) => setStatus(e.target.value)}
                                     className={`w-full appearance-none bg-white dark:bg-slate-800 border-2 text-slate-700 dark:text-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:ring-4 focus:ring-blue-500/10 outline-none transition-all cursor-pointer hover:border-slate-300 dark:hover:border-slate-700 disabled:bg-slate-50 dark:disabled:bg-slate-900/50 disabled:text-slate-400 dark:disabled:text-slate-600
                                 ${status === 'validated' ? 'border-emerald-500/50 dark:border-emerald-900/50 text-emerald-700 dark:text-emerald-400' : 'border-slate-200 dark:border-slate-700'}
@@ -796,7 +811,7 @@ export const AnalysisModal: React.FC<Props> = ({
                         <div className="space-y-3">
                             <div className="space-y-1.5">
                                 <label className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest pl-1 transition-colors">Shift</label>
-                                <select disabled={isInputLocked} value={shift} onChange={(e) => setShift(e.target.value)} className={`w-full bg-slate-50 dark:bg-slate-800/50 border-0 dark:border dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-blue-500/20 transition-all`}>
+                                <select aria-label="Shift" disabled={isInputLocked} value={shift} onChange={(e) => setShift(e.target.value)} className={`w-full bg-slate-50 dark:bg-slate-800/50 border-0 dark:border dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-blue-500/20 transition-all`}>
                                     <option value="" className="dark:bg-slate-900">Select Shift</option>
                                     {shifts.map(s => <option key={s.id} value={s.name} className="dark:bg-slate-900">{s.name}</option>)}
                                 </select>
@@ -968,40 +983,43 @@ export const AnalysisModal: React.FC<Props> = ({
                                     Notes
                                     <span className="text-red-500 dark:text-red-400 text-[9px] transition-colors">* Required</span>
                                 </label>
-                                <textarea disabled={isInputLocked && status !== 'revision'} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full bg-slate-50 dark:bg-slate-800/50 border-0 dark:border dark:border-slate-700 rounded-xl p-3 text-sm text-slate-600 dark:text-slate-300 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none h-24 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium transition-colors" placeholder="Add observations..."></textarea>
+                                <textarea aria-label="Catatan" disabled={isInputLocked && status !== 'revision'} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full bg-slate-50 dark:bg-slate-800/50 border-0 dark:border dark:border-slate-700 rounded-xl p-3 text-sm text-slate-600 dark:text-slate-300 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none h-24 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium transition-colors" placeholder="Add observations..."></textarea>
                             </div>
                         )}
                     </div>
 
                     {/* Bottom Actions */}
-                    <div className="p-6 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 transition-colors">
-                        <button onClick={handleSave} className={`w-full py-3.5 rounded-xl text-white font-bold shadow-lg shadow-blue-900/10 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2 mb-3 bg-[#0F172A] dark:bg-blue-600 dark:hover:bg-blue-500`}>
+                    <div className="qc-analysis-actions">
+                        {(validationMessage || saveError) && <p className="qc-analysis-error" role="alert">
+                            {validationMessage || 'Gagal menyimpan hasil. Nilai masih tersedia. Coba simpan lagi.'}
+                        </p>}
+                        <button type="button" onClick={handleSave} disabled={saving} className="qc-entry-button qc-entry-primary">
                             <Save size={18} />
-                            <span>Save Record</span>
+                            <span>{saving ? 'Menyimpan…' : 'Simpan hasil'}</span>
                         </button>
-                        <button onClick={handleClose} className="w-full py-3 rounded-xl text-slate-500 dark:text-slate-400 font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-xs uppercase tracking-wider">Cancel</button>
+                        <button type="button" onClick={handleClose} disabled={saving} className="qc-entry-button">Batal</button>
                     </div>
                 </div>
 
                 {/* Right Content Area - Flexible */}
-                <div className="flex-1 flex flex-col min-w-0 bg-white dark:bg-slate-900 relative order-1 md:order-2 transition-colors">
-                    <button onClick={handleClose} className="absolute top-4 right-4 md:top-6 md:right-8 z-20 w-8 h-8 rounded-full bg-slate-50 dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-900/30 text-slate-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-400 flex items-center justify-center transition-colors"><X size={18} /></button>
+                <div className="qc-analysis-fields">
+                    <button ref={closeButton} type="button" onClick={handleClose} disabled={saving} aria-label="Tutup input analisis" className="qc-entry-button qc-analysis-close"><X size={18} /></button>
 
                     {/* Mobile Header */}
-                    <div className="md:hidden pt-8 px-8 pb-2">
+                    <div className="md:hidden pt-5 pl-4 pr-16 pb-2">
                         <h2 className="text-3xl font-black text-slate-800 dark:text-slate-100 leading-none tracking-tight mb-2 transition-colors">{sampleDef.name}</h2>
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold text-xs uppercase tracking-wider transition-colors">{sampleDef.category}</span>
                     </div>
 
                     {/* Inputs Scrollable Area */}
-                    <div className="flex-1 md:overflow-y-auto px-6 py-6 md:px-8 md:py-8 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700 hover:scrollbar-thumb-slate-300 dark:hover:scrollbar-thumb-slate-600 transition-colors">
+                    <div className="qc-analysis-values flex-1 px-4 py-6 md:px-8 md:py-8 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700 hover:scrollbar-thumb-slate-300 dark:hover:scrollbar-thumb-slate-600 transition-colors">
 
                         {/* Quality Inputs */}
                         <div className="mb-8">
                             <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-3 uppercase tracking-widest transition-colors">
-                                <FlaskConical size={18} className="text-blue-500 dark:text-blue-400" /> Quality Analysis
+                                <FlaskConical size={18} className="text-blue-500 dark:text-blue-400" /> Hasil analisis
                             </h3>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                 {manualQualityParams.map((param, index) => (
                                     <ChemicalInput key={param.id} ref={(el: HTMLInputElement | null) => { inputRefs.current[index] = el }} label={`${param.name} (${param.unit})`} value={qualityValues[param.code] ?? ''} onChange={(v: string) => handleInputChange(param.code, v, 'quality')} onKeyDown={(e) => handleInputKeyDown(e, index, inputRefs)} onPaste={(e) => handleInputPaste(e, index, manualQualityParams, setQualityValues)} placeholder="..." min={param.min_valid} max={param.max_valid} disabled={isInputLocked || status === 'stopped' || !canAnalystEditParam(param)} />
                                 ))}
@@ -1012,9 +1030,9 @@ export const AnalysisModal: React.FC<Props> = ({
                         {manualProdParams.length > 0 && (
                             <div className="mt-8 mb-8 pt-8 border-t border-dashed border-slate-100 dark:border-slate-800 transition-colors">
                                 <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-3 uppercase tracking-widest transition-colors">
-                                    <BarChart3 size={18} className="text-emerald-500 dark:text-emerald-400" /> Production Data
+                                    <BarChart3 size={18} className="text-emerald-500 dark:text-emerald-400" /> Data produksi
                                 </h3>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                     {manualProdParams.map((param, index) => (
                                         <ChemicalInput
                                             key={param.id}

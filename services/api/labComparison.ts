@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient';
+import { http } from '../providers/rest/httpClient';
 import type { TimeSettings } from '../../types';
 import {
     buildLabComparisonDailyAverages,
@@ -52,6 +53,12 @@ export const labComparisonService = {
      * Fetch lab_results for a given unit and date range
      */
     fetchLabResults: async (unit: string, startDate: string, endDate: string): Promise<LabResult[]> => {
+        if (!supabase) {
+            return http.get<LabResult[]>('/lab-comparison/lab-results', {
+                unit, start_date: startDate, end_date: endDate,
+            });
+        }
+
         const { data, error } = await supabase
             .from('lab_results')
             .select('*')
@@ -79,6 +86,25 @@ export const labComparisonService = {
     ): Promise<{ date: string; paramCode: string; avgValue: number }[]> => {
         const dateRange = getProductionDateRangeUtc(startDate, endDate, timeSettings);
 
+        if (!supabase) {
+            const records = await http.post<any[]>('/records/by-date-range', {
+                sample_definition_id: sampleDefinitionId,
+                start_date: dateRange.start.toISOString(),
+                end_date: dateRange.endExclusive.toISOString(),
+            });
+            if (!records || records.length === 0) return [];
+            return buildLabComparisonDailyAverages(
+                records
+                    .filter(r => r.values != null)
+                    .map(record => ({
+                        scheduled_time: record.scheduled_time,
+                        values: record.values,
+                        updated_at: record.created_at,
+                    })),
+                timeSettings,
+            );
+        }
+
         const { data: records, error } = await supabase
             .from('analysis_records')
             .select('scheduled_time, values, created_at')
@@ -104,6 +130,11 @@ export const labComparisonService = {
      * Fetch parameters for a sample definition
      */
     fetchParameters: async (sampleDefinitionId: string): Promise<{ id: string; name: string; code: string; unit?: string; category?: string }[]> => {
+        if (!supabase) {
+            const params = await http.get<any[]>('/parameters', { sample_id: sampleDefinitionId });
+            return params || [];
+        }
+
         const { data, error } = await supabase
             .from('parameters')
             .select('id, name, code, unit, category')
@@ -118,6 +149,10 @@ export const labComparisonService = {
      * Find sample definitions that have matching data in lab_results
      */
     findMatchingSamples: async (): Promise<{ id: string; name: string; unit: string }[]> => {
+        if (!supabase) {
+            return http.get<{ id: string; name: string; unit: string }[]>('/lab-comparison/matching-samples');
+        }
+
         // Get distinct units from lab_results view
         const { data: labUnits, error: labError } = await supabase
             .from('distinct_lab_results_units')

@@ -389,7 +389,7 @@ export const HistogramReportTab: React.FC = () => {
     return (
         <div className="flex flex-col h-full gap-6">
             {/* Filters */}
-            <div className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-3xl border border-white/40 dark:border-slate-800/40 shadow-xl shadow-slate-200/50 dark:shadow-none p-4 flex flex-col gap-4 relative z-20 transition-colors">
+            <div className="qc-analytics-filters bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-3xl border border-white/40 dark:border-slate-800/40 shadow-xl shadow-slate-200/50 dark:shadow-none p-4 flex flex-col gap-4 relative z-20 transition-colors">
 
                 {/* Top Row: Hierarchy & Compare Toggle */}
                 <div className="flex flex-wrap items-center justify-between gap-4">
@@ -564,7 +564,7 @@ export const HistogramReportTab: React.FC = () => {
                             const config = chartConfigs[paramBase.code] || { auto: true };
 
                             return (
-                                <div key={paramBase.code} className={`bg-white/40 dark:bg-slate-800/40 p-4 rounded-2xl border border-white/60 dark:border-slate-700/60 shadow-sm relative group transition-colors ${!isCompareMode ? 'h-full' : ''}`}>
+                                <div key={paramBase.code} className={`qc-analytics-surface bg-white/40 dark:bg-slate-800/40 p-4 rounded-2xl border border-white/60 dark:border-slate-700/60 shadow-sm relative group transition-colors ${!isCompareMode ? 'h-full' : ''}`}>
                                     <div className="flex items-center justify-between mb-4">
                                         <h3 className="font-bold text-slate-700 dark:text-slate-200 transition-colors">{paramBase.name} ({paramBase.code})</h3>
 

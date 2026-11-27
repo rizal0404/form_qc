@@ -7,6 +7,7 @@
  */
 
 import type { ApiProvider } from '../types';
+import { smartAssistantService } from '../../api/smartAssistant';
 
 // Import existing services (unchanged)
 import { authService } from '../../api/auth';
@@ -29,6 +30,7 @@ import {
     controlSampleConfigApi, controlSampleStatsApi, loiConversionApi
 } from '../../api/controlSample';
 import { supabase } from '../../supabaseClient';
+import { requireSupabaseUser } from '../../supabaseSession';
 import { qafClinkerService } from '../../api/qafClinker';
 import { sampleBrowserService } from '../../api/sampleBrowser';
 import { cementReportConfig } from '../../api/cementReportConfig';
@@ -44,6 +46,7 @@ import { psdCementAnalysisService } from '../../api/psdCementAnalysis';
  * Auth methods are adapted to match the provider interface.
  */
 export const supabaseApiProvider: ApiProvider = {
+    smartAssistant: smartAssistantService,
     auth: {
         signIn: async (email, password) => {
             const result = await authService.signIn(email, password);
@@ -87,13 +90,10 @@ export const supabaseApiProvider: ApiProvider = {
         },
         onAuthStateChange: (cb) => authService.onAuthStateChange(cb),
         getUser: async () => {
-            const result = await supabase.auth.getUser();
+            const user = await requireSupabaseUser(supabase.auth);
             return {
                 data: {
-                    user: result.data.user ? {
-                        id: result.data.user.id,
-                        email: result.data.user.email || '',
-                    } : null,
+                    user: { id: user.id, email: user.email || '' },
                 },
             };
         },

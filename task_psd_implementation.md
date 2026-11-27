@@ -11,8 +11,8 @@
 | Metadata | Nilai |
 |---|---|
 | Status | M1–M6 selesai; PSD Data Entry menjadi child Dashboard; standalone Quality Link memakai QA `lab_results`; migration tabular dan batch Agustus production-verified; total production 181 active row dalam tiga batch |
-| Terakhir diperbarui | 2026-08-11 (Asia/Makassar) |
-| Milestone aktif | PSD tabular entry Dashboard dan QA-context hydration standalone selesai lokal; migration provenance, authenticated commit Agustus, idempotency, dan report postflight selesai production |
+| Terakhir diperbarui | 2026-11-27 (Asia/Makassar) |
+| Milestone aktif | UI Ventriloc laporan PSD diverifikasi lokal dengan fixture. PSD tabular entry Dashboard dan QA-context hydration standalone selesai lokal; migration provenance, authenticated commit Agustus, idempotency, dan report postflight selesai production |
 | Task berikutnya | Jalankan postflight/UAT combined M8 dan controlled-unit review |
 | Workbook baseline | `06. Hasil Uji PSD Sample SEMEN (JUNI 2026).xlsx` |
 | Area workbook | Sheet produk, range `A1:BQ34`; `Sheet1` dan kolom setelah `BQ` dikecualikan |
@@ -823,6 +823,9 @@ Status:
   - Evidence: actual August reference 8/8 row `READY_FOR_REVIEW`, browser QA
     grid/file/modal, focused typecheck, full test, dan production build lulus.
 
+- [x] `PSD-411` Terapkan Ventriloc pada halaman laporan PSD dan gulir tabel mobile.
+  - Bukti Chrome dengan provider sintetis pada 1440 px terang dan 320 px gelap. Typecheck PSD lulus.
+
 ### M5 — Cement Evaluation integration
 
 - [x] `PSD-501` Extend source type/map constraint dengan `PSD`.
@@ -1043,6 +1046,8 @@ termasuk scope rollback PSD.
 ## 18. Current Handoff
 
 ### Kondisi saat ini
+
+- Laporan PSD memakai navigasi Analysis sesuai izin, filter ringkas, dan tabel yang bisa digulir di ponsel. Chrome memuat baris sintetis pada 1440 px terang dan 320 px gelap. Typecheck PSD dan suite regresi lulus. UAT tampilan memakai data plant aktual masih terbuka.
 
 - Workbook baseline telah dianalisis read-only.
 - Terdapat 12 sheet kandidat produk, sembilan non-empty, dan 103 row pengukuran.
@@ -1828,3 +1833,8 @@ Pada setiap sesi implementasi PSD:
   contoh CM553 2026-08-03: Res45 10,99; Blaine 468; BTL 4,21; LOI 14,16,
   sementara CM3 SPK tanpa pasangan QA tetap `—`; console warning/error kosong.
 - Next: postflight/UAT combined M8 dan controlled-unit review.
+
+### 2026-11-27 — `PSD-411` — Ventriloc untuk PSD Analysis
+
+- `pages/PsdAnalysisPage.tsx`, `components/psdAnalysis/PsdReportTable.tsx`, `pages/Dashboard.tsx`, dan `components/dashboard/Analysis.css` mengatur navigasi, filter, dan gulir tabel. Kolom tanggal tetap terlihat pada ponsel.
+- Migration tidak diperlukan. Typecheck PSD dan build Vite lulus. Browser memakai provider sintetis untuk menguji navigasi, izin, dan tampilan tabel di desktop dan ponsel.

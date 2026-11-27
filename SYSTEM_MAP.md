@@ -1,32 +1,178 @@
 # SYSTEM_MAP.md — CemLab QC
 
-> **Terakhir diperbarui:** 2026-10-02
+> **Terakhir diperbarui:** 2026-11-08
 > Gunakan file ini sebagai "daftar isi" proyek. AI cukup baca file ini untuk mengetahui lokasi kode, alur logika, dan struktur data tanpa harus scan seluruh codebase.
 
 ---
 
 ## Active Development Handoff
 
+Power BI sync hotfix 2026-10-27: `sync-powerbi` v50 `VERIFIED` for one production
+invocation (HTTP 200, 15,933 rows; dashboard success at 12:31:30 WITA). Replaced
+the SDK's quadratic bulk-upsert column collector with a fixed-column PostgREST
+request, retaining one atomic upsert. Repository guards remain; the targeted
+production artifact was built from downloaded v49 to preserve its existing
+auth/CORS configuration (`verify_jwt=false`). Do not deploy the repository entry
+blindly over this legacy deployment without checking cron/auth compatibility.
+No migration or secret changes. Evidence, tests and rollback:
+[`docs/sync-powerbi-cpu-fix.md`](docs/sync-powerbi-cpu-fix.md).
+
+Smart Assistant redesign 2026-10-15: SA-RD-000 planning and RD-001/002 VERIFIED
+locally; RD-003–009 `IMPLEMENTED_WITH_GAPS`. RD-004 fixed aggregate SQL was checked
+on 10,007 synthetic records in disposable PG16.13. RD-005/007 store and gateway
+migrations/rollback were rehearsed only in disposable PostgreSQL; remote remains
+`NOT_APPLIED`. RD-006/007 connect the scoped aggregate workflow, provider budget,
+context/snapshot store and v2/v3 history/rendering. RD-009 adds
+`shared/smartAssistant/diagnosticAnalyticsV1.ts` for event/baseline distributions,
+paired Pearson/Spearman, approved-profile UTC lags, bounded rolling windows and
+histograms. On 2026-10-15, user authorized a local XRD CL 5 FCaO `%` profile with
+eight same-record co-measured phase associations, same-period valid non-event baseline,
+and no temporal lag. `server/src/services/smartAssistant/qcReader.ts` now has a fixed
+read-only pair reader that requires current scoped catalog aliases and rejects unit
+conflicts; domain-approved unknown source units carry explicit provenance. The reader
+passed 9/9 diagnostic groups in disposable PostgreSQL 16.13. RD-009 now routes one
+approved FCaO/Alite-M1 XRD pair through `analystWorkflowV3.ts` and
+`analystV3Adapter.ts`; the existing `AssistantAnswer.tsx` table renders the summary.
+This response is deterministic and makes no provider call. End-to-end mocked workflow,
+gateway parity, typechecks, full suite and local builds passed. The path is still gated
+by the off `SA_ANALYST_V3_ENABLED` flag. R1 rollout remains HOLD. The separate SA-201 reader
+still has a `QUERY_TIMEOUT`; named-environment performance, live intent, browser/UAT
+and rollout ownership remain open.
+
+User memilih asisten analis QC dengan dua skenario utama: “bagaimana kualitas klinker
+kemarin?” dan “cek penyebab FCaO klinker CL 5 >1.5%”. RD-006/007 hanya menyatakan
+threshold events, bukan causal drivers. RD-007 local integration is complete; runtime
+capability stays off until RD-008 gates pass. RD-009 now also has a user-authorized
+local profile and fixed read-only same-record XRD pair reader; current scoped source
+match and named-environment performance remain open; local disposable validation passed.
+The one-candidate route is wired to the existing chat table, while the other seven
+profile candidates are not yet exposed. The mapped XRD phases are composition
+associations, not process causes. RD-010/011 have not started.
+Spesifikasi: [docs/smart-assistant-redesign-plan.md](docs/smart-assistant-redesign-plan.md),
+tracking tetap [smart_assistant_implementation_plan.md](smart_assistant_implementation_plan.md).
+SA-QC-QUERY-001 diagnosis/deployment/UAT and release/performance gaps remain open;
+live intent/query/provider, browser/UAT, named-environment performance, remote inspection
+and deployment were not run this task.
+
+Smart Assistant QC availability correction 2026-10-09 is VERIFIED_LOCAL /
+IMPLEMENTED_WITH_GAPS. sourceServices returns per-parameter/bucket counts/reasons
+and typed validation/provisional/no-valid-value warnings to the LLM; observation
+timeseries applies the same validation policy as statistics. Initial UI mode includes
+provisional data with visible labelling; explicit/historical strict selections remain.
+Static renderer retains availability/counts even if the model omits those columns.
+342 tests/341 PASS/1 SKIP, test/UI/reader types and Edge/frontend builds PASS.
+No remote deploy/inspection/provider call or migration; production last-observedv57,
+exact screenshot population cause/browser UAT/prior QUERY_TIMEOUT unverified.
+Count-only Supabase MCP readback prepared/NOT_RUN; browser blocked by MXC Z launcher.
+See docs/smart-assistant-qc-query-fix.json and latest Smart Assistant plan handoff.
+
+SA-503/SA-602 update 2026-10-09: Configv4/runtime ACTIVE_VERIFIED9router/cx/gpt-6-luna. V57 fresh authorizer snapshot source exact/ACTIVE/JWT/types/build/config/audit/flags PASS;14 to5 SQL awaits with fresh5s checks retained. Config3 daily admission failure diagnosed; Manager config4 only daily100000 to200000 changed (authorized250000). Current trial07:10:49Z BACKEND_COMPLETE29131ms/manifest1/three settled turns/charge8817; ledger87104spent/0held/112896available. Browser display confirmation/current-selection UAT/performance pending; tests NOT_RUN/IMPLEMENTED_WITH_GAPS/HOLD. Latest evidence: docs/smart-assistant-authorization-snapshot.json. Earlier approved2GET receipt34 logs/nearbyv55 HTTP408; exact cancellation trigger remains unconfirmed. Fresh profile/hierarchy share one READ ONLY transaction without cache; browser MXC nonexistentZ blocker persists.
+
+
+Smart Assistant activation update 2026-10-03: production frontend route is deployed
+and reaches protected login; this does not prove authenticated chat. Four DB/cursor
+secret names are present. Admin-only runtime check returned authorizer/reader/store
+PASS and cursorFormat PASS with no QC/provider calls. The corrected Gemini probe was
+submitted once under the approved two-call ceiling, but the response was not captured;
+both diagnostic flags are false and runtime/model allowlist stay inactive. Local
+regression411/410PASS/1SKIP, focused provider/orchestration22/22, strict types/builds
+PASS. Gateway artifact's final persisted hash remains unconfirmed.
+
+Smart Assistant routing follow-up 2026-10-03: gateway v21 source-exact deployed,
+verify_jwt=true. Edge accepts hosted /smart-assistant prefix plus public URL prefix;
+live capabilities GET now503 SOURCE_NOT_ENABLED instead of400 INVALID_QUERY.
+Local316PASS/1SKIP, types/build PASS. CORS preserved; runtime activation still pending.
+
+Smart Assistant CORS fix 2026-10-03: live localhost preflight reproduced403 without
+ACAO while runtime inactive. Edge CORS bootstrap now independent of runtime setup,
+with exact default origins (laphar + localhost/127.0.0.1:5173), explicit override and
+invalid-config denial. Local315PASS/1SKIP and test/client/UI types + builds PASS;
+corrected gateway subsequently DEPLOYED with explicit user approval as v20,
+verify_jwt=true and downloaded source hash exact. Live three allowed origins204,
+unknown origin403 PASS. Runtime remains gated; no secrets/migrations/provider calls.
+
+Frontend production update 2026-10-03: user-requested static frontend activation
+deployed to Vercel `dpl_GsshVAHSCxtA1QPCemwvoU39MyDe` (Ready), domain
+`laphar.qcst.my.id`. `/smart-assistant` now reaches protected login instead of
+Not Found. UI typecheck, 15 UI/config tests and production build PASS. Runtime/chat
+activation remains gated by a captured Gemini capability receipt and the remaining
+runtime gates. See the latest handoff above and docs/smart-assistant-runtime-setup.md
+for current connection, flag, and provider-probe evidence.
+
 | Fitur | Guidance aktif | Status |
 |---|---|---|
 | Evaluasi Mutu Semen | `cement_eval_implementation_plan.md` | PSD combined integration selesai lokal; migration M8 user-reported applied manual; postflight/UAT, target resmi lintas plant, dan UAT masih pending |
 | PSD Cement Analysis | `task_psd_implementation.md` | M1–M6 selesai; PSD Data Entry aktif sebagai child Dashboard; standalone Quality Link menghidrasi konteks QA dari `lab_results`; batch Juni/Juli/Agustus berjumlah 181 active row di production; postflight combined dan controlled-unit review pending |
-| Smart Assistant | `smart_assistant_implementation_plan.md` | SA-101 VERIFIED; SA-102 schema/authorization VERIFIED disposable; SA-201 analytics + catalog/observation reader `IMPLEMENTED_WITH_GAPS`, runtime-tested on PostgreSQL 16.13 disposable (RLS, half-open UTC, completeness, timeout, row cap/pool cleanup). Not connected to route/tool; evidence reader and named dev DB effective-grant/index preflight remain open; tools non-executable, default disabled, migration not remote-applied; branch `codex/smart-assistant-dev`; production main b3af58e |
+| Smart Assistant | `smart_assistant_implementation_plan.md`, `docs/smart-assistant-redesign-plan.md` | SA-RD-000 planning, SA-RD-001 corpus/baseline, SA-RD-002 contracts/context/snapshot VERIFIED lokal; SA-RD-003–009 `IMPLEMENTED_WITH_GAPS`. RD-009 has deterministic analytics plus a user-authorized local XRD CL 5 FCaO `%` profile: eight same-record phase composition associations, same-period valid non-event baseline, no temporal lag; scoped alias/unit validation is required. Fixed reader exists locally but typecheck, tests and disposable DB/performance validation are `NOT_RUN`; no workflow/UI/runtime integration. RD-004 disposable 10,007-record numerical/EXPLAIN oracle PASS. RD-005/007 migrations/rollback and store binding PASS only in disposable PostgreSQL; SA-201 reader suite previously hit `QUERY_TIMEOUT`. Edge/Express R1 workflow/history/render are locally wired; v3 remains off pending R1 gates. Remote migrations NOT_APPLIED; live intent score null; production v57/config4 historical. Browser/UAT/named-environment performance/release remain open. |
 
 Sesi Codex baru wajib membaca `AGENTS.md`. Untuk pekerjaan Evaluasi Mutu Semen
 atau PSD Cement Analysis, baca Current Handoff, Task Board, Open Questions, dan
 Decision Log pada guidance aktif sebelum membuka source lain. Pekerjaan PSD yang
 menyentuh combined evaluation wajib membaca kedua guidance.
-Untuk Smart Assistant, baca metadata, Current Handoff, Task Board, dan Decision
-Log pada guidance-nya; fondasi role/status/scope juga mengikuti dependency
-`rbac_implementation_plan.md`. Kontrak berada di `shared/smartAssistant/`;
-SA-102 migration/schema hanya diuji pada database disposable, belum diterapkan
-remote. SA-201 analytics core dan source query reader katalog/observasi pada
-`server/src/services/smartAssistant/qcReader.ts` sudah diuji melalui login fixture
-pada PostgreSQL disposable, tetapi belum dihubungkan ke route/tool. Tidak ada
-koneksi read-only development di workspace; evidence/gateway/UI belum dibuat.
-Build/runtime dan isolasi Preview dijelaskan di
-`docs/smart-assistant-development.md`.
+Untuk Smart Assistant, baca metadata, Current Handoff, Task Board dan Decision
+Log di guidance; subset permission mengikuti rbac_implementation_plan.md.
+User terbaru mengizinkan production runtime/frontend, Agus semua plant dan role
+Admin. Dedicated gate Manager/Admin memerlukan active authoritative profile,
+permission_version, explicit module grant/scope dan source grants; general Admin
+bypass tidak digunakan. Module scope mempunyai precedence bila tersedia; invalid
+atau empty deny. QC tetap read-only; configuration/history memakai storage terpisah.
+
+SA102/302/401 foundation production telah diterapkan dan postflight 13/13 PASS;
+jangan replay. Tambahan Admin/scope helper 20261003050000 dan runtime isolation
+20261003060000 APPLIED_PRODUCTION, final DDL ROLLBACK rehearsal dan runtime postflight9/9 PASS. Runtime
+isolation mempertahankan effective public schema privileges setiap existing role,
+memutus writer/authorizer dari PUBLIC legacy definer, menyiapkan tiga restricted
+NOLOGIN principals dan account-delete lifecycle. Global config tetap ada saat
+actor dihapus; historical audit UUID retained, account history/ledger cascade.
+Exact packet generator productionRuntimeMigration.mjs terpisah dari original3.
+Agus activation committed: active/version2/use+configure/module all plants; permission lama asserted.
+
+SA-401 api.smartAssistant → REST /api/smart-assistant/* atau Edge
+/functions/v1/smart-assistant/* → buffered dispatcher → canonical fresh authorizer,
+restricted QC reader, writer store. server/.../edgeBootstrap.ts menyediakan tiga
+pg pools dari validated SA_* DSNs, fixed project Supabase Auth verifier, fixed
+OpenAI/Gemini HTTP transport dan source-hashed bundled artifact buildEdge.mjs.
+Startup inactive tanpa exact valid configuration. Tidak memakai platform owner DB,
+service-role atau cron sebagai runtime fallback. TLS diverifikasi, no retry/redirect.
+Reader/evidence private manifest+dataset digests+HMAC cursor dan final reauth,
+reserve→fresh auth→persist dispatch→provider→settle serta account admission ledger
+tetap wajib. Abnormality source default disabled.
+
+SA-RD-007 adds a gated v3 path inside that shared dispatcher. The UI negotiates
+v2/v3 and decodes mixed history; v3 chat resolves against the fresh scoped catalog,
+uses the fixed aggregate adapter, binds analysis-context CAS and private snapshot,
+reserves/settles provider budget, and commits the response through the fenced v3
+store command. Edge and Express run the same workflow. V3 returns aggregate results
+without raw per-record evidence. `SA_ANALYST_V3_ENABLED` is unset/off by default and
+must remain off until SA-RD-008 acceptance; migration 20261014160000 was rehearsed
+and rolled back only in a temporary PostgreSQL 16.13 database. SA-201 row-cap
+performance remains open because the disposable reader query hit `QUERY_TIMEOUT`.
+
+SA-RD-008 local acceptance packet is recorded in `docs/smart-assistant-r1-acceptance.md`.
+The current SA-601 replay passes 30 questions across two mocked provider adapters,
+dataset parity 30/30 and security negatives 44/44; live intent score remains null.
+The seven v3-specific Manager/browser UAT cases are prepared but `NOT_RUN`. Named
+database performance, authenticated UI acceptance and rollout review remain open;
+release is `HOLD` and `SA_ANALYST_V3_ENABLED` remains unset/off.
+
+smart-assistant-probe is a separate administrator-only diagnostic with no DB/QC access and a server-selected fixed synthetic model. The local implementation validates the final presentation shape and exact synthetic marker while accepting equivalent literal-segment boundaries; failures return an allowlisted cause and a transient redacted assistant-content preview capped at 512 characters. It does not persist raw provider bodies. The hardened probe deployment was used in a successful bounded receipt: one Dashboard POST, two 9router calls, tool calling and structured output true, QC read false. Temporary JWT verification disable was restored (`verify_jwt=true`); provider-smoke and runtime-check flags are false. The one passing `9router` model receipt is enrolled. Runtime was restored false after the production config UI denied the current session for missing verified permission/scope; no configuration save, provider call or QC read occurred. The user reports completing key rotation, but replacement identity and consumer status have not been independently verified. Chat remains inactive pending an authorized production config save and remaining release gates.
+
+SA-501 /smart-assistant dan SA-502 /smart-assistant/config memakai memory-only
+controllers. Role/status/grant/scope/session changes abort dan wipe data; renderer
+text/table/chart/PNG/evidence menjaga null vs zero/provenance. Config global version
+conflict dan provider probe saved version, no browser secrets/persistence.
+Local authenticated frontend Agus normal dashboard dan assistant route/menu accessible;
+service inactive hingga validated credentials/provider receipt. Live chat acceptance belum tersedia.
+
+Latest full local 411 tests/410 PASS/1 Windows symlink SKIP, strict types/frontend build,
+native Deno actual emitted inactive artifact import PASS. Disposable gateway63+
+store43/six QC checksum, native Express13 historical PASS; actual Docker BLOCKED.
+SA-601 synthetic replay30×2/parity30/30/negative44 tidak menjadi live intent score,
+yang tetap null. Negative Admin case sekarang berarti Admin tanpa module grant.
+Current CI, live Auth/Edge DB/performance dan 12 UAT NOT_RUN. Offline preparation
+source hashes/integrity PASS tetap HOLD/remote readiness false, bukan deployment
+authorization. Referensi docs/smart-assistant-{release,runtime-setup,evaluation,
+development}.md dan production-evidence.json mencatat actual receipt terpisah.
 
 ---
 
@@ -40,7 +186,7 @@ Build/runtime dan isolasi Preview dijelaskan di
 | **Frontend** | React 19 + Vite 6 + TypeScript, TanStack Router/Query/Table, Zustand, ECharts, TailwindCSS 3, Framer Motion |
 | **Backend** | Express.js + node-postgres (`pg`), JWT auth (bcryptjs + jsonwebtoken) |
 | **Database** | PostgreSQL (Supabase hosted atau self-hosted VPS) |
-| **Edge Functions** | Supabase Edge Functions (Deno) — 18 fungsi |
+| **Edge Functions** | Supabase Edge Functions (Deno) — 18 existing + 1 smart-assistant local inactive wrapper |
 | **Pola Arsitektur** | Provider Pattern (API switchable Supabase ↔ REST), Repository Pattern (service layer), Granular RBAC |
 
 ---
@@ -74,8 +220,8 @@ Login.tsx [handleLogin]
     → Supabase: supabase.auth.signInWithPassword
   → authStore.setSession(session)
   → api.auth.getUserProfile(userId)
-  → AppLayout selalu memuat ulang profile database untuk session.user.id;
-    persisted/sessionStorage profile tidak menjadi authorization authority
+  → App.AuthGuard memverifikasi sesi dan memuat ulang profil database
+    untuk session.user.id sebelum route privat dirender
   → authStore.setUserProfile(profile)
   → [role operator | analyst]
       → ShiftSetupModal.tsx → api.auth.getShiftSetupOptions()
@@ -84,15 +230,15 @@ Login.tsx [handleLogin]
       → authStore.setShiftSession(shiftSession)
   → [role admin | manager | guest]
       → langsung navigate ke dashboard
-  → AppLayout [useEffect] → validasi profile + shiftSession sebelum protected route
-      → useShiftAutoLogout hook → deteksi shift expired → munculkan ShiftExpiryModal (blocking)
+  → Guard desktop/mobile memeriksa kecocokan identitas sesi dan profil
+      → AppLayout + useShiftAutoLogout → ShiftExpiryModal ketika shift berakhir
   → router beforeLoad guards → PermissionService.canView(feature)
 
 Login.tsx [handleForgotPassword] — Lupa Password
   → api.auth.resetPassword(email)
     → supabase.auth.resetPasswordForEmail(email, { redirectTo })
   → User receives email → clicks link → redirected to /login?type=recovery
-  → AppLayout onAuthStateChange(PASSWORD_RECOVERY) → redirect to /login?type=recovery
+  → App.AuthGuard onAuthStateChange(PASSWORD_RECOVERY) → redirect to /login?type=recovery
   → Login.tsx [mode='reset'] → handleResetPassword()
     → api.auth.updatePassword(newPassword)
       → supabase.auth.updateUser({ password })
@@ -259,16 +405,90 @@ Status dan guardrail:
 
 ---
 
+### 2.9 Smart Assistant — SA-401 Gateway + SA-501/502 UI + SA-601 Evaluation
+
+```text
+/smart-assistant → SmartAssistantPage (exact Manager/profile/session key)
+  → SmartAssistantWorkspace / memory-only uiController (abort/fenced same-ID retry)
+  → AssistantAnswer (validated dataset → safe text/table/ECharts/PNG)
+  → AssistantEvidence (accessible paginated modal, current source checks)
+/smart-assistant/config → SmartAssistantConfigPage (exact Manager + use/configure)
+  → SmartAssistantConfigWorkspace / memory-only configController
+  → versioned global config / allowlisted models / saved-version idempotent probe
+ApiProvider.smartAssistant (REST / Supabase)
+  → shared/smartAssistant/httpClient.ts (fresh bearer, abort, no assistant cache/retry)
+  → Express raw route / Edge Request handler (default inactive)
+  → gateway.ts / gatewayServices.ts (fixed ops, buffered JSON, final reauth)
+    → verified mode-specific identity → authorizer READ ONLY current actor helpers
+    → config/history/claim/admission store → isolated writer commands/RLS
+    → sourceServices.ts → qcReader READ ONLY → deterministic QC analytics
+      → private source_manifests (filters/time/source + public dataset/evidence digest)
+      → private run_snapshots (run/context/dependency/dataset digest + as-of time; no QC population)
+    → conversation analysis_context (bounded v3 context + epoch/revision; reset fenced)
+      → current replay/evidence/delivery reload + integrity + owner/scope/expiry check
+    → injected OpenAI/Gemini transport (fixture only) → presentation blocks
+```
+
+SA-401 migration menambah NOLOGIN authorizer dan private manifests; hanya disposable
+applied/rollback. Node build memaketkan shared core dalam `server/dist/shared/`,
+server code dalam `server/dist/server/src/`, dengan preserved `dist/index.js` shim.
+`server/Dockerfile` sekarang membutuhkan repository root sebagai build context;
+container build belum terverifikasi. SA-501 UI/PNG renderer teruji synthetic browser
+fixture; 20-row discovery cursor pada QC reader memakai grants existing dan final
+resource reauth. No migration baru; UI memanggil actual provider contract dengan
+default inactive state. Fixture entry `tests/smartAssistant/fixtures/sa501.html`
+tidak masuk bundle produksi atau mengganti auth/API aplikasi. Panduan Manager:
+`docs/smart-assistant.md`; local QA/typecheck: `tsconfig.smart-assistant-ui.json`.
+SA-502 fixture `tests/smartAssistant/fixtures/sa502.html` memakai actual config
+workspace lewat synthetic HTTP/core API, tidak masuk bundle produksi. 7 config
+tests/full 270 PASS; configured models berbeda dari credential readiness. Global
+save tidak retry otomatis; probe memakai same ID dan mengecek versi sebelum/sesudah.
+Schema/backend tidak berubah pada SA-502; live verification tetap pending.
+
+SA-601 `tests/smartAssistant/evaluationCorpus.ts`/`evaluationHarness.ts`/
+`evaluation.test.ts` menjalankan 30×2 native adapter replays, independent golden
+math dan authorization/mutation/injection/source/evidence matrix (109 tests).
+`scripts/smartAssistant/evaluate.ts` → `.tmp/sa601-evaluation-report.json` dengan
+SHA-256 input sources, per-case results dan explicit NOT_RUN live intent/performance.
+Gateway disposable harness membandingkan OpenAI REST dengan Gemini REST+Edge,
+same-ID retry tanpa dispatch tambahan dan checksum enam QC tables; 63 checks.
+Actual LLM/project Auth masih mocked. Full suite 379/379; scoped typechecks/builds,
+Node/Deno/isolated core container, Edge mocks dan responsive browser fixture PASS.
+Tidak menambah route/service/schema/runtime permission atau mengaktifkan gateway.
+Panduan: `docs/smart-assistant-evaluation.md`; next SA-602 named staging/live/UAT.
+
+SA-602 offline preparation: `scripts/smartAssistant/prepareRelease.ts`/
+`releaseContracts.ts` → `.tmp/sa602-release-readiness.json` (bounded SHA-256 sources,
+validated replay digest, NOT_RUN remote gates, HOLD/false readiness, null owner/env).
+`scripts/smartAssistant/sa602_preflight.sql` hanya store/authorizer metadata READ ONLY;
+disposable harness menjalankannya sebelum schema dan setelah SA-401 fixture migration.
+`tests/smartAssistant/releaseReadiness.test.ts` menolak stale/duplicate/forged-count/
+synthetic-live claims dan memeriksa template UAT belum dijalankan; 8 tests/full 387 PASS.
+Panduan/12-scenario template: `docs/smart-assistant-release.md`/
+`smart-assistant-uat-template.json`. Runtime/UI/schema/permissions tidak berubah;
+remote apply/deploy/enable memerlukan exact environment/review/rollback authorization.
+
 ## 3. Clean Tree
 
 ```
 form_qc/
-├── smart_assistant_implementation_plan.md # SSOT Smart Assistant; SA-101/102, default disabled
-├── shared/smartAssistant/          # Portable auth/scope/data/provider/output contracts; tanpa I/O
-├── server/src/services/smartAssistant/qcReader.ts # SA-201 fixed Node catalog/observations; disposable PostgreSQL acceptance PASS; belum terhubung
+├── smart_assistant_implementation_plan.md # SSOT SA-101/102/201/301/302/401; default disabled
+├── shared/smartAssistant/gateway.ts # SA-401 portable dispatcher/session/API/client/identity/source/time; local fixtures
+├── server/src/routes/smartAssistant.ts # Inactive-by-default HTTP boundary mounted before legacy parsers
+├── server/src/services/smartAssistant/gatewayRuntime.ts # Injected authorizer/reader/writer pools + providers/private manifest composition
+├── supabase/functions/smart-assistant/ # Inactive Edge wrapper + verified project Auth adapter
+├── shared/smartAssistant/          # Portable v2/v3 contracts/analytics/orchestration + SA-302/RD-005 store/context facade; v3 not runtime-enabled
+├── server/src/services/smartAssistant/qcReader.ts # SA-201 fixed catalog/observations, snapshot evidence + recorded events; PASS disposable, inactive
+├── server/src/services/smartAssistant/storeTransport.ts # SA-302/RD-005 fixed commands, isolated writer pool, default inactive
+├── supabase/migrations/20261012120000_sa005_snapshot_context_store.sql # Local/disposable RD-005 context/snapshot schema + v3 finish binding; remote NOT_APPLIED
+├── server/scripts/smartAssistant/testSnapshotContextDisposable.ts # RD-005 owner/context CAS/snapshot digest/revoke/expiry acceptance
+├── supabase/rollback/20261012120000_sa005_snapshot_context_store.sql # Guarded rollback; refuses active context or snapshot state
+├── server/scripts/smartAssistant/testStoreDisposable.ts # SA-302 two-instance claims/config/budget, scope/lease/history/write-denial/retention acceptance
 ├── server/scripts/smartAssistant/testQcReaderDisposable.ts # SA-201 loopback-only SQL/RLS/row-cap/timeout acceptance runner
-├── tests/smartAssistant/sql/       # SA-102 fixtures + SA-201 catalog/observation/row-cap/test-login cleanup
-├── scripts/smartAssistant/         # Isolated Node/Deno/container, SA-102/201 disposable PostgreSQL, Preview build guard
+├── server/scripts/smartAssistant/testEvidenceReaderDisposable.ts # Owner/cursor/snapshot/revoke, event RLS/dedup/no-write/cap/timeout runner
+├── server/tsconfig.smart-assistant-tests.json # Strict reader/Node acceptance runner check; dedicated npm/CI gate
+├── tests/smartAssistant/sql/       # SA-102/201/302 fixtures, role/RLS/cap/lease/history cleanup and rollback assertions
+├── scripts/smartAssistant/         # Isolated Node/Deno/container, SA-102/201/302 disposable PostgreSQL, Preview build guard
 ├── supabase/migrations/20261002120000_sa102_smart_assistant_database_foundation.sql # Local-only SA-102 schema
 ├── docs/smart-assistant-development.md # Development branch/runtime commands dan gap
 ├── task_psd_implementation.md      # SSOT PSD upload/report/cement-evaluation integration
@@ -307,7 +527,7 @@ form_qc/
 │   ├── auth/
 │   │   └── ShiftSetupModal.tsx   # Modal setup shift + tim untuk login operator/analis
 │   ├── layout/
-│   │   ├── AppLayout.tsx         # Main layout (sidebar + content + auth listener + shift setup guard)
+│   │   ├── AppLayout.tsx         # Main layout (sidebar + content + shift setup guard)
 │   │   └── Breadcrumb.tsx
 │   ├── sidebar/
 │   │   ├── SidebarNavItem.tsx
@@ -624,7 +844,11 @@ form_qc/
 | `server/src/routes/cementEvaluation.ts` | `GET/PUT /api/cement-evaluation*` | Read scoped evaluation + admin/manager config/target mutation dan audit |
 | `server/src/services/cementEvaluation.ts` | repository/service | Query PostgreSQL dan transaksi config/target |
 | `server/src/services/cementEvaluationEngine.ts` | pure engine | Provider-parity aggregation, maturity, lag, target, insight |
-| `server/src/db/init.sql` | DDL | Full database schema (24KB) |
+| `server/src/db/init.sql` | DDL | Full database schema (~53 public tables, views, PL/pgSQL RPCs `get_aggregated_report`, `get_daily_report_for_export`, `delete_old_records`) |
+| `server/src/db/init_smart_assistant.sql` | DDL | Local PostgreSQL Smart Assistant bootstrap (compatibility roles + SA-102 through SA-007 migrations) |
+| `server/src/db/migrate.ts` | CLI | Local PostgreSQL schema initializer (`init.sql` + `init_smart_assistant.sql`) |
+| `server/src/routes/functions.ts` | `POST /api/functions/:name` | Local Express parity for Edge Functions (`sync-powerbi`, `smart-assistant-probe`, `get-db-stats`, `export-backup`, `import-backup`, `backup-config`, `backup-data`, `restore-config`, `restore-data`, `read-backup`, `read-archive`, `archiver`, `replicator`) |
+| `server/src/services/smartAssistant/restBootstrap.ts` | `createConfiguredAssistantRestRuntime` | Local JWT + PostgreSQL runtime bootstrap for `/api/smart-assistant/*` |
 
 ### 4.6 PSD Cement Analysis Modules
 
@@ -761,10 +985,15 @@ smart_assistant_reader (NOLOGIN)
   → column SELECT only: sample_definitions, parameters, analysis_records
   → restrictive RLS checks fresh Manager/status/module grant and resolved sample scope
 smart_assistant_store_writer (NOLOGIN)
-  → DML only in smart_assistant schema; RLS enforces Manager capability and owner
+  → EXECUTE fixed store_command only; no direct table access
+  → SECURITY DEFINER smart_assistant_store_service (NOLOGIN/nonowner/NOBYPASSRLS)
+  → assistant-only tables, current Manager/owner/sample/domain RLS; no QC privileges
+  → request_claims + usage_daily + provider_leases survive history deletion
 ```
 
 ### 5.3 Migration & Seed
+
+- **Retensi manual QC** — Supabase migration `20261127120000_restrict_delete_old_records.sql` commit di produksi `form_qc` pada 2026-11-27. Grant efektif terverifikasi untuk `authenticated` dan guard fungsi mewajibkan profil admin dari `auth.uid()` sebelum mutasi. Workspace lokal juga memuat guard admin untuk preview dan delete di Express serta visibilitas Data Cleanup di UI. [RBAC Implementation Plan](rbac_implementation_plan.md)
 
 - **Lokasi migration:** `supabase/migrations/` (termasuk config schema `20260729120000_create_cement_evaluation_config.sql`, target RPC `20260730110000_add_cement_evaluation_target_rpc.sql`, repair helper read/RLS `20260730150000_repair_cement_evaluation_read_access.sql`, dan profile/mapping lintas plant `20260731120000_add_cross_plant_cement_evaluation_profiles.sql`)
 - **Status target RPC:** applied production `hbdpqdqtmgvcefrlrgki` pada 2026-07-30 11:29 WITA melalui SQL Editor; manual apply harus direkonsiliasi sebelum future `db push`
@@ -772,9 +1001,11 @@ smart_assistant_store_writer (NOLOGIN)
 - **Status profile/mapping lintas plant:** CEM-EVAL-212 diterapkan production `hbdpqdqtmgvcefrlrgki` pada 2026-07-31 15:20 WITA; postflight 12 profile/539 mapping/5 target, RLS tetap aktif, dan migration tidak memutasi target
 - **Status PSD Cement Analysis:** M1–M6 selesai; child route Dashboard/tabular migration/upload Agustus production-verified; tiga batch berisi 181 active row; remote UAT combined dan unit controlled-spec pending
 - **Status SA-102:** `20261002120000_sa102_smart_assistant_database_foundation.sql` PASS migration, privilege/RLS, workflow regression dan rollback pada PostgreSQL 16.13 disposable; tidak applied remote; role tetap `NOLOGIN` sampai preflight schema/function/grant di environment development bernama
-- **Status SA-201:** pure analytics core dan bounded catalog/observation reader tersedia; query/RLS/completeness/timeout/row-cap/pool cleanup PASS pada PostgreSQL 16.13 disposable, dengan synthetic 10.007 rows terhitung dalam 3.229s pada satu run. Evidence reader, named development DB effective-grant/function/index audit, dan named query plan/performance belum dilakukan. Tool catalog tetap non-executable.
+- **Status SA-201:** analytics/catalog/observation/evidence/abnormality reader PASS PostgreSQL 16.13 disposable. Evidence owner/HMAC/snapshot/current revoke; events scoped/dedup/inactive master/hidden-master/no-write lulus; 10.007 observations/2.762s dan 10.004 distinct links/10.005 junctions/1.135s row-cap+timeout gate PARTIAL tanpa prefix; rollback/cleanup PASS. Abnormality source grants/helper hanya fixture; named source/grant/function/index/plan/performance, domain authorization/run store dan runtime integration pending; tools non-executable.
+- **Status SA-301:** orchestration/provider mocks VERIFIED lokal, keseluruhan IMPLEMENTED_WITH_GAPS; live transport/capability/gateway pending. Provider budget kini terhubung kontrak reserve/dispatch/settle SA-302; core 0.4.0-sa302.
+- **Status SA-302:** config/history/memory + atomic store ledger VERIFIED lokal; 43 PostgreSQL 16.13 disposable checks/migration/rollback, full suite 234/234, strict typechecks/Node/Deno 53 exports two-provider + store-config mocks PASS. Overall IMPLEMENTED_WITH_GAPS; migration `20261002180000_sa302_smart_assistant_store_services.sql` NOT_APPLIED remote. Current CI/container/named/live/HTTP/UI/scheduler NOT_RUN. Temporary server stopped; beberapa filesystem temp folder belum terhapus. Next SA-401 API/gateway parity/private evidence loader.
 - **Schema init backend:** `server/src/db/init.sql` (termasuk PSD lokal dan field `user_profiles.status`/`permission_version` untuk bootstrap REST)
-- **Migration runner:** `scripts/migrate.ts`
+- **Migration runner:** `scripts/migrate-supabase-to-local.ts` (direct PostgreSQL-to-PostgreSQL migration termasuk `auth.users.encrypted_password` → `public.users.password_hash`, ~53 `public.*` tables, dan `smart_assistant.*` tables) & `scripts/migrate.ts` (legacy REST export/import)
 - **Seed data:** Tidak ada file seed terpisah; mock data di `constants.ts`
 
 ### 5.4 Output / Runtime Artifacts
@@ -796,9 +1027,9 @@ smart_assistant_store_writer (NOLOGIN)
 | **WuzAPI** (WhatsApp gateway) | Kirim laporan hourly via WhatsApp | `supabase/functions/send-hourly-report/`, `server/src/routes/reports.ts` |
 | **Google Sheets** (OAuth) | Export laporan harian ke Sheets | `supabase/functions/export-to-sheets/`, `supabase/functions/export-daily-report/` |
 | **Google OAuth** | Login via Google | `services/providers/supabase/index.ts` (signInWithGoogle) |
-| **PowerBI** | Push data ke PowerBI dataset | `supabase/functions/sync-powerbi/` |
+| **PowerBI** | Pull `OPC_PCC_QA` semantic-model data, transform/dedupe, atomic fixed-column PostgREST upsert ke `lab_results` | `supabase/functions/sync-powerbi/`, `docs/sync-powerbi-cpu-fix.md` |
 | **LIMS Database** | Sync data lab (VBA + Python) | `scripts/sync_lims.py`, `scripts/LIMSSync.bas` |
-| **OpenAI / Gemini API** | Smart Assistant registry contract tersedia; live adapter/gateway belum dibuat | `shared/smartAssistant/providers.ts`, `smart_assistant_implementation_plan.md`; registry model kosong sampai capability smoke. Key server-side direncanakan |
+| **OpenAI / Gemini API** | Registry, strict schemas dan injected transport adapters/orchestration mock tersedia; HTTP/live gateway belum dibuat | `shared/smartAssistant/providers.ts`, `providerAdapters.ts`, `orchestrator.ts`; default registry kosong sampai staging capability smoke. Server secret/HTTP wrapper belum dibuat |
 | **Neon DB** | Backup/read views (FDW) | `scripts/setup_neon_views.py`, `scripts/refresh_neon_views.py` |
 
 ---
@@ -822,3 +1053,5 @@ smart_assistant_store_writer (NOLOGIN)
 | **PSD data anomalies** | Dua tanggal typo dan double slash mempunyai correction/normalization audit; repeated sequence berbeda tanggal menjadi warning. Baseline production menyimpan tujuh warning tanpa reject/conflict |
 
 
+
+Acceptance scope note: READ ONLY comparison shows the config4 COMPLETE run used the same question and different filters/source selections from the preceding config3 budget failure. It proves completion for that latest selection; the original failed filter combination and browser display remain unconfirmed. Metadata comparison retry succeeded sequentially after temporary CLI login28P01; no credential changes.

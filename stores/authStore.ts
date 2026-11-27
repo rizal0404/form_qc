@@ -43,6 +43,7 @@ interface AuthState {
     /** true = shift sudah expired, ShiftExpiryModal harus tampil */
     shiftExpired: boolean;
     loading: boolean;
+    sessionVersion: number;
     setSession: (session: any | null) => void;
     setUserProfile: (profile: UserProfile | null) => void;
     setShiftSession: (shiftSession: ShiftSession | null) => void;
@@ -54,15 +55,46 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>()(
     persist(
-        (set) => ({
+        (set, get) => ({
             session: null,
             userProfile: null,
             shiftSession: null,
             requiresShiftSetup: false,
             shiftExpired: false,
             loading: true,
-            setSession: (session) => set({ session }),
-            setUserProfile: (userProfile) => set({ userProfile }),
+            sessionVersion: 0,
+            setSession: (session) => {
+                const previous = get();
+                if (!session?.user?.id) {
+                    if (previous.session || previous.loading || previous.shiftSession) previous.logout();
+                    return;
+                }
+                if (previous.session?.user?.id === session.user.id) {
+                    set({ session });
+                    return;
+                }
+                const shiftSession = previous.shiftSession?.user_id === session.user.id
+                    ? previous.shiftSession : null;
+                syncLegacyShiftContext(shiftSession);
+                set({
+                    session,
+                    sessionVersion: previous.sessionVersion + 1,
+                    userProfile: null,
+                    shiftSession,
+                    requiresShiftSetup: false,
+                    shiftExpired: false,
+                    loading: true,
+                });
+            },
+            setUserProfile: (userProfile) => {
+                if (userProfile && userProfile.id !== get().session?.user?.id) return;
+                const needsShift = userProfile?.role === 'operator' || userProfile?.role === 'analyst';
+                if (userProfile && !needsShift && get().shiftSession) get().setShiftSession(null);
+                set({
+                    userProfile,
+                    requiresShiftSetup: needsShift && !get().shiftSession,
+                });
+            },
             setShiftSession: (shiftSession) => {
                 syncLegacyShiftContext(shiftSession);
                 set({ shiftSession, shiftExpired: false });
@@ -74,6 +106,7 @@ export const useAuthStore = create<AuthState>()(
                 syncLegacyShiftContext(null);
                 set({
                     session: null,
+                    sessionVersion: get().sessionVersion + 1,
                     userProfile: null,
                     shiftSession: null,
                     requiresShiftSetup: false,
@@ -85,9 +118,11 @@ export const useAuthStore = create<AuthState>()(
         {
             name: 'cemlab-auth-store',
             partialize: (state) => ({
-                userProfile: state.userProfile,
                 shiftSession: state.shiftSession,
-                requiresShiftSetup: state.requiresShiftSetup,
+            }),
+            merge: (persisted, current) => ({
+                ...current,
+                shiftSession: (persisted as Partial<AuthState> | undefined)?.shiftSession ?? null,
             }),
         }
     )

@@ -5,6 +5,7 @@ import { api } from '../../services/apiProvider';
 import { ClinkerSampleConfig, QAFClinkerBlockData } from '../../types/qafClinker';
 import { Factory, Calendar, CheckCircle, AlertTriangle, TrendingUp, Trophy, Activity, Target, Settings, Download, MoreVertical, Search, Zap, Droplets, Truck, History, Copy, Check } from 'lucide-react';
 import html2canvas from 'html2canvas';
+import { useTheme } from '../ThemeProvider';
 
 const calculateQisiScore = (qisi: number | null | undefined): number | null => {
     if (qisi === null || qisi === undefined) return null;
@@ -15,7 +16,15 @@ const calculateQisiScore = (qisi: number | null | undefined): number | null => {
     return Number(((val - 70) / 20 * 20).toFixed(1));
 };
 
-export const QISIDashboard: React.FC = () => {
+export const QISIDashboard: React.FC<{ hideTitle?: boolean }> = ({ hideTitle = false }) => {
+    const { resolvedTheme } = useTheme();
+    const dark = resolvedTheme === 'dark';
+    const chartInk = dark ? '#f4f0e8' : '#202020';
+    const chartMuted = dark ? '#c5bdb0' : '#4d4d4d';
+    const chartLine = dark ? '#463f36' : '#e8e8e8';
+    const chartAccent = dark ? '#ff9b75' : '#ae3c10';
+    const chartBrass = dark ? '#d5b375' : '#816729';
+
     const [loading, setLoading] = useState(false);
     const [copied, setCopied] = useState(false);
     const dashboardRef = React.useRef<HTMLDivElement>(null);
@@ -29,7 +38,10 @@ export const QISIDashboard: React.FC = () => {
                 scale: 2, // Better quality
                 useCORS: true,
                 windowWidth: 1920, // Verify desktop width render
-                backgroundColor: '#f0f4f8'
+                backgroundColor: '#f0f4f8',
+                onclone: clonedDocument => {
+                    clonedDocument.querySelector('[data-qisi-export-title]')?.removeAttribute('hidden');
+                }
             });
 
             canvas.toBlob(async (blob) => {
@@ -132,71 +144,20 @@ export const QISIDashboard: React.FC = () => {
         allData.find(d => d.sampleId === selectedSampleId) || null
         , [allData, selectedSampleId]);
 
-    // Helpers for QAF Charts
-    const getDaysLabels = () => {
-        if (!selectedSampleData) return [];
-        return selectedSampleData.days.map(d => String(d.day));
-    };
-
-    // Chart: C3S (Bar)
-    const c3sChartOption = useMemo<EChartsOption>(() => ({
-        tooltip: { trigger: 'axis', backgroundColor: 'rgba(15, 23, 42, 0.9)', textStyle: { color: '#f8fafc' }, borderWidth: 0 },
-        grid: { top: 20, right: 10, bottom: 20, left: 40 },
-        xAxis: { type: 'category', data: getDaysLabels(), axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
-        yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(0,0,0,0.05)' } }, axisLabel: { color: '#94a3b8' } },
-        series: [{
-            name: 'QAF C3S %',
-            type: 'bar',
-            data: selectedSampleData?.days.map(d => d.qafC3S || 0) || [],
-            itemStyle: {
-                color: {
-                    type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
-                    colorStops: [{ offset: 0, color: '#10b981' }, { offset: 1, color: '#059669' }]
-                },
-                borderRadius: [4, 4, 0, 0]
-            }
-        }]
-    }), [selectedSampleData]);
-
-    // Chart: FCaO (Bar)
-    const fcaoChartOption = useMemo<EChartsOption>(() => ({
-        tooltip: { trigger: 'axis', backgroundColor: 'rgba(15, 23, 42, 0.9)', textStyle: { color: '#f8fafc' }, borderWidth: 0 },
-        grid: { top: 20, right: 10, bottom: 20, left: 40 },
-        xAxis: { type: 'category', data: getDaysLabels(), axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
-        yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(0,0,0,0.05)' } }, axisLabel: { color: '#94a3b8' } },
-        series: [{
-            name: 'QAF FCaO %',
-            type: 'bar',
-            data: selectedSampleData?.days.map(d => d.qafFCaO || 0) || [],
-            itemStyle: {
-                color: {
-                    type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
-                    colorStops: [{ offset: 0, color: '#3b82f6' }, { offset: 1, color: '#2563eb' }]
-                },
-                borderRadius: [4, 4, 0, 0]
-            }
-        }]
-    }), [selectedSampleData]);
-
-    // Chart: Export (Bar)
-    const exportChartOption = useMemo<EChartsOption>(() => ({
-        tooltip: { trigger: 'axis', backgroundColor: 'rgba(15, 23, 42, 0.9)', textStyle: { color: '#f8fafc' }, borderWidth: 0 },
-        grid: { top: 20, right: 10, bottom: 20, left: 40 },
-        xAxis: { type: 'category', data: getDaysLabels(), axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
-        yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(0,0,0,0.05)' } }, axisLabel: { color: '#94a3b8' } },
-        series: [{
-            name: 'QAF Export %',
-            type: 'bar',
-            data: selectedSampleData?.days.map(d => d.export || 0) || [],
-            itemStyle: {
-                color: {
-                    type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
-                    colorStops: [{ offset: 0, color: '#8b5cf6' }, { offset: 1, color: '#7c3aed' }]
-                },
-                borderRadius: [4, 4, 0, 0]
-            }
-        }]
-    }), [selectedSampleData]);
+    const qafCharts = useMemo<EChartsOption[]>(() => ([
+        { name: 'QAF C3S %', key: 'qafC3S', color: chartInk },
+        { name: 'QAF FCaO %', key: 'qafFCaO', color: chartAccent },
+        { name: 'QAF Export %', key: 'export', color: chartBrass },
+    ] as const).map(({ name, key, color }) => ({
+        backgroundColor: 'transparent',
+        tooltip: { trigger: 'axis', confine: true },
+        grid: { top: 20, right: 12, bottom: 24, left: 42 },
+        xAxis: { type: 'category', data: selectedSampleData?.days.map(day => String(day.day)) ?? [],
+            axisLabel: { color: chartMuted, hideOverlap: true }, axisLine: { lineStyle: { color: chartLine } } },
+        yAxis: { type: 'value', axisLabel: { color: chartMuted, formatter: '{value}%' }, splitLine: { lineStyle: { color: chartLine } } },
+        series: [{ name, type: 'bar', data: selectedSampleData?.days.map(day => day[key] ?? 0) ?? [], itemStyle: { color } }],
+    })), [selectedSampleData, chartInk, chartAccent, chartBrass, chartMuted, chartLine]);
+    const [c3sChartOption, fcaoChartOption, exportChartOption] = qafCharts;
 
     // Yesterday's Snapshot
     const snapshotData = useMemo(() => {
@@ -213,61 +174,52 @@ export const QISIDashboard: React.FC = () => {
             {/* KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {/* QAF Export */}
-                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 relative overflow-hidden group transition-colors">
-                    <div className="absolute right-0 top-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-                        <Zap className="text-pink-500" size={96} />
-                    </div>
+                <div className="qc-special-panel bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 relative overflow-hidden group transition-colors">
                     <div className="relative z-10">
                         <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">QAF Export</p>
                         <div className="flex items-end gap-3">
                             <span className="text-4xl font-bold text-slate-900 dark:text-slate-100 transition-colors">{selectedSampleData?.statistics.average.export?.toFixed(1) ?? 0}%</span>
-                            <span className="mb-1 flex items-center text-sm font-medium text-pink-500 dark:text-pink-400 bg-pink-50 dark:bg-pink-900/20 px-2 py-0.5 rounded-full transition-colors">
+                            <span className="qc-qisi-badge mb-1 flex items-center text-sm font-medium text-pink-500 dark:text-pink-400 bg-pink-50 dark:bg-pink-900/20 px-2 py-0.5 rounded-full transition-colors">
                                 <TrendingUp size={14} className="mr-1" /> Avg
                             </span>
                         </div>
                         <div className="mt-3 w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden transition-colors">
-                            <div className="bg-pink-500 h-full rounded-full" style={{ width: `${selectedSampleData?.statistics.average.export ?? 0}%` }}></div>
+                            <div className="qc-qisi-meter h-full rounded-full" style={{ width: `${selectedSampleData?.statistics.average.export ?? 0}%` }}></div>
                         </div>
                     </div>
                 </div>
 
                 {/* Overall QISI */}
-                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 relative overflow-hidden group transition-colors">
-                    <div className="absolute right-0 top-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-                        <Target className="text-blue-500" size={96} />
-                    </div>
+                <div className="qc-special-panel bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 relative overflow-hidden group transition-colors">
                     <div className="relative z-10">
                         <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Overall QISI</p>
                         <div className="flex items-end gap-3">
                             <span className="text-4xl font-bold text-slate-900 dark:text-slate-100 transition-colors">{selectedSampleData?.statistics.average.qisi?.toFixed(1) ?? 0}%</span>
-                            <span className="mb-1 flex items-center text-sm font-medium text-blue-500 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-2 py-0.5 rounded-full transition-colors">
+                            <span className="qc-qisi-badge mb-1 flex items-center text-sm font-medium text-blue-500 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-2 py-0.5 rounded-full transition-colors">
                                 Target: 85%
                             </span>
                         </div>
                         <div className="mt-3 w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden transition-colors">
-                            <div className="bg-blue-500 h-full rounded-full" style={{ width: `${selectedSampleData?.statistics.average.qisi ?? 0}%` }}></div>
+                            <div className="qc-qisi-meter h-full rounded-full" style={{ width: `${selectedSampleData?.statistics.average.qisi ?? 0}%` }}></div>
                         </div>
                     </div>
                 </div>
 
                 {/* QISI Rating */}
-                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 relative overflow-hidden group transition-colors">
-                    <div className="absolute right-0 top-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-                        <Trophy className="text-amber-500" size={96} />
-                    </div>
+                <div className="qc-special-panel bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 relative overflow-hidden group transition-colors">
                     <div className="relative z-10">
                         <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">QISI Rating</p>
                         <div className="flex items-end gap-3">
                             <span className="text-4xl font-bold text-slate-900 dark:text-slate-100 transition-colors">
                                 {Math.round(calculateQisiScore(selectedSampleData?.statistics.average.qisi ?? null))}
                             </span>
-                            <span className="mb-1 flex items-center text-sm font-medium text-amber-500 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 px-2 py-0.5 rounded-full transition-colors">
+                            <span className="qc-qisi-badge mb-1 flex items-center text-sm font-medium text-amber-500 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 px-2 py-0.5 rounded-full transition-colors">
                                 <Activity size={14} className="mr-1" /> Score
                             </span>
                         </div>
                         <div className="flex gap-1 mt-3">
                             {[...Array(4)].map((_, i) => (
-                                <div key={i} className={`h-1.5 w-full rounded-full transition-colors ${i < (calculateQisiScore(selectedSampleData?.statistics.average.qisi ?? 0) / 5) ? 'bg-amber-500' : 'bg-slate-200 dark:bg-slate-800'}`}></div>
+                                <div key={i} className={`h-1.5 w-full rounded-full transition-colors ${i < (calculateQisiScore(selectedSampleData?.statistics.average.qisi ?? 0) / 5) ? 'qc-qisi-meter' : 'bg-slate-200 dark:bg-slate-800'}`}></div>
                             ))}
                         </div>
                     </div>
@@ -277,7 +229,7 @@ export const QISIDashboard: React.FC = () => {
             {/* Charts Grid */}
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                 {/* QAF C3S */}
-                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-md border border-slate-200 dark:border-slate-800 p-6 flex flex-col h-[320px] transition-colors">
+                <div className="qc-special-panel bg-white dark:bg-slate-900 rounded-xl shadow-md border border-slate-200 dark:border-slate-800 p-6 flex flex-col h-[320px] transition-colors">
                     <div className="flex justify-between items-center mb-6">
                         <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-3 transition-colors">
                             <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-500 dark:text-emerald-400 transition-colors">
@@ -292,7 +244,7 @@ export const QISIDashboard: React.FC = () => {
                 </div>
 
                 {/* QAF FCaO */}
-                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-md border border-slate-200 dark:border-slate-800 p-6 flex flex-col h-[320px] transition-colors">
+                <div className="qc-special-panel bg-white dark:bg-slate-900 rounded-xl shadow-md border border-slate-200 dark:border-slate-800 p-6 flex flex-col h-[320px] transition-colors">
                     <div className="flex justify-between items-center mb-6">
                         <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-3 transition-colors">
                             <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-500 dark:text-blue-400 transition-colors">
@@ -373,10 +325,10 @@ export const QISIDashboard: React.FC = () => {
     );
 
     // --- Overview Logic ---
-    const t4Qisi = useMemo(() => t4Data?.statistics.average.qisi ?? null, [t4Data]);
+    const t4Qisi = useMemo(() => t4Data?.statistics.average.qisi ?? null, [t4Data, dark]);
     const t4Rating = useMemo(() => calculateQisiScore(t4Qisi), [t4Qisi]);
 
-    const t5Qisi = useMemo(() => t5Data?.statistics.average.qisi ?? null, [t5Data]);
+    const t5Qisi = useMemo(() => t5Data?.statistics.average.qisi ?? null, [t5Data, dark]);
     const t5Rating = useMemo(() => calculateQisiScore(t5Qisi), [t5Qisi]);
 
     const overallQisi = useMemo(() => {
@@ -389,11 +341,11 @@ export const QISIDashboard: React.FC = () => {
     const overallRating = useMemo(() => calculateQisiScore(overallQisi) ?? 0, [overallQisi]);
 
     // Breakdown Stats for Days
-    const t4DaysWithData = useMemo(() => t4Data?.days.filter(d => d.qisi !== null && d.qisi !== undefined) ?? [], [t4Data]);
+    const t4DaysWithData = useMemo(() => t4Data?.days.filter(d => d.qisi !== null && d.qisi !== undefined) ?? [], [t4Data, dark]);
     const t4LowDays = useMemo(() => t4DaysWithData.filter(d => d.qisi! < 90), [t4DaysWithData]);
     const t4OkDaysCount = t4DaysWithData.length - t4LowDays.length;
 
-    const t5DaysWithData = useMemo(() => t5Data?.days.filter(d => d.qisi !== null && d.qisi !== undefined) ?? [], [t5Data]);
+    const t5DaysWithData = useMemo(() => t5Data?.days.filter(d => d.qisi !== null && d.qisi !== undefined) ?? [], [t5Data, dark]);
     const t5LowDays = useMemo(() => t5DaysWithData.filter(d => d.qisi! < 90), [t5DaysWithData]);
     const t5OkDaysCount = t5DaysWithData.length - t5LowDays.length;
 
@@ -416,37 +368,8 @@ export const QISIDashboard: React.FC = () => {
             const val = d.qisi;
             if (val === null || val === undefined) return null;
 
-            // Unified Color Rules for both plants:
-            // 1. Biru (Blue): Target Achieved (QISI >= 90%)
-            // 2. Kuning Muda (Light Amber/Yellow): Warning / Need Attention (70% < QISI < 90%)
-            // 3. Merah Muda / Soft Red: Critical / Low Score (QISI <= 70%)
-            let colorStops = [
-                { offset: 0, color: '#3b82f6' }, // Blue 500
-                { offset: 1, color: '#1d4ed8' }  // Blue 700
-            ];
-
-            if (val <= 70) {
-                colorStops = [
-                    { offset: 0, color: '#fb7185' }, // Merah Muda / Rose 400
-                    { offset: 1, color: '#e11d48' }  // Rose 600
-                ];
-            } else if (val < 90) {
-                colorStops = [
-                    { offset: 0, color: '#fbbf24' }, // Kuning Muda / Amber 400
-                    { offset: 1, color: '#d97706' }  // Amber 600
-                ];
-            }
-
-            return {
-                value: val,
-                itemStyle: {
-                    color: {
-                        type: 'linear' as const, x: 0, y: 0, x2: 0, y2: 1,
-                        colorStops
-                    },
-                    borderRadius: [4, 4, 0, 0]
-                }
-            };
+            const color = val <= 70 ? (dark ? '#fb7185' : '#be123c') : val < 90 ? chartBrass : chartInk;
+            return { value: val, itemStyle: { color } };
         });
 
         const ratingSeriesData = plantData.days.map(d => {
@@ -482,8 +405,9 @@ export const QISIDashboard: React.FC = () => {
         });
 
         return {
+            backgroundColor: 'transparent',
             tooltip: {
-                trigger: 'axis',
+                trigger: 'axis', confine: true,
                 backgroundColor: 'rgba(15, 23, 42, 0.95)',
                 borderColor: '#334155',
                 borderWidth: 1,
@@ -536,8 +460,8 @@ export const QISIDashboard: React.FC = () => {
             xAxis: {
                 type: 'category',
                 data: dayLabels,
-                axisLabel: { color: '#64748b', fontSize: 11 },
-                axisLine: { lineStyle: { color: '#cbd5e1' } }
+                axisLabel: { color: chartMuted, fontSize: 11 },
+                axisLine: { lineStyle: { color: chartLine } }
             },
             yAxis: [
                 {
@@ -545,9 +469,9 @@ export const QISIDashboard: React.FC = () => {
                     name: 'QISI (%)',
                     min: 0,
                     max: 100,
-                    nameTextStyle: { color: '#64748b', fontSize: 11 },
-                    axisLabel: { color: '#64748b', fontSize: 11, formatter: '{value}%' },
-                    splitLine: { lineStyle: { color: 'rgba(226, 232, 240, 0.6)' } }
+                    nameTextStyle: { color: chartMuted, fontSize: 11 },
+                    axisLabel: { color: chartMuted, fontSize: 11, formatter: '{value}%' },
+                    splitLine: { lineStyle: { color: chartLine } }
                 },
                 {
                     type: 'value',
@@ -555,8 +479,8 @@ export const QISIDashboard: React.FC = () => {
                     min: 0,
                     max: 30,
                     position: 'right',
-                    nameTextStyle: { color: '#64748b', fontSize: 11 },
-                    axisLabel: { color: '#64748b', fontSize: 11 },
+                    nameTextStyle: { color: chartMuted, fontSize: 11 },
+                    axisLabel: { color: chartMuted, fontSize: 11 },
                     splitLine: { show: false }
                 }
             ],
@@ -603,7 +527,7 @@ export const QISIDashboard: React.FC = () => {
                     type: 'line',
                     data: ratingSeriesData,
                     yAxisIndex: 1,
-                    lineStyle: { color: '#10b981', width: 2 },
+                    lineStyle: { color: chartAccent, width: 2 },
                     markLine: {
                         symbol: 'none',
                         silent: true,
@@ -627,9 +551,9 @@ export const QISIDashboard: React.FC = () => {
         };
     };
 
-    const t4ChartOption = useMemo(() => buildOverviewChartOption(t4Data, 'Tonasa 4'), [t4Data]);
+    const t4ChartOption = useMemo(() => buildOverviewChartOption(t4Data, 'Tonasa 4'), [t4Data, dark]);
 
-    const t5ChartOption = useMemo(() => buildOverviewChartOption(t5Data, 'Tonasa 5'), [t5Data]);
+    const t5ChartOption = useMemo(() => buildOverviewChartOption(t5Data, 'Tonasa 5'), [t5Data, dark]);
 
 
     // --- Overview Render Component ---
@@ -639,7 +563,7 @@ export const QISIDashboard: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
 
                 {/* Card 1: Overall QISI Summary */}
-                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between transition-colors relative overflow-hidden group">
+                <div className="qc-special-panel bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between transition-colors relative overflow-hidden group">
                     <div className="flex items-start justify-between">
                         <div>
                             <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Overall QISI Index</span>
@@ -675,7 +599,7 @@ export const QISIDashboard: React.FC = () => {
                 </div>
 
                 {/* Card 2: Tonasa 4 Breakdown */}
-                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between transition-colors relative overflow-hidden group">
+                <div className="qc-special-panel bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between transition-colors relative overflow-hidden group">
                     <div className="flex items-start justify-between">
                         <div>
                             <div className="flex items-center gap-2">
@@ -716,7 +640,7 @@ export const QISIDashboard: React.FC = () => {
                 </div>
 
                 {/* Card 3: Tonasa 5 Breakdown */}
-                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between transition-colors relative overflow-hidden group">
+                <div className="qc-special-panel bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between transition-colors relative overflow-hidden group">
                     <div className="flex items-start justify-between">
                         <div>
                             <div className="flex items-center gap-2">
@@ -757,7 +681,7 @@ export const QISIDashboard: React.FC = () => {
                 </div>
 
                 {/* Card 4: SIG Standard / Target Metrics */}
-                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between transition-colors relative overflow-hidden">
+                <div className="qc-special-panel bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between transition-colors relative overflow-hidden">
                     <div className="flex items-start justify-between">
                         <div>
                             <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Quality Target</span>
@@ -796,20 +720,20 @@ export const QISIDashboard: React.FC = () => {
             <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur rounded-xl p-3 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs">
                 <div className="flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
                     <Activity size={16} className="text-blue-500" />
-                    <span>Consistent Color Theme Legend:</span>
+                    <span>Legenda QISI</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-4 text-slate-600 dark:text-slate-400">
                     <div className="flex items-center gap-1.5">
-                        <span className="w-3 h-3 rounded-sm bg-blue-500 inline-block"></span>
-                        <span>Biru: Target OK (&ge;90% &rarr; 20 pts)</span>
+                        <span className="qc-qisi-key" aria-hidden="true"></span>
+                        <span>Target tercapai (&ge;90% &rarr; 20 pts)</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                        <span className="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span>
-                        <span className="font-semibold text-amber-600 dark:text-amber-400">Kuning Muda: Warning (70%-90% &rarr; &lt;20 pts)</span>
+                        <span className="qc-qisi-key" data-kind="warning" aria-hidden="true"></span>
+                        <span className="font-semibold text-amber-600 dark:text-amber-400">Perlu perhatian (&gt;70% dan &lt;90%)</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                        <span className="w-3 h-3 rounded-sm bg-rose-400 inline-block"></span>
-                        <span className="font-semibold text-rose-600 dark:text-rose-400">Merah Muda: &lt;70% / Skor 0</span>
+                        <span className="qc-qisi-key" data-kind="critical" aria-hidden="true"></span>
+                        <span className="font-semibold text-rose-600 dark:text-rose-400">Kritis (&le;70% / skor 0)</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                         <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
@@ -825,7 +749,7 @@ export const QISIDashboard: React.FC = () => {
             {/* Analysis Grids for T4 and T5 */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* T4 Analysis */}
-                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-md border border-slate-200 dark:border-slate-800 p-6 flex flex-col h-[520px] transition-colors">
+                <div className="qc-special-panel bg-white dark:bg-slate-900 rounded-xl shadow-md border border-slate-200 dark:border-slate-800 p-6 flex flex-col h-[520px] transition-colors">
                     <div className="flex items-center justify-between mb-4">
                         <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                             <span className="w-3 h-6 bg-blue-500 rounded-full"></span>
@@ -849,7 +773,7 @@ export const QISIDashboard: React.FC = () => {
                 </div>
 
                 {/* T5 Analysis */}
-                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-md border border-slate-200 dark:border-slate-800 p-6 flex flex-col h-[520px] transition-colors">
+                <div className="qc-special-panel bg-white dark:bg-slate-900 rounded-xl shadow-md border border-slate-200 dark:border-slate-800 p-6 flex flex-col h-[520px] transition-colors">
                     <div className="flex items-center justify-between mb-4">
                         <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                             <span className="w-3 h-6 bg-blue-500 rounded-full"></span>
@@ -876,15 +800,15 @@ export const QISIDashboard: React.FC = () => {
     );
 
     return (
-        <div ref={dashboardRef} className="flex-1 min-h-0 h-full bg-[#f0f4f8] dark:bg-slate-950 text-slate-800 dark:text-slate-200 font-sans p-6 overflow-y-auto transition-colors">
+        <div ref={dashboardRef} className="qc-qisi-report flex-1 min-h-0 h-full bg-[#f0f4f8] dark:bg-slate-950 text-slate-800 dark:text-slate-200 font-sans p-6 overflow-y-auto transition-colors">
             {/* Header */}
-            <header className="max-w-7xl mx-auto mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <header className="qc-special-toolbar qc-qisi-header max-w-7xl mx-auto mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/20 flex items-center justify-center border border-red-200 dark:border-red-900/30 flex-shrink-0 shadow-sm transition-colors">
                         <Factory className="text-red-600 dark:text-red-400" size={24} />
                     </div>
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 transition-colors">QISI ST Dashboard</h1>
+                        <h1 hidden={hideTitle} data-qisi-export-title className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 transition-colors">QISI ST Dashboard</h1>
                         <div className="flex items-center gap-2 mt-1 text-slate-600 dark:text-slate-400 transition-colors">
                             <Calendar size={16} />
                             <span className="text-base font-medium">{monthLabel}</span>
@@ -895,18 +819,18 @@ export const QISIDashboard: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="qc-special-actions flex items-center gap-3">
                     {/* Year & Month Selector */}
-                    <div className="flex bg-white dark:bg-slate-800 rounded-lg shadow-sm border border-slate-200 dark:border-slate-700 p-1 transition-colors divide-x divide-slate-200 dark:divide-slate-700">
+                    <div className="flex flex-wrap gap-1.5">
                         <select
-                            value={selectedMonth}
+                            aria-label="Bulan" value={selectedMonth}
                             onChange={e => setSelectedMonth(Number(e.target.value))}
                             className="bg-transparent text-sm font-medium outline-none px-2 py-1 text-slate-700 dark:text-slate-200 cursor-pointer"
                         >
                             {months.map(m => <option key={m.value} value={m.value} className="dark:bg-slate-800">{m.label}</option>)}
                         </select>
                         <select
-                            value={selectedYear}
+                            aria-label="Tahun" value={selectedYear}
                             onChange={e => setSelectedYear(Number(e.target.value))}
                             className="bg-transparent text-sm font-medium outline-none px-2 py-1 text-slate-700 dark:text-slate-200 cursor-pointer"
                         >
@@ -916,38 +840,26 @@ export const QISIDashboard: React.FC = () => {
                         </select>
                     </div>
 
-                    {/* Settings / User */}
-                    <div className="h-10 w-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 font-bold border border-blue-200 dark:border-blue-900/50 transition-colors">
-                        JS
-                    </div>
+                    <button type="button" className="qc-report-button qc-report-primary" onClick={handleCopyToClipboard}
+                        disabled={loading} data-html2canvas-ignore>
+                        {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+                        {copied ? 'Disalin' : 'Salin gambar'}
+                    </button>
                 </div>
             </header>
 
-            {/* Floating Copy Button */}
-            <button
-                onClick={handleCopyToClipboard}
-                disabled={loading}
-                className="fixed bottom-8 right-8 z-50 h-14 pl-4 pr-6 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl flex items-center gap-3 text-slate-700 dark:text-slate-200 font-bold hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-300 dark:hover:border-blue-700 hover:shadow-2xl transition-all disabled:opacity-50 transform hover:-translate-y-1"
-                title="Copy as Image (16:9 Slide Ready)"
-            >
-                <div className={`p-2 rounded-full transition-colors ${copied ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400'}`}>
-                    {copied ? <Check size={20} /> : <Copy size={20} />}
-                </div>
-                <span className="text-base">{copied ? 'Copied!' : 'Copy Report'}</span>
-            </button>
-
             {/* Navigation Tabs */}
             <div className="max-w-7xl mx-auto mb-6">
-                <div className="flex items-center gap-1 bg-white/50 dark:bg-slate-900/50 p-1 rounded-xl w-fit border border-slate-200/50 dark:border-slate-800/50 backdrop-blur-sm transition-colors">
+                <div className="flex flex-wrap items-center gap-1.5">
                     <button
-                        onClick={() => setQisiTab('overview')}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${qisiTab === 'overview' ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
+                        aria-pressed={qisiTab === 'overview'} onClick={() => setQisiTab('overview')}
+                        className="qc-report-button"
                     >
                         Overview
                     </button>
                     <button
-                        onClick={() => setQisiTab('qaf-clinker')}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${qisiTab === 'qaf-clinker' ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
+                        aria-pressed={qisiTab === 'qaf-clinker'} onClick={() => setQisiTab('qaf-clinker')}
+                        className="qc-report-button"
                     >
                         QAF Clinker
                     </button>
@@ -955,16 +867,16 @@ export const QISIDashboard: React.FC = () => {
             </div>
 
             {/* Content Area */}
-            <main className="max-w-7xl mx-auto">
+            <div className="max-w-7xl mx-auto">
                 {qisiTab === 'overview' && <OverviewTab />}
                 {qisiTab === 'qaf-clinker' && (
                     <div className="space-y-6">
                         {/* Filters specific to QAF Tab */}
                         <div className="flex justify-end mb-4">
-                            <div className="flex items-center gap-2 bg-white dark:bg-slate-900 rounded-lg px-3 py-2 shadow-sm border border-slate-200 dark:border-slate-800 transition-colors">
+                            <div className="flex items-center gap-2">
                                 <Search size={16} className="text-slate-400 dark:text-slate-500 transition-colors" />
                                 <select
-                                    value={selectedSampleId}
+                                    aria-label="Sampel" value={selectedSampleId}
                                     onChange={(e) => setSelectedSampleId(e.target.value)}
                                     className="bg-transparent outline-none text-sm font-medium text-slate-700 dark:text-slate-200 cursor-pointer min-w-[150px]"
                                 >
@@ -978,7 +890,7 @@ export const QISIDashboard: React.FC = () => {
                         <QAFClinkerTab />
                     </div>
                 )}
-            </main>
+            </div>
 
             <footer className="max-w-7xl mx-auto mt-12 mb-6 text-center text-slate-400 dark:text-slate-600 text-sm transition-colors">
                 <p>© 2026 Semen Tonasa - QISI Internal Dashboard</p>

@@ -43,7 +43,7 @@ export const PsdReportTable: React.FC<PsdReportTableProps> = ({
 
     return (
         <div className="h-full overflow-auto" tabIndex={0} aria-label="Report table PSD dapat digulir">
-            <table className="min-w-max border-separate border-spacing-0 text-left text-xs">
+            <table className="qc-analytics-table min-w-max border-separate border-spacing-0 text-left text-xs">
                 <caption className="sr-only">
                     Report PSD per tanggal, plant, produk, sampel sumber, dan parameter yang dipilih.
                 </caption>

@@ -147,9 +147,9 @@ export const ParameterLibrary: React.FC<Props> = ({ templates, onRefresh, showMe
     };
 
     return (
-        <div className="flex h-full gap-6 animate-fade-in-up transition-colors">
+        <div className="qc-config-library flex h-full gap-6 transition-colors">
             {/* LEFT: Tree Navigation */}
-            <div className="w-1/3 flex flex-col gap-4 min-w-[300px]">
+            <div className="qc-config-library-list w-1/3 flex flex-col gap-4 min-w-[300px]">
                 {/* Search Bar */}
                 <div className="relative">
                     <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
@@ -246,7 +246,7 @@ export const ParameterLibrary: React.FC<Props> = ({ templates, onRefresh, showMe
 
             {/* RIGHT: Editor Panel */}
             <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden flex flex-col transition-colors">
-                <div className="p-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex justify-between items-center transition-colors">
+                <div className="p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex flex-wrap gap-2 justify-between items-center transition-colors">
                     <div>
                         <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 transition-colors">
                             <Library size={20} className="text-cement-600 dark:text-cement-400" />
@@ -261,7 +261,7 @@ export const ParameterLibrary: React.FC<Props> = ({ templates, onRefresh, showMe
                     )}
                 </div>
 
-                <div className="p-6 flex-1 overflow-y-auto space-y-6">
+                <div className="p-4 min-w-0 flex-1 overflow-y-auto space-y-4">
                     {/* Classification */}
                     <section>
                         <h4 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-4 border-b dark:border-slate-800 pb-2 transition-colors">Classification</h4>

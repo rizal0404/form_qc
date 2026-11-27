@@ -263,10 +263,12 @@ export const ShiftCrewConfig: React.FC<Props> = ({ plants, shifts, showMessage }
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-1 border-b border-border-light dark:border-border-dark">
+            <div className="qc-config-section-switch flex flex-wrap gap-1 border-b border-border-light dark:border-border-dark">
                 {([['crews', 'Regu & Anggota', <Users size={15} />], ['schedule', 'Jadwal Mingguan', <Calendar size={15} />], ['overrides', 'Substitusi', <ArrowLeftRight size={15} />]] as const).map(([id, label, icon]) => (
                     <button
                         key={id}
+                        type="button"
+                        aria-pressed={tab === id}
                         onClick={() => setTab(id)}
                         className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${tab === id ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
                     >

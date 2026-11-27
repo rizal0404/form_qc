@@ -6,9 +6,9 @@
 | Metadata | Nilai |
 |---|---|
 | Status | Selector/profile/mapping Tonasa 5/4/2/3 aktif production; target/UAT pending; PSD combined selesai lokal; standalone PSD Quality Link memakai QA `lab_results`; tabular PSD Dashboard/migration/batch Agustus production-verified |
-| Terakhir diperbarui | 2026-08-11 (Asia/Makassar) |
-| Milestone aktif | Standalone tabular ingest selesai production dengan 181 active PSD row dan QA-context hydration selesai lokal; postflight/UAT combined, controlled-unit review, serta target/UAT lintas plant masih pending |
-| Task berikutnya | Jalankan postflight migration PSD combined M8 dan authenticated UAT lintas provider/plant |
+| Terakhir diperbarui | 2026-11-27 (Asia/Makassar) |
+| Milestone aktif | Tampilan Ventriloc dan navigasi Analysis untuk Evaluasi Mutu diverifikasi lokal dengan fixture. Perbaikan P1 konsistensi sesi di workspace. Postflight dan UAT combined, controlled-unit review, serta target lintas plant masih pending |
+| Task berikutnya | Lanjutkan postflight PSD combined M8 dan authenticated UAT lintas provider/plant, termasuk navigasi Analysis dan tampilan tabel Ventriloc. Pertahankan bukti P1 desktop dengan akun Supabase produksi. |
 | Baseline Git yang diaudit | `205f0ae` |
 | Database terakhir diverifikasi | 2026-08-11 09:49 WITA melalui Supabase Dashboard SQL Editor production |
 | Pemilik keputusan mutu | QA/QC process owner |
@@ -842,6 +842,14 @@ Status:
 - [x] `CEM-EVAL-309` Sinkronkan profile auth dengan identity database dan hentikan silent empty saat RLS menolak profile.
   - Evidence: bootstrap serta tombol Refresh memakai forced profile refresh, cache identity mismatch ditolak, direct Supabase read memanggil `can_access_cement_evaluation_sample`, dan zero effective profile berubah menjadi diagnostic error.
   - Guardrail: tidak ada policy/grant yang dilonggarkan dan tidak ada remote database write.
+- [x] `CEM-EVAL-310` Sinkronkan kehilangan sesi dengan UI Evaluasi Mutu dan PSD.
+  - Browser smoke desktop dan mobile pada localhost lulus dengan Supabase sintetis. Uji desktop dengan sesi admin Supabase produksi juga lulus untuk akses data, pengakhiran sesi lokal, dan guard URL privat.
+- [x] `CEM-EVAL-313` Verifikasi dependensi bersama setelah pembaruan keamanan P1.
+  - Build frontend dan 525 tes lulus dari instalasi bersih. Regresi XLSX dan PDF sintetis lulus. Audit produksi menyisakan 8 temuan moderat frontend dan 0 temuan server.
+- [x] `CEM-EVAL-311` Verifikasi akses menu Evaluasi Mutu pada shell Ventriloc.
+  - Bukti lokal. Admin dan Manager dengan izin eksplisit dapat menemukan menu. Analis dan Operator dengan izin ditolak tidak melihatnya. Menu Admin membuka tujuan sintetis dari drawer dan menandai breadcrumb aktif.
+- [x] `CEM-EVAL-312` Terapkan Ventriloc pada filter dan tabel Evaluasi Mutu Semen.
+  - Bukti lokal. Admin fixture membuka tabel di Chrome 1440 px terang dan 320 px gelap. Uji pada 320 px memeriksa gulir internal dan kolom selain tanggal yang dapat ikut bergulir.
 - [x] `CEM-EVAL-211` Perbaiki helper RLS read yang memakai variabel `current_role` bertabrakan dengan keyword PostgreSQL `CURRENT_ROLE`.
   - Implementasi: migration versioned mengganti variabel menjadi `profile_role`, mempertahankan admin bypass sebelum hierarchy lookup, memvalidasi feature/scope non-admin, dan membuat execute grant eksplisit.
   - Evidence lokal: contract tests 43/43 dan disposable PostgreSQL assertion membuktikan admin membaca 2 profile, permission-off analyst membaca 0, serta permission-on scoped analyst membaca 2.
@@ -1093,6 +1101,9 @@ Decision Log bersifat append-only. Koreksi keputusan lama dengan entry baru yang
 | `DEC-037` | 2026-08-10 | Entry flat PSD dari Configuration/paste/CSV/XLSX harus berakhir pada normalized PSD import contract dan row committed yang sama; format input baru tidak membuat source authority, target, completeness, atau insight path baru pada Cement Evaluation. | Menjaga combined provider parity dan outcome guardrail ketika source instrumen berbeda dari workbook legacy. | Accepted and implemented locally; tabular provenance migration/UAT pending remote |
 | `DEC-038` | 2026-08-10 | Relokasi PSD Data Entry ke child Dashboard `/dashboard/input/psd` dan commit batch Agustus tidak mengubah kontrak combined: Cement Evaluation tetap membaca active standalone PSD row melalui mapping effective-dated dengan agregasi `MEAN`+count dan semantics supporting-only. | Memisahkan workflow operasi entry dari konfigurasi master sambil mempertahankan provider parity, target authority, completeness, insight, dan RLS boundary. | Accepted and production-verified for standalone ingest; combined postflight/UAT pending |
 | `DEC-039` | 2026-08-11 | Konteks KT/Res45/Blaine/BTL/LOI pada report standalone PSD membaca authority QA `lab_results` dengan exact date + cement product; perubahan read-model ini tidak masuk source group PSD combined dan tidak mengubah outcome, target, completeness, atau insight Evaluasi Mutu Semen. | Menghilangkan duplikasi authority pada tampilan standalone sambil mempertahankan raw workbook sebagai provenance dan semantics combined existing. | Accepted, implemented, and standalone-browser-verified |
+| `DEC-040` | 2026-11-27 | Lifecycle sesi dikelola di root aplikasi. Role aktif dimuat untuk identitas sesi saat ini. Invalidasi sesi membersihkan profil, konteks shift, dan cache query privat sebelum kembali ke login. | Guard desktop dan mobile bergantung pada identitas yang sama dengan query data. Evaluasi dan PSD memakai pemeriksaan sesi Supabase yang sama. | Implemented locally |
+| `DEC-041` | 2026-11-27 | Navigasi Ventriloc mencari menu setelah filter izin dan menggunakan route Evaluasi Mutu yang ada. Pada ponsel, layout privat membuka drawer yang menutup ketika pengguna memilih tujuan. | Pencarian dan drawer mengikuti visibilitas menu untuk profil aktif. | Implemented and fixture-verified locally |
+| `DEC-042` | 2026-11-27 | Evaluasi Mutu menggunakan breadcrumb dan navigasi bersama Analysis. Kolom tanggal menjadi satu-satunya kolom tetap pada ponsel. | Pengguna dapat mencapai kolom metrik dengan gulir horizontal pada layar sempit. | Implemented and fixture-verified locally |
 
 ---
 
@@ -1101,6 +1112,14 @@ Decision Log bersifat append-only. Koreksi keputusan lama dengan entry baru yang
 > Bagian ini selalu menggambarkan kondisi paling akhir. Ganti isinya pada akhir setiap sesi; histori tetap ada di Changelog.
 
 ### Kondisi saat ini
+
+- Pembaruan dependensi P1 tersedia di workspace. Audit lockfile frontend dan server tidak mendeteksi temuan kritis atau tinggi. Temuan moderat frontend berada pada rantai Glide Data Grid/Linaria dan ExcelJS.
+
+- UI Evaluasi Mutu mengikuti Ventriloc pada filter, tindakan, dan permukaan tabel. Navigasi Analysis memakai konfigurasi izin sidebar. Tabel fixture dapat digulir di Chrome 320 px gelap. Build, typecheck fokus, dan suite regresi lulus lokal. UAT akun dan plant aktual tetap terbuka.
+
+- Shell Ventriloc untuk Evaluasi Mutu lulus uji navigasi sintetis. Admin dan Manager dengan izin eksplisit dapat menemukan menu. Uji Admin menjangkau tujuan sintetis dan menandai breadcrumb. Analis dan Operator dengan izin ditolak tidak menerima hasil pencarian untuk menu tersebut. UAT sesi dan plant aktual tetap mengikuti pekerjaan aktif.
+
+- P1 konsistensi sesi diterapkan di workspace. Bootstrap menunggu verifikasi sesi dan profil sebelum membuka route privat. Sesi yang hilang atau ditolak menghapus role di layar. Skenario regresi lokal mencakup rotasi token, pergantian akun, respons terlambat, dan gangguan jaringan.
 
 - SSOT `task_psd_implementation.md` kini mencatat jawaban user dan standalone
   PSD M1–M4 plus rollout M6: provider-neutral contract, 67-entry catalog, parser,
@@ -2332,3 +2351,41 @@ Jangan menghapus entry lama. Jika entry salah, append koreksi.
   perubahan pada combined source type, mapping, target, outcome, completeness,
   confidence, insight, atau data QC/QA.
 - Next: postflight/UAT combined M8 dan controlled-unit review.
+
+### 2026-11-27 — `CEM-EVAL-310` — Konsistensi sesi dan akses data
+
+- `App.tsx`, `stores/authStore.ts`, `router.tsx`, layout dan login desktop/mobile menyinkronkan profile dengan sesi. Query cache dibersihkan saat identitas berubah. Profil lama dari penyimpanan diabaikan saat hidrasi.
+- `services/supabaseSession.ts`, Supabase client/provider, service Evaluasi dan PSD, serta kedua halaman terkait memakai verifikasi sesi untuk membedakan sesi hilang, penolakan izin, dan gangguan sementara. HTTP client REST hanya menginvalidasi bearer yang masih aktif. Komparasi QA–QC dan Executive Report memakai HTTP client REST yang sama.
+- Suite regresi dan build frontend kedua mode provider lulus. Smoke UI browser tertunda karena browser lokal tidak tersedia untuk sesi ini.
+- Migration database untuk P1 tidak diperlukan. Implementasi berada di workspace lokal.
+
+### 2026-11-27 — `CEM-EVAL-310` — Verifikasi browser lokal
+
+- Chromium menguji aplikasi Vite di `http://localhost:5173` dengan profil terisolasi dan respons Supabase sintetis. Profil admin tersimpan tanpa sesi diarahkan ke login. Akun admin fixture dapat membuka Evaluasi Mutu Semen, PSD Analysis, dan Tabular Data.
+- Sesi yang dicabut mengarahkan desktop dan mobile ke halaman login masing-masing tanpa reload. Akses ulang URL privat tetap diarahkan ke login. Uji desktop terpisah mengonfirmasi respons 401 Data API memicu pemeriksaan sesi dan redirect. Auth 503 sementara mempertahankan halaman laporan.
+- Uji browser Supabase nyata dan rollout produksi masih terbuka. Sesi ini mencatat bukti browser tanpa perubahan kode, schema, atau migration.
+
+### 2026-11-27 — `CEM-EVAL-310` — Verifikasi desktop dengan akun Supabase produksi
+
+- Frontend lokal `localhost:5173` menunjuk proyek Supabase produksi `hbdpqdqtmgvcefrlrgki`. Sesi admin yang sudah aktif memuat tabel Evaluasi Mutu Semen, PSD Analysis, dan Tabular Data. Refresh Evaluasi Mutu kembali menampilkan data.
+- Logout Supabase dengan `scope: 'local'` mengakhiri sesi browser uji. Laporan yang sedang terbuka berpindah ke login tanpa reload. Pembukaan langsung URL privat Evaluasi Mutu setelah logout juga diarahkan ke login.
+- Bukti ini mencakup desktop dengan sesi admin produksi. Verifikasi mobile dan respons 401/503 berasal dari fixture sintetis. UI yang diuji berjalan pada source lokal. Pengujian hanya mengakhiri sesi autentikasi browser uji dan membaca data QC.
+
+### 2026-11-27 — `CEM-EVAL-311` — Navigasi Ventriloc
+
+- File terkait mencakup `components/Sidebar.tsx`, `components/sidebar/SidebarNavItem.tsx`, `components/sidebar/SidebarNavSection.tsx`, `components/sidebar/SidebarPlantTree.tsx`, `components/layout/AppLayout.tsx`, `components/layout/Breadcrumb.tsx`, `components/layout/Navigation.css`, `pages/Dashboard.tsx`, dan `docs/design/UI-IMPLEMENTATION-PLAN.md`.
+- Status migration adalah tidak diperlukan untuk perubahan navigasi.
+- Build Vite lulus. Suite 524 lulus dan satu dilewati. Lima skenario browser sintetis lulus dengan empat peran. Uji menyasar perilaku menu dan breadcrumb. Verifikasi produksi untuk perubahan ini belum dijalankan.
+
+### 2026-11-27 — `CEM-EVAL-312` — Ventriloc untuk Evaluasi Mutu
+
+- File terkait mencakup `pages/CementEvaluationPage.tsx`, `pages/Dashboard.tsx`, `components/dashboard/Analysis.css`, dan `docs/design/UI-IMPLEMENTATION-PLAN.md`.
+- Status migration adalah tidak diperlukan untuk perubahan tampilan.
+- Chrome memuat tabel Evaluasi Mutu dengan fixture pada 1440 px terang dan 320 px gelap. Uji ponsel mencakup perpindahan ke kolom metrik melalui gulir internal. Typecheck Evaluasi Mutu dan PSD, build Vite, serta regresi 524 lulus dan satu dilewati. UAT produksi untuk perubahan tampilan masih terbuka.
+
+### 2026-11-27 — `CEM-EVAL-313` — Pembaruan dependensi keamanan
+
+- Memperbarui `package.json`, `package-lock.json`, `server/package.json`, dan `server/package-lock.json`. Dependensi kunci mencakup jsPDF 4.2.1, Seroval 1.8.2, ECharts 6.1.0, Lodash 4.18.1, Express 4.22.3, dan proxy-addr 2.0.8.
+- `npm audit --omit=dev` berubah dari 19 ke 8 temuan frontend dan 5 ke 0 temuan server. Glide Data Grid dan ExcelJS dipertahankan pada versi mayor saat ini. Sisa advisori moderat terkait minimatch pada Linaria dan UUID pada ExcelJS.
+- Instalasi bersih terisolasi, 525 tes, build frontend, smoke PDF/XLSX, serialisasi Seroval, routing TanStack, dan routing/JSON Express lulus. Build server workspace masih terhambat TS1343 pada `import.meta` di migrator lokal dan Edge probe Smart Assistant sebagaimana audit sebelumnya.
+- Migration database tidak diperlukan. Pembaruan ini berada di workspace lokal.

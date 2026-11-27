@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Calendar, Clock as ClockIcon, Factory, Layers, Search, Filter, Box } from 'lucide-react';
+import { Calendar, Clock as ClockIcon, Factory, Layers, Search, Box } from 'lucide-react';
 import { t } from '../../utils/i18n';
 import { ProductionUnit, SubUnit, SampleDefinition, AnalysisParameter, AnalysisRecord, Shift } from '../../types';
 import { SampleSlotCard } from '../SampleSlotCard';
@@ -195,14 +195,15 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
     const activeShiftName = shifts.find(s => s.id === filterShift)?.name || '-';
 
     return (
-        <div className="space-y-6">
+        <div className="qc-entry-view">
             {/* Header Filter Bar */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 flex flex-col md:flex-row gap-4 items-center justify-between sticky top-0 z-20 transition-colors">
+            <div className="qc-entry-filters">
                 <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-                    <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors">
+                    <div className="qc-entry-filter">
                         <Calendar size={16} className="text-slate-400 dark:text-slate-500" />
                         <input
                             type="date"
+                            aria-label="Tanggal sampel"
                             value={filterDate}
                             onChange={(e) => setFilterDate(e.target.value)}
                             className="bg-transparent text-sm font-semibold text-slate-700 dark:text-slate-200 outline-none"
@@ -210,18 +211,19 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
                     </div>
                     {/* Only show shift filter for hourly view (not daily) */}
                     {!defaultToDaily && (
-                        <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors">
+                        <div className="qc-entry-filter">
                             <ClockIcon size={16} className="text-slate-400 dark:text-slate-500" />
                             <select
+                                aria-label="Shift sampel"
                                 value={filterShift}
                                 onChange={(e) => setFilterShift(e.target.value)}
                                 className="bg-transparent text-sm font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer min-w-[100px]"
                             >
-                                {shifts.map(s => <option key={s.id} value={s.id} className="dark:bg-slate-800">{s.name} {t('entry.shift')}</option>)}
+                                {shifts.map(s => <option key={s.id} value={s.id} className="dark:bg-slate-800">{s.name}</option>)}
                             </select>
                         </div>
                     )}
-                    <div className="text-xs text-slate-400 dark:text-slate-500 font-medium px-2 hidden sm:block">
+                    <div className="qc-entry-muted px-2 hidden sm:block">
                         {defaultToDaily
                             ? `Menampilkan data untuk tanggal ${filterDate}`
                             : `${t('entry.showingSlots')} ${activeShiftName} (${filterDate})`
@@ -235,10 +237,11 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
                         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                         <input
                             type="text"
+                            aria-label="Cari sampel"
                             placeholder={t('entry.searchPlaceholder')}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
+                            className="qc-entry-search"
                         />
                     </div>
                 </div>
@@ -246,19 +249,17 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
 
             {/* Data Grid */}
             {filteredData.length === 0 ? (
-                <div className="text-center py-20 bg-white/50 dark:bg-slate-800/20 rounded-3xl border border-dashed border-slate-200 dark:border-slate-700 transition-colors">
-                    <Filter size={48} className="mx-auto text-slate-200 dark:text-slate-700 mb-4" />
-                    <p className="text-slate-400 dark:text-slate-500 font-medium">{t('entry.noSamplesMatch')}</p>
+                <div className="qc-entry-empty">
+                    <p>{t('entry.noSamplesMatch')}</p>
                 </div>
             ) : (
                 <div className="space-y-8">
                     {filteredData.map(unit => (
                         <div key={unit.id}>
                             <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-3 mb-4">
-                                <div className="w-2.5 h-8 rounded-full bg-blue-500 shadow-sm shadow-blue-200 dark:shadow-blue-900/20" />
                                 {unit.name}
                             </h2>
-                            <div className="space-y-8 pl-4 md:pl-6 border-l-2 border-slate-200 dark:border-slate-800 ml-1 md:ml-4 transition-colors">
+                            <div className="space-y-5">
                                 {unit.subUnits.map(subUnit => {
                                     // Logic to extract unique product types for this sub-unit
                                     const productTypes = Array.from(new Set(
@@ -278,29 +279,26 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
                                     });
 
                                     return (
-                                        <div id={`subunit-${subUnit.id}`} key={subUnit.id} className="bg-white/80 dark:bg-slate-800/50 backdrop-blur-sm rounded-3xl border border-slate-200/60 dark:border-slate-700/50 p-6 shadow-xl shadow-slate-200/40 dark:shadow-slate-950/40 scroll-mt-32 hover:shadow-2xl hover:shadow-slate-200/60 dark:hover:shadow-slate-950/60 transition-all duration-500">
+                                        <div id={`subunit-${subUnit.id}`} key={subUnit.id} className="qc-entry-stream">
                                             <div className="flex items-center justify-between mb-6">
                                                 <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2">
                                                     <Layers size={18} className="text-slate-400 dark:text-slate-500" />
                                                     {subUnit.name}
                                                 </h3>
-                                                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-900/50 px-3 py-1.5 rounded-full uppercase tracking-wider">{subUnit.samples.length} {t('entry.streams')}</span>
+                                                <span className="qc-entry-count">{subUnit.samples.length} {t('entry.streams')}</span>
                                             </div>
 
                                             {/* Product Type Toggles */}
                                             {productTypes.length > 0 && (
-                                                <div className="flex items-center gap-2 mb-6 bg-slate-50/80 dark:bg-slate-900/50 p-1.5 rounded-lg border border-slate-100 dark:border-slate-800 w-fit transition-colors">
+                                                <div className="qc-entry-products">
                                                     <div className="flex items-center gap-1.5 px-2 text-slate-400 dark:text-slate-500">
                                                         <Box size={14} />
                                                         <span className="text-[10px] font-bold uppercase tracking-wider">{t('entry.product')}</span>
                                                     </div>
-                                                    <div className="flex gap-1">
+                                                    <div className="flex flex-wrap gap-1">
                                                         <button
                                                             onClick={() => setSubUnitFilters(prev => ({ ...prev, [subUnit.id]: 'ALL' }))}
-                                                            className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all ${activeFilter === 'ALL'
-                                                                ? 'bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 shadow-sm'
-                                                                : 'text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200'
-                                                                }`}
+                                                            className="qc-entry-button" aria-pressed={activeFilter === 'ALL'}
                                                         >
                                                             {t('entry.all')}
                                                         </button>
@@ -308,10 +306,7 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
                                                             <button
                                                                 key={type}
                                                                 onClick={() => setSubUnitFilters(prev => ({ ...prev, [subUnit.id]: type }))}
-                                                                className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all ${activeFilter === type
-                                                                    ? 'bg-blue-600 text-white shadow-sm'
-                                                                    : 'text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200'
-                                                                    }`}
+                                                                className="qc-entry-button" aria-pressed={activeFilter === type}
                                                             >
                                                                 {type}
                                                             </button>
@@ -329,16 +324,16 @@ export const DataEntryView: React.FC<Props> = ({ units, subUnits, samples, param
                                                 const displayParams = sampleParams.filter(p => p.is_displayed_on_card).sort((a, b) => a.order_index - b.order_index);
 
                                                 return (
-                                                    <div key={sample.id} className="mb-8 last:mb-0 animate-fade-in-up">
+                                                    <div key={sample.id} className="mb-5 last:mb-0">
                                                         <div className="flex items-center gap-3 mb-4">
-                                                            <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-sm border border-blue-100 dark:border-blue-800/30 transition-colors">
+                                                            <div className="qc-entry-sample-icon">
                                                                 <Factory size={14} />
                                                             </div>
                                                             <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide">{sample.name}</h4>
                                                             <div className="h-px bg-slate-100 dark:bg-slate-800 flex-1 ml-4 transition-colors" />
                                                         </div>
 
-                                                        <div className="flex gap-4 overflow-x-auto pb-6 pt-2 px-2 -mx-2 snap-x">
+                                                        <div className="qc-entry-slots">
                                                             {slots.map(record => {
                                                                 const recDate = new Date(record.scheduled_time);
                                                                 const isCurrent = recDate.getHours() === now.getHours() &&

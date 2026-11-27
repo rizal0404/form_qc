@@ -852,7 +852,7 @@ export const CoatingBehaviorView: React.FC = () => {
     return (
         <div className="flex flex-col h-full gap-6">
             {/* ── Filter Panel ──────────────────────────────────────────── */}
-            <div className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-3xl border border-white/40 dark:border-slate-800/40 shadow-xl shadow-slate-200/50 dark:shadow-none p-4 flex flex-col gap-4 relative z-20 transition-colors">
+            <div className="qc-analytics-filters bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-3xl border border-white/40 dark:border-slate-800/40 shadow-xl shadow-slate-200/50 dark:shadow-none p-4 flex flex-col gap-4 relative z-20 transition-colors">
 
                 {/* Top Row: Hierarchy + Compare Toggle */}
                 <div className="flex flex-wrap items-center justify-between gap-4">
@@ -1087,24 +1087,24 @@ export const CoatingBehaviorView: React.FC = () => {
                         {/* Charts Grid */}
                         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                             {/* Coating Behavior Chart */}
-                            <div className="bg-white/40 dark:bg-slate-800/40 p-4 rounded-2xl border border-white/60 dark:border-slate-700/60 shadow-sm transition-colors">
+                            <div className="qc-analytics-surface bg-white/40 dark:bg-slate-800/40 p-4 rounded-2xl border border-white/60 dark:border-slate-700/60 shadow-sm transition-colors">
                                 <Chart option={coatingChartOption} height={450} loading={dataLoading} />
                             </div>
 
                             {/* Liquid Phase Chart */}
-                            <div className="bg-white/40 dark:bg-slate-800/40 p-4 rounded-2xl border border-white/60 dark:border-slate-700/60 shadow-sm transition-colors">
+                            <div className="qc-analytics-surface bg-white/40 dark:bg-slate-800/40 p-4 rounded-2xl border border-white/60 dark:border-slate-700/60 shadow-sm transition-colors">
                                 <Chart option={lpChartOption} height={450} loading={dataLoading} />
                             </div>
                         </div>
 
                         {/* Summary Statistics */}
                         {statsPerSeries.some(s => s.count > 0) && (
-                            <div className="bg-white/40 dark:bg-slate-800/40 p-4 rounded-2xl border border-white/60 dark:border-slate-700/60 shadow-sm transition-colors">
+                            <div className="qc-analytics-surface bg-white/40 dark:bg-slate-800/40 p-4 rounded-2xl border border-white/60 dark:border-slate-700/60 shadow-sm transition-colors">
                                 <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-3 transition-colors">
                                     Ringkasan Statistik
                                 </h3>
                                 <div className="overflow-x-auto">
-                                    <table className="w-full text-xs">
+                                    <table className="qc-analytics-table w-full text-xs">
                                         <thead>
                                             <tr className="text-left text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-700 transition-colors">
                                                 <th className="pb-2 pr-4 font-semibold">Series</th>
