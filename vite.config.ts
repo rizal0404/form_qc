@@ -9,6 +9,7 @@ export default defineConfig(() => {
       host: '0.0.0.0',
     },
     plugins: [react()],
+    envDir: process.env.QC_ACCESS_BUILD === '1' ? false : undefined,
     define: {
       'process.env.API_KEY': JSON.stringify(''),
       'process.env.GEMINI_API_KEY': JSON.stringify('')

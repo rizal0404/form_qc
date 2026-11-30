@@ -190,6 +190,7 @@ export const InputData: React.FC<InputDataProps> = ({ sampleTypeFilter }) => {
                         externalSubUnitId={selectedSubUnitId}
                         isDataEntryActive={sampleTypeFilter === 'composite' ? true : isDataEntryActive}
                         defaultToDaily={sampleTypeFilter === 'composite'}
+                        userProfile={userProfile}
                         headerControls={headerControls}
                     />
                 ) : (

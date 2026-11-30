@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef, useMemo, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Save, Activity, CheckCircle2, Clock, FlaskConical, AlertCircle, BarChart3, Lock, ShieldCheck, FileEdit, AlertTriangle, Plus, Trash2 } from 'lucide-react';
-import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator, UserRole, AccessRules, ParameterCategory, DirectionValues, SiloDestination, DustDestination, QualityTarget } from '../types';
+import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator, UserRole, AccessRules, DirectionValues, SiloDestination, DustDestination, QualityTarget } from '../types';
 import { AbnormalityRecord, AnalysisAbnormality } from '../types/abnormality';
 import { calculateValues } from '../services/formulaEngine';
 import { api } from '../services/apiProvider';
 import { getShiftForTime, getShiftNameForTime } from '../services/timeUtils';
+import { isOutsideParameterBounds } from '../utils/parameterBounds';
+import { getQcWriteCategories, isQcParameterWritable, mergeQcParameterValues } from '../utils/qcParameterWriteScope';
 import { AbnormalityRequiredPopup, OutOfTargetParam } from './AbnormalityRequiredPopup';
 
 interface Props {
@@ -37,8 +39,8 @@ interface ChemicalInputProps {
     onKeyDown: (e: React.KeyboardEvent) => void;
     onPaste: (e: React.ClipboardEvent) => void;
     placeholder?: string;
-    min?: number;
-    max?: number;
+    min?: number | null;
+    max?: number | null;
     disabled?: boolean;
 }
 
@@ -48,7 +50,7 @@ const ChemicalInput = React.forwardRef<HTMLInputElement, ChemicalInputProps>(
         const inputId = useId();
         // For validation visual cues only
         const numVal = parseFloat(value as string);
-        const isInvalid = (min !== undefined && !isNaN(numVal) && numVal < min) || (max !== undefined && !isNaN(numVal) && numVal > max);
+        const isInvalid = isOutsideParameterBounds(numVal, min, max);
 
         return (
             <div className="flex flex-col gap-1.5">
@@ -85,8 +87,8 @@ interface ResultCardProps {
     label: string;
     value: any;
     unit?: string;
-    min?: number;
-    max?: number;
+    min?: number | null;
+    max?: number | null;
 }
 
 const ResultCard: React.FC<ResultCardProps> = ({ label, value, unit, min, max }) => {
@@ -95,23 +97,11 @@ const ResultCard: React.FC<ResultCardProps> = ({ label, value, unit, min, max })
 
     const getColor = () => {
         if (isNaN(numValue)) return 'text-slate-400 dark:text-slate-500';
-        if (min === undefined && max === undefined) return 'text-slate-800 dark:text-slate-100';
+        if (!isOutsideParameterBounds(numValue, min, max)) return 'text-slate-800 dark:text-slate-100';
 
-        const minOk = min === undefined || numValue >= min;
-        const maxOk = max === undefined || numValue <= max;
-
-        if (minOk && maxOk) return 'text-slate-800 dark:text-slate-100';
-
-        let isSevere = false;
-        if (!minOk && min !== undefined) {
-            const lowerLimit = min - (Math.abs(min) * 0.10);
-            if (numValue < lowerLimit) isSevere = true;
-        }
-        if (!maxOk && max !== undefined) {
-            const upperLimit = max + (Math.abs(max) * 0.10);
-            if (numValue > upperLimit) isSevere = true;
-        }
-
+        const lowerLimit = min == null ? undefined : min - (Math.abs(min) * 0.10);
+        const upperLimit = max == null ? undefined : max + (Math.abs(max) * 0.10);
+        const isSevere = isOutsideParameterBounds(numValue, lowerLimit, upperLimit);
         return isSevere ? 'text-red-500' : 'text-amber-500';
     };
 
@@ -199,7 +189,7 @@ export const AnalysisModal: React.FC<Props> = ({
     const isInputLocked = isGuest || (status === 'validated');
 
     // ABAC: Get analyst's allowed categories
-    const allowedCategories = userAccessRules?.allowed_categories || [];
+    const writeCategories = getQcWriteCategories(userRole, userAccessRules);
 
     const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
     const productionInputRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -341,10 +331,7 @@ export const AnalysisModal: React.FC<Props> = ({
             const valStr = qualityValues[p.code];
             if (valStr === undefined || valStr === '') return false;
             const val = parseFloat(valStr as string);
-            if (isNaN(val)) return false;
-            const minOk = p.min_valid === undefined || p.min_valid === null || val >= p.min_valid;
-            const maxOk = p.max_valid === undefined || p.max_valid === null || val <= p.max_valid;
-            return minOk && maxOk;
+            return !isNaN(val) && !isOutsideParameterBounds(val, p.min_valid, p.max_valid);
         });
 
         if (allFilled && allValid) {
@@ -365,7 +352,7 @@ export const AnalysisModal: React.FC<Props> = ({
             let productionChanged = false;
 
             parameters.forEach(p => {
-                if (p.is_calculated && allCalculations[p.code] !== undefined) {
+                if (p.is_calculated && isQcParameterWritable(writeCategories, p) && allCalculations[p.code] !== undefined) {
                     const calculatedValue = allCalculations[p.code];
                     if (p.parameter_type === 'production_calculated') {
                         if (nextProductionValues[p.code] !== calculatedValue) {
@@ -384,7 +371,7 @@ export const AnalysisModal: React.FC<Props> = ({
             if (qualityChanged) setQualityValues(nextQualityValues);
             if (productionChanged) setProductionValues(nextProductionValues);
         }
-    }, [qualityValues, productionValues, parameters]);
+    }, [qualityValues, productionValues, parameters, writeCategories]);
 
     // Keyboard Navigation Listener
     useEffect(() => {
@@ -439,26 +426,7 @@ export const AnalysisModal: React.FC<Props> = ({
     const isRawmealCategory = category.includes('rawmeal');
     const isClinkerCategory = category.includes('clinker');
 
-    // ABAC: Check if analyst can edit a specific parameter based on category
-    const canAnalystEditParam = (param: AnalysisParameter) => {
-        if (!isAnalyst) return true; // Non-analysts not restricted by category
-
-        // If no categories assigned to analyst, allow all access (backwards compatibility)
-        if (allowedCategories.length === 0) return true;
-
-        // Map parameter properties to category
-        // - Calculated params -> 'Calculated' category
-        // - production_input -> 'Production' category  
-        // - Otherwise check explicit category or allow by default
-        let paramCategory = param.category;
-        if (!paramCategory) {
-            if (param.is_calculated) paramCategory = 'Calculated';
-            else if (param.parameter_type === 'production_input') paramCategory = 'Production';
-            else paramCategory = 'Manual'; // Default to Manual for quality inputs
-        }
-
-        return allowedCategories.includes(paramCategory);
-    };
+    const canEditParameter = (parameter: AnalysisParameter) => isQcParameterWritable(writeCategories, parameter);
 
     const handleInputKeyDown = (e: React.KeyboardEvent, index: number, refArray: React.MutableRefObject<(HTMLInputElement | null)[]>) => {
         if (['ArrowRight', 'ArrowDown', 'Enter'].includes(e.key)) {
@@ -487,7 +455,7 @@ export const AnalysisModal: React.FC<Props> = ({
                 const targetIndex = startIndex + i;
                 if (targetIndex < params.length) {
                     const param = params[targetIndex];
-                    newState[param.code] = val;
+                    if (canEditParameter(param)) newState[param.code] = val;
                 }
             });
             return newState;
@@ -524,8 +492,8 @@ export const AnalysisModal: React.FC<Props> = ({
 
         const payload = {
             ...record,
-            values: finalQualityValues,
-            production_values: finalProductionValues,
+            values: mergeQcParameterValues(writeCategories, parameters, record.values, finalQualityValues),
+            production_values: mergeQcParameterValues(writeCategories, parameters, record.production_values, finalProductionValues),
             direction_values: directionValues,
             status: status as any,
             shift: finalShift,
@@ -559,15 +527,12 @@ export const AnalysisModal: React.FC<Props> = ({
             const invalidParams: string[] = [];
 
             // Check Quality Values
-            parameters.filter(p => p.parameter_type === 'quality' && !p.is_calculated).forEach(p => {
+            parameters.filter(p => p.parameter_type === 'quality' && !p.is_calculated && canEditParameter(p)).forEach(p => {
                 const val = qualityValues[p.code];
                 if (val !== undefined && val !== null && val !== '') {
                     const numVal = parseFloat(val as string);
-                    if (!isNaN(numVal)) {
-                        if ((p.min_valid !== undefined && numVal < p.min_valid) ||
-                            (p.max_valid !== undefined && numVal > p.max_valid)) {
-                            invalidParams.push(`${p.name} (${val})`);
-                        }
+                    if (isOutsideParameterBounds(numVal, p.min_valid, p.max_valid)) {
+                        invalidParams.push(`${p.name} (${val})`);
                     }
                 }
             });
@@ -577,11 +542,8 @@ export const AnalysisModal: React.FC<Props> = ({
                 const val = productionValues[p.code];
                 if (val !== undefined && val !== null && val !== '') {
                     const numVal = parseFloat(val as string);
-                    if (!isNaN(numVal)) {
-                        if ((p.min_valid !== undefined && numVal < p.min_valid) ||
-                            (p.max_valid !== undefined && numVal > p.max_valid)) {
-                            invalidParams.push(`${p.name} (${val})`);
-                        }
+                    if (isOutsideParameterBounds(numVal, p.min_valid, p.max_valid)) {
+                        invalidParams.push(`${p.name} (${val})`);
                     }
                 }
             });
@@ -1021,7 +983,7 @@ export const AnalysisModal: React.FC<Props> = ({
                             </h3>
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                 {manualQualityParams.map((param, index) => (
-                                    <ChemicalInput key={param.id} ref={(el: HTMLInputElement | null) => { inputRefs.current[index] = el }} label={`${param.name} (${param.unit})`} value={qualityValues[param.code] ?? ''} onChange={(v: string) => handleInputChange(param.code, v, 'quality')} onKeyDown={(e) => handleInputKeyDown(e, index, inputRefs)} onPaste={(e) => handleInputPaste(e, index, manualQualityParams, setQualityValues)} placeholder="..." min={param.min_valid} max={param.max_valid} disabled={isInputLocked || status === 'stopped' || !canAnalystEditParam(param)} />
+                                    <ChemicalInput key={param.id} ref={(el: HTMLInputElement | null) => { inputRefs.current[index] = el }} label={`${param.name} (${param.unit})`} value={qualityValues[param.code] ?? ''} onChange={(v: string) => handleInputChange(param.code, v, 'quality')} onKeyDown={(e) => handleInputKeyDown(e, index, inputRefs)} onPaste={(e) => handleInputPaste(e, index, manualQualityParams, setQualityValues)} placeholder="..." min={param.min_valid} max={param.max_valid} disabled={isInputLocked || status === 'stopped' || !canEditParameter(param)} />
                                 ))}
                             </div>
                         </div>
@@ -1045,7 +1007,7 @@ export const AnalysisModal: React.FC<Props> = ({
                                             placeholder="..."
                                             min={param.min_valid}
                                             max={param.max_valid}
-                                            disabled={isInputLocked || status === 'stopped' || !canAnalystEditParam(param)}
+                                            disabled={isInputLocked || status === 'stopped' || !canEditParameter(param)}
                                         />
                                     ))}
                                 </div>

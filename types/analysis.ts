@@ -27,8 +27,8 @@ export type AnalysisParameter = {
     unit: string; // "%", "deg", "mm"
     is_calculated: boolean;
     formula?: string; // JavaScript expression string e.g., "(CaO * 100) / (2.8*SiO2...)"
-    min_valid?: number;
-    max_valid?: number;
+    min_valid?: number | null;
+    max_valid?: number | null;
     order_index: number;
     spreadsheetview_order?: number; // Custom column order for SpreadsheetView (falls back to order_index)
     is_visible_in_spreadsheet?: boolean; // Controls visibility in SpreadsheetView (defaults to true)

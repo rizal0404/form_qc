@@ -665,6 +665,7 @@ export interface ShiftCrewProvider {
  * Every backend implementation (Supabase, REST, etc.) must implement this.
  */
 export interface ApiProvider {
+  smartAssistant: import('../../shared/smartAssistant/api.ts').SmartAssistantApi;
   auth: AuthProvider;
   plants: PlantProvider;
   units: UnitProvider;

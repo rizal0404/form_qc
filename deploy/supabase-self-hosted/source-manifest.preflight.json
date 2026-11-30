@@ -1,0 +1,808 @@
+{
+  "observed_utc": "2026-11-28T13:13:33.26078+00:00",
+  "evidence": "Several production MCP queries with read-only enforced; counts are observations, not a transactionally consistent export.",
+  "status": "preflight_only_export_access_unverified",
+  "source": {
+    "platform": "Supabase Cloud",
+    "project_ref": "hbdpqdqtmgvcefrlrgki",
+    "postgres": "17.6"
+  },
+  "target": {
+    "platform": "Supabase Docker rehearsal",
+    "postgres": "17.6"
+  },
+  "application": {
+    "table_names": {
+      "public": [
+        "abnormality_categories",
+        "abnormality_logs",
+        "abnormality_records",
+        "abnormality_spider_config",
+        "analysis_abnormalities",
+        "analysis_records",
+        "app_settings",
+        "backup_sync_logs",
+        "cement_evaluation_parameter_map",
+        "cement_evaluation_profiles",
+        "cement_evaluation_targets",
+        "cement_report_conf",
+        "control_sample_config",
+        "control_sample_parameters",
+        "control_sample_records",
+        "control_sample_true_values",
+        "control_sample_types",
+        "correction_factors",
+        "database_storage_history",
+        "dim_parameters",
+        "dust_destinations",
+        "executive_report_config",
+        "executive_report_notes",
+        "export_logs",
+        "export_run_locks",
+        "hourly_report_items",
+        "hourly_report_templates",
+        "lab_qa_test_pq",
+        "lab_results",
+        "lims_hourly_recipients",
+        "moisture_block_materials",
+        "ncqr_config",
+        "ncqr_escalation_log",
+        "ncqr_incident_details",
+        "ncqr_incidents",
+        "ncqr_parameters",
+        "ncqr_user_assignments",
+        "operators",
+        "parameter_templates",
+        "parameters",
+        "plants",
+        "product_types",
+        "psd_cement_import_batches",
+        "psd_cements_analysis",
+        "qaf_attribute_targets",
+        "qaf_business_units",
+        "qaf_monthly_cache",
+        "qaf_production_tonnage",
+        "qaf_unit_samples",
+        "quality_targets",
+        "restore_logs",
+        "restore_snapshots",
+        "sample_categories",
+        "sample_definitions",
+        "security_audit_logs",
+        "shift_crew_members",
+        "shift_crew_overrides",
+        "shift_crew_schedule",
+        "shift_crews",
+        "shifts",
+        "silo_destinations",
+        "sub_units",
+        "units",
+        "user_login_history",
+        "user_profiles",
+        "user_shift_assignments",
+        "user_shift_sessions",
+        "wuzapi_webhook_logs"
+      ],
+      "smart_assistant": [
+        "provider_leases",
+        "request_claims",
+        "smart_assistant_config_audit",
+        "smart_assistant_configs",
+        "smart_assistant_conversations",
+        "smart_assistant_messages",
+        "smart_assistant_runs",
+        "source_manifests",
+        "usage_daily"
+      ]
+    },
+    "tables_with_rls": 77,
+    "policies": 210,
+    "foreign_key_constraints": 111,
+    "foreign_keys_into_auth": [
+      {
+        "table": "public.analysis_records",
+        "constraint": "analysis_records_entered_by_fkey"
+      },
+      {
+        "table": "public.analysis_records",
+        "constraint": "analysis_records_validated_by_fkey"
+      },
+      {
+        "table": "public.cement_evaluation_parameter_map",
+        "constraint": "cement_evaluation_parameter_map_created_by_fkey"
+      },
+      {
+        "table": "public.cement_evaluation_parameter_map",
+        "constraint": "cement_evaluation_parameter_map_updated_by_fkey"
+      },
+      {
+        "table": "public.cement_evaluation_profiles",
+        "constraint": "cement_evaluation_profiles_created_by_fkey"
+      },
+      {
+        "table": "public.cement_evaluation_profiles",
+        "constraint": "cement_evaluation_profiles_updated_by_fkey"
+      },
+      {
+        "table": "public.cement_evaluation_targets",
+        "constraint": "cement_evaluation_targets_approved_by_fkey"
+      },
+      {
+        "table": "public.cement_evaluation_targets",
+        "constraint": "cement_evaluation_targets_created_by_fkey"
+      },
+      {
+        "table": "public.cement_evaluation_targets",
+        "constraint": "cement_evaluation_targets_updated_by_fkey"
+      },
+      {
+        "table": "public.cement_report_conf",
+        "constraint": "cement_report_conf_updated_by_fkey"
+      },
+      {
+        "table": "public.control_sample_records",
+        "constraint": "control_sample_records_created_by_fkey"
+      },
+      {
+        "table": "public.control_sample_true_values",
+        "constraint": "control_sample_true_values_created_by_fkey"
+      },
+      {
+        "table": "public.correction_factors",
+        "constraint": "correction_factors_created_by_fkey"
+      },
+      {
+        "table": "public.executive_report_notes",
+        "constraint": "executive_report_notes_updated_by_fkey"
+      },
+      {
+        "table": "public.psd_cement_import_batches",
+        "constraint": "psd_cement_import_batches_committed_by_fkey"
+      },
+      {
+        "table": "public.psd_cement_import_batches",
+        "constraint": "psd_cement_import_batches_reviewed_by_fkey"
+      },
+      {
+        "table": "public.psd_cements_analysis",
+        "constraint": "psd_cements_analysis_created_by_fkey"
+      },
+      {
+        "table": "public.psd_cements_analysis",
+        "constraint": "psd_cements_analysis_updated_by_fkey"
+      },
+      {
+        "table": "public.restore_logs",
+        "constraint": "restore_logs_restored_by_fkey"
+      },
+      {
+        "table": "public.restore_snapshots",
+        "constraint": "restore_snapshots_created_by_fkey"
+      },
+      {
+        "table": "public.user_login_history",
+        "constraint": "user_login_history_user_id_fkey"
+      },
+      {
+        "table": "public.user_profiles",
+        "constraint": "user_profiles_id_fkey"
+      }
+    ],
+    "views": [
+      "public.distinct_lab_results_units"
+    ],
+    "sequences": [
+      {
+        "name": "lab_qa_test_pq_id_seq",
+        "owned_by": "lab_qa_test_pq.id"
+      },
+      {
+        "name": "lab_results_id_seq",
+        "owned_by": "lab_results.id"
+      },
+      {
+        "name": "lims_hourly_recipients_id_seq",
+        "owned_by": "lims_hourly_recipients.id"
+      },
+      {
+        "name": "ncqr_incident_seq",
+        "owned_by": null
+      },
+      {
+        "name": "wuzapi_webhook_logs_id_seq",
+        "owned_by": "wuzapi_webhook_logs.id"
+      }
+    ],
+    "relation_owners": [
+      "postgres"
+    ],
+    "publication_members": [
+      {
+        "publication": "supabase_realtime",
+        "table": "public.user_profiles"
+      }
+    ],
+    "data_review": {
+      "public.app_settings": "separate reviewed export and private reseeding of integration credentials",
+      "public.export_run_locks": "retain until delivery markers and job resumption rules are confirmed",
+      "public.restore_snapshots": "empty at observation; confirm again at snapshot",
+      "smart_assistant.provider_leases": "review settled and uncertain accounting before state reset",
+      "smart_assistant.request_claims": "review idempotency window before resetting terminal claims"
+    },
+    "runtime_state": {
+      "provider_leases": [
+        {
+          "state": "settled",
+          "rows": 30,
+          "unexpired": 0
+        },
+        {
+          "state": "uncertain",
+          "rows": 2,
+          "unexpired": 0
+        }
+      ],
+      "request_claims": [
+        {
+          "status": "completed",
+          "rows": 4,
+          "unexpired": 4,
+          "execution_unexpired": 0
+        },
+        {
+          "status": "failed",
+          "rows": 12,
+          "unexpired": 12,
+          "execution_unexpired": 0
+        }
+      ],
+      "export_run_locks": 26,
+      "restore_snapshots": {
+        "rows": 0,
+        "still_within_expiry": 0
+      }
+    },
+    "settings_counts": {
+      "rows": 13,
+      "candidate_secret_keys": 2,
+      "google_refresh_token_configured": true
+    }
+  },
+  "auth": {
+    "users": 39,
+    "identities_by_provider": {
+      "email": 39
+    },
+    "profiles": {
+      "matched": 38,
+      "auth_without_profile": 1,
+      "profile_without_auth": 0
+    },
+    "copy_candidate_tables": [
+      "auth.users",
+      "auth.identities"
+    ],
+    "column_comparison": [
+      {
+        "name": "auth.users",
+        "cloud_columns": 35,
+        "target_columns": 35,
+        "cloud_only": [],
+        "target_only": [],
+        "different_definition": [],
+        "physical_ordinal_differences": [],
+        "logical_column_order_matches": true
+      },
+      {
+        "name": "auth.identities",
+        "cloud_columns": 9,
+        "target_columns": 9,
+        "cloud_only": [],
+        "target_only": [],
+        "different_definition": [],
+        "physical_ordinal_differences": [],
+        "logical_column_order_matches": true
+      },
+      {
+        "name": "auth.mfa_factors",
+        "cloud_columns": 13,
+        "target_columns": 13,
+        "cloud_only": [],
+        "target_only": [],
+        "different_definition": [],
+        "physical_ordinal_differences": [],
+        "logical_column_order_matches": true
+      },
+      {
+        "name": "storage.buckets",
+        "cloud_columns": 14,
+        "target_columns": 14,
+        "cloud_only": [],
+        "target_only": [],
+        "different_definition": [],
+        "physical_ordinal_differences": [],
+        "logical_column_order_matches": true
+      },
+      {
+        "name": "storage.objects",
+        "cloud_columns": 15,
+        "target_columns": 15,
+        "cloud_only": [],
+        "target_only": [],
+        "different_definition": [],
+        "physical_ordinal_differences": [
+          "archived_at",
+          "is_delete_marker",
+          "is_versioned"
+        ],
+        "logical_column_order_matches": true
+      }
+    ],
+    "mfa_enum_labels_match": true,
+    "source_defined_hooks": [
+      {
+        "relation": "auth.users",
+        "trigger": "on_auth_user_created",
+        "function": "public.handle_new_user",
+        "events": [
+          "insert"
+        ],
+        "owner": "postgres",
+        "security_definer": true
+      },
+      {
+        "relation": "auth.users",
+        "trigger": "on_auth_user_login",
+        "function": "public.track_user_login",
+        "events": [
+          "update"
+        ],
+        "owner": "postgres",
+        "security_definer": true
+      }
+    ],
+    "account_state_counts": {
+      "soft_deleted": 0,
+      "email_unconfirmed": 0,
+      "email_change_pending": 0,
+      "phone_change_pending": 0,
+      "recovery_token_present": 1,
+      "confirmation_token_present": 0,
+      "reauthentication_token_present": 0
+    },
+    "transient_table_rows": {
+      "sessions": 66,
+      "flow_state": 0,
+      "refresh_tokens": 1946,
+      "one_time_tokens": 1,
+      "audit_log_entries": 0,
+      "oauth_authorizations": 0
+    },
+    "separate_configuration_rows": {
+      "scim_users": 0,
+      "mfa_factors": 0,
+      "scim_tokens": 0,
+      "oauth_clients": 0,
+      "sso_providers": 0,
+      "oauth_consents": 0,
+      "saml_providers": 0,
+      "mfa_recovery_codes": 0,
+      "webauthn_credentials": 0,
+      "custom_oauth_providers": 0,
+      "mfa_recovery_code_sets": 0
+    },
+    "restore_state": "Exclude session, refresh token and one-time token tables. Review and clear obsolete recovery, confirmation, reauthentication and pending address-change state embedded in user rows before starting Auth."
+  },
+  "storage": {
+    "buckets": 0,
+    "objects": 0,
+    "source_dropped_storage_objects_ordinals": [
+      13
+    ],
+    "target_bootstrap_tables_missing_on_source": [
+      "storage.iceberg_namespaces",
+      "storage.iceberg_tables"
+    ]
+  },
+  "roles": {
+    "total_cloud_non_pg_roles": 29,
+    "total_target_non_pg_roles": 16,
+    "checked_cloud_only": [
+      {
+        "name": "agent_reader",
+        "login": false,
+        "superuser": false,
+        "bypass_rls": false,
+        "create_role": false,
+        "inherit": true,
+        "replication": false
+      },
+      {
+        "name": "agent_service_user",
+        "login": true,
+        "superuser": false,
+        "bypass_rls": false,
+        "create_role": false,
+        "inherit": true,
+        "replication": false
+      },
+      {
+        "name": "cli_login_postgres",
+        "login": true,
+        "superuser": false,
+        "bypass_rls": false,
+        "create_role": false,
+        "inherit": false,
+        "replication": false
+      },
+      {
+        "name": "codex_readonly",
+        "login": true,
+        "superuser": false,
+        "bypass_rls": false,
+        "create_role": false,
+        "inherit": false,
+        "replication": false
+      },
+      {
+        "name": "readonly_user",
+        "login": true,
+        "superuser": false,
+        "bypass_rls": false,
+        "create_role": false,
+        "inherit": false,
+        "replication": false
+      },
+      {
+        "name": "smart_assistant_auth_login",
+        "login": true,
+        "superuser": false,
+        "bypass_rls": false,
+        "create_role": false,
+        "inherit": false,
+        "replication": false
+      },
+      {
+        "name": "smart_assistant_authorizer",
+        "login": false,
+        "superuser": false,
+        "bypass_rls": false,
+        "create_role": false,
+        "inherit": false,
+        "replication": false
+      },
+      {
+        "name": "smart_assistant_maintenance",
+        "login": false,
+        "superuser": false,
+        "bypass_rls": false,
+        "create_role": false,
+        "inherit": false,
+        "replication": false
+      },
+      {
+        "name": "smart_assistant_qc_login",
+        "login": true,
+        "superuser": false,
+        "bypass_rls": false,
+        "create_role": false,
+        "inherit": false,
+        "replication": false
+      },
+      {
+        "name": "smart_assistant_reader",
+        "login": false,
+        "superuser": false,
+        "bypass_rls": false,
+        "create_role": false,
+        "inherit": false,
+        "replication": false
+      },
+      {
+        "name": "smart_assistant_store_login",
+        "login": true,
+        "superuser": false,
+        "bypass_rls": false,
+        "create_role": false,
+        "inherit": false,
+        "replication": false
+      },
+      {
+        "name": "smart_assistant_store_service",
+        "login": false,
+        "superuser": false,
+        "bypass_rls": false,
+        "create_role": false,
+        "inherit": false,
+        "replication": false
+      },
+      {
+        "name": "smart_assistant_store_writer",
+        "login": false,
+        "superuser": false,
+        "bypass_rls": false,
+        "create_role": false,
+        "inherit": false,
+        "replication": false
+      }
+    ],
+    "classification": {
+      "assistant": [
+        "smart_assistant_auth_login",
+        "smart_assistant_authorizer",
+        "smart_assistant_maintenance",
+        "smart_assistant_qc_login",
+        "smart_assistant_reader",
+        "smart_assistant_store_login",
+        "smart_assistant_store_service",
+        "smart_assistant_store_writer"
+      ],
+      "external_integration_review": [
+        "agent_reader",
+        "agent_service_user",
+        "readonly_user"
+      ],
+      "operator_only": [
+        "cli_login_postgres",
+        "codex_readonly"
+      ]
+    },
+    "cloud_only_memberships": [
+      {
+        "role": "agent_reader",
+        "member": "agent_service_user",
+        "admin": false,
+        "inherit": true,
+        "set": true
+      },
+      {
+        "role": "agent_reader",
+        "member": "postgres",
+        "admin": true,
+        "inherit": false,
+        "set": false
+      },
+      {
+        "role": "agent_service_user",
+        "member": "postgres",
+        "admin": true,
+        "inherit": false,
+        "set": false
+      },
+      {
+        "role": "codex_readonly",
+        "member": "postgres",
+        "admin": true,
+        "inherit": false,
+        "set": false
+      },
+      {
+        "role": "postgres",
+        "member": "cli_login_postgres",
+        "admin": false,
+        "inherit": false,
+        "set": true
+      },
+      {
+        "role": "readonly_user",
+        "member": "postgres",
+        "admin": true,
+        "inherit": false,
+        "set": false
+      },
+      {
+        "role": "smart_assistant_auth_login",
+        "member": "postgres",
+        "admin": true,
+        "inherit": false,
+        "set": false
+      },
+      {
+        "role": "smart_assistant_authorizer",
+        "member": "postgres",
+        "admin": true,
+        "inherit": false,
+        "set": false
+      },
+      {
+        "role": "smart_assistant_authorizer",
+        "member": "smart_assistant_auth_login",
+        "admin": false,
+        "inherit": false,
+        "set": true
+      },
+      {
+        "role": "smart_assistant_maintenance",
+        "member": "postgres",
+        "admin": true,
+        "inherit": false,
+        "set": false
+      },
+      {
+        "role": "smart_assistant_qc_login",
+        "member": "postgres",
+        "admin": true,
+        "inherit": false,
+        "set": false
+      },
+      {
+        "role": "smart_assistant_reader",
+        "member": "postgres",
+        "admin": true,
+        "inherit": false,
+        "set": false
+      },
+      {
+        "role": "smart_assistant_reader",
+        "member": "smart_assistant_qc_login",
+        "admin": false,
+        "inherit": false,
+        "set": true
+      },
+      {
+        "role": "smart_assistant_store_login",
+        "member": "postgres",
+        "admin": true,
+        "inherit": false,
+        "set": false
+      },
+      {
+        "role": "smart_assistant_store_service",
+        "member": "postgres",
+        "admin": true,
+        "inherit": false,
+        "set": false
+      },
+      {
+        "role": "smart_assistant_store_writer",
+        "member": "postgres",
+        "admin": true,
+        "inherit": false,
+        "set": false
+      },
+      {
+        "role": "smart_assistant_store_writer",
+        "member": "smart_assistant_store_login",
+        "admin": false,
+        "inherit": false,
+        "set": true
+      }
+    ],
+    "grant_roles_on_app_relations": [
+      "agent_reader",
+      "anon",
+      "authenticated",
+      "codex_readonly",
+      "postgres",
+      "readonly_user",
+      "service_role",
+      "smart_assistant_store_service"
+    ],
+    "app_schema_owners": [
+      [
+        "auth",
+        "supabase_admin"
+      ],
+      [
+        "public",
+        "pg_database_owner"
+      ],
+      [
+        "smart_assistant",
+        "postgres"
+      ],
+      [
+        "storage",
+        "supabase_admin"
+      ]
+    ],
+    "security_definer_function_count": 36,
+    "security_definer_owner_names": [
+      "postgres",
+      "smart_assistant_store_service"
+    ],
+    "security_definers_without_explicit_search_path": [
+      "public.cleanup_expired_snapshots",
+      "public.get_next_ncqr_sequence",
+      "public.get_user_role",
+      "public.is_manager_or_admin",
+      "public.is_operator_or_admin",
+      "public.sync_user_role"
+    ]
+  },
+  "neon": {
+    "direct_export_verified": false,
+    "console_preflight": {
+      "observed_date_wita": "2026-11-28",
+      "project": "qiucee",
+      "branch": "production",
+      "database": "neondb",
+      "postgres": "17.12",
+      "transaction_read_only": "on",
+      "console_role": "neondb_owner",
+      "matches_supabase_neon_server_endpoint": true,
+      "relations": {
+        "public.analysis_measurements": {
+          "kind": "table",
+          "rows_observed": 1240588,
+          "size_mib": 346.73,
+          "index_count": 5,
+          "recorded_at_min_utc": "2025-12-31T16:00:00Z",
+          "recorded_at_max_utc": "2026-11-28T13:00:00Z"
+        },
+        "public.dim_parameters": {
+          "kind": "table",
+          "rows_observed": 885,
+          "size_mib": 0.32,
+          "index_count": 2
+        },
+        "public.mv_hourly_stats": {
+          "kind": "materialized_view",
+          "rows_estimated": 1240337,
+          "size_mib": 141.22,
+          "index_count": 3,
+          "relation_dependencies": ["public.analysis_measurements"]
+        }
+      },
+      "candidate_relations_missing_on_checked_branch": [
+        "analysis_records_archive",
+        "analysis_records_backup",
+        "parameters_backup",
+        "sample_definitions_backup"
+      ],
+      "archived_branches_not_queried": [
+        "qiucee/development",
+        "qiucee_backup/production",
+        "qiucee_backup/import"
+      ],
+      "checked_login_roles_with_select_on_analytics_tables": ["cloud_admin", "neondb_owner"],
+      "checked_login_roles_with_select_and_without_insert_on_measurements": []
+    },
+    "foreign_servers": [
+      {
+        "name": "neon_server",
+        "wrapper": "postgres_fdw",
+        "owner": "postgres"
+      }
+    ],
+    "catalogued_foreign_tables": 0,
+    "mapping_metadata": [
+      {
+        "server": "neon_server",
+        "mappings": 3,
+        "current_role_or_public": false
+      }
+    ],
+    "reported_backup_activity": {
+      "rows": 7195,
+      "latest_utc": "2026-11-28T12:30:18.786808+00:00",
+      "latest_failure_utc": "2026-10-01T09:30:21.430926+00:00",
+      "latest_success_utc": "2026-11-28T12:30:18.786808+00:00",
+      "latest_with_records_moved_utc": "2026-11-28T12:30:18.786808+00:00"
+    },
+    "candidate_relations_from_checkout": [
+      "analysis_records_archive",
+      "analysis_records_backup",
+      "parameters_backup",
+      "sample_definitions_backup",
+      "analysis_measurements",
+      "dim_parameters",
+      "mv_hourly_stats"
+    ],
+    "access": "The authenticated SQL Editor verified the named analytics objects in a read-only transaction. No approved workstation Neon DSN was found for pg_dump, and the active destination used by the archive/backup Edge Functions was not verified."
+  },
+  "cloud_export_access": "Read-only Supabase MCP works for metadata. A PostgreSQL connection approved for the snapshot was not verified.",
+  "workstation_transport_preflight": {
+    "observed_date_wita": "2026-11-28",
+    "supabase_saved_pooler": {
+      "postgres_ssl_and_certificate": "verified",
+      "tls": "TLSv1.3",
+      "database_authentication": "not_attempted"
+    },
+    "neon_catalogued_direct_endpoint": {
+      "postgres_ssl_and_certificate": "verified",
+      "tls": "TLSv1.3",
+      "database_authentication": "not_attempted"
+    }
+  }
+}

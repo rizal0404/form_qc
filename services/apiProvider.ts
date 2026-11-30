@@ -17,14 +17,14 @@ import { supabaseApiProvider } from './providers/supabase/index';
 import { restApiProvider } from './providers/rest/index';
 
 const env = typeof import.meta !== 'undefined' ? (import.meta as any).env : {};
-const providerType = env?.VITE_API_PROVIDER || 'rest';
+export const usesSupabase = env?.VITE_API_PROVIDER === 'supabase';
 
 /**
  * The main API object — use this throughout the app.
  * 
  * import { api } from '../services/apiProvider';
  */
-export const api: ApiProvider = providerType === 'supabase' ? supabaseApiProvider : restApiProvider;
+export const api: ApiProvider = usesSupabase ? supabaseApiProvider : restApiProvider;
 
 // Re-export types for convenience
 export type { ApiProvider } from './providers/types';

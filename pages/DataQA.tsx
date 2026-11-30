@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import ExcelJS from 'exceljs';
 import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Loader2, ArrowLeft, Database, Trash2 } from 'lucide-react';
+import { api, usesSupabase } from '../services/apiProvider';
 import { tokenManager } from '../services/providers/rest/httpClient';
 import { UserProfile } from '../types';
 
@@ -176,33 +177,38 @@ export const DataQA: React.FC<DataQAProps> = ({ userProfile }) => {
         const errors: string[] = [];
 
         try {
-            // Use REST API endpoint for import-labhar
-            const token = tokenManager.getToken();
-
-            if (!token) {
+            const token = usesSupabase ? null : tokenManager.getToken();
+            if (!usesSupabase && !token) {
                 throw new Error('Not authenticated. Please login again.');
             }
 
-            const API_BASE = '/api';
-
             for (let i = 0; i < validRows.length; i += chunkSize) {
                 const chunk = validRows.slice(i, i + chunkSize);
-
-                const res = await fetch(`${API_BASE}/import-labhar`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`,
-                    },
-                    body: JSON.stringify({ rows: chunk }),
-                });
-
-                const result = await res.json();
-
-                if (!res.ok || !result.ok) {
-                    errors.push(`Chunk ${Math.floor(i / chunkSize) + 1}: ${result.error || result.message || 'Unknown error'}`);
+                const payload = { rows: chunk };
+                let result;
+                let requestError;
+                if (usesSupabase) {
+                    const invocation = await api.functions.invoke('import-labhar', { body: payload });
+                    result = invocation.data;
+                    requestError = invocation.error?.message;
                 } else {
-                    uploaded += result.inserted_or_updated || chunk.length;
+                    const response = await fetch('/api/import-labhar', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`,
+                        },
+                        body: JSON.stringify(payload),
+                    });
+                    result = await response.json();
+                    if (!response.ok) requestError = 'Unknown error';
+                }
+
+                if (requestError || !result?.ok) {
+                    const detail = result?.error || result?.message || requestError || 'Unknown error';
+                    errors.push(`Chunk ${Math.floor(i / chunkSize) + 1}: ${detail}`);
+                } else {
+                    uploaded += result.inserted_or_updated ?? chunk.length;
                 }
 
                 setUploadProgress(Math.round(((i + chunk.length) / validRows.length) * 100));

@@ -1,5 +1,9 @@
 /** Portable data contracts only. No database, provider, or rendering side effects. */
-export const SMART_ASSISTANT_CONTRACT_VERSION = 'smart-assistant-contract-v2' as const;
+export const SMART_ASSISTANT_CONTRACT_VERSION_V2 = 'smart-assistant-contract-v2' as const;
+export const SMART_ASSISTANT_CONTRACT_VERSION_V3 = 'smart-assistant-contract-v3' as const;
+/** Active runtime wire version. Keep this on v2 until the v3 executor and renderer ship together. */
+export const SMART_ASSISTANT_CONTRACT_VERSION = SMART_ASSISTANT_CONTRACT_VERSION_V2;
+export type SmartAssistantContractVersion = typeof SMART_ASSISTANT_CONTRACT_VERSION_V2 | typeof SMART_ASSISTANT_CONTRACT_VERSION_V3;
 
 export const SMART_ASSISTANT_LIMITS = Object.freeze({
   maxQuestionCharacters: 4_000,
@@ -24,7 +28,7 @@ export const SMART_ASSISTANT_LIMITS = Object.freeze({
   maxDailyTokenBudget: 1_000_000,
 });
 
-export type ProviderId = 'openai' | 'gemini';
+export type ProviderId = 'openai' | 'gemini' | 'openrouter' | 'sumopod' | 'groq' | '9router' | 'custom';
 export type Presentation = 'auto' | 'text' | 'table' | 'chart' | 'image';
 export type SourceField = 'values' | 'production_values';
 export type Scalar = string | number | boolean | null;
@@ -181,7 +185,8 @@ export const SMART_ASSISTANT_ERROR_CODES = [
   'PERMISSION_DENIED', 'SCOPE_DENIED', 'SOURCE_NOT_ENABLED', 'INVALID_QUERY', 'NEEDS_CLARIFICATION',
   'PROVIDER_NOT_CONFIGURED', 'UNSUPPORTED_MODEL', 'RATE_LIMITED', 'BUDGET_EXCEEDED',
   'QUERY_TIMEOUT', 'PROVIDER_TIMEOUT', 'INVALID_MODEL_OUTPUT', 'PARTIAL_DATA',
-  'HISTORY_SAVE_FAILED', 'CONFIG_CONFLICT', 'REQUEST_CONFLICT',
+  'VALIDATION_FILTERED', 'PROVISIONAL_DATA', 'NO_VALID_VALUES',
+  'HISTORY_SAVE_FAILED', 'CONFIG_CONFLICT', 'REQUEST_CONFLICT', 'REQUEST_CANCELLED',
 ] as const;
 export type SmartAssistantErrorCode = typeof SMART_ASSISTANT_ERROR_CODES[number];
 export interface SmartAssistantError {

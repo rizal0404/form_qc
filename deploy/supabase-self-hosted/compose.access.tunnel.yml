@@ -1,0 +1,16 @@
+services:
+  cloudflared:
+    image: ${QC_CLOUDFLARED_IMAGE:?Set a pinned cloudflare/cloudflared image}
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/run/secrets/cloudflared_token"]
+    secrets:
+      - cloudflared_token
+    depends_on:
+      qc-proxy:
+        condition: service_healthy
+    networks:
+      - tunnel
+
+secrets:
+  cloudflared_token:
+    file: ${QC_TUNNEL_TOKEN_FILE:?Set the absolute path to the private tunnel token file}

@@ -25,7 +25,7 @@ export function toPublicAuthorizationError(code: SmartAssistantAuthorizationErro
     ? AUTHORIZATION_WIRE_CODES[code] : 'PERMISSION_DENIED';
   return {
     code: wireCode,
-    message: wireCode === 'MANAGER_ONLY' ? 'Smart Assistant hanya untuk Manager.'
+    message: wireCode === 'MANAGER_ONLY' ? 'Smart Assistant hanya untuk Manager atau Admin.'
       : wireCode === 'STATUS_UNVERIFIED' ? 'Hak akses perlu diverifikasi kembali.'
         : wireCode === 'ACCOUNT_INACTIVE' ? 'Akun tidak aktif.'
           : wireCode === 'UNAUTHENTICATED' ? 'Sesi perlu diverifikasi kembali.'

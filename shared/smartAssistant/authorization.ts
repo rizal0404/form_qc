@@ -1,7 +1,7 @@
 /**
  * Portable SA-101 authorization contract, not an authentication mechanism.
  * Trusted runtime adapters must verify identity and read fresh database evidence.
- * No JWT/cache role inference, implicit Manager scope, or Admin bypass is allowed.
+ * No JWT/cache role inference or implicit role scope/grant bypass is allowed.
  */
 
 export type SmartAssistantAction = 'use' | 'configure';
@@ -86,7 +86,7 @@ export interface SmartAssistantResource {
 
 export interface SmartAssistantAuthorization {
   readonly userId: string;
-  readonly role: 'manager';
+  readonly role: 'manager' | 'admin';
   readonly accountStatus: 'active';
   readonly permissionVersion: string;
   readonly verifiedAtMs: number;
@@ -153,7 +153,12 @@ export function normalizeSmartAssistantScope(accessRules: unknown): SmartAssista
   let canonical: Record<string, unknown> | null = null;
   if (own(accessRules, 'permissions')) {
     if (!record(accessRules.permissions)) return deny('INVALID_SCOPE');
-    if (own(accessRules.permissions, 'scope')) {
+    const module = accessRules.permissions.smart_assistant;
+    if (own(accessRules.permissions, 'smart_assistant') && !record(module)) return deny('INVALID_SCOPE');
+    if (record(module) && own(module, 'scope')) {
+      if (!record(module.scope)) return deny('INVALID_SCOPE');
+      canonical = module.scope;
+    } else if (own(accessRules.permissions, 'scope')) {
       if (!record(accessRules.permissions.scope)) return deny('INVALID_SCOPE');
       canonical = accessRules.permissions.scope;
     }
@@ -228,7 +233,7 @@ export function normalizeSmartAssistantAuthorization(
   if (!record(profile) || profile.authority !== 'database') return deny('UNVERIFIED_AUTHORIZATION');
   if (profile.userId !== identity.userId || !identifier(profile.permissionVersion)) return deny('INVALID_AUTHORIZATION');
   if (!isFresh(profile.verifiedAtMs, freshness)) return deny('STALE_AUTHORIZATION');
-  if (profile.role !== 'manager') return deny('MANAGER_ONLY');
+  if (profile.role !== 'manager' && profile.role !== 'admin') return deny('MANAGER_ONLY');
   const activeStatus = profile.activeStatus;
   if (!record(activeStatus) || activeStatus.authority !== 'database' || activeStatus.subjectId !== identity.userId) {
     return deny('UNVERIFIED_AUTHORIZATION');
@@ -250,7 +255,7 @@ export function normalizeSmartAssistantAuthorization(
     ok: true,
     authorization: Object.freeze({
       userId: identity.userId,
-      role: 'manager',
+      role: profile.role,
       accountStatus: 'active',
       permissionVersion: profile.permissionVersion,
       verifiedAtMs: Math.min(identity.verifiedAtMs, profile.verifiedAtMs, activeStatus.verifiedAtMs),

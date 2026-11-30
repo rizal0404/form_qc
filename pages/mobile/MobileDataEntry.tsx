@@ -217,6 +217,7 @@ export const MobileDataEntry: React.FC<Props> = ({ userProfile }) => {
                     onSave={handleSaveRecord}
                     onCancel={() => { setViewMode('list'); setSelectedSample(null); }}
                     userRole={userProfile?.role}
+                    userAccessRules={userProfile?.access_rules}
                     userFullName={userProfile?.full_name}
                     shifts={shifts}
                     operators={operators}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator } from '../../types';
+import { AnalysisRecord, AnalysisParameter, SampleDefinition, Shift, Operator, UserRole, AccessRules } from '../../types';
 import { calculateValues } from '../../services/formulaEngine';
+import { getQcWriteCategories, isQcParameterWritable, mergeQcParameterValues } from '../../utils/qcParameterWriteScope';
 import { api } from '../../services/apiProvider';
 import { ChevronLeft, Save, Activity, Check, AlertCircle } from 'lucide-react';
 import './mobile.css';
@@ -11,7 +12,8 @@ interface Props {
     parameters: AnalysisParameter[];
     onSave: (record: AnalysisRecord) => void;
     onCancel: () => void;
-    userRole?: string;
+    userRole?: UserRole;
+    userAccessRules?: AccessRules;
     userFullName?: string;
     shifts: Shift[];
     operators: Operator[];
@@ -19,7 +21,7 @@ interface Props {
 
 export const MobileAnalysisForm: React.FC<Props> = ({
     sample, record, parameters, onSave, onCancel,
-    userRole, userFullName, shifts, operators
+    userRole, userAccessRules, userFullName, shifts, operators
 }) => {
     const [qualityValues, setQualityValues] = useState<Record<string, number | string>>({});
     const [productionValues, setProductionValues] = useState<Record<string, number | string>>({});
@@ -31,6 +33,7 @@ export const MobileAnalysisForm: React.FC<Props> = ({
     const [activeSection, setActiveSection] = useState<'quality' | 'production' | 'meta'>('quality');
     const [isSaving, setIsSaving] = useState(false);
 
+    const writeCategories = getQcWriteCategories(userRole, userAccessRules);
     const isGuest = userRole === 'guest';
     const isOperatorRole = userRole === 'operator';
     const isInputLocked = isGuest || (status === 'validated');
@@ -107,7 +110,7 @@ export const MobileAnalysisForm: React.FC<Props> = ({
             let productionChanged = false;
 
             parameters.forEach(p => {
-                if (p.is_calculated && allCalculations[p.code] !== undefined) {
+                if (p.is_calculated && isQcParameterWritable(writeCategories, p) && allCalculations[p.code] !== undefined) {
                     const calculatedValue = allCalculations[p.code];
                     if (p.parameter_type === 'production_calculated') {
                         if (nextProductionValues[p.code] !== calculatedValue) {
@@ -126,7 +129,7 @@ export const MobileAnalysisForm: React.FC<Props> = ({
             if (qualityChanged) setQualityValues(nextQualityValues);
             if (productionChanged) setProductionValues(nextProductionValues);
         }
-    }, [qualityValues, productionValues, parameters]);
+    }, [qualityValues, productionValues, parameters, writeCategories]);
 
     const handleInputChange = (code: string, value: string, type: 'quality' | 'production') => {
         if (value === '' || /^-?\d*\.?\d*$/.test(value)) {
@@ -151,8 +154,8 @@ export const MobileAnalysisForm: React.FC<Props> = ({
 
         const updatedRecord = {
             ...record,
-            values: finalQualityValues,
-            production_values: finalProductionValues,
+            values: mergeQcParameterValues(writeCategories, parameters, record.values, finalQualityValues),
+            production_values: mergeQcParameterValues(writeCategories, parameters, record.production_values, finalProductionValues),
             status: status as any,
             shift,
             operator,
@@ -262,7 +265,7 @@ export const MobileAnalysisForm: React.FC<Props> = ({
                                     <input
                                         type="text"
                                         inputMode="decimal"
-                                        disabled={isInputLocked}
+                                        disabled={isInputLocked || !isQcParameterWritable(writeCategories, param)}
                                         value={qualityValues[param.code] || ''}
                                         onChange={(e) => handleInputChange(param.code, e.target.value, 'quality')}
                                         placeholder="0.00"
@@ -308,7 +311,7 @@ export const MobileAnalysisForm: React.FC<Props> = ({
                                     <input
                                         type="text"
                                         inputMode="decimal"
-                                        disabled={isInputLocked}
+                                        disabled={isInputLocked || !isQcParameterWritable(writeCategories, param)}
                                         value={productionValues[param.code] || ''}
                                         onChange={(e) => handleInputChange(param.code, e.target.value, 'production')}
                                         placeholder="0.00"

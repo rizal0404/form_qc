@@ -12,6 +12,7 @@ import {
     AnalysisPermissions,
     UserRole
 } from '../types';
+import { canAccessSmartAssistant } from './domain/smartAssistant';
 
 export class PermissionService {
     private profile: UserProfile | null;
@@ -32,6 +33,10 @@ export class PermissionService {
 
     hasAnyRole(roles: readonly UserRole[]): boolean {
         return this.profile ? roles.includes(this.profile.role) : false;
+    }
+
+    canAccessSmartAssistant(action: 'use' | 'configure' = 'use'): boolean {
+        return canAccessSmartAssistant(this.profile, action);
     }
 
     // Get feature permission level with role-based defaults

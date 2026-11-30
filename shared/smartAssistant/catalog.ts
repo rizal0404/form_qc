@@ -79,16 +79,16 @@ const source = (
 
 /** Static definitions. No table name or SQL expression may be supplied by a model. */
 export const SOURCE_CATALOG: readonly Readonly<SourceCatalogEntry>[] = Object.freeze([
-  source('plants', 'MVP', ['id', 'name'], 'plant', 'features.dashboard'),
-  source('units', 'MVP', ['id', 'name', 'plant_id'], 'unit', 'features.dashboard'),
-  source('sub_units', 'MVP', ['id', 'name', 'unit_id'], 'sub_unit', 'features.dashboard'),
+  source('plants', 'MVP', ['id', 'name'], 'plant', 'features.analysis'),
+  source('units', 'MVP', ['id', 'name', 'plant_id'], 'unit', 'features.analysis'),
+  source('sub_units', 'MVP', ['id', 'name', 'unit_id'], 'sub_unit', 'features.analysis'),
   source('sample_definitions', 'MVP', [
     'id', 'name', 'sub_unit_id', 'category', 'product_type', 'is_active',
     'schedule_interval_hours', 'sample_type',
-  ], 'sample', 'features.dashboard'),
+  ], 'sample', 'features.analysis'),
   source('parameters', 'MVP', [
     'id', 'sample_definition_id', 'code', 'name', 'unit', 'parameter_type', 'category',
-  ], 'sample_parameter', 'features.dashboard'),
+  ], 'sample_parameter', 'features.analysis'),
   source('analysis_records', 'MVP', [
     'id', 'sample_definition_id', 'scheduled_time', 'collected_time', 'status',
     'values', 'production_values', 'validation_status', 'created_at',

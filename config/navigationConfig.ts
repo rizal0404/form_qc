@@ -9,7 +9,7 @@ import {
     LayoutGrid, Clock, Calendar, Activity, TrendingUp, BarChart2,
     GitCompare, ClipboardList, Search, AlertTriangle, Table as TableIcon,
     Droplets, Package, Layers, Settings, Database, FileSpreadsheet, ShieldAlert,
-    FlaskConical, ScanLine,
+    FlaskConical, ScanLine, MessageSquare,
     type LucideIcon,
 } from 'lucide-react';
 import type { FeaturePermissions, ReportPermissions, AnalysisPermissions, UserRole } from '../types';
@@ -18,6 +18,7 @@ import type { PermissionService } from '../services/permissions';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface NavItemPermission {
+    smartAssistant?: 'use' | 'configure';
     feature?: keyof FeaturePermissions;
     report?: keyof ReportPermissions;
     analysis?: keyof AnalysisPermissions;
@@ -48,6 +49,16 @@ export interface NavItem {
 // ─── Navigation Config ────────────────────────────────────────────────────────
 
 export const NAVIGATION_CONFIG: NavItem[] = [
+    {
+        id: 'smart-assistant', label: 'Smart Assistant', icon: MessageSquare,
+        path: '/smart-assistant', section: 'platform',
+        permission: { roles: ['manager', 'admin'], smartAssistant: 'use' },
+    },
+    {
+        id: 'smart-assistant-config', label: 'Konfigurasi Smart Assistant', icon: Settings,
+        path: '/smart-assistant/config', section: 'platform',
+        permission: { roles: ['manager', 'admin'], smartAssistant: 'configure' },
+    },
     // ── PLATFORM ──────────────────────────────────────────────────────────────
     {
         id: 'dashboard',
@@ -300,6 +311,7 @@ export function filterNavByPermissions(
     return items.reduce<NavItem[]>((acc, item) => {
         const { permission } = item;
         if (permission) {
+            if (permission.smartAssistant && !permissions.canAccessSmartAssistant(permission.smartAssistant)) return acc;
             if (permission.feature && !permissions.canView(permission.feature)) return acc;
             if (permission.report && !permissions.canAccessReport(permission.report)) return acc;
             if (permission.analysis && !permissions.canAccessAnalysis(permission.analysis)) return acc;

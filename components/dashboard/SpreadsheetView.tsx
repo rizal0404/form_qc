@@ -9,11 +9,13 @@ import DataEditor, {
     type Theme
 } from '@glideapps/glide-data-grid';
 import { Save, Lock, Unlock, Calendar, Clock, Filter, AlertCircle, ShieldCheck } from 'lucide-react';
-import { AnalysisRecord, SampleDefinition, AnalysisParameter, ProductionUnit, SubUnit, Shift, CorrectionFactor } from '../../types';
+import { AnalysisRecord, SampleDefinition, AnalysisParameter, ProductionUnit, SubUnit, Shift, CorrectionFactor, UserProfile } from '../../types';
 import { api } from '../../services/apiProvider';
 import { calculateValues } from '../../services/formulaEngine';
 import { getShiftNameForTime } from '../../services/timeUtils';
 import { applyCorrectionFactors, buildCorrectionMap } from '../../utils/applyCorrectionFactors';
+import { isOutsideParameterBounds } from '../../utils/parameterBounds';
+import { getQcWriteCategories, isQcParameterWritable, mergeQcParameterValues } from '../../utils/qcParameterWriteScope';
 import { useToast } from '../Toast';
 import '@glideapps/glide-data-grid/dist/index.css';
 import 'react-responsive-carousel/lib/styles/carousel.min.css';
@@ -31,6 +33,7 @@ interface Props {
     isDataEntryActive?: boolean;
     defaultToDaily?: boolean; // NEW: For composite/daily samples
     headerControls?: React.ReactNode;
+    userProfile?: UserProfile | null;
 }
 
 interface SpreadsheetColumnConfig {
@@ -63,8 +66,9 @@ export const SpreadsheetView: React.FC<Props> = ({
     units, subUnits, samples, parameters, records, shifts, getCurrentShiftName, onRecordsChange, externalSubUnitId,
     isDataEntryActive = true,
     defaultToDaily = false,
-    headerControls
+    headerControls, userProfile
 }) => {
+    const writeCategories = getQcWriteCategories(userProfile?.role, userProfile?.access_rules);
     // gridData stored as mutable ref for inline editing to avoid full re-renders
     const [editedData, setEditedData] = useState<Record<string, Record<string, string>>>({});
 
@@ -363,7 +367,7 @@ export const SpreadsheetView: React.FC<Props> = ({
 
                 columns.push({
                     data: `${sample.id}_${param.code}`,
-                    readOnly: isCalculated, // Read-only if calculated
+                    readOnly: isCalculated || !isQcParameterWritable(writeCategories, param),
                     width: 92,
                 });
             });
@@ -424,7 +428,7 @@ export const SpreadsheetView: React.FC<Props> = ({
 
         return { gridData: rows, colHeaders: headers, colConfig: columns, rowMetadata: slots };
 
-    }, [selectedSubUnit, filterShift, filterDate, samples, parameters, records, shifts, filterProductType, filterSample, defaultToDaily, abnormalityDescsByRecordId, correctionMap]);
+    }, [selectedSubUnit, filterShift, filterDate, samples, parameters, records, shifts, filterProductType, filterSample, defaultToDaily, abnormalityDescsByRecordId, correctionMap, writeCategories]);
 
     const normalizeNumericInputValue = useCallback((value: string): string => {
         const trimmedValue = value.trim();
@@ -458,7 +462,7 @@ export const SpreadsheetView: React.FC<Props> = ({
         if (!sample) return rowEdits;
 
         const sampleParams = parameters.filter(p => p.sample_definition_id === sample.id);
-        const calculatedParams = sampleParams.filter(p => p.is_calculated);
+        const calculatedParams = sampleParams.filter(p => p.is_calculated && isQcParameterWritable(writeCategories, p));
         if (calculatedParams.length === 0) return rowEdits;
 
         const nextRowEdits = { ...rowEdits };
@@ -484,7 +488,7 @@ export const SpreadsheetView: React.FC<Props> = ({
         });
 
         return nextRowEdits;
-    }, [normalizeNumericInputValue, parameters, samples]);
+    }, [normalizeNumericInputValue, parameters, samples, writeCategories]);
 
     const applyValueToRowEdits = useCallback((
         rowEdits: Record<string, string>,
@@ -540,11 +544,8 @@ export const SpreadsheetView: React.FC<Props> = ({
                             const val = rowEdits[key] ?? row[key];
                             if (val !== undefined && val !== null && val !== '') {
                                 const num = parseFloat(val);
-                                if (!isNaN(num)) {
-                                    if ((p.min_valid !== undefined && num < p.min_valid) ||
-                                        (p.max_valid !== undefined && num > p.max_valid)) {
-                                        invalidCells.push(`${sample.name} - ${p.name}: ${val}`);
-                                    }
+                                if (isOutsideParameterBounds(num, p.min_valid, p.max_valid)) {
+                                    invalidCells.push(`${sample.name} - ${p.name}: ${val}`);
                                 }
                             }
                         });
@@ -620,8 +621,8 @@ export const SpreadsheetView: React.FC<Props> = ({
                             scheduled_time: timeObj.toISOString(),
                             status,
                             shift: getShiftNameForTime(timeObj, shifts) || shiftName,
-                            values: {},
-                            production_values: {},
+                            values: mergeQcParameterValues(writeCategories, sampleParams, existingRecord?.values, {}),
+                            production_values: mergeQcParameterValues(writeCategories, sampleParams, existingRecord?.production_values, {}),
                             notes: '',
                             collected_time: new Date().toISOString(),
                             ...(existingRecord && {
@@ -650,8 +651,8 @@ export const SpreadsheetView: React.FC<Props> = ({
                             scheduled_time: timeObj.toISOString(),
                             status: status,
                             shift: getShiftNameForTime(timeObj, shifts) || shiftName,
-                            values: values,
-                            production_values: productionValues,
+                            values: mergeQcParameterValues(writeCategories, sampleParams, existingRecord?.values, values),
+                            production_values: mergeQcParameterValues(writeCategories, sampleParams, existingRecord?.production_values, productionValues),
                             notes: trimmedNotes,
                             collected_time: new Date().toISOString(),
                             ...(existingRecord && {
@@ -817,9 +818,8 @@ export const SpreadsheetView: React.FC<Props> = ({
         const paramCode = col.data.includes('_') ? col.data.split('_').slice(1).join('_') : undefined;
         const param = sampleId && paramCode ? parameterLookup.get(`${sampleId}:${paramCode}`) : undefined;
         const numericValue = typeof rawValue === 'number' ? rawValue : parseFloat(String(rawValue));
-        const isInvalid = !isNotesCol && !isTimeCol && param !== undefined && rawValue !== '' && !isNaN(numericValue) &&
-            ((param.min_valid !== undefined && numericValue < param.min_valid) ||
-                (param.max_valid !== undefined && numericValue > param.max_valid));
+        const isInvalid = !isNotesCol && !isTimeCol && param !== undefined && rawValue !== '' &&
+            isOutsideParameterBounds(numericValue, param.min_valid, param.max_valid);
 
         return {
             col,

@@ -212,7 +212,7 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage, curren
 
     const openCategoryModal = (user: UserProfile) => {
         setEditingCategoryUser(user);
-        const currentCategories = (user.access_rules?.allowed_categories || []) as ParameterCategory[];
+        const currentCategories = (user.access_rules?.permissions?.scope?.categories ?? user.access_rules?.allowed_categories ?? []) as ParameterCategory[];
         setSelectedCategories(currentCategories);
     };
 
@@ -227,7 +227,16 @@ export const UserManagement: React.FC<Props> = ({ onRefresh, showMessage, curren
     const saveCategoryAccess = async () => {
         if (!editingCategoryUser) return;
         try {
-            const rules = { ...editingCategoryUser.access_rules, allowed_categories: selectedCategories };
+            const existingRules = editingCategoryUser.access_rules;
+            const permissions = existingRules?.permissions;
+            const scope = permissions?.scope;
+            const rules = {
+                ...existingRules,
+                allowed_categories: selectedCategories,
+                ...(scope?.categories !== undefined && {
+                    permissions: { ...permissions, scope: { ...scope, categories: selectedCategories } }
+                })
+            };
             await api.users.updateAccess(editingCategoryUser.id, rules);
 
             setUsers(prev => prev.map(u => u.id === editingCategoryUser.id ? { ...u, access_rules: rules } : u));

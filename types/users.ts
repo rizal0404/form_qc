@@ -37,6 +37,8 @@ export type ScopePermissions = {
 export type SmartAssistantActionPermissions = {
     use?: boolean | 'allow' | 'deny';
     configure?: boolean | 'allow' | 'deny';
+    /** Assistant-only assignment; leaves legacy feature scope unchanged. Explicit empty means deny. */
+    scope?: ScopePermissions;
 };
 
 export type ReportPermissions = {

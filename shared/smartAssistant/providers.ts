@@ -1,13 +1,19 @@
 import type { ProviderId, SmartAssistantConfig } from './contracts.ts';
 
-export const SUPPORTED_LLM_PROVIDERS: readonly ProviderId[] = Object.freeze(['openai', 'gemini']);
+export const SUPPORTED_LLM_PROVIDERS: readonly ProviderId[] = Object.freeze(['openai', 'gemini', 'openrouter', 'sumopod', 'groq', '9router', 'custom']);
+export type CompatibleProviderId = Exclude<ProviderId, 'openai' | 'gemini'>;
+export const COMPATIBLE_LLM_PROVIDERS: readonly CompatibleProviderId[] = Object.freeze(['openrouter', 'sumopod', 'groq', '9router', 'custom']);
+export const PROVIDER_LABELS: Readonly<Record<ProviderId, string>> = Object.freeze({
+  openai: 'OpenAI', gemini: 'Gemini', openrouter: 'OpenRouter', sumopod: 'Sumopod', groq: 'Groq',
+  '9router': '9router', custom: 'Custom (OpenAI compatible)',
+});
 
 export interface ApprovedModel {
   provider: ProviderId;
   modelId: string;
   toolCalling: boolean;
   structuredOutput: boolean;
-  verification: { stage: 'staging'; checkedAt: string; reference: string };
+  verification: { stage: 'staging' | 'production'; checkedAt: string; reference: string };
 }
 
 export interface ProviderRegistry {
@@ -42,7 +48,7 @@ export function createProviderRegistry(catalog: readonly ApprovedModel[] = []): 
     assertProvider(entry.provider);
     if (!isSupportedModelIdentifier(entry.modelId)
       || entry.toolCalling !== true || entry.structuredOutput !== true
-      || entry.verification?.stage !== 'staging'
+      || !['staging', 'production'].includes(entry.verification?.stage)
       || typeof entry.verification.checkedAt !== 'string' || !Number.isFinite(Date.parse(entry.verification.checkedAt))
       || typeof entry.verification.reference !== 'string' || entry.verification.reference.trim().length === 0
       || entry.verification.reference.length > 200) {
@@ -108,6 +114,8 @@ export interface LlmProviderState {
 }
 
 export interface LlmTurnRequest {
+  /** Trusted run identity; opaque state cannot be moved to another run. */
+  runId: string;
   modelId: string;
   systemInstructions: string;
   messages: readonly LlmMessage[];
@@ -115,6 +123,7 @@ export interface LlmTurnRequest {
   maxOutputTokens: number;
   signal: AbortSignal;
   providerState: LlmProviderState | null;
+  answerSchema: Record<string, unknown>;
 }
 
 export interface LlmTurnResult {
@@ -125,7 +134,7 @@ export interface LlmTurnResult {
   providerState: LlmProviderState | null;
 }
 
-/** Adapter implementations and provider credentials belong to SA-301. */
+/** Transport is injected server-side; these adapters never load credentials. */
 export interface LlmProviderAdapter {
   readonly provider: ProviderId;
   plan(request: LlmTurnRequest): Promise<LlmTurnResult>;

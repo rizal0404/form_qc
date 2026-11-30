@@ -101,7 +101,7 @@ export const PermissionConfigModal: React.FC<Props> = ({
 
     const [features, setFeatures] = useState<FeaturePermissions>(initialPermissions.features ?? {});
     const [scope, setScope] = useState<{ plants: string[]; units: string[]; sub_units: string[] }>({
-        plants: initialPermissions.scope?.plants ?? user.access_rules?.plants ?? [],
+        plants: initialPermissions.scope?.plants ?? user.access_rules?.allowed_plants ?? user.access_rules?.plants ?? [],
         units: initialPermissions.scope?.units ?? [],
         sub_units: initialPermissions.scope?.sub_units ?? [],
     });
@@ -140,7 +140,9 @@ export const PermissionConfigModal: React.FC<Props> = ({
         try {
             const permissions: GranularPermissions = {
                 features: Object.keys(features).length > 0 ? features : undefined,
-                scope: (scope.plants.length > 0 || scope.units.length > 0 || scope.sub_units.length > 0) ? scope : undefined,
+                scope: initialPermissions.scope || scope.plants.length || scope.units.length || scope.sub_units.length
+                    ? { ...initialPermissions.scope, ...scope }
+                    : undefined,
                 reports: Object.keys(reports).length > 0 ? reports : undefined,
                 config_tabs: Object.keys(configTabs).length > 0 ? configTabs : undefined,
                 analysis: Object.keys(analysis).length > 0 ? analysis : undefined,

@@ -1,11 +1,27 @@
 # SYSTEM_MAP.md — CemLab QC
 
-> **Terakhir diperbarui:** 2026-11-08
+> **Terakhir diperbarui:** 2026-11-29
 > Gunakan file ini sebagai "daftar isi" proyek. AI cukup baca file ini untuk mengetahui lokasi kode, alur logika, dan struktur data tanpa harus scan seluruh codebase.
 
 ---
 
 ## Active Development Handoff
+
+Supabase self-hosted staging 2026-11-29 berjalan di Docker dengan
+snapshot Cloud yang telah direkonsiliasi. Login, impor QA, input QC Hourly/Daily,
+dan pembacaan laporan diuji dengan fixture. Staging memberlakukan scope plant,
+unit, dan sub-unit pada tabel `analysis_records` serta kedua RPC pelaporan.
+Penulisan QC juga mengikuti tipe sampel dan grant kategori. Pemberian grant akun
+operasional dan UAT browser dengan grant tersebut masih terbuka. Matriks 68 kasus
+scope granular dan 151 regresi plant lulus setelah overlay dipasang. HTTPS
+loopback lulus dengan CA uji. Login dan logout akun admin snapshot lulus di
+loopback. Sebanyak 39 akun hasil restore dibuka untuk UAT. Proxy same-origin di
+port loopback 15734 dan domain HTTPS pilot melalui Cloudflare Tunnel memakai
+staging dan snapshot yang sama. Cloudflare Access menjaga domain pilot dengan
+kebijakan penguji yang sudah ada. Browser yang melewati Access mencapai login
+CemLab QC di domain pilot. Proxy rehearsal terpisah tersedia untuk rollback.
+[Catatan operasi staging](docs/supabase-self-hosted-operations.md) ·
+[Inventaris 22 Edge Functions](docs/form-qc-edge-function-inventory.md).
 
 Power BI sync hotfix 2026-10-27: `sync-powerbi` v50 `VERIFIED` for one production
 invocation (HTTP 200, 15,933 rows; dashboard success at 12:31:30 WITA). Replaced
@@ -195,6 +211,8 @@ development}.md dan production-evidence.json mencatat actual receipt terpisah.
 
 ### 2.1 Alur Utama: Input Data → Laporan
 
+Upload XLSX di `DataQA` memakai endpoint Express `/api/import-labhar` pada mode REST. Pada mode Supabase, adapter aplikasi meneruskan sesi pengguna ke Edge Function `import-labhar`. Fungsi memeriksa role, lalu melakukan upsert ke `public.lab_results` dengan kunci `(date, unit, parameter_uji)`.
+
 ```
 index.tsx (ReactDOM.createRoot)
   → App.tsx (QueryClientProvider > ThemeProvider > ToastProvider > AuthGuard > RouterProvider)
@@ -313,6 +331,7 @@ HourlyReportConfig.tsx [sendToWhatsApp]
           → save_cement_evaluation_targets RPC (target write transactional)
             → cement_evaluation_targets; direct authenticated DML dicabut
     → sources: analysis_records.values + production_values, lab_results
+      → Supabase staging: RLS QC mengikuti irisan plant, unit, dan sub-unit profil
     → config: cement_evaluation_profiles + parameter_map + targets
       → profile/mapping lintas plant diturunkan oleh migration dari
         sample hierarchy + cement_report_conf.feeder_config + parameters

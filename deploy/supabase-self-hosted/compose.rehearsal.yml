@@ -1,0 +1,43 @@
+services:
+  studio:
+    container_name: form-qc-rehearsal-studio
+  api-gw:
+    container_name: form-qc-rehearsal-gateway
+    networks:
+      client-access:
+        gw_priority: 10
+    ports: !override
+      - "127.0.0.1:15721:8000/tcp"
+  auth:
+    container_name: form-qc-rehearsal-auth
+  rest:
+    container_name: form-qc-rehearsal-rest
+  realtime:
+    container_name: realtime-dev.form-qc-rehearsal-realtime
+    networks:
+      default:
+        # Envoy's upstream and the Realtime tenant expect this internal name.
+        aliases:
+          - realtime-dev.supabase-realtime
+  storage:
+    container_name: form-qc-rehearsal-storage
+  imgproxy:
+    container_name: form-qc-rehearsal-imgproxy
+  meta:
+    container_name: form-qc-rehearsal-meta
+  functions:
+    container_name: form-qc-rehearsal-functions
+  db:
+    container_name: form-qc-rehearsal-db
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+  supavisor:
+    container_name: form-qc-rehearsal-pooler
+    ports: !reset []
+networks:
+  default:
+    internal: true
+  client-access:
+    driver: bridge
+volumes:
+  postgres-data:

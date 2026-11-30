@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build:smart-assistant-preview",
+  "git": {
+    "deploymentEnabled": {
+      "codex/form-qc-self-hosted": false
+    }
+  },
   "rewrites": [
     {
       "source": "/(.*)",

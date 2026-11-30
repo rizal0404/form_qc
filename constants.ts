@@ -1,11 +1,13 @@
 import { Plant, ProductionUnit, SampleDefinition, AnalysisParameter, ParameterTemplate, Shift, Operator, SubUnit } from './types';
+import { resolveBrowserUrl } from './utils/resolveBrowserUrl';
 
 // Supabase Configuration
 // Read from environment (Vite requires VITE_ prefix). Do not hardcode secrets here.
 const env = typeof import.meta !== 'undefined' ? import.meta.env : process.env;
-export const SUPABASE_URL = env?.VITE_SUPABASE_URL || '';
+const browserOrigin = typeof window === 'undefined' ? undefined : window.location.origin;
+export const SUPABASE_URL = resolveBrowserUrl(env?.VITE_SUPABASE_URL, browserOrigin);
 export const SUPABASE_ANON_KEY = env?.VITE_SUPABASE_ANON_KEY || '';
-export const APP_URL = env?.VITE_APP_URL || '';
+export const APP_URL = resolveBrowserUrl(env?.VITE_APP_URL, browserOrigin);
 
 // Common Cement Formulas (Bogue & Moduli)
 // Using simplified JS-compatible syntax

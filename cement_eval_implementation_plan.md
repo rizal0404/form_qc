@@ -6,9 +6,9 @@
 | Metadata | Nilai |
 |---|---|
 | Status | Selector/profile/mapping Tonasa 5/4/2/3 aktif production; target/UAT pending; PSD combined selesai lokal; standalone PSD Quality Link memakai QA `lab_results`; tabular PSD Dashboard/migration/batch Agustus production-verified |
-| Terakhir diperbarui | 2026-11-27 (Asia/Makassar) |
-| Milestone aktif | Tampilan Ventriloc dan navigasi Analysis untuk Evaluasi Mutu diverifikasi lokal dengan fixture. Perbaikan P1 konsistensi sesi di workspace. Postflight dan UAT combined, controlled-unit review, serta target lintas plant masih pending |
-| Task berikutnya | Lanjutkan postflight PSD combined M8 dan authenticated UAT lintas provider/plant, termasuk navigasi Analysis dan tampilan tabel Ventriloc. Pertahankan bukti P1 desktop dengan akun Supabase produksi. |
+| Terakhir diperbarui | 2026-11-29 (Asia/Makassar) |
+| Milestone aktif | Tampilan Ventriloc dan navigasi Analysis untuk Evaluasi Mutu diverifikasi lokal dengan fixture. Perbaikan P1 konsistensi sesi di workspace. Postflight dan UAT combined, controlled-unit review, serta target lintas plant masih pending. Scope QC granular aktif dan lulus matriks SQL pada staging self-hosted |
+| Task berikutnya | Lanjutkan postflight PSD combined M8 dan authenticated UAT lintas provider/plant, termasuk navigasi Analysis dan tampilan tabel Ventriloc. Untuk self-hosted, verifikasi hasil Evaluasi Mutu dengan grant plant, unit dan sub-unit yang disetujui pada staging self-hosted yang sudah menjalankan overlay granular. Pertahankan bukti P1 desktop dengan akun Supabase produksi. |
 | Baseline Git yang diaudit | `205f0ae` |
 | Database terakhir diverifikasi | 2026-08-11 09:49 WITA melalui Supabase Dashboard SQL Editor production |
 | Pemilik keputusan mutu | QA/QC process owner |
@@ -764,6 +764,11 @@ Status:
 
 ### M0 — Discovery dan guidance
 
+- [x] Terapkan dan verifikasi scope granular pada `analysis_records` di staging self-hosted. Matriks 68 granular dan 151 plant lulus setelah commit.
+- [ ] Jalankan UAT halaman Evaluasi Mutu dengan grant granular akun operasional yang disetujui.
+
+Regresi dependensi staging: RLS baca `analysis_records` lulus uji lintas plant dan 52 tes Evaluasi Mutu lulus. UAT halaman Evaluasi Mutu dengan akun staging dan scope aktual masih terbuka.
+
 - [x] `CEM-EVAL-001` Audit struktur aplikasi, data source, sample mapping, coverage, maturity, target, dan XRD.
   - Evidence: audit read-only 2026-07-29; ringkasan ada di bagian 5–7.
 - [x] `CEM-EVAL-002` Buat SSOT implementation plan, task board, decision log, handoff, dan changelog.
@@ -1104,6 +1109,9 @@ Decision Log bersifat append-only. Koreksi keputusan lama dengan entry baru yang
 | `DEC-040` | 2026-11-27 | Lifecycle sesi dikelola di root aplikasi. Role aktif dimuat untuk identitas sesi saat ini. Invalidasi sesi membersihkan profil, konteks shift, dan cache query privat sebelum kembali ke login. | Guard desktop dan mobile bergantung pada identitas yang sama dengan query data. Evaluasi dan PSD memakai pemeriksaan sesi Supabase yang sama. | Implemented locally |
 | `DEC-041` | 2026-11-27 | Navigasi Ventriloc mencari menu setelah filter izin dan menggunakan route Evaluasi Mutu yang ada. Pada ponsel, layout privat membuka drawer yang menutup ketika pengguna memilih tujuan. | Pencarian dan drawer mengikuti visibilitas menu untuk profil aktif. | Implemented and fixture-verified locally |
 | `DEC-042` | 2026-11-27 | Evaluasi Mutu menggunakan breadcrumb dan navigasi bersama Analysis. Kolom tanggal menjadi satu-satunya kolom tetap pada ponsel. | Pengguna dapat mencapai kolom metrik dengan gulir horizontal pada layar sempit. | Implemented and fixture-verified locally |
+| `DEC-043` | 2026-11-29 | Pada staging self-hosted, baca `analysis_records` mengikuti scope plant profil. | Provider Supabase Evaluasi Mutu membaca tabel QC bersama. Regresi halaman perlu mencakup akun dengan akses plant yang sesuai. | Diterapkan dan diuji pada staging; UAT halaman masih terbuka |
+| `DEC-044` | 2026-11-29 | Kandidat staging membatasi pembacaan sumber QC sesuai irisan plant, unit dan sub-unit. Grant kategori membatasi perubahan nilai masukan. | Evaluasi Mutu membaca semua kategori pada record yang masih berada dalam scope hierarki profil. | SQL diuji dengan rollback. UAT halaman dan apply staging permanen masih terbuka. |
+| `DEC-045` | 2026-11-29 | Terapkan scope `DEC-044` pada staging self-hosted loopback. | Aktivasi yang diminta menggunakan overlay dan rollback yang lulus uji pada database staging. Daftar unit dan sub-unit kosong mempertahankan scope plant profil lama. | Diterapkan dan diverifikasi dengan fixture. Grant akun operasional dan UAT halaman masih terbuka. |
 
 ---
 
@@ -1112,6 +1120,10 @@ Decision Log bersifat append-only. Koreksi keputusan lama dengan entry baru yang
 > Bagian ini selalu menggambarkan kondisi paling akhir. Ganti isinya pada akhir setiap sesi; histori tetap ada di Changelog.
 
 ### Kondisi saat ini
+
+- RLS plant, unit dan sub-unit untuk sumber QC aktif pada staging self-hosted. Semua kategori tetap terbaca pada record dalam scope. Matriks SQL lulus setelah commit. UAT halaman masih perlu memakai akun berizin yang mencakup sumber semen, feeder dan XRD lintas unit.
+
+- Overlay RLS self-hosted membatasi baca record QC yang digunakan oleh provider Supabase Evaluasi Mutu. Uji PostgreSQL/PostgREST untuk scope plant dan 52 tes Evaluasi Mutu lulus. UAT halaman Evaluasi Mutu di staging masih terbuka.
 
 - Pembaruan dependensi P1 tersedia di workspace. Audit lockfile frontend dan server tidak mendeteksi temuan kritis atau tinggi. Temuan moderat frontend berada pada rantai Glide Data Grid/Linaria dan ExcelJS.
 
@@ -2389,3 +2401,20 @@ Jangan menghapus entry lama. Jika entry salah, append koreksi.
 - `npm audit --omit=dev` berubah dari 19 ke 8 temuan frontend dan 5 ke 0 temuan server. Glide Data Grid dan ExcelJS dipertahankan pada versi mayor saat ini. Sisa advisori moderat terkait minimatch pada Linaria dan UUID pada ExcelJS.
 - Instalasi bersih terisolasi, 525 tes, build frontend, smoke PDF/XLSX, serialisasi Seroval, routing TanStack, dan routing/JSON Express lulus. Build server workspace masih terhambat TS1343 pada `import.meta` di migrator lokal dan Edge probe Smart Assistant sebagaimana audit sebelumnya.
 - Migration database tidak diperlukan. Pembaruan ini berada di workspace lokal.
+
+### 2026-11-29 — Scope baca QC pada staging self-hosted
+
+- Overlay `deploy/supabase-self-hosted/qc-plant-scope.staging.sql` membatasi akses plant pada `analysis_records`, salah satu sumber provider Evaluasi Mutu. Perubahan SQL diterapkan pada staging lokal saja, dengan rollback teruji.
+- Matriks PostgreSQL 151 kasus, smoke PostgREST, dan 52 tes Evaluasi Mutu lulus. Belum dilakukan UAT halaman Evaluasi Mutu dengan akun staging berizin.
+
+### 2026-11-29 — Kandidat scope unit dan sub-unit self-hosted
+
+- File deployment meliputi `qc-granular-scope.staging.sql`, `qc-granular-scope.staging.rollback.sql` dan `rehearsal/qc_granular_scope_smoke.sql`. `SYSTEM_MAP.md` dan runbook migrasi mencatat jalur pembacaan sumber QC bersama.
+- Kandidat dan rollback diuji dalam transaksi PostgreSQL yang dibatalkan. Matriks 68 granular dan 151 plant lulus. Paket Evaluasi Mutu dan input QC lulus 56 tes. Tidak ada migration granular yang diterapkan permanen.
+- `DEC-044` menetapkan scope hierarki tersebut untuk dependensi `analysis_records`. Role dengan cakupan lebih sempit perlu memverifikasi kelengkapan sumber semen, feeder, dan XRD sebelum akses LAN. UAT halaman belum dijalankan.
+
+### 2026-11-29 — Aktivasi scope granular pada staging self-hosted
+
+- Overlay `deploy/supabase-self-hosted/qc-granular-scope.staging.sql` diterapkan ke `form-qc-staging-db` pukul 13.17 WITA. Rollback `qc-granular-scope.staging.rollback.sql` telah diuji sebelum apply. Rencana migrasi, runbook dan `SYSTEM_MAP.md` mencatat status penerapan.
+- Verifikasi setelah commit lulus 68/68 kasus granular, 151/151 kasus plant, dan 56/56 tes fokus Evaluasi Mutu serta input QC. Koneksi baru mengonfirmasi fungsi scope unit dan sub-unit serta trigger kategori aktif. Profil staging tetap berjumlah 38 setelah rollback fixture.
+- `DEC-045` mencatat penerapan staging. UAT halaman dengan grant akun operasional masih terbuka.

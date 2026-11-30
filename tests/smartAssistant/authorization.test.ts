@@ -60,6 +60,17 @@ test('canonical scope is authoritative and cannot union legacy grants', () => {
   assert.equal(canAccessSmartAssistantResource(unitOnly, resource()), true);
   assert.equal(canAccessSmartAssistantResource(unitOnly, resource({ unitId: 'unit-2' })), false);
 });
+test('explicit assistant scope preserves general scope and never falls back from malformed assignment', () => {
+  const general = { plants: ['*'], units: [], sub_units: [] };
+  const rules = { permissions: { scope: general, smart_assistant: { use: true, scope: { plants: ['plant-1'] } } } };
+  const assigned = scope(rules);
+  assert.equal(canAccessSmartAssistantResource(assigned,resource()),true);
+  assert.equal(canAccessSmartAssistantResource(assigned,resource({plantId:'plant-2'})),false);
+  assert.deepEqual(rules.permissions.scope,general);
+  for (const moduleScope of [{}, {plants:[]}, null, []]) {
+    assert.equal(normalizeSmartAssistantScope({permissions:{scope:{plants:['*']},smart_assistant:{scope:moduleScope}}}).ok,false);
+  }
+});
 
 test('legacy aliases normalize only when canonical scope is absent and unambiguous', () => {
   const legacy = scope({ permissions: {}, plants: ['plant-2', 'plant-1'], allowed_plants: ['plant-1', 'plant-2', 'plant-1'] });
@@ -145,8 +156,8 @@ test('category constraints survive canonical hierarchy and missing category fail
   assert.equal(canAccessSmartAssistantResource(wildcard, resource({ category: null })), false);
 });
 
-test('only exact Manager can use or configure even with every grant and global scope', async t => {
-  for (const role of ['admin', 'operator', 'analyst', 'guest', 'viewer', 'Manager', null, undefined]) {
+test('only Manager or Admin can use or configure with explicit grants and scope', async t => {
+  for (const role of ['operator', 'analyst', 'guest', 'viewer', 'Manager', null, undefined]) {
     await t.test(String(role), () => {
       const input = currentInput();
       input.currentProfile!.role = role;
@@ -157,6 +168,11 @@ test('only exact Manager can use or configure even with every grant and global s
     });
   }
   assert.equal(authorization().ok, true);
+  const admin = currentInput(); admin.currentProfile!.role = 'admin';
+  assert.equal(authorization(admin).ok,true);
+  assert.equal(normalizeSmartAssistantAuthorization(admin,FRESHNESS).ok,true);
+  admin.currentProfile!.effectivePermissions = {};
+  assert.deepEqual(authorization(admin),{ok:false,code:'PERMISSION_DENIED'});
 });
 
 test('verified identity, fresh database profile, and separate explicit active status are required', async t => {
@@ -234,7 +250,7 @@ test('reauthorization rejects changed role, active status, scope, and stale boun
   const request = { action: 'use' as const, resources: [resource()] };
   assert.equal(authorization(initial, request).ok, true);
   const revokedRole = currentInput();
-  revokedRole.currentProfile!.role = 'admin';
+  revokedRole.currentProfile!.role = 'analyst';
   assert.deepEqual(authorization(revokedRole, request), { ok: false, code: 'MANAGER_ONLY' });
   const suspended = currentInput();
   suspended.currentProfile!.activeStatus!.status = 'suspended';

@@ -7,7 +7,7 @@ import type {
   SmartAssistantConfig,
 } from './contracts.ts';
 import { getMvpSourceDefinition, getMvpToolDefinition } from './catalog.ts';
-import { isSupportedModelIdentifier } from './providers.ts';
+import { isSupportedModelIdentifier, SUPPORTED_LLM_PROVIDERS } from './providers.ts';
 
 type JsonObject = Record<string, unknown>;
 export class ContractValidationError extends Error {
@@ -251,7 +251,7 @@ function validateEvidence(input: unknown, path: string): Evidence {
   return input as Evidence;
 }
 
-function validateDataset(input: unknown, evidenceById: Map<string, Evidence>, path: string): Dataset {
+function validateDataset(input: unknown, evidenceById: Map<string, Evidence>, path: string, allowEvidenceFreeRows = false): Dataset {
   const dataset = object(input, [
     'id', 'label', 'grain', 'filters', 'timezone', 'dayChangeoverTime', 'columns', 'rows',
     'counts', 'completeness', 'display', 'evidenceIds', 'evidencePage', 'provenance',
@@ -317,7 +317,7 @@ function validateDataset(input: unknown, evidenceById: Map<string, Evidence>, pa
       else if (column.valueType === 'datetime') timestamp(value, cellPath);
       else string(value, cellPath, SMART_ASSISTANT_LIMITS.maxTextCharacters);
     }
-    const rowEvidence = uniqueStrings(row.evidenceIds, 1, SMART_ASSISTANT_LIMITS.maxEvidenceRows, `${rowPath}.evidenceIds`);
+    const rowEvidence = uniqueStrings(row.evidenceIds, allowEvidenceFreeRows ? 0 : 1, SMART_ASSISTANT_LIMITS.maxEvidenceRows, `${rowPath}.evidenceIds`);
     if (rowEvidence.some(evidenceId => !evidenceIds.includes(evidenceId))) return fail(rowPath, 'row evidence missing from dataset');
   });
   const completeness = choice(dataset.completeness, ['COMPLETE', 'PARTIAL', 'EMPTY', 'ERROR'], `${path}.completeness`);
@@ -379,7 +379,7 @@ function chart(input: unknown, datasets: Map<string, Dataset>, path: string): Ch
 }
 
 /** Semantic references must resolve to server-produced datasets. This is not DB authenticity proof. */
-export function validateAnswerResponse(input: unknown): AnswerResponse {
+export function validateAnswerResponse(input: unknown, options: { allowEvidenceFreeRows?: boolean } = {}): AnswerResponse {
   const value = object(input, ['contractVersion', 'runId', 'conversationId', 'status', 'blocks', 'datasets', 'evidence', 'warnings'], 'answer');
   choice(value.contractVersion, [SMART_ASSISTANT_CONTRACT_VERSION], 'answer.contractVersion');
   uuid(value.runId, 'answer.runId'); uuid(value.conversationId, 'answer.conversationId');
@@ -389,7 +389,7 @@ export function validateAnswerResponse(input: unknown): AnswerResponse {
   const evidenceById = new Map(evidence.map(entry => [entry.id, entry]));
   if (evidenceById.size !== evidence.length) return fail('answer.evidence', 'duplicate evidence ID');
   const datasets = array(value.datasets, 0, SMART_ASSISTANT_LIMITS.maxDatasets, 'answer.datasets')
-    .map((dataset, index) => validateDataset(dataset, evidenceById, `answer.datasets[${index}]`));
+    .map((dataset, index) => validateDataset(dataset, evidenceById, `answer.datasets[${index}]`, options.allowEvidenceFreeRows === true));
   const datasetById = new Map(datasets.map(dataset => [dataset.id, dataset]));
   if (datasetById.size !== datasets.length) return fail('answer.datasets', 'duplicate dataset ID');
   const usedEvidence = new Set(datasets.flatMap(dataset => dataset.evidenceIds));
@@ -458,7 +458,7 @@ export function validateConfig(
   const config = object(input, ['version', 'enabled', 'provider', 'modelId', 'language', 'memory', 'limits', 'history', 'allowAnalyticalImages'], 'config');
   integer(config.version, 1, Number.MAX_SAFE_INTEGER, 'config.version');
   const enabled = bool(config.enabled, 'config.enabled');
-  const provider = choice(config.provider, ['openai', 'gemini'], 'config.provider');
+  const provider = choice(config.provider, SUPPORTED_LLM_PROVIDERS, 'config.provider');
   const modelId = nullable(config.modelId, 'config.modelId', (value, path) => {
     if (!isSupportedModelIdentifier(value)) return fail(path, 'invalid model identifier');
     return value;

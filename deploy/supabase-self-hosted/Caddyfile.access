@@ -1,0 +1,55 @@
+{
+    admin off
+    auto_https off
+}
+
+(form_qc) {
+    encode zstd gzip
+
+    @private path /auth/v1/admin /auth/v1/admin/* /auth/v1/invite /auth/v1/invite/* /studio /studio/* /pg /pg/* /api/platform /api/platform/*
+    handle @private {
+        respond 404
+    }
+
+    @api path /auth/v1 /auth/v1/* /rest/v1 /rest/v1/* /functions/v1 /functions/v1/* /storage/v1 /storage/v1/* /realtime/v1 /realtime/v1/*
+    handle @api {
+        header >Cache-Control "private, no-store"
+        reverse_proxy {$QC_GATEWAY_ADDRESS} {
+            header_up X-Forwarded-Proto {args[0]}
+        }
+    }
+
+    @assets path /assets /assets/*
+    handle @assets {
+        root * /srv
+        file_server
+    }
+
+    handle {
+        header >Cache-Control "private, no-store"
+        root * /srv
+        try_files {path} /index.html
+        file_server
+    }
+}
+
+http://:8080 {
+    @loopback host localhost 127.0.0.1 [::1]
+    handle @loopback {
+        import form_qc http
+    }
+    handle {
+        respond 421
+    }
+}
+
+# This listener is reached through the connector's Docker network, not a host port.
+http://:8081 {
+    @published host {$QC_PUBLIC_HOST:unused.invalid}
+    handle @published {
+        import form_qc https
+    }
+    handle {
+        respond 421
+    }
+}

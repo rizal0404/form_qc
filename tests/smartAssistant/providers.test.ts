@@ -8,8 +8,8 @@ const openaiFixture: ApprovedModel = {
   verification: { stage: 'staging', checkedAt: '2026-10-02T00:00:00Z', reference: 'test-fixture-only' },
 };
 
-test('MVP registry exposes two providers but no invented live model default', () => {
-  assert.deepEqual(SUPPORTED_LLM_PROVIDERS, ['openai', 'gemini']);
+test('registry exposes native and compatible providers but no invented live model default', () => {
+  assert.deepEqual(SUPPORTED_LLM_PROVIDERS, ['openai', 'gemini', 'openrouter', 'sumopod', 'groq', '9router', 'custom']);
   const registry = createProviderRegistry();
   assert.deepEqual(registry.listModels('openai'), []);
   assert.throws(() => registry.resolve('openai', 'latest'), (error: unknown) => error instanceof ProviderContractError && error.code === 'UNSUPPORTED_MODEL');

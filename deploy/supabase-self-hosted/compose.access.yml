@@ -1,0 +1,37 @@
+services:
+  qc-proxy:
+    image: ${QC_CADDY_IMAGE:-caddy:2.9-alpine}
+    restart: unless-stopped
+    environment:
+      QC_GATEWAY_ADDRESS: ${QC_GATEWAY_ADDRESS:?Set the Docker gateway name and port}
+      QC_PUBLIC_HOST: ${QC_PUBLIC_HOST:-unused.invalid}
+    ports:
+      - "127.0.0.1:${QC_LOOPBACK_PORT:-15734}:8080"
+    volumes:
+      - type: bind
+        source: ./Caddyfile.access
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${QC_FRONTEND_DIST:?Set the absolute path to the frontend build}
+        target: /srv
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/login"]
+      interval: 10s
+      timeout: 3s
+      retries: 4
+    networks:
+      - gateway
+      - tunnel
+
+networks:
+  gateway:
+    external: true
+    name: ${QC_GATEWAY_NETWORK:?Set the gateway client network}
+  tunnel:
+    driver: bridge
