@@ -1,9 +1,15 @@
 # SYSTEM_MAP.md — CemLab QC
 
-> **Terakhir diperbarui:** 2026-11-29
+> **Terakhir diperbarui:** 2026-12-02
 > Gunakan file ini sebagai "daftar isi" proyek. AI cukup baca file ini untuk mengetahui lokasi kode, alur logika, dan struktur data tanpa harus scan seluruh codebase.
 
 ---
+
+## Ubuntu 24.04 dan pengembangan dengan Hermes
+
+Staging mengambil kode dari jalur GitHub `codex/form-qc-self-hosted`. Operator membangun rilis dari SHA yang ditinjau dengan `scripts/supabase-self-hosted/build_access_frontend.mjs`. Helper memilih provider Supabase dan origin browser. Hermes bekerja di clone pengembangan dengan fixture tersendiri. Pada checkpoint `4fe89a2de`, auto-deploy Vercel dimatikan khusus untuk nama branch self-hosted tersebut.
+
+Host Ubuntu baru direncanakan untuk dua restore. Volume A menguji backup Kingston 30 November 2026. Volume B memuat snapshot lengkap terbaru dari donor self-hosted yang meneruskan data itu. Pemeriksaan host baru masih menunggu eksekusi. Uji awal memakai HTTPS melalui tunnel SSH operator. [Skill Form QC untuk Hermes](.agents/skills/form-qc/SKILL.md) · [Runbook Ubuntu, bagian 15](docs/IK-Deploy-Form-QC-Ubuntu.md#15-host-baru-snapshot-kingston-dan-hermes)
 
 ## Active Development Handoff
 
@@ -211,7 +217,7 @@ development}.md dan production-evidence.json mencatat actual receipt terpisah.
 
 ### 2.1 Alur Utama: Input Data → Laporan
 
-Upload XLSX di `DataQA` memakai endpoint Express `/api/import-labhar` pada mode REST. Pada mode Supabase, adapter aplikasi meneruskan sesi pengguna ke Edge Function `import-labhar`. Fungsi memeriksa role, lalu melakukan upsert ke `public.lab_results` dengan kunci `(date, unit, parameter_uji)`.
+Pada checkpoint self-hosted, UI `DataQA` meminta `/api/import-labhar` dalam mode REST. Handler Express untuk path tersebut belum terdaftar di checkpoint ini. Pada mode Supabase, adapter aplikasi meneruskan sesi pengguna ke Edge Function `import-labhar`. Fungsi memeriksa role, lalu melakukan upsert ke `public.lab_results` dengan kunci `(date, unit, parameter_uji)`.
 
 ```
 index.tsx (ReactDOM.createRoot)
@@ -220,18 +226,18 @@ index.tsx (ReactDOM.createRoot)
       → AppLayout.tsx (sidebar + breadcrumb + <Outlet />)
         → pages/* (Dashboard, Report, Configuration, DataQA, OfflineData, SampelKontrolPage)
           → components/* (UI views + modals)
-            → services/apiProvider.ts (factory: rest | supabase)
-              → services/providers/rest/index.ts  ← HTTP calls ke backend
-              → services/providers/supabase/index.ts  ← Direct Supabase SDK calls
-                → server/src/index.ts (Express API)
-                  → server/src/routes/* (auth, organization, samples, records, users, system, reports, domains)
-                    → server/src/config/database.ts (pg Pool → PostgreSQL)
+            → services/apiProvider.ts
+              ├─ supabase → services/providers/supabase/index.ts
+              │    → Supabase Auth / PostgREST (tabel, RPC) / Edge Functions
+              └─ rest → services/providers/rest/index.ts → HTTP /api
+                   → server/src/index.ts → server/src/routes/*
+                   → server/src/config/database.ts → PostgreSQL
 ```
 
 ### 2.2 Alur Auth
 
 ```
-Login.tsx [handleLogin]
+Login.tsx [handleAuth]
   → api.auth.signIn(email, password)
     → REST: POST /api/auth/login (server/src/routes/auth.ts)
       → bcrypt.compare → generateToken (JWT)
@@ -270,12 +276,11 @@ Sidebar.tsx [ChangePasswordModal] — Ganti Password dari Profile
 ### 2.3 Alur Input Data Analisis
 
 ```
-InputData.tsx [SampleSlotCard onClick]
-  → AnalysisModal.tsx [handleSaveRecord]
-    → formulaEngine.calculateValues(values, parameters) ← hitung formula Bogue/Moduli
-    → api.records.save(record)
-      → REST: POST /api/records (server/src/routes/records.ts)
-        → INSERT INTO analysis_records
+InputData.tsx → AnalysisModal.tsx (formulaEngine.calculateValues untuk nilai turunan, handleSave → executeSave → onSave)
+  → InputData.handleSaveRecord → api.records.save
+    ├─ Supabase → services/api/records.ts (recordService.save) → analysis_records
+    └─ REST → POST /api/records → server/src/routes/records.ts → analysis_records
+Report.tsx → api.records.getAggregatedReport → RPC get_aggregated_report (Supabase)
 ```
 
 ### 2.4 Alur Laporan (Reports)
@@ -811,7 +816,7 @@ form_qc/
 | `components/Sidebar.tsx` | `Sidebar` | Navigasi sidebar (legacy) |
 | `components/dashboard/MainDashboard.tsx` | `MainDashboard` | Overview KPI + summary cards |
 | `components/dashboard/InputData.tsx` | `InputData` | Grid slot-slot sampel untuk data entry |
-| `components/AnalysisModal.tsx` | `AnalysisModal` → `handleSaveRecord()` | Modal input data analisis — form besar (61KB) |
+| `components/AnalysisModal.tsx` | `AnalysisModal` → `handleSave()` → `onSave` | Modal input data analisis — form besar (61KB) |
 | `components/dashboard/TrendsView.tsx` | `TrendsView` | Visualisasi trend (84KB, banyak chart logic) |
 | `components/dashboard/SpreadsheetView.tsx` | `SpreadsheetView` | Tampilan spreadsheet Glide Data Grid (52KB) |
 | `components/dashboard/SampleBrowserView.tsx` | `SampleBrowserView` | Browser sampel canggih + advanced filter (48KB) |
