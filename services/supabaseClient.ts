@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../constants';
+import { supabaseAuthLock } from './supabaseAuthLock';
 import { requireSupabaseUser } from './supabaseSession';
 import { useAuthStore } from '../stores/authStore';
 
@@ -22,6 +23,7 @@ function initSupabase(): SupabaseClient | null {
             persistSession: true,
             autoRefreshToken: true,
             detectSessionInUrl: true,
+            lock: typeof window !== 'undefined' && window.navigator.locks ? supabaseAuthLock : undefined,
         },
         global: {
             fetch: async (input, init) => {

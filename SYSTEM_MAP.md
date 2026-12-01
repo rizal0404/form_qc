@@ -273,6 +273,8 @@ Sidebar.tsx [ChangePasswordModal] — Ganti Password dari Profile
     → supabase.auth.updateUser({ password })
 ```
 
+Pada browser yang menyediakan Web Locks, `services/supabaseClient.ts` memakai `services/supabaseAuthLock.ts` untuk menjaga penguncian sesi antartab. Refresh otomatis melewati siklus saat lock sedang dipakai. [Tes regresi Web Locks](tests/auth/supabaseAuthLock.test.ts)
+
 ### 2.3 Alur Input Data Analisis
 
 ```

@@ -38,32 +38,37 @@ df -h
 ip -br -4 addr
 ```
 
-**Opsi GitHub** pada Ubuntu baru:
+**Opsi GitHub** pada Ubuntu baru. Gunakan SHA kandidat yang memuat perbaikan login pada bagian 14.
 
 ```bash
 git clone --single-branch --branch codex/form-qc-self-hosted \
   https://github.com/rizal0404/form_qc.git "$HOME/form_qc"
-git -C "$HOME/form_qc" rev-parse HEAD
+cd "$HOME/form_qc"
+git rev-parse HEAD
+git ls-files --error-unmatch .agents/skills/form-qc/SKILL.md \
+  services/supabaseAuthLock.ts tests/auth/supabaseAuthLock.test.ts
 ```
 
-**Opsi dari Windows** untuk versi yang sama. Jalankan PowerShell berikut dengan akun SSH server yang sesuai. Perintah membaca commit self-hosted meskipun folder kerja utama berada di branch lain. Paket hanya berisi isi commit. Data dan akun dipindahkan pada langkah 4–5.
+**Opsi dari Windows** untuk versi yang sama. Isi `$sha` dengan SHA lengkap kandidat terverifikasi yang sudah diambil dari GitHub. Jalankan PowerShell berikut dengan akun SSH server yang sesuai. Paket mencakup isi commit terpilih. Pindahkan data dan akun sesuai bagian 4–5 dan 15.2.
 
 ```powershell
 $paket = Join-Path $env:TEMP 'form-qc-self-hosted.tar.gz'
-git -C 'F:/ProyekAi/form_qc' archive --format=tar.gz --output="$paket" 4fe89a2de
+$sha = Read-Host 'SHA lengkap kandidat self-hosted'
+git -C 'F:/ProyekAi/form_qc' archive --format=tar.gz --output="$paket" $sha
+if ($LASTEXITCODE -ne 0) { throw 'Git archive gagal' }
 Get-FileHash -Algorithm SHA256 -LiteralPath $paket
 scp "$paket" operator@IP_UBUNTU:~/
 ```
 
-Pada Ubuntu periksa `sha256sum ~/form-qc-self-hosted.tar.gz` terhadap hash Windows, lalu ekstrak ke direktori baru dengan `mkdir ~/form_qc && tar -xzf ~/form-qc-self-hosted.tar.gz -C ~/form_qc`. Untuk clone GitHub yang sudah bergerak, gunakan `git -C ~/form_qc switch --detach 4fe89a2de` pada clone baru atau tinjau perubahan sebelum memilih revisi lebih baru.
+Pada Ubuntu periksa `sha256sum ~/form-qc-self-hosted.tar.gz` terhadap hash Windows, lalu ekstrak ke direktori baru dengan `mkdir ~/form_qc && tar -xzf ~/form-qc-self-hosted.tar.gz -C ~/form_qc`. Gunakan clone Git untuk checkout pengembangan Hermes agar skill proyek dapat ditemukan.
 
 ## 3. Bootstrap backend privat
 
 Pakai host/VM khusus. Nama container pada overlay rehearsal bersifat tetap. Untuk prosedur ini nama project `form-qc-rehearsal` sengaja dipertahankan agar overlay, volume dan jaringan sesuai. Root `docker-compose.yml` Form QC hanya menyajikan hasil build via Nginx. Backend memakai Compose upstream **bersama** overlay Form QC di bawah.
 
 ```bash
-export APP="$HOME/form_qc" RT="$HOME/form-qc-runtime"
-export QC_HOST="qc.example.org"    # ganti dengan FQDN pilot/final
+export APP="${APP:-$HOME/form_qc}" RT="${RT:-$HOME/form-qc-runtime}"
+export QC_HOST="${QC_HOST:-qc.example.org}"    # ganti dengan FQDN pilot/final
 (
   set -e
   install -d -m 700 "$RT"
@@ -85,15 +90,19 @@ export QC_HOST="qc.example.org"    # ganti dengan FQDN pilot/final
 )
 ```
 
-Edit `$RT/upstream/.env` secara privat. Isi `SITE_URL=https://FQDN`, `SUPABASE_PUBLIC_URL=https://FQDN`, `API_EXTERNAL_URL=https://FQDN/auth/v1` serta redirect recovery yang tepat. Set `DISABLE_SIGNUP=true` dan `FUNCTIONS_VERIFY_JWT=true`. Gunakan anon JWT yang dihasilkan script di atas untuk build dan periksa kredensial dashboard, DB dan tenant pooler. Jika organisasi memakai signing key asimetris, ikuti prosedur rilis yang sama untuk mengaktifkan verifikasi JWKS pada semua konsumen. Simpan backup terenkripsi konfigurasi. [Template upstream terpatok](https://github.com/supabase/supabase/blob/0ee83da5e5c5c406747ffc35d293c81c144ba61f/docker/.env.example)
+Edit `$RT/upstream/.env` secara privat. Isi `SITE_URL` dan `SUPABASE_PUBLIC_URL` dengan origin yang dilihat browser. Isi `API_EXTERNAL_URL` dengan origin yang sama dan path `/auth/v1`. Untuk tunnel SSH pada bagian 15.3, gunakan `QC_ORIGIN` lengkap dengan port `8443`. Cocokkan juga redirect recovery. Set `DISABLE_SIGNUP=true` dan `FUNCTIONS_VERIFY_JWT=true`. Gunakan anon JWT yang dihasilkan script di atas untuk build dan periksa kredensial dashboard, DB dan tenant pooler. Jika organisasi memakai signing key asimetris, ikuti prosedur rilis yang sama untuk mengaktifkan verifikasi JWKS pada semua konsumen. Simpan backup terenkripsi konfigurasi. [Template upstream terpatok](https://github.com/supabase/supabase/blob/0ee83da5e5c5c406747ffc35d293c81c144ba61f/docker/.env.example)
 
-Di shell yang sama, definisikan fungsi berikut. Saat membuka shell baru, set kembali `APP`, `RT`, `QC_HOST` dan definisi fungsi.
+Di shell yang sama, definisikan fungsi berikut. Untuk restore A/B, siapkan `$RT/compose.restore.yml` per runtime dan ikuti pemeriksaan mount sebelum menjalankan blok bootstrap. Saat membuka shell baru, set kembali `APP`, `RT`, `QC_HOST`, origin staging dan definisi fungsi.
 
 ```bash
 dbstack() {
+  local -a restore_overlay=()
+  if [[ -f "$RT/compose.restore.yml" ]]; then
+    restore_overlay=(-f "$RT/compose.restore.yml")
+  fi
   docker compose -p form-qc-rehearsal --env-file "$RT/upstream/.env" \
     -f "$RT/upstream/docker-compose.yml" \
-    -f "$APP/deploy/supabase-self-hosted/compose.rehearsal.yml" "$@"
+    -f "$APP/deploy/supabase-self-hosted/compose.rehearsal.yml" "${restore_overlay[@]}" "$@"
 }
 qcsql() {
   dbstack exec -T db psql -X -q -v ON_ERROR_STOP=1 -U supabase_admin -d postgres "$@"
@@ -633,7 +642,15 @@ Bukti agregat ada di `$RT/cutover-rehearsal-20261201.json`. Semua clone dan arte
 
 Pada 1 Desember 2026 WITA, halaman login HTTPS LAN sempat menampilkan `Uncaught (in promise)` untuk `lock:cemlab-auth`. Supabase dapat mencoba refresh saat lock sesi masih dipakai. `supabaseAuthLock.ts` menangani kondisi sibuk di luar callback Web Locks sehingga SDK melewati siklus tersebut. Penguncian eksklusif antartab tetap berlaku.
 
-Build frontend aktif memakai checkpoint `4fe89a2de` dengan perbaikan di `services/supabaseClient.ts` dan `services/supabaseAuthLock.ts`. Sertakan kedua file itu bila membangun ulang dari checkpoint tersebut. Dua tes regresi Web Locks lulus pada Node 24. Dua tab login loopback merender build baru tanpa error lock. Halaman login dan Auth di alamat LAN lulus pemeriksaan HTTP melalui TLS yang diverifikasi dengan CA lokal.
+Build rehearsal memakai checkpoint `4fe89a2de` dengan perbaikan lokal. Dua tab login loopback merender build itu tanpa error lock. Halaman login dan Auth di alamat LAN lulus pemeriksaan HTTP dengan CA lokal.
+
+Kandidat staging menyertakan [konfigurasi client](../services/supabaseClient.ts), [adapter Web Locks](../services/supabaseAuthLock.ts), dan [tes regresi](../tests/auth/supabaseAuthLock.test.ts). Dari clone kandidat dengan dependensi terpasang, jalankan tes pada Node.js 24. Harapkan dua tes lulus dengan nol skip.
+
+```bash
+node --import tsx --test --test-isolation=none tests/auth/supabaseAuthLock.test.ts
+```
+
+Untuk suite penuh dari clone baru, pasang dependensi root dengan `npm ci` dan dependensi kontrak REST dengan `npm ci --prefix server`. Jalankan `npm test` dari root.
 
 ## 15. Host baru, snapshot Kingston dan Hermes
 
@@ -642,7 +659,7 @@ Jalur staging yang disetujui pada 2 Desember 2026 WITA menggunakan Ubuntu 24.04 
 ### 15.1 Checkout rilis dan checkout Hermes
 
 1. Operator memeriksa **Settings → Environments → Production → Branch Tracking** di proyek Vercel. Pada checkpoint `4fe89a2de`, `vercel.json` mematikan auto-deploy untuk nama persis `codex/form-qc-self-hosted`. Push ke nama branch lain dapat membuat Preview. Clone dan fetch pada Ubuntu hanya membaca repo. [Vercel Git](https://vercel.com/docs/git)
-2. Pilih SHA yang telah ditinjau pada branch self-hosted. Sebelum menyatakan setara dengan build rehearsal, periksa perbaikan lock dan tes di bagian 14. Pada clone baru milik operator, jalankan `git switch --detach "$RELEASE_SHA"` dengan SHA lengkap terpilih, periksa `git rev-parse HEAD` dan `git status --short`. Bangun ke direktori keluaran kosong per SHA memakai helper bagian 6, public key target, dan URL HTTPS staging. Simpan artefak rilis sebelumnya untuk pemulihan.
+2. Pilih SHA yang telah ditinjau pada branch self-hosted. Verifikasi perbaikan lock dengan tes di bagian 14. Pada clone baru milik operator, jalankan `git switch --detach "$RELEASE_SHA"` dengan SHA lengkap terpilih, periksa `git rev-parse HEAD` dan `git status --short`. Bangun ke direktori keluaran kosong per SHA memakai helper bagian 6, public key target, dan URL HTTPS staging. Simpan artefak rilis sebelumnya untuk pemulihan.
 3. Buat clone pengembangan terpisah milik akun Linux Hermes dari revisi yang memuat skill. Operator memegang akses Docker staging, konfigurasi runtime dan kunci backup. Jalankan eksperimen Hermes dengan fixture, kredensial dan database pengembangan sendiri. Dari root clone pengembangan, setelah meninjau skill dalam repo:
 
 ```bash
